@@ -17,7 +17,7 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $repoRoot
 try {
-  $branch = (& git rev-parse --abbrev-ref HEAD).Trim()
+  $branch = ((& git rev-parse --abbrev-ref HEAD) | Out-String).Trim()
   if ($LASTEXITCODE -ne 0) { throw "Failed to detect current Git branch." }
   if ($branch -ne "main") {
     throw "Current branch is '$branch'. Switch to 'main' before releasing."
@@ -32,7 +32,7 @@ try {
   }
 
   $tagName = "desktop-v$Version"
-  $localTag = (& git tag -l $tagName).Trim()
+  $localTag = ((& git tag -l $tagName) | Out-String).Trim()
   if ($localTag -eq $tagName) {
     throw "Local tag '$tagName' already exists."
   }
