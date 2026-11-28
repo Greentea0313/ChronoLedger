@@ -1142,13 +1142,27 @@ describe("DashboardPage summary bar (R105)", () => {
     expect(screen.getByTestId("summary-card-budget").textContent).toContain("이번 달 예산 잔여")
   })
 
-  it("links the planned-expense and budget cards to the expenses page", async () => {
+  it("opens the weekly planned-expense popup card and links the budget card to the expenses page", async () => {
     setup()
     await renderPage()
 
-    expect(screen.getByTestId("summary-card-planned").getAttribute("href")).toBe("/dashboard/expenses")
+    const plannedCard = screen.getByTestId("summary-card-planned")
+    expect(plannedCard.tagName).toBe("BUTTON")
+    expect(plannedCard.getAttribute("aria-label")).toContain("이번 주 예정 지출 5,000원")
     expect(screen.getByTestId("summary-card-budget").getAttribute("href")).toBe("/dashboard/expenses")
-    expect(screen.getByTestId("summary-card-planned").getAttribute("aria-label")).toContain("이번 주 예정 지출 5,000원")
+
+    fireEvent.click(plannedCard)
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText("이번 주 예정 지출")).toBeTruthy()
+    expect(within(dialog).getByText("예정 패키지")).toBeTruthy()
+    expect(within(dialog).getByText("5,000원")).toBeTruthy()
+    expect(within(dialog).getByText("예정 합계 5,000원")).toBeTruthy()
+    expect(within(dialog).getByRole("link", { name: "지출 관리로 이동" }).getAttribute("href")).toBe("/dashboard/expenses")
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }))
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull()
+    })
   })
 
   it("turns the bar warning at 80% and danger above 100%, capping the bar width and marking the overrun", async () => {

@@ -1,5 +1,11 @@
 # 변경 이력
 
+## 2026-11-29 (대시보드 주간 예정 지출 팝업·릴리스 배치·문서 마감)
+
+- **대시보드**: 로그인 상태에서 `[이번 주 예정 지출]` 카드를 누르면 `/dashboard/expenses`로 바로 이동하지 않고, 결제 예정 알림과 동일한 공용 팝업 카드(`PaymentPopupDialog`)로 이번 주 예정 지출 목록·예정 합계·지출 관리 이동 링크를 표시함.
+- **릴리스 스크립트**: 워킹 트리가 깨끗한 `main`에서 버전(`X.Y.Z`) 입력만으로 버전 동기화 커밋, `main` 푸시, `desktop-vX.Y.Z` 태그 푸시를 수행하는 `release.bat`·`scripts/release-desktop.ps1` 추가함.
+- **운영 문서**: `R118` Step 4 완료(`✅ DONE`) 반영 및 `R116` Step 1 `▶ READY` 전환, `Gemini Models` 주간 한도 소진 안내 제거함.
+
 ## 2026-11-27 (데스크톱 앱 `desktop-v0.3.3` 릴리스 준비)
 
 - **버전**: `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock`(앱 항목만)을 `0.3.3`으로 올림. `R118`(결제 예정 알림 요약·알림 팝업·월간 리포트 차트) 포함. 태그는 버전 커밋 후 `desktop-v0.3.3`으로 만들어야 워크플로 버전 일치 검사를 통과함.

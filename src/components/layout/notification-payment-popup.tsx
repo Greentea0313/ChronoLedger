@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { supabase } from "@/lib/supabase/client"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-interface PaymentPopupExpense {
+export interface PaymentPopupExpense {
   id: string
   title: string
   final_amount: number
@@ -16,6 +17,19 @@ export interface NotificationPopupProps {
   /** 알림의 `scheduled_for`(YYYY-MM-DD). */
   scheduledFor: string
   onNavigate: () => void
+  onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
+}
+
+export interface PaymentPopupDialogProps {
+  open?: boolean
+  title: string
+  description: string
+  rows: PaymentPopupExpense[] | null
+  failed?: boolean
+  emptyMessage: string
+  navigateHref?: string
+  onNavigate?: () => void
   onClose: () => void
   onCloseAutoFocus?: (event: Event) => void
 }
@@ -64,14 +78,41 @@ export function NotificationPaymentPopup({ userId, scheduledFor, onNavigate, onC
     }
   }, [userId, scheduledFor])
 
+  return (
+    <PaymentPopupDialog
+      title={formatPaymentDateTitle(scheduledFor)}
+      description="알림 이후 바뀐 내용이 반영됨."
+      rows={rows}
+      failed={failed}
+      emptyMessage="이 날짜에 남은 결제 예정이 없음."
+      onNavigate={onNavigate}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
+    />
+  )
+}
+
+/** 결제 예정 목록을 표시하는 읽기 전용 팝업 카드. 알림 팝업과 대시보드 주간 예정 지출에서 공용함. */
+export function PaymentPopupDialog({
+  open = true,
+  title,
+  description,
+  rows,
+  failed = false,
+  emptyMessage,
+  navigateHref,
+  onNavigate,
+  onClose,
+  onCloseAutoFocus,
+}: PaymentPopupDialogProps) {
   const plannedTotal = (rows ?? []).filter((r) => r.status === "PLANNED").reduce((sum, r) => sum + r.final_amount, 0)
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{formatPaymentDateTitle(scheduledFor)}</DialogTitle>
-          <DialogDescription>알림 이후 바뀐 내용이 반영됨.</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {failed ? (
           <p role="alert" className="text-sm text-danger">
@@ -80,7 +121,7 @@ export function NotificationPaymentPopup({ userId, scheduledFor, onNavigate, onC
         ) : rows === null ? (
           <p className="text-sm text-content-muted">불러오는 중...</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-content-muted">이 날짜에 남은 결제 예정이 없음.</p>
+          <p className="text-sm text-content-muted">{emptyMessage}</p>
         ) : (
           <>
             <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto">
@@ -111,13 +152,23 @@ export function NotificationPaymentPopup({ userId, scheduledFor, onNavigate, onC
           >
             닫기
           </button>
-          <button
-            type="button"
-            onClick={onNavigate}
-            className="min-h-[40px] rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
-          >
-            지출 관리로 이동
-          </button>
+          {navigateHref ? (
+            <Link
+              href={navigateHref}
+              onClick={onClose}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              지출 관리로 이동
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={onNavigate}
+              className="min-h-[40px] rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+            >
+              지출 관리로 이동
+            </button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

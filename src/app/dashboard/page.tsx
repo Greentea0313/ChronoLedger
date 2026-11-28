@@ -41,6 +41,7 @@ import { DashboardSkeleton } from "@/components/ui/page-skeletons"
 import { preloadImages } from "@/lib/icon-preload"
 import { downloadUserIcon } from "@/lib/storage-upload"
 import { loadSchedulePreference } from "@/lib/schedule-preferences"
+import { PaymentPopupDialog, sortPaymentPopupExpenses, type PaymentPopupExpense } from "@/components/layout/notification-payment-popup"
 
 const EXPENSE_COLUMNS = "id, title, final_amount, status, target_date, start_date, end_date, game_id, category, original_price, discount_amount, point_discount_amount, used_points, earned_points, payment_method, deduct_from_asset, point_platform, template_id"
 
@@ -148,6 +149,7 @@ export default function DashboardPage() {
   const [weeklyPickupFilter, setWeeklyPickupFilter] = useState<WeeklyPickupFilter>("NEW")
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number } | null>(null)
   const [isQuickStartOpen, setIsQuickStartOpen] = useState(false)
+  const [isWeeklyPlannedOpen, setIsWeeklyPlannedOpen] = useState(false)
 
   // 캘린더 커스텀 배경 상태 (IndexedDB 영구 보관)
   const [bgBlob, setBgBlob] = useState<Blob | null>(null)
@@ -882,21 +884,33 @@ export default function DashboardPage() {
   }, [expenses, user])
 
   // R32 summary strip: independent of the viewed month; counts follow the active game filter.
-  const summary = useMemo(() => {
+  const { weekRange, weeklyPlannedExpenses, summary } = useMemo(() => {
     const { weekStart, weekEnd } = getCurrentWeekRange(todayDate)
     const visible = summarySchedules.filter((s) => !s.game_id || activeGameIdSet.has(s.game_id))
-    return {
-      startsToday: visible.filter((s) => s.start_date === todayDate).length,
-      endsToday: visible.filter((s) => s.end_date === todayDate).length,
-      ongoingThisWeek: visible.filter((s) => s.start_date <= weekEnd && s.end_date >= weekStart).length,
-      plannedThisWeek: user
-        ? summaryPlanned
+    const plannedRows: PaymentPopupExpense[] = user
+      ? sortPaymentPopupExpenses(
+          summaryPlanned
             .filter((e) => {
               const due = e.end_date ?? e.target_date
               return due >= weekStart && due <= weekEnd
             })
-            .reduce((sum, e) => sum + e.final_amount, 0)
-        : null,
+            .map((e) => ({
+              id: e.id,
+              title: e.title,
+              final_amount: e.final_amount,
+              status: e.status === "CONFIRMED" ? "CONFIRMED" : "PLANNED",
+            })),
+        )
+      : []
+    return {
+      weekRange: { weekStart, weekEnd },
+      weeklyPlannedExpenses: plannedRows,
+      summary: {
+        startsToday: visible.filter((s) => s.start_date === todayDate).length,
+        endsToday: visible.filter((s) => s.end_date === todayDate).length,
+        ongoingThisWeek: visible.filter((s) => s.start_date <= weekEnd && s.end_date >= weekStart).length,
+        plannedThisWeek: user ? plannedRows.reduce((sum, e) => sum + e.final_amount, 0) : null,
+      },
     }
   }, [activeGameIdSet, summaryPlanned, summarySchedules, todayDate, user])
 
@@ -1036,6 +1050,15 @@ export default function DashboardPage() {
         onOpenChange={(open) => { if (!open) setDetailExpenseId(null) }}
         onRefunded={() => void load()}
       />
+      <PaymentPopupDialog
+        open={isWeeklyPlannedOpen}
+        title="이번 주 예정 지출"
+        description={`${weekRange.weekStart} ~ ${weekRange.weekEnd} 기준 결제 예정 내역임.`}
+        rows={weeklyPlannedExpenses}
+        emptyMessage="이번 주에 남은 결제 예정이 없음."
+        navigateHref="/dashboard/expenses"
+        onClose={() => setIsWeeklyPlannedOpen(false)}
+      />
       <QuickStartGuide
         isOpen={isQuickStartOpen}
         isSignedIn={Boolean(user)}
@@ -1069,17 +1092,18 @@ export default function DashboardPage() {
           {!hasFavorites && <span className="text-[11px] text-content-muted">{user ? "관심 일정이 없어 전체 기준" : "전체 일정 기준"}</span>}
         </button>
         {user ? (
-          <Link
-            href="/dashboard/expenses"
+          <button
+            type="button"
+            onClick={() => setIsWeeklyPlannedOpen(true)}
             data-testid="summary-card-planned"
-            aria-label={`이번 주 예정 지출 ${(summary.plannedThisWeek ?? 0).toLocaleString()}원, 소비 화면으로 이동`}
+            aria-label={`이번 주 예정 지출 ${(summary.plannedThisWeek ?? 0).toLocaleString()}원, 목록 보기`}
             className="flex min-h-[72px] w-full flex-col items-start gap-0.5 rounded-md border border-line bg-surface-2 p-2.5 text-left text-sm transition-colors duration-fast hover:border-line-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="text-xs text-content-secondary">이번 주 예정 지출</span>
             <strong data-testid="summary-planned-week" className="font-semibold text-content">
               {summary.plannedThisWeek === null ? "-" : `${summary.plannedThisWeek.toLocaleString()} 원`}
             </strong>
-          </Link>
+          </button>
         ) : (
           <div data-testid="summary-card-planned" className="flex min-h-[72px] w-full flex-col items-start gap-0.5 rounded-md border border-line bg-surface-2 p-2.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <span className="text-xs text-content-secondary">이번 주 예정 지출</span>
