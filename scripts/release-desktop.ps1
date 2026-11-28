@@ -1,10 +1,13 @@
 param(
-  [Parameter(Mandatory = $true)]
-  [string]$Version,
+  [string]$Version = "",
   [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+  $Version = Read-Host "Enter release version (X.Y.Z, e.g. 0.3.4)"
+}
 
 $Version = $Version.Trim()
 if ($Version -notmatch '^\d+\.\d+\.\d+$') {
@@ -104,6 +107,8 @@ try {
 
   & git push origin $tagName
   if ($LASTEXITCODE -ne 0) { throw "git push origin $tagName failed." }
+
+  Write-Host "[OK] Pushed main and tag $tagName." -ForegroundColor Green
 }
 finally {
   Pop-Location
