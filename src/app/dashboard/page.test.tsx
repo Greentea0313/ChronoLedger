@@ -1080,7 +1080,7 @@ describe("DashboardPage summary bar (R105)", () => {
     budget.maybeSingle.mockResolvedValue({ data: budgetAmount === null ? null : { budget_amount: budgetAmount }, error: null })
     const wallets = createQueryBuilder()
     wallets.eq.mockResolvedValue({ data: [], error: null })
-    const schedules = createQueryBuilder()
+    const schedules = createQueryBuilder() as ReturnType<typeof createQueryBuilder> & { in: ReturnType<typeof vi.fn>; order: ReturnType<typeof vi.fn> }
     schedules.gte.mockResolvedValue({
       data: [
         { id: "s1", title: "관심 픽업", schedule_type: "PICKUP", start_date: today, end_date: today, game_id: "game-1", is_official: true },
@@ -1088,18 +1088,24 @@ describe("DashboardPage summary bar (R105)", () => {
       ],
       error: null,
     })
+    schedules.in = vi.fn().mockReturnValue(schedules)
+    schedules.order = vi.fn().mockResolvedValue({ data: [], error: null })
     const memos = createQueryBuilder()
     memos.lt.mockResolvedValue({ data: [], error: null })
     const expenses = createQueryBuilder()
     expenses.lt.mockResolvedValue({
       data: [
-        { id: "e1", title: "확정 패키지", final_amount: 30000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "game-1" },
-        { id: "e2", title: "예정 패키지", final_amount: 5000, status: "PLANNED", target_date: today, end_date: today, game_id: "game-1" },
+        { id: "e1", title: "확정 패키지", original_price: 30000, final_amount: 30000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "game-1" },
+        { id: "e2", title: "예정 패키지", original_price: 5000, final_amount: 5000, status: "PLANNED", target_date: today, end_date: today, game_id: "game-1" },
       ],
       error: null,
     })
     const userGames = createQueryBuilder()
     userGames.eq.mockResolvedValue({ data: [{ game_id: "game-1" }], error: null })
+    const games = createQueryBuilder() as ReturnType<typeof createQueryBuilder> & { order: ReturnType<typeof vi.fn> }
+    games.order = vi.fn().mockResolvedValue({ data: [{ id: "game-1", name: "원신" }], error: null })
+    const presets = createQueryBuilder() as ReturnType<typeof createQueryBuilder> & { order: ReturnType<typeof vi.fn> }
+    presets.order = vi.fn().mockResolvedValue({ data: [], error: null })
     const favorites = { select: vi.fn().mockResolvedValue({ data: favoriteRows, error: null }), insert: vi.fn(), delete: vi.fn() }
 
     from.mockImplementation((table: string) => {
@@ -1111,6 +1117,8 @@ describe("DashboardPage summary bar (R105)", () => {
         case "personal_memos": return memos
         case "expenses": return expenses
         case "user_games": return userGames
+        case "games": return games
+        case "game_presets": return presets
         case "user_favorite_schedules": return favorites
         default: return createQueryBuilder()
       }
@@ -1157,11 +1165,21 @@ describe("DashboardPage summary bar (R105)", () => {
     expect(within(dialog).getByText("예정 패키지")).toBeTruthy()
     expect(within(dialog).getByText("5,000원")).toBeTruthy()
     expect(within(dialog).getByText("예정 합계 5,000원")).toBeTruthy()
+    expect(within(dialog).getByRole("button", { name: "확정" })).toBeTruthy()
     expect(within(dialog).getByRole("link", { name: "지출 관리로 이동" }).getAttribute("href")).toBe("/dashboard/expenses")
 
     fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }))
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull()
+    })
+
+    fireEvent.click(plannedCard)
+    const reopenedDialog = await screen.findByRole("dialog")
+    fireEvent.click(within(reopenedDialog).getByRole("button", { name: "확정" }))
+    await waitFor(() => {
+      const confirmDialog = screen.getByRole("dialog")
+      expect(within(confirmDialog).getByText("예정 지출 결제")).toBeTruthy()
+      expect(within(confirmDialog).getByText("예정 패키지")).toBeTruthy()
     })
   })
 

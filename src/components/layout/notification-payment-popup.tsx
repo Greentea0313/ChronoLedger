@@ -30,6 +30,7 @@ export interface PaymentPopupDialogProps {
   emptyMessage: string
   navigateHref?: string
   onNavigate?: () => void
+  onConfirmPlanned?: (expenseId: string) => void
   onClose: () => void
   onCloseAutoFocus?: (event: Event) => void
 }
@@ -102,6 +103,7 @@ export function PaymentPopupDialog({
   emptyMessage,
   navigateHref,
   onNavigate,
+  onConfirmPlanned,
   onClose,
   onCloseAutoFocus,
 }: PaymentPopupDialogProps) {
@@ -138,6 +140,15 @@ export function PaymentPopupDialog({
                   >
                     {row.status === "PLANNED" ? "예정" : "결제 완료"}
                   </span>
+                  {row.status === "PLANNED" && onConfirmPlanned && (
+                    <button
+                      type="button"
+                      onClick={() => onConfirmPlanned(row.id)}
+                      className="shrink-0 rounded-md border border-line bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-content transition-colors hover:border-line-control hover:bg-surface"
+                    >
+                      확정
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

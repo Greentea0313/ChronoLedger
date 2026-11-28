@@ -1051,12 +1051,16 @@ export default function DashboardPage() {
         onRefunded={() => void load()}
       />
       <PaymentPopupDialog
-        open={isWeeklyPlannedOpen}
+        open={isWeeklyPlannedOpen && payingExpense === null}
         title="이번 주 예정 지출"
         description={`${weekRange.weekStart} ~ ${weekRange.weekEnd} 기준 결제 예정 내역임.`}
         rows={weeklyPlannedExpenses}
         emptyMessage="이번 주에 남은 결제 예정이 없음."
         navigateHref="/dashboard/expenses"
+        onConfirmPlanned={(expenseId) => {
+          const found = summaryPlanned.find((e) => e.id === expenseId)
+          if (found) setPayingExpense(found)
+        }}
         onClose={() => setIsWeeklyPlannedOpen(false)}
       />
       <QuickStartGuide
