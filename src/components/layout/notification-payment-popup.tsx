@@ -10,6 +10,7 @@ export interface PaymentPopupExpense {
   title: string
   final_amount: number
   status: "PLANNED" | "CONFIRMED"
+  dateTag?: string
 }
 
 export interface NotificationPopupProps {
@@ -129,7 +130,14 @@ export function PaymentPopupDialog({
             <ul className="max-h-[50vh] divide-y divide-line overflow-y-auto">
               {rows.map((row) => (
                 <li key={row.id} className="flex items-center gap-2 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate text-content">{row.title}</span>
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="truncate text-content">{row.title}</span>
+                    {row.dateTag && (
+                      <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] tabular-nums text-content-secondary">
+                        {row.dateTag}
+                      </span>
+                    )}
+                  </div>
                   <span className="shrink-0 tabular-nums text-content">{row.final_amount.toLocaleString("ko-KR")}원</span>
                   <span
                     className={

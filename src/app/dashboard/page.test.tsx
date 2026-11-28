@@ -1163,6 +1163,7 @@ describe("DashboardPage summary bar (R105)", () => {
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("이번 주 예정 지출")).toBeTruthy()
     expect(within(dialog).getByText("예정 패키지")).toBeTruthy()
+    expect(within(dialog).getByText(today.slice(8, 10))).toBeTruthy()
     expect(within(dialog).getByText("5,000원")).toBeTruthy()
     expect(within(dialog).getByText("예정 합계 5,000원")).toBeTruthy()
     expect(within(dialog).getByRole("button", { name: "확정" })).toBeTruthy()

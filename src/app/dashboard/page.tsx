@@ -41,7 +41,7 @@ import { DashboardSkeleton } from "@/components/ui/page-skeletons"
 import { preloadImages } from "@/lib/icon-preload"
 import { downloadUserIcon } from "@/lib/storage-upload"
 import { loadSchedulePreference } from "@/lib/schedule-preferences"
-import { PaymentPopupDialog, sortPaymentPopupExpenses, type PaymentPopupExpense } from "@/components/layout/notification-payment-popup"
+import { PaymentPopupDialog, type PaymentPopupExpense } from "@/components/layout/notification-payment-popup"
 
 const EXPENSE_COLUMNS = "id, title, final_amount, status, target_date, start_date, end_date, game_id, category, original_price, discount_amount, point_discount_amount, used_points, earned_points, payment_method, deduct_from_asset, point_platform, template_id"
 
@@ -888,19 +888,28 @@ export default function DashboardPage() {
     const { weekStart, weekEnd } = getCurrentWeekRange(todayDate)
     const visible = summarySchedules.filter((s) => !s.game_id || activeGameIdSet.has(s.game_id))
     const plannedRows: PaymentPopupExpense[] = user
-      ? sortPaymentPopupExpenses(
-          summaryPlanned
-            .filter((e) => {
-              const due = e.end_date ?? e.target_date
-              return due >= weekStart && due <= weekEnd
-            })
-            .map((e) => ({
+      ? summaryPlanned
+          .filter((e) => {
+            const due = e.end_date ?? e.target_date
+            return due >= weekStart && due <= weekEnd
+          })
+          .sort((a, b) => {
+            const dueA = a.end_date ?? a.target_date
+            const dueB = b.end_date ?? b.target_date
+            if (dueA !== dueB) return dueA.localeCompare(dueB)
+            if (a.final_amount !== b.final_amount) return b.final_amount - a.final_amount
+            return a.title.localeCompare(b.title, "ko")
+          })
+          .map((e) => {
+            const due = e.end_date ?? e.target_date
+            return {
               id: e.id,
               title: e.title,
               final_amount: e.final_amount,
               status: e.status === "CONFIRMED" ? "CONFIRMED" : "PLANNED",
-            })),
-        )
+              dateTag: due.slice(8, 10),
+            }
+          })
       : []
     return {
       weekRange: { weekStart, weekEnd },
