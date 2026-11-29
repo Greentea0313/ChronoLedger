@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-11-30 (`R119` 마감 — 사용자 확인 / 문서 마감 — Claude Opus `High`)**: 설치된 PWA에서 `[출석체크 열기]`로 갤럭시 스토어 앱 출석체크 진입, Windows 트레이 숨김·복원·종료·토스트 확인을 사용자가 마쳤다고 알림. Step 7 `DONE`, `R119`를 직전 완료 Run으로 올리고 `R118` 기록과 `R119` 상세 기록을 `handoff-archive.md`로 이관함. `R116` Step 1 `Claude Sonnet` `▶ READY`.
 - **2026-11-30 (`R119` Step 6 Iteration 02 완료 — GPT Codex Reviewer)**: 정정된 Base `1f46ff6b` ↔ Target `3360631c` 리뷰 `clean`, artifact `00e7e48`, `main` 병합 `e7b63a8`. 병합 후 tsc·lint·Vitest 89파일 1,187개·build 17/17/CSP 14개 통과함. 다음: 사용자 `main` push 후 PWA 버튼 동작·Windows 트레이/토스트 확인.
 - **2026-11-30 (`R119` Step 6 차단 해제 — Claude Opus `High`)**: GPT Codex가 Base SHA 불일치로 Step 6을 차단함. 원인은 Iteration 02 등록 때 Base를 `1f46ff6b` 대신 `1f46ff6c`로 잘못 적은 기록 오류임. 실제 부모 `1f46ff6b850fe707287f54d1c0f4dd62f13924be`로 정정하고 Step 6을 `▶ READY`로 되돌림. 코드·산출물 변경 없음.
 - **2026-11-30 (`R119` Step 6 리뷰 차단 — GPT Codex Reviewer)**: handoff 큐 Base `1f46ff6c850fe707287f54d1c0f4dd62f13924be`가 Git에 없고 Target `3360631c7a8ba99d8cf9e66e942b95ed710379f4`의 부모는 `1f46ff6b850fe707287f54d1c0f4dd62f13924be`임을 확인함. 이력으로 리뷰 Base를 임의 결정하지 않고 상태를 `🛑 BLOCKED`로 기록함. 담당자 Base 확인·정정 후 리뷰 재개 필요함.

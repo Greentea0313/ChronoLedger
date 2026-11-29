@@ -84,12 +84,12 @@
 - [ ] R118. [Run `r118-payment-notification-popup` 등록 2026-11-27 · Base `bbf5114` · Step 1~3 완료, `main` 병합 `df6af75` · Step 4 사용자 대기 · 🐳] 전날 결제 예정 요약 알림·알림 팝업·월간 리포트 차트·일별 누적 추이 — [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)
   - [x] 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·확인 쿼리 검증 완료(사용자 확인, 2026-11-27)
   - [ ] 사용자 확인: 배포(빌드 릴리스), 알림 팝업·월간 차트·누적 추이 화면, 다음 날 09:00 요약 알림 1건
-- [ ] R119. [Run `r119-galaxy-attendance-and-tauri-tray` · Step 1~6 완료, main 병합 `f53605b`·A10-R1 후속 병합 `e7b63a8`(2026-11-30) · Step 7 사용자 확인 대기 · 🐳] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)
+- [x] R119. [**완료(2026-11-30)** · Run `r119-galaxy-attendance-and-tauri-tray` Step 1~7 완료 · `main` 병합 `f53605b`·A10-R1 후속 병합 `e7b63a8` · `desktop-v0.4.0` · 🐳] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)
   - [x] 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` 재배포, `main` push, `desktop-v0.4.0` 릴리스 완료(사용자 알림, 2026-11-30)
-  - [ ] 사용자 확인: `main` push 후 설치된 PWA에서 출석체크 알림·`[출석체크 열기]` 버튼으로 앱 내 출석체크 진입 확인, Windows 트레이·토스트 확인(`119B-7`)
+  - [x] 사용자 확인: 설치된 PWA에서 `[출석체크 열기]`로 앱 내 출석체크 진입, Windows 트레이·토스트(`119B-7`) 확인 완료(사용자, 2026-11-30)
   - [x] 저장한 주간 링크 자동 이동이 공유 페이지의 앱 전환을 막던 문제를 A10-R1 버튼 탭 방식으로 수정·병합(`e7b63a8`, 2026-11-30)
   - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시
-- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · `R119` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
+- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · `R119` 마감(2026-11-30)으로 Step 1 `▶ READY`] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
