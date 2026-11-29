@@ -84,7 +84,8 @@
 - [ ] R118. [Run `r118-payment-notification-popup` 등록 2026-11-27 · Base `bbf5114` · Step 1~3 완료, `main` 병합 `df6af75` · Step 4 사용자 대기 · 🐳] 전날 결제 예정 요약 알림·알림 팝업·월간 리포트 차트·일별 누적 추이 — [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)
   - [x] 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·확인 쿼리 검증 완료(사용자 확인, 2026-11-27)
   - [ ] 사용자 확인: 배포(빌드 릴리스), 알림 팝업·월간 차트·누적 추이 화면, 다음 날 09:00 요약 알림 1건
-- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · R118 Step 4 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — 같은 명세 §6
+- [ ] R119. [명세 확정 2026-11-30(Gemini 4 Carbon `High`) · Run 등록 대기(`R116`보다 우선) · 🐳 SQL/Edge Function/Tauri 변경] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)
+- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · `R119` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 

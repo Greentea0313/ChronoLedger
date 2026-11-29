@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-11-30 (`R119` 명세 확정 — Gemini 4 Carbon `High`, Chief Architect)**: 질문 카드 2회(U1~U6)로 갤럭시 스토어 출석체크 모바일 전용 알림(기본 `OFF`, 주간 삼성 공식 링크 설정·`/dashboard/open-galaxy-store` 브리지, 서버·클라이언트 비모바일 제외) 및 Tauri 시스템 트레이 상주·OS 알림 설정/테스트 발송 명세 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)를 확정함(`src/**`·`sql/**` 미수정). 대기 중인 `R116`보다 `R119`를 먼저 진행함. 다음: `Gemini 4 Hydrogen (Medium)` Orchestrator가 Run 등록·워크트리 생성·모델 배정(`▶ READY`).
 - **2026-11-30 (갤럭시 스토어 출석체크 알림·Tauri 앱 내 푸시 알림 검토 요구 접수 — Gemini 4 Hydrogen `Medium`)**: 신규 알림 SQL·설정 UI·Tauri OS 알림 아키텍처 판단이 필요해 `docs/handoff.md`에 `📐 SPEC_NEEDED`로 등록하고 `Gemini 4 Carbon (High)`에 설계를 이관함.
 - **2026-11-29 (`R118` Step 4 완료 — 사용자 / 기록 — Gemini 4 Hydrogen `Medium`)**: 사용자가 Step 4 완료를 확인해 `R118` Step 4를 `✅ DONE`으로 기록하고, 대기 중이던 `R116` Step 1(`Claude Sonnet Medium`)을 `▶ READY`로 전환함.
 - **2026-11-27 (`desktop-v0.3.3` 릴리스 준비 — Claude Sonnet `Medium`, `main` 직접 수정)**: 버전을 `0.3.3`으로 올림(`package.json`·`package-lock.json`·`Cargo.toml`·`Cargo.lock` 앱 항목). `R118` 포함 릴리스용이며 태그 `desktop-v0.3.3` 생성·push는 사용자가 함.
