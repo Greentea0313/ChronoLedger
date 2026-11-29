@@ -85,7 +85,8 @@
   - [x] 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·확인 쿼리 검증 완료(사용자 확인, 2026-11-27)
   - [ ] 사용자 확인: 배포(빌드 릴리스), 알림 팝업·월간 차트·누적 추이 화면, 다음 날 09:00 요약 알림 1건
 - [ ] R119. [Run `r119-galaxy-attendance-and-tauri-tray` · Step 1~3 완료, `main` 병합 `f53605b`(2026-11-30, 리뷰 P4 3건 비차단) · Step 4 사용자 대기 · 🐳] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)
-  - [ ] 사용자 확인: `main` push, 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` Edge Function 재배포, 모바일 설정·브리지·09:00 푸시 확인, 데스크톱 태그 릴리스 후 트레이·토스트 확인(`119B-7`)
+  - [x] 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` 재배포, `main` push, `desktop-v0.4.0` 릴리스 완료(사용자 알림, 2026-11-30)
+  - [ ] 사용자 확인: 모바일 설정·브리지·09:00 푸시 실기기 확인, Windows 트레이·토스트 확인(`119B-7`)
   - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시
 - [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · `R119` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
