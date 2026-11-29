@@ -2,9 +2,19 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NotificationBell, formatCreatedAt, isSafeLinkPath } from "./notification-bell"
 
-const { from, rpc, push } = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), push: vi.fn() }))
+const { from, rpc, push, isTauri, listen, isMobileClientRuntime } = vi.hoisted(() => ({
+  from: vi.fn(),
+  rpc: vi.fn(),
+  push: vi.fn(),
+  isTauri: vi.fn(() => false),
+  listen: vi.fn(),
+  isMobileClientRuntime: vi.fn(() => false),
+}))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
+vi.mock("@tauri-apps/api/core", () => ({ isTauri }))
+vi.mock("@tauri-apps/api/event", () => ({ listen }))
+vi.mock("@/lib/push-notifications", () => ({ isMobileClientRuntime }))
 
 const row = (id: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -51,6 +61,9 @@ describe("formatCreatedAt", () => {
 describe("NotificationBell", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    isTauri.mockReturnValue(false)
+    isMobileClientRuntime.mockReturnValue(false)
+    listen.mockResolvedValue(vi.fn())
     rpc.mockResolvedValue({ data: 1, error: null })
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true })
   })
@@ -277,5 +290,68 @@ describe("NotificationBell", () => {
     fireEvent.click(screen.getByRole("button", { name: "삭제 확인" }))
     expect((await screen.findByRole("alert")).textContent).toContain("오프라인 상태에서는 알림을 삭제할 수 없습니다")
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it("R119 (119A-7): hides GALAXY_STORE_ATTENDANCE on desktop/Tauri and shows+navigates on mobile", async () => {
+    const galaxyRow = row("g1", {
+      title: "갤럭시 스토어 출석체크 알림",
+      body: "오늘의 갤럭시 스토어 출석체크를 진행하세요.",
+      link_path: "/dashboard/open-galaxy-store",
+      kind: "GALAXY_STORE_ATTENDANCE",
+    })
+    const regularRow = row("n1", { title: "일반 알림", kind: "FAVORITE_START" })
+
+    // Desktop runtime: galaxy row excluded from badge count and list
+    isMobileClientRuntime.mockReturnValue(false)
+    mockInbox({ data: [galaxyRow, regularRow], error: null })
+    const { unmount } = render(<NotificationBell userId="u1" />)
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("1"))
+    openBell()
+    expect(screen.queryByText("갤럭시 스토어 출석체크 알림")).toBeNull()
+    expect(screen.getByText("일반 알림")).toBeTruthy()
+    unmount()
+
+    // Mobile runtime: galaxy row included in badge count and list, and navigates to bridge
+    isMobileClientRuntime.mockReturnValue(true)
+    mockInbox({ data: [galaxyRow, regularRow], error: null })
+    render(<NotificationBell userId="u1" />)
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("2"))
+    openBell()
+    expect(screen.getByText("갤럭시 스토어 출석체크 알림")).toBeTruthy()
+    fireEvent.click(screen.getByText("갤럭시 스토어 출석체크 알림"))
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("mark_notifications_read", { p_notification_ids: ["g1"] }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/open-galaxy-store"))
+  })
+
+  it("R119 (119B-3): subscribes to chronoledger://poll-notifications in Tauri, debounces bursts, and cleans up on unmount", async () => {
+    isTauri.mockReturnValue(true)
+    let pollHandler: (() => void) | undefined
+    const unlisten = vi.fn()
+    listen.mockImplementation(async (_event: string, cb: () => void) => {
+      pollHandler = cb
+      return unlisten
+    })
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(100_000)
+    try {
+      mockInbox({ data: [], error: null })
+      const { unmount } = render(<NotificationBell userId="u1" />)
+      await waitFor(() => expect(from).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(listen).toHaveBeenCalledWith("chronoledger://poll-notifications", expect.any(Function)))
+
+      // Within 25s debounce window -> ignored
+      nowSpy.mockReturnValue(110_000)
+      pollHandler?.()
+      expect(from).toHaveBeenCalledTimes(1)
+
+      // After 25s -> reloads notifications
+      nowSpy.mockReturnValue(130_000)
+      pollHandler?.()
+      await waitFor(() => expect(from).toHaveBeenCalledTimes(2))
+
+      unmount()
+      expect(unlisten).toHaveBeenCalledTimes(1)
+    } finally {
+      nowSpy.mockRestore()
+    }
   })
 })
