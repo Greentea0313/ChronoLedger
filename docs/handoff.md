@@ -43,8 +43,8 @@
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 4a0a41abe560692f5a862541e992ac81f0ec28cd)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon (`High` — 도구에서 High 선택) / Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Maker (R119-A SQL·Edge Function)` 🐳 | 명세 §3.2·§3.3(119A-1~6). 격리된 업그레이드·신규 DB 각각 migration 2회 및 전체 `TESTS.sql` 통과. 허용 범위 파일만 커밋함 | Target `4a0a41abe560692f5a862541e992ac81f0ec28cd` |
 | **2** | **`✅ DONE (SHA: ea7c38453749394c90ac62db942be9ac77f201f9)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Claude Sonnet (`Medium`) / GitHub Copilot)* | `Maker (R119-A UI·브리지 + R119-B Tauri 트레이·알림)` | 명세 §3.1·§3.3(119A-7~10) & §4.1·§4.2(119B-1~6). 허용: `src/lib/push-notifications.ts`·`.test.ts`, `src/lib/tauri-notifications.ts`·`.test.ts`, 신규 `src/app/dashboard/open-galaxy-store/page.tsx`·테스트, `src/components/layout/notification-bell.tsx`·`.test.tsx`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`, `src/app/dashboard/layout.tsx`·테스트, `src-tauri/Cargo.toml`·`src-tauri/Cargo.lock`·`src-tauri/src/lib.rs`, 루트 `docs/handoff.md`·`docs/progress.md` | ✅ 아래 Step 2 완료 기록 (`ea7c38453749394c90ac62db942be9ac77f201f9`) |
-| **3** | **`🔄 IN_PROGRESS (main 병합 f53605b, 재검증·문서 마감 남음)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: Gemini 4 Carbon (`High` — 도구에서 High 선택) / GPT Codex — Maker와 겹치지 않는 독립 리뷰어)* | `Reviewer & Local DB·Rust Gate` 🐳 | Base `e449e8f` ↔ Target `ea7c38453749394c90ac62db942be9ac77f201f9` 정적 리뷰(URL allowlist·모바일 전용 경계·RLS·Tauri 수명주기), `review.json`·`test.json`, 🐳 격리 2경로 migration 2회·`TESTS.sql`, `cargo check`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`, 통과 시 `main` 병합·문서 마감. 허용: `artifacts/r119-galaxy-attendance-and-tauri-tray/**`, 루트 운영 문서 | `▶ 착수 가능 (Target SHA: ea7c38453749394c90ac62db942be9ac77f201f9)` |
-| **4** | **`⏳ WAITING`** | **사용자** | `운영 적용·배포·실기기 확인` | 명세 §6.2 체크리스트(운영 DB 마이그레이션·`send-notifications` Edge Function 재배포·웹/모바일 실기기 확인·`desktop-vX.Y.Z` 태그 릴리스·Windows 트레이/토스트 확인 `119B-7`) | `⏳ Step 3 병합 대기` |
+| **3** | **`✅ DONE (SHA: 3a8f2a5707e2f20ce66d8df2bb1792eedfaad001, main 병합 f53605b)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: Gemini 4 Carbon (`High` — 도구에서 High 선택) / GPT Codex — Maker와 겹치지 않는 독립 리뷰어)* | `Reviewer & Local DB·Rust Gate` 🐳 | Base `e449e8f` ↔ Target `ea7c38453749394c90ac62db942be9ac77f201f9` 정적 리뷰(URL allowlist·모바일 전용 경계·RLS·Tauri 수명주기), `review.json`·`test.json`, 🐳 격리 2경로 migration 2회·`TESTS.sql`, `cargo check`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`, 통과 시 `main` 병합·문서 마감. 허용: `artifacts/r119-galaxy-attendance-and-tauri-tray/**`, 루트 운영 문서 | `▶ 착수 가능 (Target SHA: ea7c38453749394c90ac62db942be9ac77f201f9)` |
+| **4** | **`▶ READY`** | **사용자** | `운영 적용·배포·실기기 확인` | 명세 §6.2 체크리스트(운영 DB 마이그레이션·`send-notifications` Edge Function 재배포·웹/모바일 실기기 확인·`desktop-vX.Y.Z` 태그 릴리스·Windows 트레이/토스트 확인 `119B-7`) | `▶ 사용자 차례 (main 병합 f53605b, push 전)` |
 
 #### ⏸️ 대기 Run: `R116` 공개 게임별 일정 페이지·SEO (`r116-public-game-pages`)
 
@@ -59,6 +59,17 @@
 | **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `⏳ Step 1 완료 대기` |
 | **3** | `⏳ WAITING` | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 병합 후 안내함 |
 
+
+#### 📝 `R119` Step 3 완료 기록 (2026-11-30, Claude Opus `High` Reviewer)
+
+- **범위**: Base `e449e8fc613958905ee8e41069fdddd60e67e55f` ↔ Target `ea7c38453749394c90ac62db942be9ac77f201f9`(Step 1·2 포함). 산출물 커밋 `3a8f2a5707e2f20ce66d8df2bb1792eedfaad001`(`review.json`·`test.json`·`run.json` `target_sha` 기입), `main` 병합 `f53605b`(`--no-ff`, 병합 후 `src`·`sql`·`src-tauri`·`supabase`가 Target과 동일함 확인). 원격: push 안 함.
+- **정적 리뷰**: P1~P3 없음, 비차단 P4 3건. URL 허용 목록(DB `CHECK`·클라이언트 `new URL`+정규식 이중 검증, `samsung.com.evil.kr`·`evil@`·포트·`\` 우회 불가), 모바일 전용 경계(`claim_pending_push_notifications` 종류별 구독 필터·Edge Function `isMobilePushSubscription`), RLS·결제 RPC·`sw.js` 무변경, Tauri 수명주기(`CloseRequested` 숨김·트레이 메뉴·60초 이벤트·`unlisten` 정리) 확인함.
+  - `R119-REV-001`(P4): 트레이 생성 실패 시에도 창 닫기 숨김이 켜져 있어 복원 수단 없이 숨겨질 수 있음 → 트레이 생성 성공 시에만 숨김 허용 권장.
+  - `R119-REV-002`(P4): PC·Tauri 알림함이 최근 30건을 받은 뒤 출석체크 행을 걸러내 표시 건수가 줄어듦 → 비모바일 조회에 `.neq('kind', 'GALAXY_STORE_ATTENDANCE')` 권장.
+  - `R119-REV-003`(P4): 데스크톱 권한 배지가 테스트 버튼을 누르기 전엔 `차단됨`을 표시하지 않음(표시상 문제).
+- **검증 (실제 실행)**: 🐳 `db reset` 후 업그레이드(Base `SCHEMA.sql` → 마이그레이션 2회)·신규(Target `SCHEMA.sql` → 마이그레이션 2회) 각각 `TESTS.sql` 65개 블록 PASS·최종 `ROLLBACK` PASS, 두 경로 `enqueue_daily_notifications`·`claim_pending_push_notifications` 본문 해시 일치, README 확인 쿼리 기대값 일치. 마이그레이션·`SCHEMA.sql` 함수 본문 텍스트 동일. `cargo check`·`cargo metadata --locked` 경고 0건, `tsc`·`lint`·Vitest 89파일 1,187개·`next build` 17/17 + CSP 주입 통과(Target·병합 후 `main` 둘 다). 로그 WARNING 5건은 기존 R107-A/C 실패 격리 블록의 의도된 출력임.
+- **미실행**: 390/900/1280 실화면·라이트/다크, Windows 트레이·토스트 실기기(`119B-7`) — Step 4 사용자 범위.
+- **남음 (Step 4 사용자)**: `main` push(웹 배포) → 운영 SQL Editor에서 `MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql` 적용·README 확인 쿼리 → `send-notifications` Edge Function 재배포(필수) → 모바일 설정·브리지·다음 날 09:00 푸시 확인 → 데스크톱 버전 상향·태그 릴리스 후 트레이·토스트 확인. P4 3건은 후속 후보(`docs/to-do.md`).
 
 #### 📝 `R119` Step 2 완료 기록 (2026-11-30, Gemini 4 Neon `High`)
 
