@@ -6,6 +6,16 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🗂️ 직전 완료 Run 이관: `r117-classification-axes-3` *(`R117` 캐릭터 분류 축 최대 2개 → 3개, 2026-11-30 이관)*
+
+- **Run ID**: `r117-classification-axes-3` **(완료, `main` 병합 `065fe4a322c602dad6f6b9fec27b6aee85948cfb`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
+- **Worktree 경로**: `.worktrees/r117-classification-axes-3` (브랜치 `collab/r117-classification-axes-3`, 매니페스트 `artifacts/r117-classification-axes-3/run.json`, 미삭제·원격 미push)
+- **Base SHA**: `123a70b699b80398999d171140eec6e471d2cc53` · **Target SHA**: `3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8` *(Iteration 02, 산출물 `a3f7c55`, `main` 병합 `065fe4a`)*
+- **명세**: 별도 문서 없이 `R13`·`R52` 명세 문구를 3축으로 갱신함.
+- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R117_CLASSIFICATION_AXES_3.sql`, `SCHEMA.sql`). **운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)**.
+- **구현 요약**: `is_valid_classification_schema`의 축 상한 `> 2` → `> 3`(기존 0~2축 게임 불변), `TEMPLATE_AXIS_MAX_COUNT = 3`·정규화 `slice(0, 3)`, 관리자 템플릿 폼 문구·`축 추가` 상한, 3축 요청 모달 회귀 테스트, `R52` 명세 갱신, 후속으로 필터 칩을 다시 누르면 `전체`로 돌아감(`main` `aebb7dc`).
+- **리뷰·검증**: Iteration 01 `R117-REV-001`·`002` 보완 후 Iteration 02 clean. 🐳 격리 DB 업그레이드·신규 경로 각 2회 멱등·`TESTS.sql` 63개 PASS, Vitest 1,150개·`next build` 통과.
+
 ### 🗂️ 상세 완료 기록: `r117-classification-axes-3` Step 1~2 *(2026-11-27 이관)*
 
 #### 📝 `r117-classification-axes-3` Step 1 (Maker) 완료 기록 (Claude Opus `High`, 2026-11-27)

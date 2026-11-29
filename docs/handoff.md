@@ -16,7 +16,7 @@
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | `▶ 착수 가능` |
+| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
 
 #### 📝 요구사항 접수 기록 (2026-11-30)
 
@@ -33,52 +33,17 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **활성 Run**: **`R118` 결제 예정 알림 요약·월간 리포트 차트·알림 팝업 (`r118-payment-notification-popup` — Base `bbf5114be937578e4db7b89da69e1aa32cf70238`, 브랜치 `collab/r118-payment-notification-popup`, 워크트리 `.worktrees/r118-payment-notification-popup`)** *(승인 명세 [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §0~§8. Run manifest `artifacts/r118-payment-notification-popup/run.json`, Step 1 Target `959c8c81e610d37a63801b61410c04d7eb9660b6`, Step 2 Target `af624ea6fc2419096f51d969f90231191e23e01b`)*
-- **목표**: 결제일 전날 사용자별 1건 요약 알림, 알림함의 결제/월간 리포트 팝업, 월간 카테고리 비교 차트·일별 누적 지출 추이 구현함.
-- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`, `sql/SCHEMA.sql`, `sql/tests/TESTS.sql`). 🐳 격리 로컬 Supabase 필요. 결제·환불 RPC, RLS 및 `expenses` 제약은 수정 금지함.
-- **수용 기준**: ① 명세 §3.2·§3.3 및 118A-1~7: `EXPENSE_D1` 사용자·결제일별 1건 요약, 마이그레이션/기준 스키마/README/테스트 동기화 ② 명세 §4.1·§4.2 및 118B-1~6: 알림함 선택 시 유형별 읽기 전용 팝업·기존 이동 동작 유지 ③ 명세 §5.1~§5.3 및 118C-1~4: 카테고리별 월 비교·일별 누적 확정 지출 차트 ④ 날짜·KST·정렬·빈/오류 상태 Vitest 검증 ⑤ tsc·lint·Vitest·build 통과 ⑥ 390/900/1280 너비·라이트/다크 실화면 확인 ⑦ 리뷰어의 정적 리뷰·격리 DB 업그레이드/신규 경로 통과 후 병합 ⑧ 기기 푸시·Tauri 클릭 동작 불변.
-- **모델 배정**: SQL Maker는 Claude Opus `High`(SQL 승격 조건), UI Maker는 Claude Sonnet `Medium`, Reviewer는 GPT Codex. 모델 간 파일 충돌을 피하도록 한 worktree에서 Maker 두 단계를 순차 실행함.
+- **활성 Run**: **`R119` 갤럭시 스토어 출석체크 모바일 알림(KST 09:00)·주간 링크 브리지·Tauri 트레이·OS 알림 (`r119-galaxy-attendance-and-tauri-tray` — Base `e449e8fc613958905ee8e41069fdddd60e67e55f`, 브랜치 `collab/r119-galaxy-attendance-and-tauri-tray`, 워크트리 `.worktrees/r119-galaxy-attendance-and-tauri-tray`)** *(승인 명세 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §0~§6. Run manifest `artifacts/r119-galaxy-attendance-and-tauri-tray/run.json`)*
+- **목표**: ① `GALAXY_STORE_ATTENDANCE` KST 09:00 모바일 전용 알림·삼성 공식 도메인 주간 링크 설정·`/dashboard/open-galaxy-store` 브리지(`samsungapps://MainPage` 기본 폴백 포함), ② Tauri 시스템 트레이 상주(`CloseRequested` 숨김 + 60초 폴링)·데스크톱 OS 알림 ON/OFF·테스트 알림 구현함.
+- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`). 🐳 Docker Desktop 필요. 결제·환불 RPC, 기존 11종 알림·팝업(`R118`), `public/sw.js`는 수정 금지함.
+- **수용 기준**: ① 명세 §3.2·§3.3(119A-1~6): 멱등 마이그레이션·기준 스키마/타입 동기화·모바일 전용 푸시 클레임/발송 필터 ② 명세 §3.1·§3.3(119A-7~10): 모바일 전용 벨 표시·브리지(`samsungapps://MainPage` 폴백)·설정 토글/URL 검증·컬럼 폴백 ③ 명세 §4.1·§4.2(119B-1~6): `tray-icon`·트레이 숨김/60초 폴링·데스크톱 알림 설정/테스트 알림·`cargo check`·`tsc`·`lint`·Vitest·`build` 통과 ④ 독립 정적 리뷰(`review.json` clean)·🐳 격리 2경로 DB/Rust 게이트 통과 후 `main` 병합.
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 959c8c81e610d37a63801b61410c04d7eb9660b6)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Maker (R118-A SQL·알림 설정 문구)` | 명세 §3.2·§3.3, 118A-1~7. 허용: `sql/migrations/MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` | 구현 커밋 대기 |
-| **2** | **`✅ DONE (Iteration 02 SHA: af624ea6fc2419096f51d969f90231191e23e01b)`** | **GPT Codex** *(GitHub Copilot 토큰 소진에 따른 Fallback 수행)* | `Maker (R118-B·C 조회 페이지 처리 보완)` | `notification-report-popup.tsx`의 월간 조회를 1,000행 이상 페이지 처리하고 누락 없는 차트 합산 및 회귀 테스트를 추가함. 허용: `src/components/layout/notification-bell.tsx`·`.test.tsx`, 신규 `src/components/layout/notification-*-popup.tsx`·테스트, 신규 `src/lib/monthly-report.ts`·`.test.ts`, `src/app/dashboard/expenses/page.tsx`·관련 테스트, 루트 `docs/handoff.md`·`docs/progress.md` | Iteration 02 완료 기록 참조 |
-| **3** | **`✅ DONE (artifact 1f6291f264fcc846e6ac44bb7601cef5a720c2bd, main 병합 df6af75d3d745fe8dbd88bfc5752b692dd43ea82)`** | **Claude Sonnet (`Medium`)** *(Fallback: Claude Opus (`High`))* | `Reviewer & Local DB Gate` | Base `bbf5114` ↔ Maker Target 정적 리뷰, `review.json`·`test.json`, 업그레이드/신규 DB 각각 migration 2회·전체 `TESTS.sql`, tsc·lint·Vitest·build·실화면 390/900/1280 점검, 통과 시 main 병합·문서 마감. Copilot 토큰 소진과 GPT Codex의 Iteration 02 Maker 대체에 따라 Claude Sonnet을 독립 리뷰어로 지정함. 허용: `artifacts/r118-payment-notification-popup/**`, 루트 운영 문서 | Step 3 완료 기록 참조 |
-| **4** | **`✅ DONE (2026-11-29 사용자 확인 완료)`** | **사용자** | 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·README 확인 쿼리·배포, 다음 날 09:00 알림 1건·팝업·누적 차트 확인 | 2026-11-27 운영 DB 마이그레이션 적용·검증 및 2026-11-29 배포·실사용 화면 확인까지 모두 완료됨 |
-
-#### 📝 `r118-payment-notification-popup` Step 1 완료 기록 (2026-11-27, Claude Opus `High`)
-
-- **Target SHA**: `959c8c81e610d37a63801b61410c04d7eb9660b6` (워크트리 커밋, 미병합·원격 미push)
-- **변경 파일**: 신규 `sql/migrations/MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`, `sql/SCHEMA.sql`(`enqueue_daily_notifications()` 3번 절만), `sql/README.md`(B절 1행·확인 쿼리), `sql/tests/TESTS.sql`(R39 `EXPENSE_D1` 단정 요약 형식으로 갱신·기본값 재실행 정리 조건 수정·새 `R118A-01` 블록·헤더 표), `src/components/settings/notification-settings-card.tsx`(설명 문구 1건)
-- **결정·가정**: 마이그레이션 함수 본문은 `SCHEMA.sql` 본문을 글자 그대로 복사함(CR 제거 후 동일 확인). `R118A-01`은 전용 사용자 C를 만들어 앞선 R39·R107B 고정 데이터와 섞이지 않게 함. 설정 문구 전용 Vitest는 추가하지 않음(문구 1건, 토글 저장·복원은 기존 `settings/page.test.tsx`가 검증).
-- **검증 (실제 실행)**: 🐳 로컬 Supabase `db reset` 후 ① 업그레이드 경로(Base `bbf5114` `SCHEMA.sql` → 마이그레이션 2회) ② 신규 경로(새 `SCHEMA.sql` → 마이그레이션 2회) 각각 `TESTS.sql` 64개 블록 PASS·최종 `ROLLBACK` PASS. 두 경로 함수 본문 해시 일치, README 확인 쿼리 `true, true, true, false`. 변이: 구버전 함수로 되돌리면 R39 `EXPENSE_D1` 단정 FAIL 확인 후 복원. `tsc`·`lint`·Vitest 85파일 1,152개·`git diff --check` 통과. 테스트 로그 WARNING 5건은 기존 R107-A/C 실패 격리 블록의 의도된 출력임.
-- **남음**: Step 2(UI)·Step 3(리뷰·병합)·Step 4(운영 적용). `next build`·실화면은 Step 2 이후 확인함.
-
-#### 📝 `r118-payment-notification-popup` Step 2 완료 기록 (2026-11-27, Claude Sonnet `Medium`)
-
-- **Target SHA**: `1c74e41101e71586ba9b6a7a62f430d64365776a` (워크트리 커밋, 미병합·원격 미push)
-- **변경 파일**: 신규 `src/lib/monthly-report.ts`·`.test.ts`, 신규 `src/components/layout/notification-payment-popup.tsx`·`notification-report-popup.tsx`·`notification-popups.test.tsx`, `notification-bell.tsx`·`.test.tsx`(조회 열 `kind, scheduled_for` 추가·팝업 분기), `src/app/dashboard/expenses/page.tsx`·`.test.tsx`(일별 누적 확정 지출 카드).
-- **결정·가정**: 팝업 조회에 `user_id` 조건을 추가함(RLS와 이중 방어, 명세 B3의 「본인」 반영). 팝업 닫힘 시 `onCloseAutoFocus`로 알림함 버튼에 포커스 복귀. 월간 리포트 팝업은 알림 본문(`body`)을 설명으로 그대로 표시. 누적 카드는 지출 탭 그리드에 `lg:col-span-2` 전체 폭으로 배치(차트 3개라 홀수 칸 방지). 선택 달 색 `#6366F1`(월별 추이 막대와 동일), 전달 색 `rgb(var(--text-secondary))`.
-- **검증 (실제 실행)**: `tsc --noEmit`·`npm run lint`·Vitest 전체 1,168개(신규 포함)·`git diff --check` 통과. `next build` 통과(정적 페이지 16/16, 워크트리에 메인의 `.env.local`을 복사해 실행, 해당 파일은 gitignore 대상이라 미커밋). Reviewer도 워크트리에 `.env.local` 복사 필요.
-- **남음(미검증)**: 390/900/1280 너비·라이트/다크 실화면 확인(118B-5·118C-4)은 하지 않음 → Step 3 Reviewer 또는 사용자 확인. 원격 브랜치 push 안 함.
-
-#### 📝 `r118-payment-notification-popup` Step 2 Iteration 02 완료 기록 (2026-11-27, GPT Codex — Copilot Fallback)
-
-- **Target SHA**: `af624ea6fc2419096f51d969f90231191e23e01b` (워크트리 커밋, 미병합·미push)
-- **변경 파일**: `src/components/layout/notification-report-popup.tsx`, `src/components/layout/notification-popups.test.tsx`.
-- **조치**: R118-REV-001에 따라 월간 리포트 조회를 날짜·ID 오름차순으로 정렬하고 1,000행 단위 페이지 처리함. 한 페이지 조회 실패 시 부분 합계 대신 오류 상태를 표시함. 첫 1,000건과 다음 페이지 데이터가 모두 차트 합계에 반영되는 회귀 테스트 추가함.
-- **검증 (실제 실행)**: `npx tsc --noEmit`, `npm run lint`, 대상 Vitest 8건, 전체 Vitest 87파일·1,169건, `npm run build`(정적 페이지 16/16), `git diff --check` 통과함. 코드 변경이 UI 전용이라 SQL은 수정하지 않음.
-- **남음**: Step 3 독립 정적 리뷰·재검증, 390/900/1280 너비 및 라이트/다크 실화면 확인, 이후 Step 4 운영 적용·사용자 확인임. Copilot 토큰 소진에 따라 Maker Fallback으로 GPT Codex가 수행함.
-
-#### 📝 `r118-payment-notification-popup` Step 3 완료 기록 (2026-11-27, Claude Sonnet `Medium`, 독립 리뷰어)
-
-- **리뷰 범위**: Base `bbf5114` ↔ Target `af624ea6fc2419096f51d969f90231191e23e01b`(범위 확인: Target이 HEAD 조상, `git diff Target HEAD -- src sql` 비어 있음). 산출물 커밋 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`(`iteration-02/review.json` `clean`·`test.json` `passed`, 스키마 검증 통과), `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`(충돌 없음).
-- **정적 리뷰 결과**: 신규 발견 없음. `SCHEMA.sql`·마이그레이션의 `enqueue_daily_notifications()` 본문이 글자 그대로 같음. 3번 절만 바뀌고 결제·환불 RPC·RLS·`expenses` 제약·`sw.js`는 diff에 없음. `R118-REV-001`(월간 조회 1,000행 한도)은 `af624ea`의 `order`+`range` 페이지 처리와 회귀 테스트로 해소됨 확인함.
-- **산출물 정정**: iteration-01 `review.json`·`test.json` 끝에 리터럴 `
-`이 붙어 JSON이 깨져 있어 제거함(내용 불변). `run.json` `target_sha`를 `af624ea…`로 갱신함.
-- **검증 (실제 실행)**: Target에서 `tsc`·`lint`·Vitest 87파일 1,169건·`build`(16/16) 통과. 🐳 `db reset` 후 ① 업그레이드(Base `SCHEMA.sql` → migration 2회) ② 신규(Target `SCHEMA.sql` → migration 2회) 각각 `TESTS.sql` 64개 PASS·최종 `ROLLBACK`, 두 경로 함수 해시 일치, README 확인 쿼리 `true, true, true, false`. 컨테이너 안 파일 해시로 각 경로가 의도한 스키마를 썼음을 확인함(첫 시도는 `docker cp` 경로 오류로 무효 처리 후 재실행함). `main` 병합 후 `tsc`·`lint`·Vitest 1,169건·`build` 재통과함.
-- **미검증**: 390/900/1280 너비·라이트/다크 실화면(118B-5·118C-4)은 로그인 가능한 테스트 사용자·데이터가 없어 하지 않음(운영 계정 자격 증명 미사용) → Step 4에서 사용자 확인. 원격 push 안 함.
-- **남음**: Step 4(사용자): 운영 SQL Editor에서 `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·README 확인 쿼리(적용한 날 `enqueue_daily_notifications()` 수동 재실행 금지), 배포, 알림 팝업·월간 차트·누적 추이 화면 확인.
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon (`High` — 도구에서 High 선택) / Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Maker (R119-A SQL·Edge Function)` 🐳 | 명세 §3.2·§3.3(119A-1~6). 🐳 Docker Desktop 필요. 허용: 신규 `sql/migrations/MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, `supabase/functions/send-notifications/index.ts`·관련 테스트, 루트 `docs/handoff.md`·`docs/progress.md` | `▶ 착수 가능` |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Claude Sonnet (`Medium`) / GitHub Copilot)* | `Maker (R119-A UI·브리지 + R119-B Tauri 트레이·알림)` | 명세 §3.1·§3.3(119A-7~10) & §4.1·§4.2(119B-1~6). 허용: `src/lib/push-notifications.ts`·`.test.ts`, `src/lib/tauri-notifications.ts`·`.test.ts`, 신규 `src/app/dashboard/open-galaxy-store/page.tsx`·테스트, `src/components/layout/notification-bell.tsx`·`.test.tsx`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`, `src/app/dashboard/layout.tsx`·테스트, `src-tauri/Cargo.toml`·`src-tauri/Cargo.lock`·`src-tauri/src/lib.rs`, 루트 `docs/handoff.md`·`docs/progress.md` | `⏳ Step 1 완료 대기` |
+| **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: Gemini 4 Carbon (`High` — 도구에서 High 선택) / GPT Codex — Maker와 겹치지 않는 독립 리뷰어)* | `Reviewer & Local DB·Rust Gate` 🐳 | Base `e449e8f` ↔ Target 정적 리뷰(URL allowlist·모바일 전용 경계·RLS·Tauri 수명주기), `review.json`·`test.json`, 🐳 격리 2경로 migration 2회·`TESTS.sql`, `cargo check`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`, 통과 시 `main` 병합·문서 마감. 허용: `artifacts/r119-galaxy-attendance-and-tauri-tray/**`, 루트 운영 문서 | `⏳ Step 2 완료 대기` |
+| **4** | **`⏳ WAITING`** | **사용자** | `운영 적용·배포·실기기 확인` | 명세 §6.2 체크리스트(운영 DB 마이그레이션·`send-notifications` Edge Function 재배포·웹/모바일 실기기 확인·`desktop-vX.Y.Z` 태그 릴리스·Windows 트레이/토스트 확인 `119B-7`) | `⏳ Step 3 병합 대기` |
 
 #### ⏸️ 대기 Run: `R116` 공개 게임별 일정 페이지·SEO (`r116-public-game-pages`)
 
@@ -116,21 +81,11 @@
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/t1-t4-desktop-and-followups-spec.md`](t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/to-do.md` T1~T4 |
 
 
-### 🗂️ 직전 완료 Run 기록: `r117-classification-axes-3` *(`R117` 캐릭터 분류 축 최대 2개 → 3개)*
+### 🗂️ 직전 완료 Run 기록: `r118-payment-notification-popup` *(`R118` 결제 예정 알림 요약·알림 팝업·월간 리포트 차트)*
 
-- **Run ID**: `r117-classification-axes-3` **(완료, `main` 병합 `065fe4a322c602dad6f6b9fec27b6aee85948cfb`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
-- **Worktree 경로**: `.worktrees/r117-classification-axes-3` (브랜치 `collab/r117-classification-axes-3`, 매니페스트 `artifacts/r117-classification-axes-3/run.json`, 미삭제·원격 미push)
-- **Base SHA**: `123a70b699b80398999d171140eec6e471d2cc53` · **Target SHA**: `3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8` *(Iteration 02, 산출물 `a3f7c55`, `main` 병합 `065fe4a`)*
-- **명세**: 별도 문서 없이 `R13`·`R52` 명세 문구를 3축으로 갱신함. Step 1~2 상세 기록은 `docs/archive/handoff-archive.md`로 옮김.
-- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R117_CLASSIFICATION_AXES_3.sql`, `SCHEMA.sql`). **운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)**.
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (Iteration 02, SHA: 3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Maker (R117 SQL 제약·화면 3축 대응·명세)` | 요청 모달의 3축 Vitest 회귀 추가, R52 현재 UI 명세를 class1~3으로 갱신. 레이아웃 실화면 확인은 Step 3로 이관함 | `R117-REV-001`·`002` 보완함 |
-| **2** | **`✅ DONE (artifact a3f7c55, main 병합 065fe4a322c602dad6f6b9fec27b6aee85948cfb)`** | **GPT Codex** *(Fallback: Claude Sonnet `Medium` — Maker인 Opus 제외)* | `Reviewer & Local DB Gate` | Iteration 02 재리뷰·격리 DB 양 경로·앱 검증·main 재검증 통과 | Step 2 Iteration 02 기록 참조 |
-| **3** | **`✅ DONE (2026-11-27, 사용자 확인)`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 배포, 한 게임에 세 번째 분류 축 추가·390/900/1280 화면 및 필터 확인 | 사용자가 운영 적용·배포·화면·필터 확인을 마쳤다고 알림(세부 결과 기록은 사용자 말뿐). 후속 필터 칩 다시 누르면 `전체`로(`main` `aebb7dc`) 사용자 dev 서버 확인 완료 |
-
-#### 📝 `r117-classification-axes-3` 핵심 요약 (2026-11-27)
-
-- **구현**: `is_valid_classification_schema`의 축 상한 `> 2` → `> 3`(기존 0~2축 게임 불변), `TEMPLATE_AXIS_MAX_COUNT = 3`·정규화 `slice(0, 3)`, 관리자 템플릿 폼 문구·`축 추가` 상한, 3축 요청 모달 회귀 테스트, `R52` 명세 갱신, 후속으로 필터 칩을 다시 누르면 `전체`로 돌아감(`main` `aebb7dc`).
-- **리뷰·검증**: Iteration 01 `R117-REV-001`·`002` 보완 후 Iteration 02 clean. 🐳 격리 DB 업그레이드·신규 경로 각 2회 멱등·`TESTS.sql` 63개 PASS, Vitest 1,150개·`next build` 통과.
+- **Run ID**: `r118-payment-notification-popup` **(완료, `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`, Step 4 사용자 확인 2026-11-29)** · **Orchestrator**: GPT Codex *(등록)*
+- **Worktree 경로**: `.worktrees/r118-payment-notification-popup` (브랜치 `collab/r118-payment-notification-popup`, 매니페스트 `artifacts/r118-payment-notification-popup/run.json`, 미삭제·원격 미push)
+- **Base SHA**: `bbf5114be937578e4db7b89da69e1aa32cf70238` · **Target SHA**: `af624ea6fc2419096f51d969f90231191e23e01b` *(Iteration 02, 산출물 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`, `main` 병합 `df6af75`)*
+- **명세**: [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §0~§8.
+- **구현 요약**: 전날 결제 예정 알림(`EXPENSE_D1`)을 사용자·결제일당 1건(`내일 결제 예정 N건`)으로 요약(`MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`), 알림함 결제/월간 리포트 읽기 전용 팝업(1,000행 단위 페이지 조회), 월간 카테고리 비교 막대·지출 페이지 일별 누적 확정 지출 꺾은선 추가함.
+- **리뷰·검증·마감**: Step 3 독립 정적 리뷰 `clean`, 🐳 업그레이드·신규 2경로 migration 2회·`TESTS.sql` 64개 PASS, `tsc`·`lint`·Vitest 1,169건·`build`(16/16) 통과 후 `main` 병합. Step 4 운영 DB 적용·배포·실화면 확인 완료(2026-11-29).
