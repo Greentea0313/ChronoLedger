@@ -40,8 +40,8 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon (`High` — 도구에서 High 선택) / Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Maker (R119-A SQL·Edge Function)` 🐳 | 명세 §3.2·§3.3(119A-1~6). 🐳 Docker Desktop 필요. 허용: 신규 `sql/migrations/MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, `supabase/functions/send-notifications/index.ts`·관련 테스트, 루트 `docs/handoff.md`·`docs/progress.md` | `▶ 착수 가능` |
-| **2** | **`⏳ WAITING`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Claude Sonnet (`Medium`) / GitHub Copilot)* | `Maker (R119-A UI·브리지 + R119-B Tauri 트레이·알림)` | 명세 §3.1·§3.3(119A-7~10) & §4.1·§4.2(119B-1~6). 허용: `src/lib/push-notifications.ts`·`.test.ts`, `src/lib/tauri-notifications.ts`·`.test.ts`, 신규 `src/app/dashboard/open-galaxy-store/page.tsx`·테스트, `src/components/layout/notification-bell.tsx`·`.test.tsx`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`, `src/app/dashboard/layout.tsx`·테스트, `src-tauri/Cargo.toml`·`src-tauri/Cargo.lock`·`src-tauri/src/lib.rs`, 루트 `docs/handoff.md`·`docs/progress.md` | `⏳ Step 1 완료 대기` |
+| **1** | **`✅ DONE (SHA: 4a0a41abe560692f5a862541e992ac81f0ec28cd)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon (`High` — 도구에서 High 선택) / Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Maker (R119-A SQL·Edge Function)` 🐳 | 명세 §3.2·§3.3(119A-1~6). 격리된 업그레이드·신규 DB 각각 migration 2회 및 전체 `TESTS.sql` 통과. 허용 범위 파일만 커밋함 | Target `4a0a41abe560692f5a862541e992ac81f0ec28cd` |
+| **2** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High` — 도구에서 High 선택), Fallback 2: Claude Sonnet (`Medium`) / GitHub Copilot)* | `Maker (R119-A UI·브리지 + R119-B Tauri 트레이·알림)` | 명세 §3.1·§3.3(119A-7~10) & §4.1·§4.2(119B-1~6). 허용: `src/lib/push-notifications.ts`·`.test.ts`, `src/lib/tauri-notifications.ts`·`.test.ts`, 신규 `src/app/dashboard/open-galaxy-store/page.tsx`·테스트, `src/components/layout/notification-bell.tsx`·`.test.tsx`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`, `src/app/dashboard/layout.tsx`·테스트, `src-tauri/Cargo.toml`·`src-tauri/Cargo.lock`·`src-tauri/src/lib.rs`, 루트 `docs/handoff.md`·`docs/progress.md` | `▶ 착수 가능 (Target SHA: 4a0a41abe560692f5a862541e992ac81f0ec28cd)` |
 | **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: Gemini 4 Carbon (`High` — 도구에서 High 선택) / GPT Codex — Maker와 겹치지 않는 독립 리뷰어)* | `Reviewer & Local DB·Rust Gate` 🐳 | Base `e449e8f` ↔ Target 정적 리뷰(URL allowlist·모바일 전용 경계·RLS·Tauri 수명주기), `review.json`·`test.json`, 🐳 격리 2경로 migration 2회·`TESTS.sql`, `cargo check`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`, 통과 시 `main` 병합·문서 마감. 허용: `artifacts/r119-galaxy-attendance-and-tauri-tray/**`, 루트 운영 문서 | `⏳ Step 2 완료 대기` |
 | **4** | **`⏳ WAITING`** | **사용자** | `운영 적용·배포·실기기 확인` | 명세 §6.2 체크리스트(운영 DB 마이그레이션·`send-notifications` Edge Function 재배포·웹/모바일 실기기 확인·`desktop-vX.Y.Z` 태그 릴리스·Windows 트레이/토스트 확인 `119B-7`) | `⏳ Step 3 병합 대기` |
 
@@ -58,6 +58,14 @@
 | **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `⏳ Step 1 완료 대기` |
 | **3** | `⏳ WAITING` | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 병합 후 안내함 |
 
+
+#### 📝 `R119` Step 1 완료 기록 (2026-11-30, GPT Codex Maker)
+
+- **Target SHA**: `4a0a41abe560692f5a862541e992ac81f0ec28cd` (Base `e449e8fc613958905ee8e41069fdddd60e67e55f`).
+- **변경 파일**: Galaxy Store 출석체크 알림 유형·기본 OFF 설정·삼성 공식 호스트 URL 제약·KST 일일 큐잉 및 모바일 구독만 푸시 클레임/발송하도록 마이그레이션·기준 스키마·Edge Function·생성 타입·README·SQL/Edge 회귀 테스트 추가함.
+- **결정·주의**: 기본 설정 OFF이며 알림 큐는 설정 행이 있고 켠 사용자만 대상으로 함. Galaxy 알림은 Android/iOS PWA 플랫폼 또는 모바일 UA 라벨 구독에 한정함. 운영 DB 적용·Edge Function 재배포는 사용자 Step 4에서 수행해야 함.
+- **검증**: 업그레이드 경로는 Base `SCHEMA.sql`, 신규 경로는 Target `SCHEMA.sql` 적용 후 각각 R119 migration 2회 및 전체 `sql/tests/TESTS.sql` 통과함. `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(87 files, 1,170 tests), `git diff --check` 통과함. 격리 프로젝트 stop 명령은 정리 중 장시간 무응답으로 중단함.
+- **남은 작업**: Step 2 UI·브리지·Tauri 구현, Step 3 독립 리뷰·검증·병합, Step 4 운영 적용 및 실기기 확인임.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
