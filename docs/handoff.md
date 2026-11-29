@@ -15,17 +15,15 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-27, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Gemini 4 Carbon의 Fallback 1; Gemini 공용 한도 소진으로 Carbon/Neon 배정 보류, 그 외 설계 권한 fallback 없음)* | `Chief Architect Fallback 1 (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록의 미결 제품 결정과 수용 기준을 명세함 | [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) — 질문 카드 4건 확정(U1~U4), `R118-A`(SQL)·`B`(알림 팝업)·`C`(리포트 차트·누적 추이) 결정·인수 기준·모델 배정 권고(§7) |
-| **2** | **`✅ DONE (Run 등록, Base bbf5114be937578e4db7b89da69e1aa32cf70238)`** | **GPT Codex** *(사용자 요청에 따른 임시 Orchestrator; Fallback: GitHub Copilot)* | `Orchestrator` | Run `r118-payment-notification-popup`·전용 worktree 생성, Step 1~4·모델·허용 파일 범위 등록함. `R118`을 `R116`보다 먼저 진행함 | Run block 참조 |
+| **1** | **`📐 SPEC_NEEDED`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | `⏳ 설계 대기` |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback: Claude Sonnet (`Medium`))* | `Orchestrator` | 설계 확정 후 Run 등록·worktree 생성·Step별 모델 배정 수행 | `⏳ Step 1 설계 확정 대기` |
 
-#### 📝 요구사항 접수 기록 (2026-11-27)
+#### 📝 요구사항 접수 기록 (2026-11-30)
 
-- **요청 요지**: ① 결제 예정 요약은 `내일 결제 예정 N건`으로 표시하고 알림은 1회만 보냄 ② 월간 지출 리포트에 별도 그래프 시각화를 검토함 ③ 대시보드에서 알림을 누르면 그 알림에 해당하는 결제만 팝업 카드로 표시함.
-- **설계 이관 사유**: R107-B의 오늘 예정 요약·항목별 D-1 알림과 R114 월간 리포트가 함께 있음. R114 §4.1 B11은 차트를 추가하지 않기로 명시함. 알림 빈도·중복 기준, 리포트 수치와 차트 범위, 알림-지출 연결·팝업 흐름이 기존 승인 문서만으로 결정되지 않으며 알림 SQL·지출 UI·대시보드의 여러 모듈에 걸침.
-- **초기 설계 질문**: ① 기존 `EXPENSE_D1` 항목별 알림과 `EXPENSE_DUE_TODAY` 일별 요약 중 무엇을 대체/유지할지, “1회”의 범위와 발송 시점(KST), 해당 일의 예정 지출 집계 규칙 ② 월간 차트 종류·기간·축·`PLANNED` 포함 여부와 R114 리포트/예산 그래프와의 관계 ③ 팝업 대상 알림 종류와 지출 선택 규칙(예정일·상태·정렬), 읽음 처리, 상세 금액·항목명 노출 범위 ④ 알림 클릭 동작을 대시보드 팝업으로 바꿀 범위. 질문 카드 U1~U4 결정은 R118 명세 §1에 기록함.
-- **관련 문서·코드**: `docs/r113-r116-data-budget-public-spec.md` §4(B7·B9·B11·114-3·114-5), `docs/r107-recurring-expense-automation-spec.md` §5, `docs/push-notification-research.md` §11.3, `sql/SCHEMA.sql` `enqueue_daily_notifications()`, `src/components/layout/notification-bell.tsx`, `src/app/dashboard/page.tsx`, `src/app/dashboard/expenses/page.tsx`, `docs/to-do.md` R107-B.
-- **우선순위**: 사용자 요청에 따라 R118을 R116보다 먼저 진행함. R116 기존 승인 범위는 보존하며 R118 Step 4 완료 후 R116 Step 1을 재개함.
-- **처리 결과 (2026-11-27, Claude Opus `High`)**: ① 건별 `EXPENSE_D1` → 사용자·결제일당 `내일 결제 예정 N건` 1건, 당일 `EXPENSE_DUE_TODAY` 유지 ② 월간 리포트 알림 팝업에 카테고리별 확정 지출 막대(대상 달 vs 전달) + 지출 페이지 일별 누적 확정 지출 꺾은선 ③ 팝업 대상은 결제 예정 알림 2종과 월간 리포트, 결제 예정 팝업은 `target_date = scheduled_for`의 `PLANNED`·`CONFIRMED` 읽기 전용 목록 ④ 상단 알림함에서 어느 화면이든 그 자리 팝업, 푸시 클릭은 현행 이동. 상세는 명세 §1~§6.
+- **요청 요지**: ① 갤럭시 스토어 출석체크 알림 기능(KST 09:00), 기존 알림들과 같이 설정에서 ON/OFF 가능 ② Tauri 데스크톱 앱 내에서 푸시/OS 알림을 보낼 수는 없는지 기능 검토.
+- **설계 이관 사유**: 신규 알림 유형(`notification_settings`·`notifications`·`enqueue_daily_notifications()` SQL 변경 및 설정 UI·알림함 연동)과 Tauri 데스크톱 OS 알림 아키텍처(`tauri_plugin_notification` 활용 범위, 앱 실행 중 vs 종료 시 수신 한계, Web Push와의 중복 방지)가 기존 승인 문서만으로 결정되지 않으며 DB·설정·Tauri·알림 여러 모듈에 걸침.
+- **초기 설계 질문**: ① 갤럭시 스토어 출석체크 알림의 발송 주기·기본값(ON/OFF), 알림 문구 및 클릭 동작(단순 리마인드 vs 외부 스토어/페이지 이동), 웹 푸시·알림함 포함 여부 ② Tauri 앱 내 알림 범위(앱 실행/최소화 중 OS 토스트 알림 vs 트레이 상주·백그라운드 수신 필요 여부, 중복 발송 방지 기준) ③ 대기 중인 `R116`과의 우선순위.
+- **관련 문서·코드**: `docs/push-notification-research.md`, `sql/SCHEMA.sql`(`notification_settings`, `notifications`, `enqueue_daily_notifications()`), `src/components/settings/notification-settings-card.tsx`, `src/lib/push-notifications.ts`, `src-tauri/src/lib.rs`(`tauri_plugin_notification::init()`), `src/components/layout/notification-bell.tsx`.
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 

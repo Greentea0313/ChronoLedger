@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-11-30 (갤럭시 스토어 출석체크 알림·Tauri 앱 내 푸시 알림 검토 요구 접수 — Gemini 4 Hydrogen `Medium`)**: 신규 알림 SQL·설정 UI·Tauri OS 알림 아키텍처 판단이 필요해 `docs/handoff.md`에 `📐 SPEC_NEEDED`로 등록하고 `Gemini 4 Carbon (High)`에 설계를 이관함.
 - **2026-11-29 (`R118` Step 4 완료 — 사용자 / 기록 — Gemini 4 Hydrogen `Medium`)**: 사용자가 Step 4 완료를 확인해 `R118` Step 4를 `✅ DONE`으로 기록하고, 대기 중이던 `R116` Step 1(`Claude Sonnet Medium`)을 `▶ READY`로 전환함.
 - **2026-11-27 (`desktop-v0.3.3` 릴리스 준비 — Claude Sonnet `Medium`, `main` 직접 수정)**: 버전을 `0.3.3`으로 올림(`package.json`·`package-lock.json`·`Cargo.toml`·`Cargo.lock` 앱 항목). `R118` 포함 릴리스용이며 태그 `desktop-v0.3.3` 생성·push는 사용자가 함.
 - **2026-11-27 (`R118` 운영 DB 적용 확인 — 사용자 / 기록 — Claude Sonnet `Medium`)**: 사용자가 `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 운영 적용·검증을 마쳤다고 알려 Step 4를 `IN_PROGRESS`로 갱신함. 빌드 릴리스·화면 확인 후 Run을 닫고 `R116`을 재개함.
