@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-11-30 (`R119` A10-R1 갤럭시 스토어 링크 버튼 수정 — `main` 병합 `e7b63a8`)
+
+- **브리지**: 저장된 삼성 주간 출석체크 링크로 자동 이동하던 동작을 `[출석체크 열기]` 버튼 탭 방식으로 바꿈. 공유 페이지의 `intent://` 앱 전환이 사용자 동작 없이 차단되는 실기기 문제를 반영함. 링크 미설정 시 기존 `samsungapps://MainPage` 실행 및 폴백은 유지함.
+- **검증**: 정적 리뷰 clean, Vitest·TypeScript·ESLint·`next build` 및 CSP 14개 주입 통과함. `main` push 후 PWA 버튼·Windows 트레이 실기기 확인은 사용자 차례임.
+
 ## 2026-11-30 (`R119` 갤럭시 스토어 출석체크 알림·Tauri 트레이 — `main` 병합 `f53605b`)
 
 - **알림**: 새 알림 종류 `GALAXY_STORE_ATTENDANCE`(기본 꺼짐, 매일 09:00 KST). 설정에서 켜고 삼성 공식 도메인 주간 출석체크 링크를 저장할 수 있음. 알림을 누르면 `/dashboard/open-galaxy-store`가 저장한 링크나 갤럭시 스토어 앱(`samsungapps://MainPage`)을 엶. 웹 푸시·알림함 표시는 모바일 기기에서만 함(서버 구독 필터·Edge Function 필터·클라이언트 숨김).
