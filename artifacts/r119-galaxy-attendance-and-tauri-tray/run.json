@@ -10,7 +10,7 @@
                                 "Independent static review (review.json clean), isolated 2-path local Supabase migration/TESTS.sql, Rust cargo check, tsc/lint/Vitest/build pass, then merge to main"
                             ],
     "base_sha":  "e449e8fc613958905ee8e41069fdddd60e67e55f",
-    "target_sha":  null,
+    "target_sha":  "ea7c38453749394c90ac62db942be9ac77f201f9",
     "branch":  "collab/r119-galaxy-attendance-and-tauri-tray",
     "worktree_path":  ".worktrees/r119-galaxy-attendance-and-tauri-tray",
     "max_iterations":  3,
