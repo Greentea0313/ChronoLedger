@@ -15,17 +15,13 @@ import { Button } from "@/components/ui/button"
 
 type BridgeState =
   | { status: "loading" }
-  | { status: "redirect_link"; url: string }
+  | { status: "saved_link"; url: string }
   | { status: "fallback_app" }
 
-function navigateToTarget(mode: "replace" | "assign", targetUrl: string): void {
+function openGalaxyStoreApp(): void {
   if (typeof window === "undefined") return
   try {
-    if (mode === "replace") {
-      window.location.replace(targetUrl)
-    } else {
-      window.location.assign(targetUrl)
-    }
+    window.location.assign(GALAXY_STORE_APP_SCHEME)
   } catch {
     // Ignore navigation errors in restricted browser/test environments; manual fallback buttons remain available.
   }
@@ -44,7 +40,7 @@ export default function OpenGalaxyStorePage() {
       if (!user?.id) {
         if (cancelled) return
         setState({ status: "fallback_app" })
-        navigateToTarget("assign", GALAXY_STORE_APP_SCHEME)
+        openGalaxyStoreApp()
         return
       }
 
@@ -59,8 +55,9 @@ export default function OpenGalaxyStorePage() {
 
         const candidate = !error ? data?.galaxy_store_attendance_url : null
         if (isValidGalaxyStoreAttendanceUrl(candidate)) {
-          setState({ status: "redirect_link", url: candidate })
-          navigateToTarget("replace", candidate)
+          // R119 A10-R1: no automatic redirect. Samsung share links open the in-app attendance page via an
+          // intent:// launch that Chrome only allows after a user gesture, so the user taps the button instead.
+          setState({ status: "saved_link", url: candidate })
           return
         }
       } catch {
@@ -68,7 +65,7 @@ export default function OpenGalaxyStorePage() {
       }
 
       setState({ status: "fallback_app" })
-      navigateToTarget("assign", GALAXY_STORE_APP_SCHEME)
+      openGalaxyStoreApp()
     }
 
     void resolveTarget()
@@ -97,24 +94,24 @@ export default function OpenGalaxyStorePage() {
     )
   }
 
-  if (state.status === "redirect_link") {
+  if (state.status === "saved_link") {
     return (
       <div className="mx-auto max-w-lg py-10">
         <Card className="border-line text-content">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <ExternalLink className="h-5 w-5 text-primary" aria-hidden="true" />
-              갤럭시 스토어 출석체크로 이동 중
+              갤럭시 스토어 출석체크
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-content-secondary">
-              등록해 둔 주간 출석체크 페이지로 이동하고 있습니다. 자동으로 열리지 않으면 아래 버튼을 눌러 열어 주세요.
+              아래 버튼을 누르면 등록해 둔 주간 출석체크가 갤럭시 스토어 앱에서 열립니다.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button asChild>
+              <Button asChild size="lg">
                 <a href={state.url} rel="noopener noreferrer">
-                  출석체크 페이지 열기
+                  출석체크 열기
                 </a>
               </Button>
               <Button asChild variant="outline">
