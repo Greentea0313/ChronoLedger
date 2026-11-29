@@ -1,9 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { unsubscribeCurrentDevicePush } from '@/lib/push-notifications'
+import { syncTauriCloseToTray } from '@/lib/tauri-notifications'
 import { supabase } from '@/lib/supabase/client'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
@@ -17,6 +18,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  // R119 (B5): Tauri 데스크톱 진입 시 저장된 트레이 숨김 설정을 Rust 상태와 1회 동기화함(웹에서는 no-op).
+  useEffect(() => {
+    void syncTauriCloseToTray()
+  }, [])
 
   const handleLogout = async () => {
     setIsLoggingOut(true)

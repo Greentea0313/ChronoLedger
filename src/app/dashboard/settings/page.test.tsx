@@ -30,7 +30,8 @@ vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/account-deletion", () => ({ requestAccountDeletion }))
 vi.mock("@/lib/schedule-preferences", () => ({ loadSchedulePreference, saveSchedulePreference }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
-vi.mock("@/lib/push-notifications", () => ({
+vi.mock("@/lib/push-notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/push-notifications")>()),
   getPushSupportState,
   getCurrentDevicePushEndpoint,
   subscribeCurrentDevicePush,
@@ -289,9 +290,10 @@ describe("SettingsPage", () => {
       ]) {
         expect((await toggle(label)).getAttribute("aria-checked")).toBe("true")
       }
+      expect((await toggle("갤럭시 스토어 출석체크")).getAttribute("aria-checked")).toBe("false")
       expect((await toggle("웹 푸시 전체 수신")).getAttribute("aria-checked")).toBe("false")
       expect(builder.select).toHaveBeenCalledWith(
-        "favorite_schedule_start, favorite_schedule_end_d1, planned_expense_d1, expense_due_today, request_result, push_enabled, game_budget_alert, monthly_report",
+        "favorite_schedule_start, favorite_schedule_end_d1, planned_expense_d1, expense_due_today, request_result, push_enabled, game_budget_alert, monthly_report, galaxy_store_attendance, galaxy_store_attendance_url",
       )
       expect(builder.eq).toHaveBeenCalledWith("user_id", "user-123")
     })
@@ -479,6 +481,7 @@ describe("SettingsPage", () => {
         builder.maybeSingle
           .mockResolvedValueOnce({ data: null, error: { code, message: "missing column" } })
           .mockResolvedValueOnce({ data: null, error: { code, message: "missing column" } })
+          .mockResolvedValueOnce({ data: null, error: { code, message: "missing column" } })
           .mockResolvedValueOnce({
             data: {
               favorite_schedule_start: true,
@@ -496,8 +499,9 @@ describe("SettingsPage", () => {
         expect(screen.queryByRole("switch", { name: "오늘 결제 예정 알림" })).toBeNull()
         expect(screen.queryByRole("alert")).toBeNull()
         expect(screen.queryByRole("switch", { name: "게임 예산 알림" })).toBeNull()
+        expect(screen.queryByRole("switch", { name: "갤럭시 스토어 출석체크 알림" })).toBeNull()
         expect(builder.select).toHaveBeenNthCalledWith(
-          3,
+          4,
           "favorite_schedule_start, favorite_schedule_end_d1, planned_expense_d1, request_result, push_enabled",
         )
       },
@@ -508,6 +512,7 @@ describe("SettingsPage", () => {
       async (code) => {
         const { builder } = mockNotificationSettings({ row: null })
         builder.maybeSingle
+          .mockResolvedValueOnce({ data: null, error: { code, message: "missing column" } })
           .mockResolvedValueOnce({ data: null, error: { code, message: "missing column" } })
           .mockResolvedValueOnce({
             data: {
@@ -526,9 +531,10 @@ describe("SettingsPage", () => {
         expect((await toggle("오늘 결제 예정")).getAttribute("aria-checked")).toBe("false")
         expect(screen.queryByRole("switch", { name: "게임 예산 알림" })).toBeNull()
         expect(screen.queryByRole("switch", { name: "월간 지출 리포트 알림" })).toBeNull()
+        expect(screen.queryByRole("switch", { name: "갤럭시 스토어 출석체크 알림" })).toBeNull()
         expect(screen.queryByRole("alert")).toBeNull()
         expect(builder.select).toHaveBeenNthCalledWith(
-          2,
+          3,
           "favorite_schedule_start, favorite_schedule_end_d1, planned_expense_d1, expense_due_today, request_result, push_enabled",
         )
       },

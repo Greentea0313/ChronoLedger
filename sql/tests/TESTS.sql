@@ -131,6 +131,9 @@
 --   R118A-01 DB fixture 역할       EXPENSE_D1 사용자·결제일당 요약 1행('내일 결제 예정 N건', source_id=user_id)·N=0 미생성·
 --                                  확정/취소/다른 날짜 제외·건별 행 미생성·민감정보 비노출·당일 재실행 N 불변·다음 결제일 새 행·
 --                                  설정 행 없음 기본 true·planned_expense_d1=false 및 탈퇴 대기 사용자 제외.
+--   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
+--                                  삼성 HTTPS URL CHECK 허용/거부, PC-only SKIPPED·모바일 구독 클레임,
+--                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -6600,6 +6603,132 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+
+-- R119A-01) Galaxy Store attendance is opt-in, validated, daily-idempotent, and mobile-only for push claims.
+DO $$
+DECLARE
+    v_user_mobile UUID := gen_random_uuid();
+    v_user_pc UUID := gen_random_uuid();
+    v_user_off UUID := gen_random_uuid();
+    v_user_no_settings UUID := gen_random_uuid();
+    v_user_pending UUID := gen_random_uuid();
+    v_user_android_label UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_mobile_notification UUID;
+    v_pc_notification UUID;
+    v_label_notification UUID;
+    v_general_notification UUID;
+    v_claimed_ids UUID[];
+    v_bad_url TEXT;
+    v_bad_urls TEXT[] := ARRAY[
+        'http://samsung.com/attendance',
+        'javascript:alert(1)',
+        'https://samsung.com/path with space',
+        'https://samsung.com.evil.kr/attendance',
+        'https://evil@samsung.com/attendance',
+        'https://samsung.com:443/attendance',
+        repeat('a', 501)
+    ];
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_user_mobile, 'authenticated', 'authenticated', 'r119a-mobile-' || replace(v_user_mobile::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_user_pc, 'authenticated', 'authenticated', 'r119a-pc-' || replace(v_user_pc::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_user_off, 'authenticated', 'authenticated', 'r119a-off-' || replace(v_user_off::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_user_no_settings, 'authenticated', 'authenticated', 'r119a-none-' || replace(v_user_no_settings::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_user_pending, 'authenticated', 'authenticated', 'r119a-pending-' || replace(v_user_pending::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_user_android_label, 'authenticated', 'authenticated', 'r119a-label-' || replace(v_user_android_label::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+
+    INSERT INTO public.notification_settings(user_id, galaxy_store_attendance, push_enabled)
+    VALUES
+        (v_user_mobile, true, true),
+        (v_user_pc, true, true),
+        (v_user_off, false, true),
+        (v_user_pending, true, true),
+        (v_user_android_label, true, true);
+    INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status)
+    VALUES (v_user_pending, repeat('9', 64), 'PENDING');
+
+    -- NULL and supported Samsung HTTPS domains are accepted.
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = NULL WHERE user_id = v_user_mobile;
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = 'https://galaxystore.samsung.com/attendance' WHERE user_id = v_user_mobile;
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = 'https://gmp.samsungapps.com/checkin' WHERE user_id = v_user_mobile;
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = 'https://www.samsung.com/galaxy' WHERE user_id = v_user_mobile;
+    FOREACH v_bad_url IN ARRAY v_bad_urls LOOP
+        BEGIN
+            UPDATE public.notification_settings SET galaxy_store_attendance_url = v_bad_url WHERE user_id = v_user_mobile;
+            RAISE EXCEPTION 'FAIL: R119A invalid Galaxy Store URL accepted: %', v_bad_url;
+        EXCEPTION WHEN check_violation THEN
+            IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+        END;
+    END LOOP;
+
+    INSERT INTO public.push_subscriptions(user_id, endpoint, p256dh, auth, platform, user_agent_label)
+    VALUES
+        (v_user_mobile, 'https://push.example.test/r119a/mobile-pc', repeat('P', 65), repeat('A', 22), 'web', 'Chrome · Windows'),
+        (v_user_mobile, 'https://push.example.test/r119a/mobile-android', repeat('P', 65), repeat('A', 22), 'android_pwa', 'Chrome · Android'),
+        (v_user_pc, 'https://push.example.test/r119a/pc-only', repeat('P', 65), repeat('A', 22), 'web', 'Chrome · Windows'),
+        (v_user_android_label, 'https://push.example.test/r119a/android-label', repeat('P', 65), repeat('A', 22), 'web', 'Samsung Internet · Android');
+
+    IF EXISTS (
+        SELECT 1 FROM public.notification_settings
+        WHERE user_id = v_user_off AND galaxy_store_attendance IS DISTINCT FROM false
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R119A Galaxy attendance setting did not default OFF';
+    END IF;
+
+    PERFORM public.enqueue_daily_notifications();
+    SELECT id INTO v_mobile_notification FROM public.notifications
+    WHERE user_id = v_user_mobile AND kind = 'GALAXY_STORE_ATTENDANCE' AND scheduled_for = v_today;
+    SELECT id INTO v_pc_notification FROM public.notifications
+    WHERE user_id = v_user_pc AND kind = 'GALAXY_STORE_ATTENDANCE' AND scheduled_for = v_today;
+    SELECT id INTO v_label_notification FROM public.notifications
+    WHERE user_id = v_user_android_label AND kind = 'GALAXY_STORE_ATTENDANCE' AND scheduled_for = v_today;
+
+    IF v_mobile_notification IS NULL OR v_pc_notification IS NULL OR v_label_notification IS NULL
+       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_off AND kind = 'GALAXY_STORE_ATTENDANCE') <> 0
+       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_no_settings AND kind = 'GALAXY_STORE_ATTENDANCE') <> 0
+       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_pending AND kind = 'GALAXY_STORE_ATTENDANCE') <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R119A generated attendance notice for disabled, missing-settings, or pending-deletion users';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE id = v_mobile_notification AND title = '갤럭시 스토어 출석체크 알림'
+          AND body = '오늘의 갤럭시 스토어 출석체크를 진행하세요.'
+          AND link_path = '/dashboard/open-galaxy-store' AND source_id = v_user_mobile AND scheduled_for = v_today
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R119A notification payload/source/date mismatch';
+    END IF;
+
+    PERFORM public.enqueue_daily_notifications();
+    IF (SELECT count(*) FROM public.notifications WHERE user_id IN (v_user_mobile, v_user_pc, v_user_android_label)
+        AND kind = 'GALAXY_STORE_ATTENDANCE' AND scheduled_for = v_today) <> 3 THEN
+        RAISE EXCEPTION 'FAIL: R119A same-day daily run duplicated Galaxy attendance notifications';
+    END IF;
+
+    -- A PC-only subscriber is skipped; a normal kind remains claimable on that same PC subscription.
+    INSERT INTO public.notifications(user_id, kind, title, body, link_path)
+    VALUES (v_user_pc, 'EXPENSE_D1', 'R119A ordinary notification', 'body', '/dashboard/expenses')
+    RETURNING id INTO v_general_notification;
+    SELECT array_agg(c.notification_id) INTO v_claimed_ids
+    FROM public.claim_pending_push_notifications(200) c;
+
+    IF (SELECT push_status FROM public.notifications WHERE id = v_pc_notification) <> 'SKIPPED'
+       OR v_mobile_notification <> ALL(coalesce(v_claimed_ids, ARRAY[]::UUID[]))
+       OR v_label_notification <> ALL(coalesce(v_claimed_ids, ARRAY[]::UUID[]))
+       OR v_general_notification <> ALL(coalesce(v_claimed_ids, ARRAY[]::UUID[]))
+       OR (SELECT push_status FROM public.notifications WHERE id = v_mobile_notification) <> 'PENDING'
+       OR (SELECT push_attempts FROM public.notifications WHERE id = v_mobile_notification) <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R119A mobile-only claim filter or ordinary PC push behavior mismatch';
+    END IF;
+
+    DELETE FROM public.notifications WHERE user_id IN (v_user_mobile, v_user_pc, v_user_off, v_user_no_settings, v_user_pending, v_user_android_label);
+    DELETE FROM public.push_subscriptions WHERE user_id IN (v_user_mobile, v_user_pc, v_user_off, v_user_no_settings, v_user_pending, v_user_android_label);
+    DELETE FROM public.notification_settings WHERE user_id IN (v_user_mobile, v_user_pc, v_user_off, v_user_no_settings, v_user_pending, v_user_android_label);
+    DELETE FROM public.account_deletion_requests WHERE user_id = v_user_pending;
+    DELETE FROM auth.users WHERE id IN (v_user_mobile, v_user_pc, v_user_off, v_user_no_settings, v_user_pending, v_user_android_label);
+END $$;
+\echo PASS: R119A opt-in daily alert, Samsung URL validation, idempotence, mobile-only claim and ordinary PC delivery
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

@@ -40,6 +40,16 @@ interface PushSubscriptionRow {
   endpoint: string
   p256dh: string
   auth: string
+  platform?: string
+  user_agent_label?: string
+}
+
+function isMobilePushSubscription(subscription: PushSubscriptionRow): boolean {
+  return (
+    subscription.platform === "android_pwa" ||
+    subscription.platform === "ios_pwa" ||
+    /\b(Android|iPhone|iPad)\b/i.test(subscription.user_agent_label ?? "")
+  )
 }
 
 export interface SendNotificationsEnv {
@@ -329,7 +339,7 @@ export async function handleSendNotificationsRequest(
   const uniqueUserIds = Array.from(new Set(claimed.map((item) => item.user_id)))
   const userFilter = encodeURIComponent(`(${uniqueUserIds.join(",")})`)
   const subsResponse = await fetchImpl(
-    `${env.supabaseUrl}/rest/v1/push_subscriptions?user_id=in.${userFilter}&select=user_id,endpoint,p256dh,auth`,
+    `${env.supabaseUrl}/rest/v1/push_subscriptions?user_id=in.${userFilter}&select=user_id,endpoint,p256dh,auth,platform,user_agent_label`,
     {
       method: "GET",
       headers: serviceHeaders,
@@ -356,11 +366,13 @@ export async function handleSendNotificationsRequest(
   // 3) Encrypt and deliver each claimed notification; never log endpoints or keys.
   for (const notif of claimed) {
     const userSubs = subsByUser.get(notif.user_id) ?? []
+    const notificationSubs =
+      notif.kind === "GALAXY_STORE_ATTENDANCE" ? userSubs.filter(isMobilePushSubscription) : userSubs
     const expiredEndpoints: string[] = []
     const succeededEndpoints: string[] = []
     let hasRetryableError = false
 
-    if (userSubs.length === 0) {
+    if (notificationSubs.length === 0) {
       skipped += 1
       await fetchImpl(`${env.supabaseUrl}/rest/v1/rpc/complete_push_notification_delivery`, {
         method: "POST",
@@ -386,7 +398,7 @@ export async function handleSendNotificationsRequest(
         }),
       )
 
-    for (const sub of userSubs) {
+    for (const sub of notificationSubs) {
       try {
         const authorization = await createVapidAuthorizationHeader(
           sub.endpoint,

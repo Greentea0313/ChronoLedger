@@ -3,16 +3,28 @@
 import { useCallback, useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import {
   getCurrentDevicePushEndpoint,
   getPushSupportState,
+  normalizeAndValidateGalaxyStoreUrl,
   subscribeCurrentDevicePush,
   unsubscribeBrowserPushIfMatching,
   type PushPlatform,
   type PushSupportState,
 } from "@/lib/push-notifications"
+import {
+  getTauriCloseToTray,
+  getTauriNotificationPermissionState,
+  getTauriOsNotificationsEnabled,
+  sendTestTauriNotification,
+  setTauriCloseToTray,
+  setTauriOsNotificationsEnabled,
+  syncTauriCloseToTray,
+  type TauriPermissionStatus,
+} from "@/lib/tauri-notifications"
 
 type SettingKey =
   | "favorite_schedule_start"
@@ -21,6 +33,7 @@ type SettingKey =
   | "expense_due_today"
   | "game_budget_alert"
   | "monthly_report"
+  | "galaxy_store_attendance"
   | "request_result"
   | "push_enabled"
 type SettingValues = Record<SettingKey, boolean>
@@ -66,6 +79,11 @@ const DAILY_AND_EVENT_OPTIONS: { key: Exclude<SettingKey, "push_enabled">; label
     description: "매월 1일 오전 9시(KST)에 전월 확정 지출 합계·전월 대비 변화·예산 초과 게임 수를 알려줌.",
   },
   {
+    key: "galaxy_store_attendance",
+    label: "갤럭시 스토어 출석체크",
+    description: "매일 오전 9시(KST)에 모바일 기기로 출석체크 알림을 보냄. PC에서는 설정과 주간 링크 편집만 가능함.",
+  },
+  {
     key: "request_result",
     label: "요청 처리 결과 알림",
     description: "요청 승인·반려 및 건의 답변 시 웹 푸시 알림을 받습니다. (앱 내 알림함에는 항상 표시됨)",
@@ -79,6 +97,7 @@ const DEFAULT_VALUES: SettingValues = {
   expense_due_today: true,
   game_budget_alert: true,
   monthly_report: true,
+  galaxy_store_attendance: false,
   request_result: true,
   push_enabled: false,
 }
@@ -91,6 +110,9 @@ const EXTENDED_SETTINGS_COLUMNS =
 const R114_SETTINGS_COLUMNS = `${EXTENDED_SETTINGS_COLUMNS}, game_budget_alert, monthly_report`
 const R114_SETTING_KEYS: readonly SettingKey[] = ["game_budget_alert", "monthly_report"]
 
+// R119: 갤럭시 스토어 출석체크 토글 및 주간 링크 열. 없으면(마이그레이션 미적용) 해당 영역만 숨긴다.
+const R119_SETTINGS_COLUMNS = `${R114_SETTINGS_COLUMNS}, galaxy_store_attendance, galaxy_store_attendance_url`
+
 const MIGRATION_PENDING_MESSAGE = "DB 업데이트(R39) 적용 후 알림 설정을 저장할 수 있습니다."
 const PUSH_MIGRATION_PENDING_MESSAGE = "DB 업데이트(R96) 적용 후 웹 푸시 기기를 관리할 수 있습니다."
 
@@ -98,6 +120,13 @@ const PLATFORM_LABELS: Record<PushPlatform, string> = {
   web: "웹",
   ios_pwa: "iOS PWA",
   android_pwa: "Android PWA",
+}
+
+const TAURI_PERMISSION_LABELS: Record<TauriPermissionStatus, string> = {
+  granted: "허용됨",
+  denied: "차단됨",
+  prompt: "권한 필요",
+  not_tauri: "권한 필요",
 }
 
 function isMissingTableOrFunction(error: { code?: string } | null | undefined): boolean {
@@ -127,15 +156,22 @@ function readNotificationPermission(): NotificationPermission | "unsupported" {
   return window.Notification.permission
 }
 
-/** Notification settings & Web Push device subscription management card (R39 + R96). */
+/** Notification settings, Galaxy Store attendance link, Web Push devices & Tauri desktop controls (R39 + R96 + R119). */
 export function NotificationSettingsCard({ userId }: { userId: string }) {
   const [values, setValues] = useState<SettingValues>(DEFAULT_VALUES)
   const [isLoading, setIsLoading] = useState(true)
   const [isAvailable, setIsAvailable] = useState(true)
   const [isExpenseDueTodayAvailable, setIsExpenseDueTodayAvailable] = useState(true)
   const [isGameBudgetSettingsAvailable, setIsGameBudgetSettingsAvailable] = useState(true)
+  const [isGalaxyAttendanceAvailable, setIsGalaxyAttendanceAvailable] = useState(true)
   const [savingKey, setSavingKey] = useState<SettingKey | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const [savedGalaxyUrl, setSavedGalaxyUrl] = useState<string | null>(null)
+  const [galaxyUrlInput, setGalaxyUrlInput] = useState("")
+  const [isSavingGalaxyUrl, setIsSavingGalaxyUrl] = useState(false)
+  const [galaxyUrlMessage, setGalaxyUrlMessage] = useState<string | null>(null)
+  const [galaxyUrlError, setGalaxyUrlError] = useState<string | null>(null)
 
   const [supportState, setSupportState] = useState<PushSupportState>("unsupported")
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported")
@@ -146,6 +182,13 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
   const [removingSubId, setRemovingSubId] = useState<string | null>(null)
   const [pushMessage, setPushMessage] = useState<string | null>(null)
   const [pushError, setPushError] = useState<string | null>(null)
+
+  const [tauriOsNotificationsEnabled, setTauriOsNotificationsEnabledState] = useState(true)
+  const [tauriCloseToTray, setTauriCloseToTrayState] = useState(true)
+  const [tauriPermission, setTauriPermission] = useState<TauriPermissionStatus>("prompt")
+  const [isSendingTestNotification, setIsSendingTestNotification] = useState(false)
+  const [tauriTestMessage, setTauriTestMessage] = useState<string | null>(null)
+  const [tauriTestError, setTauriTestError] = useState<string | null>(null)
 
   const loadSubscriptions = useCallback(async () => {
     try {
@@ -180,14 +223,36 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
     setIsLoading(true)
     setError(null)
     setPushError(null)
-    setSupportState(getPushSupportState())
+    const nextSupport = getPushSupportState()
+    setSupportState(nextSupport)
     setPermission(readNotificationPermission())
+    if (nextSupport === "tauri_desktop") {
+      setTauriOsNotificationsEnabledState(getTauriOsNotificationsEnabled())
+      setTauriCloseToTrayState(getTauriCloseToTray())
+      void getTauriNotificationPermissionState().then(setTauriPermission)
+    }
+
     try {
       let { data, error: loadError } = await supabase
         .from("notification_settings")
-        .select(R114_SETTINGS_COLUMNS)
+        .select(R119_SETTINGS_COLUMNS)
         .eq("user_id", userId)
         .maybeSingle()
+
+      if (loadError && isMissingColumn(loadError)) {
+        setIsGalaxyAttendanceAvailable(false)
+        const r114Res = await supabase
+          .from("notification_settings")
+          .select(R114_SETTINGS_COLUMNS)
+          .eq("user_id", userId)
+          .maybeSingle()
+        data = r114Res.data
+          ? { ...r114Res.data, galaxy_store_attendance: false, galaxy_store_attendance_url: null }
+          : null
+        loadError = r114Res.error
+      } else if (!loadError) {
+        setIsGalaxyAttendanceAvailable(true)
+      }
 
       if (loadError && isMissingColumn(loadError)) {
         setIsGameBudgetSettingsAvailable(false)
@@ -196,7 +261,15 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           .select(EXTENDED_SETTINGS_COLUMNS)
           .eq("user_id", userId)
           .maybeSingle()
-        data = extendedRes.data ? { ...extendedRes.data, game_budget_alert: true, monthly_report: true } : null
+        data = extendedRes.data
+          ? {
+              ...extendedRes.data,
+              game_budget_alert: true,
+              monthly_report: true,
+              galaxy_store_attendance: false,
+              galaxy_store_attendance_url: null,
+            }
+          : null
         loadError = extendedRes.error
       } else if (!loadError) {
         setIsGameBudgetSettingsAvailable(true)
@@ -209,7 +282,16 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           .select(BASE_SETTINGS_COLUMNS)
           .eq("user_id", userId)
           .maybeSingle()
-        data = fallbackRes.data ? { ...fallbackRes.data, expense_due_today: true, game_budget_alert: true, monthly_report: true } : null
+        data = fallbackRes.data
+          ? {
+              ...fallbackRes.data,
+              expense_due_today: true,
+              game_budget_alert: true,
+              monthly_report: true,
+              galaxy_store_attendance: false,
+              galaxy_store_attendance_url: null,
+            }
+          : null
         loadError = fallbackRes.error
       } else if (!loadError) {
         setIsExpenseDueTodayAvailable(true)
@@ -223,6 +305,8 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           setError("알림 설정을 불러오지 못했습니다.")
         }
         setValues(DEFAULT_VALUES)
+        setSavedGalaxyUrl(null)
+        setGalaxyUrlInput("")
       } else {
         setIsAvailable(true)
         setValues({
@@ -232,9 +316,13 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           expense_due_today: data?.expense_due_today ?? true,
           game_budget_alert: data?.game_budget_alert ?? true,
           monthly_report: data?.monthly_report ?? true,
+          galaxy_store_attendance: data?.galaxy_store_attendance ?? false,
           request_result: data?.request_result ?? true,
           push_enabled: data?.push_enabled ?? false,
         })
+        const nextUrl = typeof data?.galaxy_store_attendance_url === "string" ? data.galaxy_store_attendance_url : null
+        setSavedGalaxyUrl(nextUrl)
+        setGalaxyUrlInput(nextUrl ?? "")
       }
       await loadSubscriptions()
     } catch {
@@ -273,6 +361,8 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           setIsExpenseDueTodayAvailable(false)
         } else if (R114_SETTING_KEYS.includes(key) && isMissingColumn(saveError)) {
           setIsGameBudgetSettingsAvailable(false)
+        } else if (key === "galaxy_store_attendance" && isMissingColumn(saveError)) {
+          setIsGalaxyAttendanceAvailable(false)
         } else if (isMissingTableOrFunction(saveError)) {
           setIsAvailable(false)
           setError(MIGRATION_PENDING_MESSAGE)
@@ -285,6 +375,95 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
       setError("알림 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.")
     } finally {
       setSavingKey(null)
+    }
+  }
+
+  const persistGalaxyUrl = async (rawValue: string) => {
+    if (isSavingGalaxyUrl || !isAvailable || !isGalaxyAttendanceAvailable) return
+    setGalaxyUrlMessage(null)
+    setGalaxyUrlError(null)
+    if (isOffline()) {
+      setGalaxyUrlError(OFFLINE_WRITE_MESSAGE)
+      return
+    }
+    const validated = normalizeAndValidateGalaxyStoreUrl(rawValue)
+    if (!validated.ok) {
+      setGalaxyUrlError(validated.error)
+      return
+    }
+
+    setIsSavingGalaxyUrl(true)
+    try {
+      const { error: saveError } = await supabase
+        .from("notification_settings")
+        .upsert(
+          {
+            user_id: userId,
+            galaxy_store_attendance_url: validated.value,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        )
+      if (saveError) {
+        if (isMissingColumn(saveError)) {
+          setIsGalaxyAttendanceAvailable(false)
+        } else if (saveError.code === "23514") {
+          setGalaxyUrlError("삼성 공식 도메인(samsung.com, samsungapps.com)의 https:// 링크만 저장할 수 있습니다.")
+        } else if (isMissingTableOrFunction(saveError)) {
+          setIsAvailable(false)
+          setError(MIGRATION_PENDING_MESSAGE)
+        } else {
+          setGalaxyUrlError("주간 출석체크 링크를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+        }
+        return
+      }
+      setSavedGalaxyUrl(validated.value)
+      setGalaxyUrlInput(validated.value ?? "")
+      setGalaxyUrlMessage(
+        validated.value ? "주간 출석체크 링크를 저장했습니다." : "주간 출석체크 링크를 비웠습니다.",
+      )
+    } catch {
+      setGalaxyUrlError("주간 출석체크 링크를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+    } finally {
+      setIsSavingGalaxyUrl(false)
+    }
+  }
+
+  const handleToggleTauriOsNotifications = () => {
+    const next = !tauriOsNotificationsEnabled
+    setTauriOsNotificationsEnabled(next)
+    setTauriOsNotificationsEnabledState(next)
+    setTauriTestMessage(null)
+    setTauriTestError(null)
+  }
+
+  const handleToggleTauriCloseToTray = async () => {
+    const next = !tauriCloseToTray
+    setTauriCloseToTray(next)
+    setTauriCloseToTrayState(next)
+    setTauriTestMessage(null)
+    setTauriTestError(null)
+    await syncTauriCloseToTray(next)
+  }
+
+  const handleSendTestTauriNotification = async () => {
+    if (isSendingTestNotification) return
+    setIsSendingTestNotification(true)
+    setTauriTestMessage(null)
+    setTauriTestError(null)
+    try {
+      const result = await sendTestTauriNotification()
+      if (result === "ok") {
+        setTauriPermission("granted")
+        setTauriTestMessage("테스트 알림을 보냈습니다. Windows 알림 센터를 확인해 주세요.")
+      } else if (result === "permission_denied") {
+        setTauriPermission("denied")
+        setTauriTestError("OS 알림 권한이 거부되어 있습니다. Windows 설정에서 ChronoLedger 알림을 허용해 주세요.")
+      } else {
+        setTauriTestError("테스트 알림을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.")
+      }
+    } finally {
+      setIsSendingTestNotification(false)
     }
   }
 
@@ -349,6 +528,7 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
   }
 
   const isCurrentDeviceRegistered = Boolean(currentEndpoint && subscriptions.some((s) => s.endpoint === currentEndpoint))
+  const showGalaxyUrlEditor = isGalaxyAttendanceAvailable && (values.galaxy_store_attendance || Boolean(savedGalaxyUrl))
 
   return (
     <Card className="border-line text-content">
@@ -364,25 +544,84 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
             {DAILY_AND_EVENT_OPTIONS.filter(
               (option) =>
                 (option.key !== "expense_due_today" || isExpenseDueTodayAvailable) &&
-                (!R114_SETTING_KEYS.includes(option.key) || isGameBudgetSettingsAvailable),
+                (!R114_SETTING_KEYS.includes(option.key) || isGameBudgetSettingsAvailable) &&
+                (option.key !== "galaxy_store_attendance" || isGalaxyAttendanceAvailable),
             ).map((option) => (
-              <li key={option.key} className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-content">{option.label}</p>
-                  <p className="text-xs text-content-secondary">{option.description}</p>
+              <li key={option.key} className="space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-content">{option.label}</p>
+                    <p className="text-xs text-content-secondary">{option.description}</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    role="switch"
+                    aria-label={option.label.endsWith("알림") ? option.label : `${option.label} 알림`}
+                    aria-checked={values[option.key]}
+                    onClick={() => void handleToggle(option.key)}
+                    disabled={isLoading || !isAvailable || savingKey !== null}
+                    className="shrink-0"
+                  >
+                    {values[option.key] ? "켜짐" : "꺼짐"}
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  role="switch"
-                  aria-label={option.label.endsWith("알림") ? option.label : `${option.label} 알림`}
-                  aria-checked={values[option.key]}
-                  onClick={() => void handleToggle(option.key)}
-                  disabled={isLoading || !isAvailable || savingKey !== null}
-                  className="shrink-0"
-                >
-                  {values[option.key] ? "켜짐" : "꺼짐"}
-                </Button>
+
+                {option.key === "galaxy_store_attendance" && showGalaxyUrlEditor && (
+                  <div className="space-y-2 rounded-md border border-line bg-surface-2 p-3">
+                    <label htmlFor="galaxy-attendance-url" className="block text-xs font-medium text-content">
+                      주간 출석체크 링크
+                    </label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        id="galaxy-attendance-url"
+                        type="url"
+                        value={galaxyUrlInput}
+                        onChange={(event) => {
+                          setGalaxyUrlInput(event.target.value)
+                          setGalaxyUrlError(null)
+                          setGalaxyUrlMessage(null)
+                        }}
+                        placeholder="https://gmp.samsungapps.com/..."
+                        disabled={isLoading || !isAvailable || isSavingGalaxyUrl}
+                        className="flex-1 bg-surface text-xs"
+                      />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void persistGalaxyUrl(galaxyUrlInput)}
+                          disabled={isLoading || !isAvailable || isSavingGalaxyUrl}
+                        >
+                          {isSavingGalaxyUrl ? "저장 중..." : "링크 저장"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void persistGalaxyUrl("")}
+                          disabled={isLoading || !isAvailable || isSavingGalaxyUrl || (!savedGalaxyUrl && !galaxyUrlInput)}
+                        >
+                          비우기
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-content-secondary">
+                      삼성 공식 도메인(https://*.samsung.com, https://*.samsungapps.com)만 저장할 수 있습니다. 비워 두면 알림 클릭 시 갤럭시 스토어 앱을 실행합니다.
+                    </p>
+                    {galaxyUrlMessage && (
+                      <p role="status" className="text-xs text-content-secondary">
+                        {galaxyUrlMessage}
+                      </p>
+                    )}
+                    {galaxyUrlError && (
+                      <p role="alert" className="text-xs text-danger">
+                        {galaxyUrlError}
+                      </p>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -421,9 +660,90 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
           </div>
 
           {supportState === "tauri_desktop" && (
-            <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
-              Windows 데스크톱 앱에서는 웹 푸시 대신 앱 실행 중 OS 네이티브 알림을 사용합니다. 앱이 꺼진 상태에서 알림이 필요하면 웹·모바일 PWA에서 푸시 알림을 켜 주세요.
-            </p>
+            <div
+              data-testid="tauri-desktop-notification-controls"
+              className="space-y-3 rounded-md border border-line bg-surface-2 p-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-content">데스크톱 앱 알림 설정</p>
+                <span
+                  data-testid="tauri-permission-badge"
+                  className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-content-secondary"
+                >
+                  OS 권한: {TAURI_PERMISSION_LABELS[tauriPermission]}
+                </span>
+              </div>
+              <p className="text-xs text-content-secondary">
+                Windows 데스크톱 앱에서는 웹 푸시 대신 앱 실행 중 OS 네이티브 알림을 사용합니다. 창 닫기 시 시스템 트레이에 상주해 백그라운드에서도 알림을 받을 수 있습니다.
+              </p>
+
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-content">데스크톱 OS 알림</p>
+                    <p className="text-xs text-content-secondary">
+                      앱이 켜져 있거나 시스템 트레이에 숨겨져 있을 때 새 알림을 Windows 토스트로 표시합니다.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    role="switch"
+                    aria-label="데스크톱 OS 알림"
+                    aria-checked={tauriOsNotificationsEnabled}
+                    onClick={handleToggleTauriOsNotifications}
+                    className="shrink-0"
+                  >
+                    {tauriOsNotificationsEnabled ? "켜짐" : "꺼짐"}
+                  </Button>
+                </div>
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-content">창 닫기(X) 시 시스템 트레이로 숨기기</p>
+                    <p className="text-xs text-content-secondary">
+                      창을 닫아도 앱을 시스템 트레이에 유지합니다. 트레이 아이콘 우클릭 → &apos;종료&apos;로 완전히 종료할 수 있습니다.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    role="switch"
+                    aria-label="창 닫기(X) 시 시스템 트레이로 숨기기"
+                    aria-checked={tauriCloseToTray}
+                    onClick={() => void handleToggleTauriCloseToTray()}
+                    className="shrink-0"
+                  >
+                    {tauriCloseToTray ? "켜짐" : "꺼짐"}
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleSendTestTauriNotification()}
+                    disabled={isSendingTestNotification}
+                  >
+                    {isSendingTestNotification ? "테스트 알림 전송 중..." : "테스트 알림 보내기"}
+                  </Button>
+                </div>
+
+                {tauriTestMessage && (
+                  <p role="status" className="text-xs text-content-secondary">
+                    {tauriTestMessage}
+                  </p>
+                )}
+                {tauriTestError && (
+                  <p role="alert" className="text-xs text-danger">
+                    {tauriTestError}
+                  </p>
+                )}
+              </div>
+            </div>
           )}
           {supportState === "ios_install_required" && (
             <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">

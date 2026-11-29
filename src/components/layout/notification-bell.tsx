@@ -1,18 +1,25 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useRouter } from "next/navigation"
 import { isTauri } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { Bell, Trash2 } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline } from "@/lib/offline-guard"
-import { notifyNewTauriNotifications } from "@/lib/tauri-notifications"
+import { isMobileClientRuntime } from "@/lib/push-notifications"
+import {
+  GALAXY_ATTENDANCE_NOTIFICATION_KIND,
+  TAURI_POLL_NOTIFICATIONS_EVENT,
+  notifyNewTauriNotifications,
+} from "@/lib/tauri-notifications"
 import { cn } from "@/lib/utils"
 import { NotificationPaymentPopup } from "./notification-payment-popup"
 import { NotificationReportPopup } from "./notification-report-popup"
 
 const NOTIFICATION_LIMIT = 30
 const TAURI_POLL_INTERVAL_MS = 60_000
+const TAURI_POLL_DEBOUNCE_MS = 25_000
 
 export interface NotificationRow {
   id: string
@@ -67,8 +74,10 @@ export function NotificationBell({ userId, className }: { userId: string; classN
   const [popup, setPopup] = useState<{ type: "payment" | "report"; item: NotificationRow } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const bellButtonRef = useRef<HTMLButtonElement>(null)
+  const lastLoadAtRef = useRef<number>(0)
 
   const load = useCallback(async () => {
+    lastLoadAtRef.current = Date.now()
     try {
       const { data, error: loadError } = await supabase
         .from("notifications")
@@ -94,19 +103,51 @@ export function NotificationBell({ userId, className }: { userId: string; classN
     void load()
   }, [load])
 
-  // In Tauri desktop, refresh on window focus and periodically so running sessions surface new OS notifications.
+  // In Tauri desktop, refresh on window focus, periodic timer, and Rust background tray poll event (R119 B4).
   useEffect(() => {
-    if (!isTauri()) return
+    let inTauri = false
+    try {
+      inTauri = isTauri()
+    } catch {
+      inTauri = false
+    }
+    if (!inTauri) return
+
+    let disposed = false
+    let unlistenPoll: (() => void) | null = null
+
     const handleFocus = () => void load()
     window.addEventListener("focus", handleFocus)
     const timerId = window.setInterval(() => {
       if (!isOffline()) void load()
     }, TAURI_POLL_INTERVAL_MS)
+
+    void listen(TAURI_POLL_NOTIFICATIONS_EVENT, () => {
+      if (isOffline()) return
+      if (Date.now() - lastLoadAtRef.current < TAURI_POLL_DEBOUNCE_MS) return
+      void load()
+    })
+      .then((unlisten) => {
+        if (disposed) unlisten()
+        else unlistenPoll = unlisten
+      })
+      .catch(() => {
+        // Ignore event subscription errors outside full Tauri event bridge.
+      })
+
     return () => {
+      disposed = true
       window.removeEventListener("focus", handleFocus)
       window.clearInterval(timerId)
+      unlistenPoll?.()
     }
   }, [load])
+
+  const isMobileRuntime = isMobileClientRuntime()
+  const visibleItems = useMemo(
+    () => (isMobileRuntime ? items : items.filter((item) => item.kind !== GALAXY_ATTENDANCE_NOTIFICATION_KIND)),
+    [isMobileRuntime, items],
+  )
 
   useEffect(() => {
     if (!open) {
@@ -128,10 +169,10 @@ export function NotificationBell({ userId, className }: { userId: string; classN
   }, [open])
 
   useEffect(() => {
-    if (items.length === 0) setConfirmingDeleteAll(false)
-  }, [items.length])
+    if (visibleItems.length === 0) setConfirmingDeleteAll(false)
+  }, [visibleItems.length])
 
-  const unreadCount = items.filter((item) => item.read_at === null).length
+  const unreadCount = visibleItems.filter((item) => item.read_at === null).length
 
   const markRead = async (ids: string[] | null): Promise<boolean> => {
     setConfirmingDeleteAll(false)
@@ -274,7 +315,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
                   </button>
                   <button
                     type="button"
-                    disabled={items.length === 0}
+                    disabled={visibleItems.length === 0}
                     onClick={() => {
                       setError(null)
                       setConfirmingDeleteAll(true)
@@ -292,11 +333,11 @@ export function NotificationBell({ userId, className }: { userId: string; classN
               {error}
             </p>
           )}
-          {items.length === 0 ? (
+          {visibleItems.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-content-muted">새 알림이 없습니다.</p>
           ) : (
             <ul className="max-h-[60vh] overflow-y-auto py-1">
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <li
                   key={item.id}
                   className={cn(

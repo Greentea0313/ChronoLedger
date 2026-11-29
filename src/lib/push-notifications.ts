@@ -31,6 +31,20 @@ export interface SubscribePushResult {
   userAgentLabel: string
 }
 
+export interface MobileClientEnvOverrides {
+  isTauri?: boolean
+  userAgent?: string
+  platform?: string
+  maxTouchPoints?: number
+}
+
+export const GALAXY_STORE_APP_SCHEME = "samsungapps://MainPage"
+export const GALAXY_STORE_WEB_FALLBACK_URL = "https://galaxystore.samsung.com/"
+export const MAX_GALAXY_STORE_URL_LENGTH = 500
+
+const GALAXY_STORE_HOST_PATTERN = /^([a-z0-9-]+\.)*(samsung|samsungapps)\.com$/i
+const GALAXY_STORE_DB_URL_PATTERN = /^https:\/\/([a-z0-9-]+\.)*(samsung|samsungapps)\.com([/?#]|$)/i
+
 export function isTauriRuntime(): boolean {
   try {
     return isTauri()
@@ -42,6 +56,76 @@ export function isTauriRuntime(): boolean {
 function isIosDevice(userAgent: string, platform: string, maxTouchPoints: number): boolean {
   if (/iPhone|iPad|iPod/i.test(userAgent)) return true
   return platform === "MacIntel" && maxTouchPoints > 1
+}
+
+/**
+ * R119 (A8): 모바일 클라이언트 런타임 판별.
+ * Tauri 데스크톱이면 항상 false, Android 또는 iOS(iPadOS 포함) 브라우저/PWA이면 true, 그 외 데스크톱 브라우저는 false.
+ */
+export function isMobileClientRuntime(overrides?: MobileClientEnvOverrides): boolean {
+  const inTauri = overrides?.isTauri ?? isTauriRuntime()
+  if (inTauri) return false
+
+  if (typeof window === "undefined" && !overrides) return false
+
+  const nav = typeof window !== "undefined" ? window.navigator : undefined
+  const ua = overrides?.userAgent ?? nav?.userAgent ?? ""
+  const platform = overrides?.platform ?? nav?.platform ?? ""
+  const maxTouchPoints = overrides?.maxTouchPoints ?? nav?.maxTouchPoints ?? 0
+
+  if (/Android/i.test(ua)) return true
+  return isIosDevice(ua, platform, maxTouchPoints)
+}
+
+export type GalaxyStoreUrlValidationResult =
+  | { ok: true; value: string | null }
+  | { ok: false; error: string }
+
+/**
+ * R119 (A3): 주간 출석체크 링크 검증 및 정규화.
+ * 빈 문자열은 null로 정규화하며, 값이 있으면 공백 없음·1~500자·https://·삼성 공식 도메인(포트·자격증명 금지)만 허용.
+ */
+export function normalizeAndValidateGalaxyStoreUrl(raw: string): GalaxyStoreUrlValidationResult {
+  const trimmed = raw.trim()
+  if (!trimmed) return { ok: true, value: null }
+
+  if (trimmed.length > MAX_GALAXY_STORE_URL_LENGTH) {
+    return { ok: false, error: `링크는 ${MAX_GALAXY_STORE_URL_LENGTH}자 이하로 입력해 주세요.` }
+  }
+  if (/\s/.test(trimmed)) {
+    return { ok: false, error: "링크에 공백을 포함할 수 없습니다." }
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return { ok: false, error: "올바른 https:// 주소 형식이 아닙니다." }
+  }
+
+  if (parsed.protocol !== "https:") {
+    return { ok: false, error: "https://로 시작하는 삼성 공식 링크만 등록할 수 있습니다." }
+  }
+  if (parsed.username || parsed.password || parsed.port) {
+    return { ok: false, error: "포트나 계정 정보가 포함된 주소는 등록할 수 없습니다." }
+  }
+
+  const host = parsed.hostname.toLowerCase()
+  if (!GALAXY_STORE_HOST_PATTERN.test(host) || !GALAXY_STORE_DB_URL_PATTERN.test(trimmed)) {
+    return {
+      ok: false,
+      error: "삼성 공식 도메인(samsung.com, samsungapps.com) 링크만 등록할 수 있습니다.",
+    }
+  }
+
+  return { ok: true, value: trimmed }
+}
+
+/** R119 (A3/A10): DB 등에서 읽은 주간 출석체크 링크가 즉시 리다이렉트해도 안전한지 검증. */
+export function isValidGalaxyStoreAttendanceUrl(url: string | null | undefined): url is string {
+  if (typeof url !== "string" || url.length === 0 || url !== url.trim()) return false
+  const result = normalizeAndValidateGalaxyStoreUrl(url)
+  return result.ok && result.value !== null
 }
 
 function isStandaloneDisplayMode(): boolean {

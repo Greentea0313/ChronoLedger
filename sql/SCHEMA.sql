@@ -50,7 +50,7 @@ CREATE TABLE public.notifications (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     kind VARCHAR(40) NOT NULL CONSTRAINT notifications_kind_check CHECK (
-        kind IN ('FAVORITE_START', 'FAVORITE_END_D1', 'EXPENSE_D1', 'EXPENSE_DUE_TODAY', 'EXPENSE_AUTO_CONFIRMED', 'GAME_BUDGET_80', 'GAME_BUDGET_100', 'MONTHLY_REPORT', 'REQUEST_APPROVED', 'REQUEST_REJECTED', 'FEEDBACK_ANSWERED')
+        kind IN ('FAVORITE_START', 'FAVORITE_END_D1', 'EXPENSE_D1', 'EXPENSE_DUE_TODAY', 'EXPENSE_AUTO_CONFIRMED', 'GAME_BUDGET_80', 'GAME_BUDGET_100', 'MONTHLY_REPORT', 'REQUEST_APPROVED', 'REQUEST_REJECTED', 'FEEDBACK_ANSWERED', 'GALAXY_STORE_ATTENDANCE')
     ),
     title VARCHAR(120) NOT NULL CHECK (length(btrim(title)) BETWEEN 1 AND 120),
     body VARCHAR(300) NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 300),
@@ -69,7 +69,7 @@ CREATE INDEX idx_notifications_user_unread ON public.notifications(user_id, crea
 CREATE UNIQUE INDEX uq_notifications_daily_source
     ON public.notifications(user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL;
 
--- 1-4. 사용자별 알림 설정 (R39). 행이 없으면 각 알림 기본값 true(push_enabled만 false)로 간주. 본인 조회·등록·수정만 허용(DELETE 불가).
+-- 1-4. 사용자별 알림 설정 (R39). 행이 없으면 각 알림 기본값 true(push_enabled·galaxy_store_attendance만 false)로 간주. 본인 조회·등록·수정만 허용(DELETE 불가).
 CREATE TABLE public.notification_settings (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     favorite_schedule_start BOOLEAN NOT NULL DEFAULT true,
@@ -79,6 +79,14 @@ CREATE TABLE public.notification_settings (
     request_result BOOLEAN NOT NULL DEFAULT true,
     game_budget_alert BOOLEAN NOT NULL DEFAULT true, -- R114
     monthly_report BOOLEAN NOT NULL DEFAULT true, -- R114
+    galaxy_store_attendance BOOLEAN NOT NULL DEFAULT false, -- R119
+    galaxy_store_attendance_url TEXT NULL CONSTRAINT chk_notification_settings_galaxy_url CHECK (
+        galaxy_store_attendance_url IS NULL OR (
+            length(galaxy_store_attendance_url) BETWEEN 1 AND 500
+            AND galaxy_store_attendance_url !~ '\s'
+            AND galaxy_store_attendance_url ~* '^https://([a-z0-9-]+\.)*(samsung|samsungapps)\.com([/?#]|$)'
+        )
+    ),
     push_enabled BOOLEAN NOT NULL DEFAULT false,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -2354,6 +2362,23 @@ BEGIN
     v_inserted_count := v_inserted_count + public.enqueue_game_budget_notifications(v_today);
     v_inserted_count := v_inserted_count + public.enqueue_monthly_report_notifications(v_today);
 
+    -- 8) Galaxy Store attendance reminder (GALAXY_STORE_ATTENDANCE, R119): mobile-only, opt-in.
+    INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
+    SELECT
+        ns.user_id,
+        'GALAXY_STORE_ATTENDANCE',
+        '갤럭시 스토어 출석체크 알림',
+        '오늘의 갤럭시 스토어 출석체크를 진행하세요.',
+        '/dashboard/open-galaxy-store',
+        ns.user_id,
+        v_today
+    FROM public.notification_settings ns
+    WHERE ns.galaxy_store_attendance = true
+      AND NOT public.account_deletion_is_pending(ns.user_id)
+    ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO NOTHING;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    v_inserted_count := v_inserted_count + v_rows;
+
     RETURN v_inserted_count;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
@@ -2525,14 +2550,33 @@ BEGIN
         FROM public.notification_settings ns
         WHERE ns.user_id = v_notif.user_id;
 
-        SELECT EXISTS (
-            SELECT 1 FROM public.push_subscriptions ps WHERE ps.user_id = v_notif.user_id
-        ) INTO v_has_subscription;
+        IF v_notif.kind = 'GALAXY_STORE_ATTENDANCE' THEN
+            SELECT EXISTS (
+                SELECT 1 FROM public.push_subscriptions ps
+                WHERE ps.user_id = v_notif.user_id
+                  AND (
+                      ps.platform IN ('android_pwa', 'ios_pwa')
+                      OR ps.user_agent_label ~* '(^|[^a-z])(android|iphone|ipad)([^a-z]|$)'
+                  )
+            ) INTO v_has_subscription;
 
-        -- Never push a backlog: rows older than the push TTL (1 day) or created before the
-        -- user's first device subscription stay in the in-app inbox only.
-        SELECT min(ps.created_at) INTO v_first_subscribed_at
-        FROM public.push_subscriptions ps WHERE ps.user_id = v_notif.user_id;
+            SELECT min(ps.created_at) INTO v_first_subscribed_at
+            FROM public.push_subscriptions ps
+            WHERE ps.user_id = v_notif.user_id
+              AND (
+                  ps.platform IN ('android_pwa', 'ios_pwa')
+                  OR ps.user_agent_label ~* '(^|[^a-z])(android|iphone|ipad)([^a-z]|$)'
+              );
+        ELSE
+            SELECT EXISTS (
+                SELECT 1 FROM public.push_subscriptions ps WHERE ps.user_id = v_notif.user_id
+            ) INTO v_has_subscription;
+
+            -- Never push a backlog: rows older than the push TTL (1 day) or created before the
+            -- user's first device subscription stay in the in-app inbox only.
+            SELECT min(ps.created_at) INTO v_first_subscribed_at
+            FROM public.push_subscriptions ps WHERE ps.user_id = v_notif.user_id;
+        END IF;
 
         IF public.account_deletion_is_pending(v_notif.user_id)
            OR v_notif.created_at < NOW() - INTERVAL '1 day'
