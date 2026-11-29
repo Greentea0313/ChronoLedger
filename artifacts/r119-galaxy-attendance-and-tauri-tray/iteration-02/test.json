@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "run_id": "r119-galaxy-attendance-and-tauri-tray",
+  "iteration": 2,
+  "agent": "GPT Codex",
+  "role": "dynamic-test",
+  "base_sha": "e449e8fc613958905ee8e41069fdddd60e67e55f",
+  "target_sha": "3360631c7a8ba99d8cf9e66e942b95ed710379f4",
+  "status": "passed",
+  "created_at": "2026-11-30T02:08:06+09:00",
+  "finished_at": "2026-11-30T02:10:58+09:00",
+  "sandbox": "vm",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript (sequential retry after initial .next generation race)",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (89 files / 1187 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Production build + CSP injection (14 HTML; sequential retry after initial .next EPERM)",
+      "command": "npm run build (dummy Supabase env)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Base-to-target whitespace check",
+      "command": "git diff --check 1f46ff6b850fe707287f54d1c0f4dd62f13924be 3360631c7a8ba99d8cf9e66e942b95ed710379f4",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Official artifact schema validator (jsonschema unavailable)",
+      "command": "python scripts/collaboration/validate_collaboration_artifact.py --artifact review.json --schema review.schema.json; same for test.json",
+      "status": "skipped",
+      "exit_code": 1,
+      "log_path": null
+    },
+    {
+      "name": "Alternate artifact schema validation (local Ajv 6.15.0)",
+      "command": "Node Ajv validation against both repository schemas with draft metadata removed; all artifact constraints passed",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "SQL migration gate",
+      "command": "not applicable; no sql/** changes in Iteration 02 diff",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    },
+    {
+      "name": "Rust cargo check",
+      "command": "not applicable; no src-tauri/** changes in Iteration 02 diff",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    },
+    {
+      "name": "Manual Android device check",
+      "command": "not run by reviewer; Maker recorded the user-confirmed device behavior in the approved A10-R1 decision",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}
