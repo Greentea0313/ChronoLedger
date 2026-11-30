@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r120-alerts-feedback-limit-and-sw",
+    "created_at":  "2026-11-30T02:04:44.4563425+00:00",
+    "objective":  "R120: weekly reset of Galaxy Store attendance URL, game budget alerts on CONFIRMED expenses only (100% once per month), feedback_requests 3-per-KST-day limit, and mobile push notificationclick focus/openWindow fix.",
+    "acceptance_criteria":  [
+                                "Step 1 (SQL, Docker): docs/r120-r122-ux-alerts-and-gif-spec.md section 2.1 A-C and 120-1..120-5: MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql idempotent, SCHEMA.sql/README/TESTS.sql sync, weekly reset function and pg_cron job, enqueue_game_budget_notifications CONFIRMED-only with GAME_BUDGET_100 only, daily feedback limit trigger with advisory lock and admin exemption, two local DB paths twice each",
+                                "Step 2 (client): section 2.1 B-D and 120-6..120-7: notification settings wording, RequestSubmissionModal feedback remaining count and disabled submit at 3, public/sw.js notificationclick focus-then-navigate with openWindow fallback and SHELL_CACHE v9, Vitest, tsc/lint/Vitest/next build",
+                                "Step 3 (review and local DB gate): static review of SECURITY DEFINER/cron/trigger concurrency and payment RPCs unchanged, local Supabase 2-path run, merge to main",
+                                "Step 4 (user): apply production migration, deploy, confirm push tap opens the PWA on a real phone (120-9)"
+                            ],
+    "base_sha":  "67a23292007e4d5a5aadc024aa08b7c96b66aa3c",
+    "target_sha":  null,
+    "branch":  "collab/r120-alerts-feedback-limit-and-sw",
+    "worktree_path":  ".worktrees/r120-alerts-feedback-limit-and-sw",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
