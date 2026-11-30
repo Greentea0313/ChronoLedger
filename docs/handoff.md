@@ -17,18 +17,18 @@
 
 - **워크트리·브랜치**: `.worktrees/r120-alerts-feedback-limit-and-sw`, `collab/r120-alerts-feedback-limit-and-sw` *(매니페스트 `artifacts/r120-alerts-feedback-limit-and-sw/run.json`)*
 - **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2(결정 `R120-A`~`R120-D`·인수 기준 120-1~120-9)·§6(모델 배정). 세부는 명세를 따름.
-- **리뷰 범위**: Base `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Step 1 Target `14d46e194a8fe83827c8b0baec3b8dbaa3578b65`; Step 2 Target은 완료 시 기록함. Step 1·2 범위를 Step 3에서 통합 리뷰함.
+- **리뷰 범위**: Base `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Step 1 Target `14d46e194a8fe83827c8b0baec3b8dbaa3578b65` ↔ Step 2 Target `2d0af835690191350fd5807ceb91899aba340e83`. Step 1·2 범위를 Step 3에서 통합 리뷰함.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `SCHEMA.sql`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC 변경 없음.
 - **후속 Run 순서**: `R120` → `R121`(`r121-settings-tauri-weekly-and-scrollbar`) → `R122`(`r122-personal-gif-uploads`) → `R116` 재개. `R120` 마감 뒤 차례로 등록함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 14d46e194a8fe83827c8b0baec3b8dbaa3578b65)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL: 갤럭시 스토어 링크 주간 초기화(함수·`pg_cron`·`galaxy_store_url_updated_at`·트리거·`enqueue_daily_notifications` 보조 가드), 게임 예산 알림 `CONFIRMED` 기준·`GAME_BUDGET_100`만, `feedback_requests` KST 1일 3건 트리거 | 명세 §2.1 A~C(120-1~120-5). 허용 파일: `sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시). 마이그레이션 2회 멱등·로컬 DB 2경로(업그레이드·신규) 각 2회 `TESTS.sql` PASS. `GAME_BUDGET_80` 과거 행·제약 호환 유지 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
-| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
+| **2** | **`✅ DONE (SHA: 2d0af835690191350fd5807ceb91899aba340e83)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
+| **3** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 웹 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9) | Step 3 병합 후 안내함 |
 
-> **다음 단계**: **Gemini 4 Hydrogen (`Medium`)**으로 `"인수인계 문서를 확인해"`를 입력해 Step 2를 진행함. Step 1 SQL 구현·로컬 DB 검증 완료 상태임.
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)*으로 `"인수인계 문서를 확인해"`를 입력해 Step 3 통합 리뷰·🐳 로컬 DB 게이트·`main` 병합을 진행함. Step 1·2 구현 및 앱 검증 완료 상태임.
 
 #### 📝 `r120-alerts-feedback-limit-and-sw` Step 1 완료 기록
 
@@ -36,6 +36,17 @@
 - **변경**: 주간 Galaxy Store 링크 초기화·오래된 링크 발송 가드, 확정 지출의 월 예산 100% 단일 알림, KST 일일 건의 3건 제한 및 타입·테스트를 반영함. 변경 파일은 명세 허용 범위의 migration·`SCHEMA.sql`·`README.md`·`TESTS.sql`·`database.types.ts`임.
 - **검증**: 업그레이드·신규 DB 각각 migration 2회 및 전체 `TESTS.sql` 통과, `tsc`·lint 통과함. 전체 Vitest는 1,185개 통과·대시보드 테스트 2개 시간 초과였으며, 해당 2개 단독 실행은 통과함. `git diff --check` 통과함.
 - **다음**: Step 2 `Gemini 4 Hydrogen (Medium)`의 클라이언트 변경임. 이후 Step 3 통합 리뷰·DB 게이트·병합, Step 4 운영 적용·배포·모바일 확인이 남음.
+
+#### 📝 `r120-alerts-feedback-limit-and-sw` Step 2 완료 기록 (2026-11-30, Gemini 4 Hydrogen `Medium`)
+
+- **Target SHA**: `2d0af835690191350fd5807ceb91899aba340e83` (`collab/r120-alerts-feedback-limit-and-sw`, 원격 브랜치: **push 안 함**, `run.json` 미수정)
+- **변경 파일 (6개)**: `public/sw.js`, `src/components/pwa/sw.test.ts`, `src/components/game/request-submission-modal.tsx`·`.test.tsx`, `src/components/settings/notification-settings-card.tsx`·`.test.tsx`.
+- **구현 내용**:
+  - `public/sw.js`: `SHELL_CACHE` `"chronoledger-shell-v9"` 상향, `notificationclick`에서 동일 출처 `windowClients`를 `visibilityState === "visible"` 우선 정렬 후 `client.focus()`를 먼저 호출하고 성공 시 `navigate(targetUrl)`(URL 상이 시), 후보 없음·`focus()` reject/`null` 시 `clients.openWindow(targetUrl)` 폴백 보장함.
+  - `request-submission-modal.tsx`: `feedback_requests` 조회에 `created_at`을 추가해 KST 당일 건수(`toKstDateKey`)를 계산하고, 비관리자(`!isAdmin`)에게 잔여 횟수(`N / 3건 · 매일 00:00 KST 초기화`) 배너 표시 및 0건 도달 시 제출 버튼 비활성화·`23514` 오류 처리를 추가함(`game`·`schedule`·`character` 탭 비영향).
+  - `notification-settings-card.tsx`: `game_budget_alert` 설명을 `"구독 게임의 이번 달 확정 지출이 설정한 월 예산(100%)에 도달하면 알림을 받습니다."`로 갱신함.
+- **검증 (실제 실행)**: 워크트리에서 `npx vitest run`(89파일 1,189건 전체 PASS), `npx tsc --noEmit`, `npm run lint`, `git diff --check`, `npm run build`(17/17 정적 페이지 + `inject-csp` 14 HTML, 더미 공개 Supabase 값) 모두 통과함. **미검증**: 실제 모바일 기기 푸시 탭 포그라운드 실행은 Step 4 사용자 확인 대상임.
+- **남음**: Step 3 `Claude Opus (High — 도구에서 High 선택)` 🐳 통합 정적 리뷰·로컬 DB 게이트·`main` 병합 → Step 4 사용자 운영 적용·배포·모바일 확인.
 
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R120`~`R122` 완료 후 Step 1 재개)*
 
