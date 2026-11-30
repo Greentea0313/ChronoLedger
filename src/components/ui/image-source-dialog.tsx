@@ -201,7 +201,7 @@ function ImageSourceDialogBody<T>({
         <Input
           key={fileInputKey}
           type="file"
-          accept={allowGif ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp"}
+          accept={allowGif ? "image/png,image/jpeg,image/webp,image/gif,video/mp4" : "image/png,image/jpeg,image/webp"}
           aria-label="이미지 파일"
           onChange={(event) => {
             const file = event.target.files?.[0]

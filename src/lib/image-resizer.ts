@@ -52,6 +52,14 @@ export async function isGifFile(file: File): Promise<boolean> {
 }
 
 /**
+ * 파일의 MIME 타입이 video/mp4이거나 확장자가 .mp4인지 판별합니다.
+ */
+export function isMp4File(file: File): boolean {
+  if (file.type.toLowerCase() === "video/mp4") return true;
+  return file.name.toLowerCase().endsWith(".mp4");
+}
+
+/**
  * 개인 이미지용 GIF 파일을 검증하고(GIF87a/GIF89a 시그니처, 디코딩 가능, 4096px 이하),
  * 2MB 이하이면 원본 바이트를 보존한 image/gif Blob을 반환하고,
  * 2MB 초과이면 동적 로딩된 압축기로 2MB 이하 애니메이션 GIF로 압축합니다.
@@ -100,9 +108,14 @@ export async function preparePersonalImageBlob(
   source: File | string,
   outputSize: number = DEFAULT_OUTPUT_SIZE,
 ): Promise<PreparedPersonalImage> {
-  const file = typeof source === "string" ? await fetchImageFile(source, outputSize) : source;
+  const file = typeof source === "string" ? await fetchImageFile(source, outputSize, { allowMp4: true }) : source;
   if (await isGifFile(file)) {
     const blob = await validateGifFile(file);
+    return { blob, contentType: "image/gif", ext: "gif" };
+  }
+  if (isMp4File(file)) {
+    const { convertMp4ToGif } = await import("@/lib/mp4-to-gif");
+    const blob = await convertMp4ToGif(file, MAX_GIF_INPUT_SIZE);
     return { blob, contentType: "image/gif", ext: "gif" };
   }
   const blob = await resizeImageToWebP(file, outputSize);
@@ -210,7 +223,11 @@ export function getClipboardImageFile(clipboardData: DataTransfer): File | null 
   return null;
 }
 
-export async function fetchImageFile(url: string, outputSize: number = DEFAULT_OUTPUT_SIZE): Promise<File> {
+export async function fetchImageFile(
+  url: string,
+  outputSize: number = DEFAULT_OUTPUT_SIZE,
+  options?: { allowMp4?: boolean },
+): Promise<File> {
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(url);
@@ -221,10 +238,20 @@ export async function fetchImageFile(url: string, outputSize: number = DEFAULT_O
     throw new Error("게임 기본 아이콘 URL은 http 또는 https 주소여야 합니다.");
   }
 
+  const allowMp4 = options?.allowMp4 ?? false;
+  const isMp4Url = parsedUrl.pathname.toLowerCase().endsWith(".mp4");
+
   try {
-    const blob = await fetchImageBlob(parsedUrl.toString());
-    return new File([blob], "game-icon", { type: blob.type });
+    const blob = await fetchImageBlob(parsedUrl.toString(), allowMp4);
+    const filename = blob.type === "video/mp4" ? "video.mp4" : "game-icon";
+    return new File([blob], filename, { type: blob.type });
   } catch {
+    if (allowMp4 && isMp4Url) {
+      throw new Error(
+        "MP4 URL을 가져오지 못했습니다. CORS 제한이 없는 .mp4 주소이거나 파일 업로드를 이용해 주세요.",
+      );
+    }
+
     const isGifUrl = parsedUrl.pathname.toLowerCase().endsWith(".gif");
     const proxyUrl = new URL(IMAGE_PROXY_BASE_URL);
     proxyUrl.searchParams.set("url", parsedUrl.toString());
@@ -239,7 +266,7 @@ export async function fetchImageFile(url: string, outputSize: number = DEFAULT_O
     }
 
     try {
-      const blob = await fetchImageBlob(proxyUrl.toString());
+      const blob = await fetchImageBlob(proxyUrl.toString(), false);
       return new File([blob], "game-icon", { type: blob.type });
     } catch {
       throw new Error(
@@ -249,7 +276,7 @@ export async function fetchImageFile(url: string, outputSize: number = DEFAULT_O
   }
 }
 
-async function fetchImageBlob(url: string): Promise<Blob> {
+async function fetchImageBlob(url: string, allowMp4 = false): Promise<Blob> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
 
@@ -262,17 +289,21 @@ async function fetchImageBlob(url: string): Promise<Blob> {
       throw new Error(`Image request failed with HTTP ${response.status}.`);
     }
 
-    const contentType = response.headers.get("content-type")?.trim().toLowerCase() ?? "";
-    if (!contentType.startsWith("image/")) {
+    const rawContentType = response.headers.get("content-type")?.trim().toLowerCase() ?? "";
+    const contentType = rawContentType.split(";")[0].trim();
+    const isValidImage = contentType.startsWith("image/");
+    const isValidMp4 = allowMp4 && contentType === "video/mp4";
+    if (!isValidImage && !isValidMp4) {
       throw new Error("Image response has an invalid content type.");
     }
 
+    const maxLimit = isValidMp4 ? 15 * 1024 * 1024 : MAX_INPUT_SIZE;
     const blob = await response.blob();
-    if (blob.size > MAX_INPUT_SIZE) {
-      throw new Error("Image response exceeds the 5 MB input limit.");
+    if (blob.size > maxLimit) {
+      throw new Error("Response exceeds input size limit.");
     }
 
-    return new Blob([blob], { type: contentType.split(";")[0] });
+    return new Blob([blob], { type: contentType });
   } finally {
     clearTimeout(timeoutId);
   }

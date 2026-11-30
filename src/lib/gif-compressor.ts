@@ -15,7 +15,7 @@ const COMPRESSION_LADDER: CompressionStep[] = [
   { maxDim: 128, maxColors: 32, frameStep: 3 },
 ]
 
-interface CompositedFrame {
+export interface CompositedFrame {
   rgba: Uint8ClampedArray
   delayMs: number
 }
@@ -137,8 +137,21 @@ export async function compressGifToLimit(file: File, maxBytes: number): Promise<
   }
 
   const composited = compositeGifFrames(frames, srcWidth, srcHeight)
+  return encodeFramesToGifLimit(composited, srcWidth, srcHeight, maxBytes)
+}
+
+/**
+ * 이미 추출된 RGBA 프레임 배열을 해상도·팔레트·프레임 간격을 단계적으로 줄여
+ * maxBytes 이하의 애니메이션 GIF Blob으로 인코딩합니다.
+ */
+export function encodeFramesToGifLimit(
+  frames: CompositedFrame[],
+  srcWidth: number,
+  srcHeight: number,
+  maxBytes: number,
+): Blob {
   for (const step of COMPRESSION_LADDER) {
-    const bytes = encodeScaledGif(composited, srcWidth, srcHeight, step)
+    const bytes = encodeScaledGif(frames, srcWidth, srcHeight, step)
     if (bytes.byteLength <= maxBytes) {
       return new Blob([new Uint8Array(bytes)], { type: "image/gif" })
     }

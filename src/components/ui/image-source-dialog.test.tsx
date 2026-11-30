@@ -264,6 +264,6 @@ describe("ImageSourceDialog", () => {
     unmount()
 
     render(<Harness convert={async () => "x"} onRegister={vi.fn(async () => null)} allowGif />)
-    expect(fileInput().accept).toBe("image/png,image/jpeg,image/webp,image/gif")
+    expect(fileInput().accept).toBe("image/png,image/jpeg,image/webp,image/gif,video/mp4")
   })
 })

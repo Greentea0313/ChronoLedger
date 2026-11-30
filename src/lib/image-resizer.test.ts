@@ -316,6 +316,31 @@ describe("preparePersonalImageBlob & GIF handling (R122)", () => {
     await expect(resizeImageToWebP(gif)).rejects.toThrow("PNG, JPG, JPEG, WebP 형식의 이미지만 지원합니다.");
   });
 
+  it("converts local MP4 files and direct MP4 URLs to GIF via mp4-to-gif in preparePersonalImageBlob", async () => {
+    const mp4Spy = vi.spyOn(await import("@/lib/mp4-to-gif"), "convertMp4ToGif");
+    const fakeGif = new Blob([makeGifBytes("GIF89a")], { type: "image/gif" });
+    mp4Spy.mockResolvedValue(fakeGif);
+
+    const localMp4 = new File([new Uint8Array([0, 0, 0, 1])], "clip.mp4", { type: "video/mp4" });
+    const localResult = await preparePersonalImageBlob(localMp4);
+    expect(mp4Spy).toHaveBeenCalledWith(localMp4, MAX_GIF_INPUT_SIZE);
+    expect(localResult.ext).toBe("gif");
+    expect(localResult.contentType).toBe("image/gif");
+
+    const localFetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(new Blob(["mp4data"], { type: "video/mp4" }), {
+        status: 200,
+        headers: { "content-type": "video/mp4" },
+      }),
+    );
+    const urlResult = await preparePersonalImageBlob("https://cdn.example.com/clip.mp4");
+    expect(urlResult.ext).toBe("gif");
+    expect(urlResult.contentType).toBe("image/gif");
+
+    localFetchSpy.mockRestore();
+    mp4Spy.mockRestore();
+  });
+
   it("uses output=gif and n=-1 on wsrv.nl fallback for .gif URLs and keeps output=webp for static URLs", async () => {
     const gifBytes = makeGifBytes("GIF89a");
     const fetchMock = vi
