@@ -17,17 +17,29 @@
 
 - **워크트리·브랜치**: `.worktrees/r121-settings-tauri-weekly-and-scrollbar`, `collab/r121-settings-tauri-weekly-and-scrollbar` *(매니페스트 `artifacts/r121-settings-tauri-weekly-and-scrollbar/run.json`)*
 - **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §3(`R121-A`~`R121-D`, 인수 기준 `121-1`~`121-8`)·§6(모델 배정). 세부는 명세를 따름.
-- **리뷰 범위**: Base `63c0765e2e065becd023451da2376c6d03ac87f6` ↔ Target SHA*(Step 1 완료 시 기록)*.
+- **리뷰 범위**: Base `63c0765e2e065becd023451da2376c6d03ac87f6` ↔ Target `ebcea6fd62b5931b495885767e7692cd21c04074`.
 - **DB 변경**: 없음(🐳 Docker 불필요). **Rust 변경**: 있음(`src-tauri/src/lib.rs`, `cargo check --manifest-path src-tauri/Cargo.toml`·`cargo metadata --locked` 필요).
 - **후속 Run 순서**: `R121` → `R122`(`r122-personal-gif-uploads`) → `R116` 재개. `R121` 마감 뒤 차례로 등록함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 설정 `[개인/알림]` 2탭(`?tab=notifications`, `open-galaxy-store` 링크 갱신), Tauri 전용 `DesktopResolutionCard` + Rust `get/set_startup_resolution`(`720p`/`900p`, `desktop-prefs.json`), 주차별 지출 `DD(요일)`·`PLANNED` `[확정]` 모달 호출·`confirmedScheduleIds` 일정 흐림, `globals.css` `@supports` 스크롤바 통일, Vitest·Rust/CI 게이트 | 명세 §3.1~§3.2(`121-1`~`121-7`). 허용 파일: `src/app/dashboard/settings/page*.tsx`, 신규 `src/components/settings/desktop-resolution-card*.tsx`, `src/app/dashboard/open-galaxy-store/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/components/calendar/weekly-schedule-list*.tsx`, `src/app/globals.css`, `src-tauri/src/lib.rs`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | `⏳ WAITING` | **GPT Codex** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | Reviewer & Rust Gate: Base↔Target 정적 리뷰(`review.json`)·`test.json`(`cargo check --manifest-path src-tauri/Cargo.toml`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | Tauri 런타임 경계(웹 비노출)·Rust 경로/입력 검증·중첩 `<button>` 부재 확인. 허용: `artifacts/r121-settings-tauri-weekly-and-scrollbar/**`, 루트 운영 문서 |
+| **1** | **`✅ DONE (SHA: ebcea6fd62b5931b495885767e7692cd21c04074)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 설정 `[개인/알림]` 2탭(`?tab=notifications`, `open-galaxy-store` 링크 갱신), Tauri 전용 `DesktopResolutionCard` + Rust `get/set_startup_resolution`(`720p`/`900p`, `desktop-prefs.json`), 주차별 지출 `DD(요일)`·`PLANNED` `[확정]` 모달 호출·`confirmedScheduleIds` 일정 흐림, `globals.css` `@supports` 스크롤바 통일, Vitest·Rust/CI 게이트 | 명세 §3.1~§3.2(`121-1`~`121-7`). 허용 파일 12개 커밋 완료(미병합·미push) |
+| **2** | **`🔄 IN_PROGRESS (산출물 커밋 5a59c4660a2a6408651f90861b937d5c9db1222f, 병합 전)`** | **GPT Codex** *(Fallback 1: Claude Opus `High — 도구에서 High 선택`, Fallback 2: Claude Sonnet `Medium`)* | Reviewer & Rust Gate: Base↔Target 정적 리뷰(`review.json`)·`test.json`(`cargo check --manifest-path src-tauri/Cargo.toml`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | Tauri 런타임 경계(웹 비노출)·Rust 경로/입력 검증·중첩 `<button>` 부재 확인. 허용: `artifacts/r121-settings-tauri-weekly-and-scrollbar/**`, 루트 운영 문서 |
 | **3** | `⏳ WAITING` | **사용자** | 웹 배포·데스크톱 릴리스(`desktop-vX.Y.Z`) 후 설정 탭 전환, 캐릭터 가로 스크롤바 캡슐, 주차별 지출 확정 모달, Tauri `720p`/`900p` 즉시 변경·재시작 유지 확인(`121-8`) | Step 2 병합 후 안내함 |
 
-> **다음 단계**: **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R121` Step 1 구현을 진행함.
+> **다음 단계**: **GPT Codex** *(Fallback 1: Claude Opus `High — 도구에서 High 선택`, Fallback 2: Claude Sonnet `Medium`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R121` Step 2 정적 리뷰·Rust/CI 게이트·`main` 병합을 진행함.
+
+#### 📝 `r121-settings-tauri-weekly-and-scrollbar` Step 1 완료 기록 (Gemini 4 Neon `High`, 2026-11-30)
+
+- **Target SHA**: `ebcea6fd62b5931b495885767e7692cd21c04074` *(워크트리 `.worktrees/r121-settings-tauri-weekly-and-scrollbar`, 브랜치 `collab/r121-settings-tauri-weekly-and-scrollbar`, 원격 브랜치: push 안 함)*.
+- **변경 파일 (12개)**: `src/app/dashboard/settings/page.tsx`, `src/app/dashboard/settings/page.test.tsx`, `src/components/settings/desktop-resolution-card.tsx`(신규), `src/components/settings/desktop-resolution-card.test.tsx`(신규), `src/app/dashboard/open-galaxy-store/page.tsx`, `src/app/dashboard/open-galaxy-store/page.test.tsx`, `src/components/calendar/weekly-schedule-list.tsx`, `src/components/calendar/weekly-schedule-list.test.tsx`, `src/app/dashboard/page.tsx`, `src/app/dashboard/page.test.tsx`, `src/app/globals.css`, `src-tauri/src/lib.rs`. (`Cargo.toml`·`Cargo.lock`·`run.json` 무변경)
+- **구현·판단 요약**:
+  - `R121-A`: `/dashboard/settings`에 `[개인/알림]` 2탭과 `?tab=notifications` 마운트 동기화·`history.replaceState` 반영, `/dashboard/open-galaxy-store` 알림 설정 링크 2곳을 `/dashboard/settings?tab=notifications`로 갱신함.
+  - `R121-B`: `DesktopResolutionCard`는 마운트 후 `isTauriDesktop()`(`@tauri-apps/api/core` `isTauri()`) 참일 때만 렌더링해 SSR 하이드레이션 일치 및 웹/PWA 비노출 보장함. Rust는 고정 파일명 `desktop-prefs.json`(`app_config_dir`)과 `"720p"`/`"900p"` 화이트리스트 검증, `setup` 720p 초기 크기 적용·비최대화/비전체화면 창 즉시 리사이즈·가운데 배치를 구현함.
+  - `R121-C`: 주차별 지출 행에 `DD(요일)` 배지(`data-testid="expense-due-date"`), `PLANNED` 전용 형제 `[확정]` 버튼(중첩 `<button>` 없음, 오프라인 비활성화), `CONFIRMED` 행 `opacity-65` 적용함. `dashboard/page.tsx`의 `EXPENSE_COLUMNS`에 `schedule_id, pickup_schedule_id, memo`를 추가해 확정 모달 결제 시 기존 메모 보존과 `confirmedScheduleIds`(`confirmedCount >= 1 && plannedCount === 0`, `CANCELLED`·게스트 제외) 일정 `opacity-55`·`data-expense-confirmed="true"` 처리를 연결함.
+  - `R121-D`: `src/app/globals.css`의 `* { scrollbar-width: thin; scrollbar-color: ... }`를 `@supports not selector(::-webkit-scrollbar)`로 격리하고 캡슐 스크롤바·`html`/`body` 외부 숨김을 유지함.
+- **실행 검증 (전부 통과)**: `git diff --check`, `npx tsc --noEmit`, `npm run lint`(경고·오류 0), `npx vitest run`(90파일 1,202건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML·산출 CSS `@supports not selector(::-webkit-scrollbar)` 확인, 워크트리 임시 플레이스홀더 Supabase 환경변수 사용), `cargo metadata --manifest-path src-tauri/Cargo.toml --locked`, `cargo check --manifest-path src-tauri/Cargo.toml`, `cargo test --manifest-path src-tauri/Cargo.toml --lib`(3/3 PASS).
+- **미실행 항목**: 실제 웹 배포·데스크톱 설치본 런타임 화면/해상도 재시작 확인(`121-8`, Step 3 사용자 확인 대상).
 
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R121`~`R122` 완료 후 Step 1 재개)*
 
