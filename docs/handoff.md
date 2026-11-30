@@ -25,10 +25,18 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 14d46e194a8fe83827c8b0baec3b8dbaa3578b65)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL: 갤럭시 스토어 링크 주간 초기화(함수·`pg_cron`·`galaxy_store_url_updated_at`·트리거·`enqueue_daily_notifications` 보조 가드), 게임 예산 알림 `CONFIRMED` 기준·`GAME_BUDGET_100`만, `feedback_requests` KST 1일 3건 트리거 | 명세 §2.1 A~C(120-1~120-5). 허용 파일: `sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시). 마이그레이션 2회 멱등·로컬 DB 2경로(업그레이드·신규) 각 2회 `TESTS.sql` PASS. `GAME_BUDGET_80` 과거 행·제약 호환 유지 |
 | **2** | **`✅ DONE (SHA: 2d0af835690191350fd5807ceb91899aba340e83)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
-| **3** | **`🔄 IN_PROGRESS (main 병합 0ab7a50, 재검증·문서 마감 남음)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
-| **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 웹 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9) | Step 3 병합 후 안내함 |
+| **3** | **`✅ DONE (SHA: 7b6870d97de17ef328d59106027358b3ed3caaaa, main 병합 0ab7a50)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
+| **4** | **`▶ READY`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 웹 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9) | Step 3 병합 후 안내함 |
 
-> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)*으로 `"인수인계 문서를 확인해"`를 입력해 Step 3 통합 리뷰·🐳 로컬 DB 게이트·`main` 병합을 진행함. Step 1·2 구현 및 앱 검증 완료 상태임.
+> **다음 단계**: **사용자** Step 4 — 운영 DB에 `MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql` 적용·`sql/README.md` 확인 쿼리, `main` push 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9). 완료 후 `R121` Run 등록은 Orchestrator(**Claude Sonnet `Medium`**, Gemini 한도 리셋 시 Gemini 4 Hydrogen)가 `"인수인계 문서를 확인해"`로 진행함.
+
+#### 📝 `r120-alerts-feedback-limit-and-sw` Step 3 리뷰·병합 기록 (2026-11-30, Claude Opus `High`)
+
+- **범위**: Base `67a2329` ↔ Target `2d0af83`(Step 1·2 통합). 산출물 `artifacts/r120-alerts-feedback-limit-and-sw/iteration-01/review.json`·`test.json`·`run.json` `target_sha`, 워크트리 커밋 `7b6870d`, 두 JSON 스키마 검증 통과. `main` 병합 `0ab7a50`(사용자 SQL 아카이브 커밋 `1956fda` 뒤, 충돌 없음). 원격 push 안 함.
+- **리뷰 결과 `findings`(차단 0건)**: `R120-REV-001`(P3, 일일 보조 가드의 지난주 링크 정리 경로가 `TESTS.sql`에 없음 — 로컬 DB에서 직접 확인함), `R120-REV-002`(P4, `database.types.ts` `notification_settings` Insert `user_id` 선택화), `R120-REV-003`(P4, `SCHEMA.sql` 월간 리포트 주석이 예정+확정 기준으로 남음), `R120-REV-004`(P4, 건의 모달이 모든 `23514`를 일일 제한으로 표시). 결제·환불 RPC 무변경 확인.
+- **🐳 로컬 DB**: 업그레이드(Base `SCHEMA.sql` → 마이그레이션 2회)·신규(DB 초기화 → 새 `SCHEMA.sql` → 마이그레이션 2회) 경로 각각 `TESTS.sql` 2회 PASS 66줄·최종 롤백 PASS, README 확인 쿼리 기대값 일치. 추가로 보조 가드 지난주 링크 정리와 2세션 병렬 INSERT 직렬화(4번째 거부, 최종 3건) 직접 확인함.
+- **병합 후 `main` 재검증**: `tsc`·lint·Vitest 89파일/1,189개·`npm run build`(CSP 14개 HTML) 통과. 병합 뒤 `sql/README.md` R120 행 앞 빈 줄(표 분리)을 문서 마감 커밋에서 고침.
+- **남음**: Step 4(사용자). 비차단 지적 4건은 `docs/to-do.md` `R120` 하위 항목으로 등록함.
 
 #### 📝 `r120-alerts-feedback-limit-and-sw` Step 1 완료 기록
 

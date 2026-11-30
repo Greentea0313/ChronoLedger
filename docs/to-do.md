@@ -75,7 +75,10 @@
   - [x] 사용자 확인: 설치된 PWA에서 `[출석체크 열기]`로 앱 내 출석체크 진입, Windows 트레이·토스트(`119B-7`) 확인 완료(사용자, 2026-11-30)
   - [x] 저장한 주간 링크 자동 이동이 공유 페이지의 앱 전환을 막던 문제를 A10-R1 버튼 탭 방식으로 수정·병합(`e7b63a8`, 2026-11-30)
   - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시
-- [ ] R120. [명세 확정 2026-11-30 · Step 1 DONE · Step 2 READY · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
+- [ ] R120. [명세 확정 2026-11-30 · Step 1~3 완료, `main` 병합 `0ab7a50` · Step 4 사용자 운영 적용 대기 · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
+  - [ ] 사용자 확인: 운영 DB 마이그레이션 적용·확인 쿼리, `main` push 배포, 모바일 푸시 탭 시 PWA 포그라운드 실행(120-9)
+  - [ ] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가
+  - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정, 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘
 - [ ] R121. [명세 확정 2026-11-30 · `R120` 완료 후 순차 착수] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — 같은 명세 §3
 - [ ] R122. [명세 확정 2026-11-30 · `R121` 완료 후 순차 착수 · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4
 - [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
