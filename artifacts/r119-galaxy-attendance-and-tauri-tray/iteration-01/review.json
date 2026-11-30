@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "run_id": "r119-galaxy-attendance-and-tauri-tray",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "e449e8fc613958905ee8e41069fdddd60e67e55f",
+  "target_sha": "ea7c38453749394c90ac62db942be9ac77f201f9",
+  "status": "findings",
+  "created_at": "2026-11-30T15:00:00+09:00",
+  "findings": [
+    {
+      "id": "R119-REV-001",
+      "severity": "P4",
+      "file": "src-tauri/src/lib.rs",
+      "line": 112,
+      "evidence": "If tray creation fails, the error is only logged, but CloseToTrayState stays true (default) and set_close_to_tray from JS can set it true again. CloseRequested then calls prevent_close() + hide() with no tray icon to restore or quit from.",
+      "impact": "On a machine where the tray cannot be created, closing the window leaves an invisible running process; recovery requires relaunching the shortcut (single-instance restore) or Task Manager. Low probability.",
+      "recommendation": "Track tray availability (e.g. AtomicBool set only after build succeeds) and allow close when the tray is unavailable, or force CloseToTrayState to false on tray setup failure and ignore set_close_to_tray(true) in that case."
+    },
+    {
+      "id": "R119-REV-002",
+      "severity": "P4",
+      "file": "src/components/layout/notification-bell.tsx",
+      "line": 87,
+      "evidence": "The bell fetches the 30 most recent notifications (limit(NOTIFICATION_LIMIT)) and only then filters GALAXY_STORE_ATTENDANCE on non-mobile runtimes (visibleItems).",
+      "impact": "For users with the attendance alert on, one hidden row per day occupies the 30-row window on PC/Tauri, so the PC inbox shows fewer older real notifications than before. No data loss; spec A9 rendering/count rules are met.",
+      "recommendation": "On non-mobile runtimes add .neq('kind', 'GALAXY_STORE_ATTENDANCE') to the query instead of (or in addition to) client-side filtering."
+    },
+    {
+      "id": "R119-REV-003",
+      "severity": "P4",
+      "file": "src/lib/tauri-notifications.ts",
+      "line": 102,
+      "evidence": "getTauriNotificationPermissionState() returns only 'granted' or 'prompt'; 'denied' is set only after a failed test notification in the settings card.",
+      "impact": "The spec B8 permission badge shows '권한 필요' instead of '차단됨' for an OS-blocked app until the user presses the test button. Cosmetic.",
+      "recommendation": "Optional: keep as is and document, or derive 'denied' from requestPermission() result when the card checks permission."
+    }
+  ]
+}

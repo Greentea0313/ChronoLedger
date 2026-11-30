@@ -6,28 +6,81 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🗂️ `R119` 상세 기록 (2026-11-30 이관, 요약은 `docs/handoff.md` 직전 완료 Run 또는 다음 이관 절)
 
-### 🗂️ 완료 Run 기록: `r117-classification-axes-3` *(2026-11-30 이관)*
+#### 설계·Run 등록 경과 (`SPEC_NEEDED`)
 
-
-- **Run ID**: `r117-classification-axes-3` **(완료, `main` 병합 `065fe4a322c602dad6f6b9fec27b6aee85948cfb`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
-- **Worktree 경로**: `.worktrees/r117-classification-axes-3` (브랜치 `collab/r117-classification-axes-3`, 매니페스트 `artifacts/r117-classification-axes-3/run.json`, 미삭제·원격 미push)
-- **Base SHA**: `123a70b699b80398999d171140eec6e471d2cc53` · **Target SHA**: `3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8` *(Iteration 02, 산출물 `a3f7c55`, `main` 병합 `065fe4a`)*
-- **명세**: 별도 문서 없이 `R13`·`R52` 명세 문구를 3축으로 갱신함. Step 1~2 상세 기록은 `docs/archive/handoff-archive.md`로 옮김.
-- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R117_CLASSIFICATION_AXES_3.sql`, `SCHEMA.sql`). **운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)**.
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (Iteration 02, SHA: 3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Maker (R117 SQL 제약·화면 3축 대응·명세)` | 요청 모달의 3축 Vitest 회귀 추가, R52 현재 UI 명세를 class1~3으로 갱신. 레이아웃 실화면 확인은 Step 3로 이관함 | `R117-REV-001`·`002` 보완함 |
-| **2** | **`✅ DONE (artifact a3f7c55, main 병합 065fe4a322c602dad6f6b9fec27b6aee85948cfb)`** | **GPT Codex** *(Fallback: Claude Sonnet `Medium` — Maker인 Opus 제외)* | `Reviewer & Local DB Gate` | Iteration 02 재리뷰·격리 DB 양 경로·앱 검증·main 재검증 통과 | Step 2 Iteration 02 기록 참조 |
-| **3** | **`✅ DONE (2026-11-27, 사용자 확인)`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 배포, 한 게임에 세 번째 분류 축 추가·390/900/1280 화면 및 필터 확인 | 사용자가 운영 적용·배포·화면·필터 확인을 마쳤다고 알림(세부 결과 기록은 사용자 말뿐). 후속 필터 칩 다시 누르면 `전체`로(`main` `aebb7dc`) 사용자 dev 서버 확인 완료 |
+| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
+| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
 
-#### 📝 `r117-classification-axes-3` 핵심 요약 (2026-11-27)
+#### 📝 요구사항 접수 기록 (2026-11-30)
 
-- **구현**: `is_valid_classification_schema`의 축 상한 `> 2` → `> 3`(기존 0~2축 게임 불변), `TEMPLATE_AXIS_MAX_COUNT = 3`·정규화 `slice(0, 3)`, 관리자 템플릿 폼 문구·`축 추가` 상한, 3축 요청 모달 회귀 테스트, `R52` 명세 갱신, 후속으로 필터 칩을 다시 누르면 `전체`로 돌아감(`main` `aebb7dc`).
-- **리뷰·검증**: Iteration 01 `R117-REV-001`·`002` 보완 후 Iteration 02 clean. 🐳 격리 DB 업그레이드·신규 경로 각 2회 멱등·`TESTS.sql` 63개 PASS, Vitest 1,150개·`next build` 통과.
+- **요청 요지**: ① 갤럭시 스토어 출석체크 알림 기능(KST 09:00), 기존 알림들과 같이 설정에서 ON/OFF 가능 ② Tauri 데스크톱 앱 내에서 푸시/OS 알림을 보낼 수는 없는지 기능 검토.
+- **설계 이관 사유**: 신규 알림 유형(`notification_settings`·`notifications`·`enqueue_daily_notifications()` SQL 변경 및 설정 UI·알림함 연동)과 Tauri 데스크톱 OS 알림 아키텍처(`tauri_plugin_notification` 활용 범위, 앱 실행 중 vs 종료 시 수신 한계, Web Push와의 중복 방지)가 기존 승인 문서만으로 결정되지 않으며 DB·설정·Tauri·알림 여러 모듈에 걸침.
+- **초기 설계 질문**: ① 갤럭시 스토어 출석체크 알림의 발송 주기·기본값(ON/OFF), 알림 문구 및 클릭 동작(단순 리마인드 vs 외부 스토어/페이지 이동), 웹 푸시·알림함 포함 여부 ② Tauri 앱 내 알림 범위(앱 실행/최소화 중 OS 토스트 알림 vs 트레이 상주·백그라운드 수신 필요 여부, 중복 발송 방지 기준) ③ 대기 중인 `R116`과의 우선순위.
+- **관련 문서·코드**: `docs/push-notification-research.md`, `sql/SCHEMA.sql`(`notification_settings`, `notifications`, `enqueue_daily_notifications()`), `src/components/settings/notification-settings-card.tsx`, `src/lib/push-notifications.ts`, `src-tauri/src/lib.rs`(`tauri_plugin_notification::init()`), `src/components/layout/notification-bell.tsx`.
 
-### 🗂️ 상세 완료 기록: `r118-payment-notification-popup` Step 1~3 *(2026-11-30 이관)*
+#### 📝 `R119` Chief Architect 명세 확정 기록 (2026-11-30, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) (`src/**`·`src-tauri/**`·`sql/**`·`supabase/**` 미수정).
+- **확정 결정(U1~U6)**: ① 출석체크 알림은 기본 `OFF`(`DEFAULT false`), 켠 사용자에게만 KST 09:00 일일 1건 발송 ② 설정 화면에서 각 사용자가 삼성 공식 도메인(`https://*.samsung.com`, `https://*.samsungapps.com`) 주간 출석체크 링크를 직접 저장(PC·모바일 편집 허용)하고, 내부 브리지 `/dashboard/open-galaxy-store`가 링크 유무에 따라 주간 출석체크 페이지 또는 `samsungapps://MainPage` 앱을 실행함 ③ 웹 푸시·알림함(벨)·OS 토스트 모두 모바일에서만 동작·표시되도록 DB RPC·Edge Function·클라이언트에서 필터링함 ④ Tauri 데스크톱은 시스템 트레이 상주(`CloseRequested` 시 `window.hide()` 토글 + Rust 60초 백그라운드 폴링 이벤트)와 설정 내 데스크톱 OS 알림 ON/OFF·`[테스트 알림 보내기]` 버튼을 도입함(`autostart` 제외) ⑤ `R116`보다 `R119`를 먼저 착수함.
+- **권장 Run 구성**: 단일 워크트리 `r119-galaxy-attendance-and-tauri-tray` — Step 1 SQL·Edge Function Maker(`GPT Codex`, 🐳) → Step 2 UI·브리지·Tauri 트레이 Maker(`Gemini 4 Neon High`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳 + `cargo check`) → Step 4 사용자 운영 DB·Edge Function 재배포·실기기 확인.
+
+#### 📝 `R119` Step 6 Iteration 02 완료 기록 (2026-11-30, GPT Codex Reviewer)
+
+- **Base ↔ Target**: `1f46ff6b850fe707287f54d1c0f4dd62f13924be` ↔ `3360631c7a8ba99d8cf9e66e942b95ed710379f4`. 리뷰 산출물 커밋 `00e7e4830594038c24b822056d8cc5542607049b`, `main` 병합 `e7b63a8d16decd056956525c890468ea4dead26b`임.
+- **변경 범위**: 명세 A10-R1에 따라 유효한 저장 링크는 자동 리다이렉트하지 않고 사용자가 탭하는 `[출석체크 열기]` 링크로 제공함. 비로그인·조회 실패·URL 누락/비허용 경로의 기존 `samsungapps://MainPage` 폴백은 유지함. 정적 리뷰 `clean`, P1~P4 finding 없음.
+- **검증**: Target 및 병합 후 TypeScript·ESLint·Vitest 89파일 1,187개·`next build` 17/17·CSP 14 HTML 통과함. 비권한 빌드에서 `.next` 생성 `EPERM`이 났으나 권한 허용 재실행은 통과함. JSON은 저장소 Ajv 6.15.0으로 스키마 검증 통과함; 공식 Python validator는 `jsonschema` 미설치 및 네트워크 제한으로 실행하지 못함. SQL/Rust 및 리뷰어 실기기 확인은 이 Iteration 범위에 없음.
+- **남은 일**: 사용자 Step 7에서 `main` push 후 Android PWA 알림의 버튼 동작 및 Windows 트레이·토스트를 실기기 확인함.
+
+#### 📝 `R119` Step 3 완료 기록 (2026-11-30, Claude Opus `High` Reviewer)
+
+- **범위**: Base `e449e8fc613958905ee8e41069fdddd60e67e55f` ↔ Target `ea7c38453749394c90ac62db942be9ac77f201f9`(Step 1·2 포함). 산출물 커밋 `3a8f2a5707e2f20ce66d8df2bb1792eedfaad001`(`review.json`·`test.json`·`run.json` `target_sha` 기입), `main` 병합 `f53605b`(`--no-ff`, 병합 후 `src`·`sql`·`src-tauri`·`supabase`가 Target과 동일함 확인). 원격: push 안 함.
+- **정적 리뷰**: P1~P3 없음, 비차단 P4 3건. URL 허용 목록(DB `CHECK`·클라이언트 `new URL`+정규식 이중 검증, `samsung.com.evil.kr`·`evil@`·포트·`\` 우회 불가), 모바일 전용 경계(`claim_pending_push_notifications` 종류별 구독 필터·Edge Function `isMobilePushSubscription`), RLS·결제 RPC·`sw.js` 무변경, Tauri 수명주기(`CloseRequested` 숨김·트레이 메뉴·60초 이벤트·`unlisten` 정리) 확인함.
+  - `R119-REV-001`(P4): 트레이 생성 실패 시에도 창 닫기 숨김이 켜져 있어 복원 수단 없이 숨겨질 수 있음 → 트레이 생성 성공 시에만 숨김 허용 권장.
+  - `R119-REV-002`(P4): PC·Tauri 알림함이 최근 30건을 받은 뒤 출석체크 행을 걸러내 표시 건수가 줄어듦 → 비모바일 조회에 `.neq('kind', 'GALAXY_STORE_ATTENDANCE')` 권장.
+  - `R119-REV-003`(P4): 데스크톱 권한 배지가 테스트 버튼을 누르기 전엔 `차단됨`을 표시하지 않음(표시상 문제).
+- **검증 (실제 실행)**: 🐳 `db reset` 후 업그레이드(Base `SCHEMA.sql` → 마이그레이션 2회)·신규(Target `SCHEMA.sql` → 마이그레이션 2회) 각각 `TESTS.sql` 65개 블록 PASS·최종 `ROLLBACK` PASS, 두 경로 `enqueue_daily_notifications`·`claim_pending_push_notifications` 본문 해시 일치, README 확인 쿼리 기대값 일치. 마이그레이션·`SCHEMA.sql` 함수 본문 텍스트 동일. `cargo check`·`cargo metadata --locked` 경고 0건, `tsc`·`lint`·Vitest 89파일 1,187개·`next build` 17/17 + CSP 주입 통과(Target·병합 후 `main` 둘 다). 로그 WARNING 5건은 기존 R107-A/C 실패 격리 블록의 의도된 출력임.
+- **미실행**: 390/900/1280 실화면·라이트/다크, Windows 트레이·토스트 실기기(`119B-7`) — Step 4 사용자 범위.
+- **남음 (Step 4 사용자)**: `main` push(웹 배포) → 운영 SQL Editor에서 `MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql` 적용·README 확인 쿼리 → `send-notifications` Edge Function 재배포(필수) → 모바일 설정·브리지·다음 날 09:00 푸시 확인 → 데스크톱 버전 상향·태그 릴리스 후 트레이·토스트 확인. P4 3건은 후속 후보(`docs/to-do.md`).
+
+#### 📝 `R119` Step 2 완료 기록 (2026-11-30, Gemini 4 Neon `High`)
+
+- **Target SHA**: `ea7c38453749394c90ac62db942be9ac77f201f9` (워크트리 `.worktrees/r119-galaxy-attendance-and-tauri-tray`, 브랜치 `collab/r119-galaxy-attendance-and-tauri-tray`, `run.json` 미수정). 원격 브랜치: push 안 함.
+- **변경 파일 (14개)**: `src/lib/push-notifications.ts`, `src/lib/push-notifications.test.ts`, `src/lib/tauri-notifications.ts`, `src/lib/tauri-notifications.test.ts`, 신규 `src/app/dashboard/open-galaxy-store/page.tsx`, 신규 `src/app/dashboard/open-galaxy-store/page.test.tsx`, `src/components/layout/notification-bell.tsx`, `src/components/layout/notification-bell.test.tsx`, `src/components/settings/notification-settings-card.tsx`, 신규 `src/components/settings/notification-settings-card.test.tsx`, `src/app/dashboard/settings/page.test.tsx`, `src/app/dashboard/layout.tsx`, `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs` (`src-tauri/Cargo.lock`은 기존 lockfile과 호환되어 변경 없음, `cargo metadata --locked` 통과).
+- **구현 내용**:
+  - `R119-A` (`119A-7`~`119A-10`): `isMobileClientRuntime()`(A8)·삼성 공식 도메인 URL 검증 `normalizeAndValidateGalaxyStoreUrl`/`isValidGalaxyStoreAttendanceUrl`(A3) 추가, `NotificationBell` 데스크톱/Tauri 환경에서 `GALAXY_STORE_ATTENDANCE` 배지·목록 비노출 및 모바일 클릭 시 `/dashboard/open-galaxy-store` 이동, 신규 브리지 `/dashboard/open-galaxy-store` 구현(유효 URL 시 `location.replace`, 미설정/비허용 URL/비로그인 시 `samsungapps://MainPage` 실행 시도 + 수동 앱/웹/설정 폴백), `NotificationSettingsCard`에 `갤럭시 스토어 출석체크` 기본 OFF 토글·주간 출석체크 링크 검증/저장/비우기(`NULL`) 및 4단계 컬럼 폴백(`R119`→`R114`→`EXTENDED`→`BASE`) 추가함.
+  - `R119-B` (`119B-1`~`119B-6`): `src-tauri/Cargo.toml` `tauri` `features = ["tray-icon"]` 활성화, `src-tauri/src/lib.rs`에 `CloseToTrayState(AtomicBool)`·`set_close_to_tray`/`get_close_to_tray` 커맨드·`WindowEvent::CloseRequested` 숨김 가로채기·트레이 아이콘(`ChronoLedger 열기`/`종료` 메뉴·좌클릭 복원·실패 시 `log::warn!` 비패닉)·백그라운드 60초 `"chronoledger://poll-notifications"` 이벤트 발행 추가. `tauri-notifications.ts`에 `localStorage` 영속화(`os-notifications-enabled`·`close-to-tray`)·OFF 중 `seenIds` 기록·`GALAXY_STORE_ATTENDANCE` 토스트 제외·`sendTestTauriNotification()`·`syncTauriCloseToTray()` 구현, `NotificationBell`에 Tauri 60초 이벤트 구독(25초 디바운스·`unlisten` 정리), `DashboardLayout` 초기 진입 시 `syncTauriCloseToTray()` 호출, `NotificationSettingsCard` `tauri_desktop` 전용 설정 블록(권한 배지·OS 알림/트레이 숨김 스위치·테스트 알림 버튼) 추가함.
+- **결정·주의**:
+  - 기존 `NotificationSettingsCard`의 R39·R107-B·R114 `select` 문자열·폴백 횟수 테스트가 `src/app/dashboard/settings/page.test.tsx`에 위치해 있어 `R119` 컬럼 추가에 맞춘 최소 정합 갱신(3개 단언 및 `push-notifications` `importOriginal`)을 함께 반영함.
+  - 결제·환불 RPC, 기존 11종 알림·팝업(`R118`), `public/sw.js`, `sql/**`, `supabase/**` 미수정.
+- **검증 (실제 실행, 워크트리 기준)**:
+  - `cargo check --manifest-path src-tauri/Cargo.toml` 및 `cargo metadata --manifest-path src-tauri/Cargo.toml --locked`: 경고·오류 0건 통과.
+  - `git diff --check` 및 `git diff --cached --check`: 통과.
+  - `npx.cmd tsc --noEmit`·`npm.cmd run lint`: 오류·경고 0건 통과.
+  - `npx.cmd vitest run --dir src`: **89개 파일 / 1,187개 테스트 전부 통과**.
+  - `npm.cmd run build`(더미 Supabase 환경변수): **17/17 정적 페이지(`/dashboard/open-galaxy-store` 포함) + `inject-csp` 14 HTML 통과**.
+  - 미실행 항목: 🐳 로컬 DB 2경로 게이트 및 Windows 실기기 트레이/토스트 확인(`119B-7`)은 각각 Step 3 리뷰어·Step 4 사용자 범위임.
+- **다음 단계**: Row 3 Step 3(**Claude Opus `High` — 도구에서 High 선택**, Fallback: `Gemini 4 Carbon (High — 도구에서 High 선택)` / `GPT Codex`, 🐳 Docker Desktop 필요) Base `e449e8f` ↔ Target `ea7c38453749394c90ac62db942be9ac77f201f9` 독립 정적 리뷰·격리 2경로 DB/Rust 게이트·`main` 병합·문서 마감 `▶ READY`임.
+
+#### 📝 `R119` Step 1 완료 기록 (2026-11-30, GPT Codex Maker)
+
+- **Target SHA**: `4a0a41abe560692f5a862541e992ac81f0ec28cd` (Base `e449e8fc613958905ee8e41069fdddd60e67e55f`).
+- **변경 파일**: Galaxy Store 출석체크 알림 유형·기본 OFF 설정·삼성 공식 호스트 URL 제약·KST 일일 큐잉 및 모바일 구독만 푸시 클레임/발송하도록 마이그레이션·기준 스키마·Edge Function·생성 타입·README·SQL/Edge 회귀 테스트 추가함.
+- **결정·주의**: 기본 설정 OFF이며 알림 큐는 설정 행이 있고 켠 사용자만 대상으로 함. Galaxy 알림은 Android/iOS PWA 플랫폼 또는 모바일 UA 라벨 구독에 한정함. 운영 DB 적용·Edge Function 재배포는 사용자 Step 4에서 수행해야 함.
+- **검증**: 업그레이드 경로는 Base `SCHEMA.sql`, 신규 경로는 Target `SCHEMA.sql` 적용 후 각각 R119 migration 2회 및 전체 `sql/tests/TESTS.sql` 통과함. `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(87 files, 1,170 tests), `git diff --check` 통과함. 격리 프로젝트 stop 명령은 정리 중 장시간 무응답으로 중단함.
+- **남은 작업**: Step 2 UI·브리지·Tauri 구현, Step 3 독립 리뷰·검증·병합, Step 4 운영 적용 및 실기기 확인임.
+
+### 🗂️ 직전 완료 Run 이관: `r118-payment-notification-popup` *(`R118` 결제 예정 알림 요약·알림 팝업·월간 리포트 차트, 2026-11-30 이관)*
+
+- **Run ID**: `r118-payment-notification-popup` **(완료, `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`, Step 4 사용자 확인 2026-11-29)** · **Orchestrator**: GPT Codex *(등록)*
+- **Worktree 경로**: `.worktrees/r118-payment-notification-popup` (브랜치 `collab/r118-payment-notification-popup`, 매니페스트 `artifacts/r118-payment-notification-popup/run.json`, 미삭제·원격 미push)
+- **Base SHA**: `bbf5114be937578e4db7b89da69e1aa32cf70238` · **Target SHA**: `af624ea6fc2419096f51d969f90231191e23e01b` *(Iteration 02, 산출물 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`, `main` 병합 `df6af75`)*
+- **명세**: [`docs/archive/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §0~§8.
+- **구현 요약**: 전날 결제 예정 알림(`EXPENSE_D1`)을 사용자·결제일당 1건(`내일 결제 예정 N건`)으로 요약(`MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`), 알림함 결제/월간 리포트 읽기 전용 팝업(1,000행 단위 페이지 조회), 월간 카테고리 비교 막대·지출 페이지 일별 누적 확정 지출 꺾은선 추가함.
+- **리뷰·검증·마감**: Step 3 독립 정적 리뷰 `clean`, 🐳 업그레이드·신규 2경로 migration 2회·`TESTS.sql` 64개 PASS, `tsc`·`lint`·Vitest 1,169건·`build`(16/16) 통과 후 `main` 병합. Step 4 운영 DB 적용·배포·실화면 확인 완료(2026-11-29).
 
 #### 📝 `r118-payment-notification-popup` Step 1 완료 기록 (2026-11-27, Claude Opus `High`)
 
@@ -57,11 +110,21 @@
 
 - **리뷰 범위**: Base `bbf5114` ↔ Target `af624ea6fc2419096f51d969f90231191e23e01b`(범위 확인: Target이 HEAD 조상, `git diff Target HEAD -- src sql` 비어 있음). 산출물 커밋 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`(`iteration-02/review.json` `clean`·`test.json` `passed`, 스키마 검증 통과), `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`(충돌 없음).
 - **정적 리뷰 결과**: 신규 발견 없음. `SCHEMA.sql`·마이그레이션의 `enqueue_daily_notifications()` 본문이 글자 그대로 같음. 3번 절만 바뀌고 결제·환불 RPC·RLS·`expenses` 제약·`sw.js`는 diff에 없음. `R118-REV-001`(월간 조회 1,000행 한도)은 `af624ea`의 `order`+`range` 페이지 처리와 회귀 테스트로 해소됨 확인함.
-- **산출물 정정**: iteration-01 `review.json`·`test.json` 끝에 리터럴 `
-`이 붙어 JSON이 깨져 있어 제거함(내용 불변). `run.json` `target_sha`를 `af624ea…`로 갱신함.
+- **산출물 정정**: iteration-01 `review.json`·`test.json` 끝에 리터럴이 붙어 JSON이 깨져 있어 제거함(내용 불변). `run.json` `target_sha`를 `af624ea…`로 갱신함.
 - **검증 (실제 실행)**: Target에서 `tsc`·`lint`·Vitest 87파일 1,169건·`build`(16/16) 통과. 🐳 `db reset` 후 ① 업그레이드(Base `SCHEMA.sql` → migration 2회) ② 신규(Target `SCHEMA.sql` → migration 2회) 각각 `TESTS.sql` 64개 PASS·최종 `ROLLBACK`, 두 경로 함수 해시 일치, README 확인 쿼리 `true, true, true, false`. 컨테이너 안 파일 해시로 각 경로가 의도한 스키마를 썼음을 확인함(첫 시도는 `docker cp` 경로 오류로 무효 처리 후 재실행함). `main` 병합 후 `tsc`·`lint`·Vitest 1,169건·`build` 재통과함.
 - **미검증**: 390/900/1280 너비·라이트/다크 실화면(118B-5·118C-4)은 로그인 가능한 테스트 사용자·데이터가 없어 하지 않음(운영 계정 자격 증명 미사용) → Step 4에서 사용자 확인. 원격 push 안 함.
 - **남음**: Step 4(사용자): 운영 SQL Editor에서 `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·README 확인 쿼리(적용한 날 `enqueue_daily_notifications()` 수동 재실행 금지), 배포, 알림 팝업·월간 차트·누적 추이 화면 확인.
+
+### 🗂️ 직전 완료 Run 이관: `r117-classification-axes-3` *(`R117` 캐릭터 분류 축 최대 2개 → 3개, 2026-11-30 이관)*
+
+- **Run ID**: `r117-classification-axes-3` **(완료, `main` 병합 `065fe4a322c602dad6f6b9fec27b6aee85948cfb`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
+- **Worktree 경로**: `.worktrees/r117-classification-axes-3` (브랜치 `collab/r117-classification-axes-3`, 매니페스트 `artifacts/r117-classification-axes-3/run.json`, 미삭제·원격 미push)
+- **Base SHA**: `123a70b699b80398999d171140eec6e471d2cc53` · **Target SHA**: `3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8` *(Iteration 02, 산출물 `a3f7c55`, `main` 병합 `065fe4a`)*
+- **명세**: 별도 문서 없이 `R13`·`R52` 명세 문구를 3축으로 갱신함. Step 1~2 상세 기록은 아래 절 참조.
+- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R117_CLASSIFICATION_AXES_3.sql`, `SCHEMA.sql`). **운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)**.
+- **구현 요약**: `is_valid_classification_schema`의 축 상한 `> 2` → `> 3`(기존 0~2축 게임 불변), `TEMPLATE_AXIS_MAX_COUNT = 3`·정규화 `slice(0, 3)`, 관리자 템플릿 폼 문구·`축 추가` 상한, 3축 요청 모달 회귀 테스트, `R52` 명세 갱신, 후속으로 필터 칩을 다시 누르면 `전체`로 돌아감(`main` `aebb7dc`).
+- **리뷰·검증**: Iteration 01 `R117-REV-001`·`002` 보완 후 Iteration 02 clean. 🐳 격리 DB 업그레이드·신규 경로 각 2회 멱등·`TESTS.sql` 63개 PASS, Vitest 1,150개·`next build` 통과.
+
 ### 🗂️ 상세 완료 기록: `r117-classification-axes-3` Step 1~2 *(2026-11-27 이관)*
 
 #### 📝 `r117-classification-axes-3` Step 1 (Maker) 완료 기록 (Claude Opus `High`, 2026-11-27)

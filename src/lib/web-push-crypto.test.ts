@@ -128,6 +128,97 @@ describe("web-push-crypto (RFC 8292 VAPID & RFC 8291 aes128gcm)", () => {
 })
 
 describe("send-notifications Edge Function worker", () => {
+  it("sends Galaxy attendance only to mobile subscriptions and keeps other kinds cross-device", async () => {
+    const vapid = await generateVapidKeyPair()
+    const sub = await generateSubscriberKeys()
+    const desktopEndpoint = "https://push.example/desktop"
+    const mobileEndpoint = "https://push.example/android"
+    const pushEndpoints: string[] = []
+    let subscriptionUrl = ""
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      if (url.endsWith("/rest/v1/rpc/claim_pending_push_notifications")) {
+        return new Response(
+          JSON.stringify([
+            {
+              notification_id: "galaxy-1",
+              user_id: "user-1",
+              kind: "GALAXY_STORE_ATTENDANCE",
+              title: "갤럭시 스토어 출석체크 알림",
+              body: "오늘의 갤럭시 스토어 출석체크를 진행하세요.",
+              link_path: "/dashboard/open-galaxy-store",
+              push_attempts: 1,
+            },
+            {
+              notification_id: "expense-1",
+              user_id: "user-1",
+              kind: "EXPENSE_D1",
+              title: "예정 지출",
+              body: "내일 결제 예정",
+              link_path: "/dashboard/expenses",
+              push_attempts: 1,
+            },
+          ]),
+          { status: 200 },
+        )
+      }
+      if (url.includes("/rest/v1/push_subscriptions")) {
+        subscriptionUrl = url
+        return new Response(
+          JSON.stringify([
+            {
+              user_id: "user-1",
+              endpoint: desktopEndpoint,
+              p256dh: sub.p256dh,
+              auth: sub.auth,
+              platform: "web",
+              user_agent_label: "Chrome · Windows",
+            },
+            {
+              user_id: "user-1",
+              endpoint: mobileEndpoint,
+              p256dh: sub.p256dh,
+              auth: sub.auth,
+              platform: "web",
+              user_agent_label: "Samsung Internet · Android",
+            },
+          ]),
+          { status: 200 },
+        )
+      }
+      if (url.endsWith("/rest/v1/rpc/complete_push_notification_delivery")) return new Response(null, { status: 204 })
+      if (url === desktopEndpoint || url === mobileEndpoint) {
+        pushEndpoints.push(url)
+        return new Response("", { status: 201 })
+      }
+      return new Response("", { status: 500 })
+    })
+
+    const res = await handleSendNotificationsRequest(
+      new Request("https://edge.example/send-notifications", {
+        method: "POST",
+        headers: { "x-webhook-secret": "hook-secret" },
+      }),
+      {
+        env: {
+          supabaseUrl: "https://proj.supabase.co",
+          serviceRoleKey: "service-role-secret",
+          vapidPublicKey: vapid.publicKey,
+          vapidPrivateKey: vapid.privateKey,
+          vapidSubject: "mailto:ops@chronoledger.example",
+          webhookSecret: "hook-secret",
+        },
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      },
+    )
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ processed: 2, sent: 2, skipped: 0 })
+    expect(subscriptionUrl).toContain("select=user_id,endpoint,p256dh,auth,platform,user_agent_label")
+    expect(pushEndpoints).toEqual([mobileEndpoint, desktopEndpoint, mobileEndpoint])
+  })
+
   it("rejects unauthorized requests with 401", async () => {
     const vapid = await generateVapidKeyPair()
     const res = await handleSendNotificationsRequest(

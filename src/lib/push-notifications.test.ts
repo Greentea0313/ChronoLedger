@@ -5,19 +5,23 @@ import {
   buildUserAgentLabel,
   detectPushPlatform,
   getPushSupportState,
+  isMobileClientRuntime,
+  isValidGalaxyStoreAttendanceUrl,
+  normalizeAndValidateGalaxyStoreUrl,
   subscribeCurrentDevicePush,
   unsubscribeCurrentDevicePush,
 } from "./push-notifications"
 
-const { isTauri, rpc, signOut, useAuth, replace } = vi.hoisted(() => ({
+const { isTauri, invoke, rpc, signOut, useAuth, replace } = vi.hoisted(() => ({
   isTauri: vi.fn(),
+  invoke: vi.fn(),
   rpc: vi.fn(),
   signOut: vi.fn(),
   useAuth: vi.fn(),
   replace: vi.fn(),
 }))
 
-vi.mock("@tauri-apps/api/core", () => ({ isTauri }))
+vi.mock("@tauri-apps/api/core", () => ({ isTauri, invoke }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { rpc, auth: { signOut } } }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("next/navigation", () => ({
@@ -169,6 +173,51 @@ describe("push-notifications helper (R96)", () => {
     expect(rpc).not.toHaveBeenCalled()
     expect(unsubscribe).toHaveBeenCalledTimes(3)
   })
+
+  it("R119 (A8): classifies mobile vs desktop/Tauri client runtimes accurately", () => {
+    expect(isMobileClientRuntime({ isTauri: true, userAgent: "Linux; Android 14" })).toBe(false)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "Mozilla/5.0 (Linux; Android 14; SM-S928N) Chrome/130.0" })).toBe(true)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1" })).toBe(true)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "Macintosh", platform: "MacIntel", maxTouchPoints: 5 })).toBe(true)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "Windows NT 10.0 Chrome/130.0", platform: "Win32", maxTouchPoints: 0 })).toBe(false)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "Macintosh", platform: "MacIntel", maxTouchPoints: 0 })).toBe(false)
+    expect(isMobileClientRuntime({ isTauri: false, userAgent: "X11; Linux x86_64 Chrome/130.0", platform: "Linux x86_64", maxTouchPoints: 0 })).toBe(false)
+  })
+
+  it("R119 (A3): validates Samsung official attendance URLs and rejects invalid/spoofed inputs", () => {
+    expect(normalizeAndValidateGalaxyStoreUrl("   ")).toEqual({ ok: true, value: null })
+    expect(normalizeAndValidateGalaxyStoreUrl("  https://galaxystore.samsung.com/event/123?week=1  ")).toEqual({
+      ok: true,
+      value: "https://galaxystore.samsung.com/event/123?week=1",
+    })
+    expect(normalizeAndValidateGalaxyStoreUrl("https://gmp.samsungapps.com/s/abc")).toEqual({
+      ok: true,
+      value: "https://gmp.samsungapps.com/s/abc",
+    })
+    expect(normalizeAndValidateGalaxyStoreUrl("https://www.samsung.com/kr/apps/galaxy-store/")).toEqual({
+      ok: true,
+      value: "https://www.samsung.com/kr/apps/galaxy-store/",
+    })
+    expect(isValidGalaxyStoreAttendanceUrl("https://samsung.com")).toBe(true)
+    expect(isValidGalaxyStoreAttendanceUrl("https://samsungapps.com/event")).toBe(true)
+
+    const invalidInputs = [
+      "http://galaxystore.samsung.com/event",
+      "javascript:alert(1)",
+      "https://samsung.com.evil.kr/event",
+      "https://evilsamsung.com/event",
+      "https://evil@samsung.com/event",
+      "https://galaxystore.samsung.com:8443/event",
+      "https://galaxystore.samsung.com/event with space",
+      `https://galaxystore.samsung.com/${"a".repeat(500)}`,
+    ]
+    for (const candidate of invalidInputs) {
+      expect(normalizeAndValidateGalaxyStoreUrl(candidate).ok).toBe(false)
+      expect(isValidGalaxyStoreAttendanceUrl(candidate)).toBe(false)
+    }
+    expect(isValidGalaxyStoreAttendanceUrl(" https://samsung.com ")).toBe(false)
+    expect(isValidGalaxyStoreAttendanceUrl(null)).toBe(false)
+  })
 })
 
 describe("logout push cleanup integration (dashboard, admin, account deletion)", () => {
@@ -239,5 +288,28 @@ describe("logout push cleanup integration (dashboard, admin, account deletion)",
     await waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: "local" }))
     expect(unsubscribe).toHaveBeenCalledTimes(1)
     expect(replace).toHaveBeenCalledWith("/auth?accountDeleted=1")
+  })
+
+  it("R119 (119B-5): syncs close-to-tray preference on DashboardLayout mount only in Tauri", async () => {
+    invoke.mockResolvedValue(undefined)
+    window.localStorage.setItem("chronoledger:tauri-close-to-tray", "false")
+    useAuth.mockReturnValue({
+      user: { id: "u1" },
+      isLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+
+    // Web environment: no-op
+    isTauri.mockReturnValue(false)
+    const { unmount } = render(createElement(DashboardLayout, null, createElement("div", null, "web")))
+    await waitFor(() => expect(screen.getByText("web")).toBeTruthy())
+    expect(invoke).not.toHaveBeenCalled()
+    unmount()
+
+    // Tauri desktop environment: syncs saved false value to Rust
+    isTauri.mockReturnValue(true)
+    render(createElement(DashboardLayout, null, createElement("div", null, "desktop")))
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("set_close_to_tray", { enabled: false }))
   })
 })

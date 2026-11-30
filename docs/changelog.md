@@ -1,5 +1,18 @@
 # 변경 이력
 
+## 2026-11-30 (`R119` A10-R1 갤럭시 스토어 링크 버튼 수정 — `main` 병합 `e7b63a8`)
+
+- **브리지**: 저장된 삼성 주간 출석체크 링크로 자동 이동하던 동작을 `[출석체크 열기]` 버튼 탭 방식으로 바꿈. 공유 페이지의 `intent://` 앱 전환이 사용자 동작 없이 차단되는 실기기 문제를 반영함. 링크 미설정 시 기존 `samsungapps://MainPage` 실행 및 폴백은 유지함.
+- **검증**: 정적 리뷰 clean, Vitest·TypeScript·ESLint·`next build` 및 CSP 14개 주입 통과함. `main` push 후 PWA 버튼·Windows 트레이 실기기 확인은 사용자 차례임.
+- **실기기 확인**: 설치된 PWA의 `[출석체크 열기]` → 갤럭시 스토어 앱 출석체크 진입, Windows 트레이·토스트 동작 확인 완료(사용자, 2026-11-30). `R119` 마감.
+
+## 2026-11-30 (`R119` 갤럭시 스토어 출석체크 알림·Tauri 트레이 — `main` 병합 `f53605b`)
+
+- **알림**: 새 알림 종류 `GALAXY_STORE_ATTENDANCE`(기본 꺼짐, 매일 09:00 KST). 설정에서 켜고 삼성 공식 도메인 주간 출석체크 링크를 저장할 수 있음. 알림을 누르면 `/dashboard/open-galaxy-store`가 저장한 링크나 갤럭시 스토어 앱(`samsungapps://MainPage`)을 엶. 웹 푸시·알림함 표시는 모바일 기기에서만 함(서버 구독 필터·Edge Function 필터·클라이언트 숨김).
+- **DB**: `MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql`(`notification_settings` 열 2개·URL `CHECK`, `notifications_kind_check`, `enqueue_daily_notifications()` 8번 절, `claim_pending_push_notifications()` 모바일 필터). 운영 적용 후 `send-notifications` Edge Function 재배포 필요.
+- **데스크톱**: 시스템 트레이 아이콘(열기·종료 메뉴, 좌클릭 복원), 창 닫기 시 트레이로 숨김(설정에서 끔 가능), 숨김 상태에서도 60초마다 알림 확인, 설정의 데스크톱 OS 알림 켜기/끄기·테스트 알림 버튼. `desktop-v0.4.0`으로 릴리스함(사용자, 2026-11-30).
+- **운영 적용**: 운영 DB 마이그레이션·`send-notifications` Edge Function 재배포·웹 배포 완료(사용자, 2026-11-30). `sql/README.md` R119 확인 쿼리를 표 안 행으로 정리함(`f943ea3`).
+
 ## 2026-11-29 (전역 스크롤바 테마화 및 바깥 우측 스크롤바 숨김)
 
 - **스타일**: `src/app/globals.css`에서 바깥 메인 스크롤바(`html`·`body`)는 숨김 처리하고, 내부 스크롤 영역은 화살표 없이 시각 두께 4px(히트 영역 6px)·호버 시 `--primary` 강조 캡슐형으로 통일함.
