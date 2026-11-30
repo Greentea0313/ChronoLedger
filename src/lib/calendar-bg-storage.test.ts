@@ -91,10 +91,56 @@ describe("calendar-bg-storage", () => {
     const hugeFile = new File([new ArrayBuffer(51 * 1024 * 1024)], "huge.png", { type: "image/png" })
     await expect(compressCalendarBgImage(hugeFile)).rejects.toThrow("50MB 이하")
 
-    const invalidTypeFile = new File(["gif"], "anim.gif", { type: "image/gif" })
-    await expect(compressCalendarBgImage(invalidTypeFile)).rejects.toThrow("PNG, JPG, JPEG, WebP")
+    const invalidTypeFile = new File(["<svg></svg>"], "vector.svg", { type: "image/svg+xml" })
+    await expect(compressCalendarBgImage(invalidTypeFile)).rejects.toThrow("PNG, JPG, JPEG, WebP, GIF")
+
+    const spoofedGif = new File(["<html>not gif</html>"], "anim.gif", { type: "image/gif" })
+    await expect(compressCalendarBgImage(spoofedGif)).rejects.toThrow("올바른 GIF 이미지 파일이 아닙니다.")
 
     vi.restoreAllMocks()
+  })
+
+  it("compressCalendarBgImage는 유효 GIF 원본 바이트를 캔버스 재인코딩 없이 보존하고 IndexedDB 저장·복원을 지원한다 (R122)", async () => {
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext")
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:bg-gif")
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = 1280
+        height = 720
+        naturalWidth = 1280
+        naturalHeight = 720
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_v: string) {
+          this.onload?.()
+        }
+      },
+    )
+
+    try {
+      const gifBytes = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x3b])
+      const gifFile = new File([gifBytes], "bg.gif", { type: "image/gif" })
+      const preserved = await compressCalendarBgImage(gifFile)
+
+      expect(preserved.type).toBe("image/gif")
+      expect(Array.from(new Uint8Array(await preserved.arrayBuffer()))).toEqual(Array.from(gifBytes))
+      expect(getContextSpy).not.toHaveBeenCalled()
+
+      await saveCalendarBgRecord("user-gif-bg", {
+        blob: preserved,
+        opacity: 40,
+        tileOpacity: 15,
+        blur: "OFF",
+      })
+      const loaded = await loadCalendarBgRecord("user-gif-bg")
+      expect(loaded.blob?.type).toBe("image/gif")
+      await clearCalendarBgRecord("user-gif-bg")
+    } finally {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    }
   })
 })
 

@@ -51,8 +51,30 @@ export function isDesktopAiUpscaleAvailable(): boolean {
   return typeof WebAssembly !== "undefined"
 }
 
+async function isGifCandidate(file: File): Promise<boolean> {
+  if (file.type.toLowerCase() === "image/gif") return true
+  try {
+    const slice = file.slice(0, 6)
+    if (typeof slice.arrayBuffer !== "function") return false
+    const bytes = new Uint8Array(await slice.arrayBuffer())
+    if (bytes.length < 6) return false
+    return (
+      bytes[0] === 0x47 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x38 &&
+      (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+      bytes[5] === 0x61
+    )
+  } catch {
+    return false
+  }
+}
+
 /** True when the selected file decodes to an image smaller than 256px on either side (drives the toggle). */
 export async function isLowResolutionFile(file: File): Promise<boolean> {
+  // R122: static upscaling drops animation frames, so GIF files are never AI-upscale candidates.
+  if (await isGifCandidate(file)) return false
   try {
     const image = await loadImage(file)
     return isLowResolutionImage(image.naturalWidth || image.width, image.naturalHeight || image.height)

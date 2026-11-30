@@ -4,9 +4,9 @@ import { Simulate } from "react-dom/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import GamesPage from "./page"
 
-const { from, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, resizeImageToWebP, loadSchedulePreference, getKstToday } = vi.hoisted(() => ({
+const { from, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, preparePersonalImageBlob, loadSchedulePreference, getKstToday } = vi.hoisted(() => ({
   uploadUserIcon: vi.fn(),
-  resizeImageToWebP: vi.fn(),
+  preparePersonalImageBlob: vi.fn(),
   from: vi.fn(),
   getKstToday: vi.fn(),
   useAuth: vi.fn(),
@@ -21,10 +21,12 @@ vi.mock("@/lib/storage-upload", () => ({
   downloadUserIcon,
   deleteUserIcon,
   uploadUserIcon,
+  getIconExtFromBlob: (blob: Blob) => (blob.type.toLowerCase() === "image/gif" ? "gif" : "webp"),
+  getUserIconPath: (userId: string, gameId: string, ext: "webp" | "gif" = "webp") => `${userId}/${gameId}.${ext}`,
 }))
 vi.mock("@/lib/image-resizer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/image-resizer")>()),
-  resizeImageToWebP,
+  preparePersonalImageBlob,
 }))
 vi.mock("@/lib/schedule-preferences", () => ({ loadSchedulePreference }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday }))
@@ -135,13 +137,28 @@ describe("GamesPage", () => {
     expect(requestButtons.length).toBe(1)
   })
 
-  it("registers a custom game icon through the shared image dialog", async () => {
-    const webp = new Blob(["webp"], { type: "image/webp" })
-    resizeImageToWebP.mockResolvedValue(webp)
-    uploadUserIcon.mockResolvedValue(undefined)
+  it("registers a custom game icon (WebP and GIF) through the shared image dialog", async () => {
+    const gif = new Blob(["GIF89a"], { type: "image/gif" })
+    preparePersonalImageBlob.mockResolvedValue({ blob: gif, contentType: "image/gif", ext: "gif" })
+    uploadUserIcon.mockResolvedValue("test-user-id/game-2.gif")
     vi.spyOn(window, "alert").mockImplementation(() => undefined)
     URL.createObjectURL = vi.fn(() => "blob:preview")
     URL.revokeObjectURL = vi.fn()
+
+    const updateSpy = vi.fn(() => ({
+      eq: vi.fn(() => ({
+        eq: vi.fn().mockResolvedValue({ error: null }),
+      })),
+    }))
+    const baseFrom = from.getMockImplementation()!
+    from.mockImplementation((table: string) => {
+      const q = baseFrom(table)
+      if (table === "user_games") {
+        q.update = updateSpy
+      }
+      return q
+    })
+
     await act(async () => root.render(<GamesPage />))
 
     const trigger = container.querySelector('button[title="아이콘 등록/변경"]') as HTMLButtonElement
@@ -152,17 +169,21 @@ describe("GamesPage", () => {
     expect(dialog).toBeTruthy()
     expect(document.body.textContent).toContain("붕괴: 스타레일 아이콘 등록")
 
-    const file = new File(["x"], "icon.png", { type: "image/png" })
+    const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput.accept).toContain("image/gif")
+
+    const file = new File(["GIF89a"], "icon.gif", { type: "image/gif" })
     await act(async () => {
-      Simulate.change(dialog.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } } as never)
+      Simulate.change(fileInput, { target: { files: [file] } } as never)
     })
     const register = Array.from(document.body.querySelectorAll("button")).find((button) => button.textContent === "등록") as HTMLButtonElement
     await act(async () => {
       Simulate.click(register)
     })
 
-    expect(resizeImageToWebP).toHaveBeenCalledWith(file)
-    expect(uploadUserIcon).toHaveBeenCalledWith("test-user-id", "game-2", webp)
+    expect(preparePersonalImageBlob).toHaveBeenCalledWith(file)
+    expect(uploadUserIcon).toHaveBeenCalledWith("test-user-id", "game-2", gif)
+    expect(updateSpy).toHaveBeenCalledWith({ custom_icon_path: "test-user-id/game-2.gif" })
     expect(document.body.querySelector('[data-testid="image-source-dialog"]')).toBeNull()
   })
 

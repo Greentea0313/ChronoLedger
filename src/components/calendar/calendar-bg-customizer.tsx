@@ -141,7 +141,7 @@ export function CalendarBgCustomizer({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/jpg,image/webp"
+            accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
             onChange={(e) => void handleFileChange(e)}
             className="hidden"
             data-testid="calendar-bg-file-input"

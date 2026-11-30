@@ -1,3 +1,5 @@
+import { isGifFile, validateGifFile } from "@/lib/image-resizer"
+
 export type CalendarBgBlurLevel = "OFF" | "LOW" | "MEDIUM"
 
 export interface CalendarBgSettings {
@@ -223,16 +225,22 @@ export async function clearCalendarBgRecord(userId?: string | null): Promise<Cal
 }
 
 /**
- * 업로드된 배경 이미지를 비율 유지 리사이징(가로형 최대 1920x1080, 세로형 최대 1080x1920) 후 WebP로 압축합니다.
+ * 업로드된 배경 이미지를 처리합니다.
+ * - GIF(2MB 이하, 4096px 이하)는 캔버스 재인코딩 없이 원본 바이트와 애니메이션을 보존합니다.
+ * - PNG/JPG/JPEG/WebP는 비율 유지 리사이징(가로형 최대 1920x1080, 세로형 최대 1080x1920) 후 WebP로 압축합니다.
  */
 export async function compressCalendarBgImage(file: File): Promise<Blob> {
+  if (await isGifFile(file)) {
+    return validateGifFile(file)
+  }
+
   if (file.size > MAX_INPUT_FILE_SIZE) {
     throw new Error("배경 이미지는 50MB 이하 파일만 업로드할 수 있습니다.")
   }
 
   const validTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"]
   if (!validTypes.includes(file.type)) {
-    throw new Error("PNG, JPG, JPEG, WebP 형식의 이미지만 지원합니다.")
+    throw new Error("PNG, JPG, JPEG, WebP, GIF 형식의 이미지만 지원합니다.")
   }
 
   const img = await loadImageFromFile(file)
