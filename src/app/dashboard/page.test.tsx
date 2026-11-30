@@ -136,8 +136,13 @@ describe("DashboardPage", () => {
     expect(current).toHaveLength(1)
     expect(current[0].textContent).toContain("예정 5,000원 · 확정 30,000원")
 
+    fireEvent.click(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "전체" }))
     fireEvent.click(screen.getByRole("button", { name: "캘린더형" }))
     expect(screen.getByLabelText("월간 캘린더")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
+    expect(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "픽업" }).getAttribute("aria-pressed")).toBe("true")
+    expect(within(screen.getByRole("group", { name: "픽업 하위 필터" })).getByRole("button", { name: "신규" }).getAttribute("aria-pressed")).toBe("true")
   }, 20000)
 
   it("일정 표시 설정 조회가 실패해도 대시보드를 그리고 공식 일정만 표시한다", async () => {

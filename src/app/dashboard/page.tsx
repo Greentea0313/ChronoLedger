@@ -151,6 +151,13 @@ export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<"calendar" | "weekly">("calendar")
   const [weeklyTypeFilter, setWeeklyTypeFilter] = useState<WeeklyTypeFilter>("PICKUP")
   const [weeklyPickupFilter, setWeeklyPickupFilter] = useState<WeeklyPickupFilter>("NEW")
+  const switchViewMode = useCallback((nextMode: "calendar" | "weekly") => {
+    setViewMode(nextMode)
+    if (nextMode === "weekly") {
+      setWeeklyTypeFilter("PICKUP")
+      setWeeklyPickupFilter("NEW")
+    }
+  }, [])
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number } | null>(null)
   const [isQuickStartOpen, setIsQuickStartOpen] = useState(false)
   const [isWeeklyPlannedOpen, setIsWeeklyPlannedOpen] = useState(false)
@@ -662,7 +669,7 @@ export default function DashboardPage() {
         setViewMonth({ year: parsed.getFullYear(), month: parsed.getMonth() + 1 })
       } else if (event.key === "v" || event.key === "V") {
         event.preventDefault()
-        setViewMode((prev) => (prev === "calendar" ? "weekly" : "calendar"))
+        switchViewMode(viewMode === "calendar" ? "weekly" : "calendar")
       } else if (event.key === "n" || event.key === "N") {
         if (!user || !isOnline) return
         event.preventDefault()
@@ -685,7 +692,9 @@ export default function DashboardPage() {
     isOnline,
     overdueExpenses.length,
     payingExpense,
+    switchViewMode,
     user,
+    viewMode,
   ])
 
   // Pickup avatars (spec §5.2, NR-10): only the characters referenced by the loaded schedules are fetched, with explicit
@@ -1209,7 +1218,7 @@ export default function DashboardPage() {
                   key={mode}
                   type="button"
                   aria-pressed={viewMode === mode}
-                  onClick={() => setViewMode(mode)}
+                  onClick={() => switchViewMode(mode)}
                   className={`min-h-8 rounded px-3 transition-colors duration-fast ${viewMode === mode ? "bg-primary text-primary-foreground" : "text-content-secondary hover:text-content"}`}
                 >
                   {label}
