@@ -115,7 +115,7 @@ export default function OpenGalaxyStorePage() {
                 </a>
               </Button>
               <Button asChild variant="outline">
-                <Link href="/dashboard/settings">
+                <Link href="/dashboard/settings?tab=notifications">
                   <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   알림 설정으로 이동
                 </Link>
@@ -150,7 +150,7 @@ export default function OpenGalaxyStorePage() {
               </a>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/dashboard/settings">
+              <Link href="/dashboard/settings?tab=notifications">
                 <Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 알림 설정에서 주간 링크 등록
               </Link>

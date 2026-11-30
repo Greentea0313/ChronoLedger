@@ -13,6 +13,8 @@ const {
   getCurrentDevicePushEndpoint,
   subscribeCurrentDevicePush,
   unsubscribeBrowserPushIfMatching,
+  tauriInvoke,
+  tauriIsTauri,
 } = vi.hoisted(() => ({
   useAuth: vi.fn(),
   requestAccountDeletion: vi.fn(),
@@ -24,6 +26,13 @@ const {
   getCurrentDevicePushEndpoint: vi.fn(),
   subscribeCurrentDevicePush: vi.fn(),
   unsubscribeBrowserPushIfMatching: vi.fn(),
+  tauriInvoke: vi.fn(),
+  tauriIsTauri: vi.fn(),
+}))
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: tauriInvoke,
+  isTauri: tauriIsTauri,
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
@@ -48,6 +57,9 @@ describe("SettingsPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    window.history.replaceState(null, "", "/dashboard/settings")
+    tauriIsTauri.mockReturnValue(false)
+    tauriInvoke.mockResolvedValue("900p")
     useAuth.mockReturnValue({
       user: { id: "user-123", email: "test@example.com" },
       nickname: "테스터",
@@ -215,7 +227,72 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("로그인한 계정의 이메일 주소를 정확히 입력해주세요.")).toBeTruthy()
   })
 
+  describe("설정 탭 분할 및 Tauri 시작 해상도 (R121-A, R121-B)", () => {
+    it("defaults to the 개인 tab, hides NotificationSettingsCard and DesktopResolutionCard on web, and syncs ?tab=notifications on switch", async () => {
+      render(<SettingsPage />)
+
+      const personalTab = screen.getByRole("tab", { name: "개인" })
+      const notificationsTab = screen.getByRole("tab", { name: "알림" })
+      expect(personalTab.getAttribute("aria-selected")).toBe("true")
+      expect(notificationsTab.getAttribute("aria-selected")).toBe("false")
+      expect(screen.getByText("내 요청 내역")).toBeTruthy()
+      expect(screen.queryByText("시작 기본 해상도")).toBeNull()
+      expect(screen.queryByText("알림 설정")).toBeNull()
+
+      fireEvent.click(notificationsTab)
+
+      expect(await screen.findByRole("switch", { name: "관심 일정 시작 당일 알림" })).toBeTruthy()
+      expect(notificationsTab.getAttribute("aria-selected")).toBe("true")
+      expect(window.location.pathname + window.location.search).toBe("/dashboard/settings?tab=notifications")
+      expect(screen.queryByText("프로필 사진")).toBeNull()
+
+      fireEvent.click(personalTab)
+
+      expect(await screen.findByText("프로필 사진")).toBeTruthy()
+      expect(personalTab.getAttribute("aria-selected")).toBe("true")
+      expect(window.location.pathname + window.location.search).toBe("/dashboard/settings")
+    })
+
+    it("activates the 알림 tab immediately when loaded with ?tab=notifications", async () => {
+      window.history.replaceState(null, "", "/dashboard/settings?tab=notifications")
+      render(<SettingsPage />)
+
+      expect(await screen.findByRole("switch", { name: "관심 일정 시작 당일 알림" })).toBeTruthy()
+      expect(screen.getByRole("tab", { name: "알림" }).getAttribute("aria-selected")).toBe("true")
+      expect(screen.queryByText("프로필 사진")).toBeNull()
+    })
+
+    it("shows DesktopResolutionCard in the 개인 tab only when running in Tauri desktop", async () => {
+      tauriIsTauri.mockReturnValue(true)
+      tauriInvoke.mockResolvedValueOnce("900p")
+
+      render(<SettingsPage />)
+
+      expect(await screen.findByText("시작 기본 해상도")).toBeTruthy()
+      expect(screen.getByRole("radio", { name: /720p \(1280×720\)/ })).toBeTruthy()
+      expect(screen.getByRole("radio", { name: /900p \(1600×900\)/ })).toBeTruthy()
+    })
+
+    it("hides UserRequestsCard for admin users in the 개인 tab", async () => {
+      useAuth.mockReturnValue({
+        user: { id: "admin-1", email: "admin@example.com", app_metadata: { role: "admin" } },
+        role: "admin",
+        nickname: "관리자",
+        refreshProfile: vi.fn().mockResolvedValue(undefined),
+        beginAccountDeletionTracking: mockBeginAccountDeletionTracking,
+      })
+
+      render(<SettingsPage />)
+
+      expect(await screen.findByText("총 자산 (원)")).toBeTruthy()
+      expect(screen.queryByText("내 요청 내역")).toBeNull()
+    })
+  })
+
   describe("알림 설정 (R39)", () => {
+    beforeEach(() => {
+      window.history.replaceState(null, "", "/dashboard/settings?tab=notifications")
+    })
     type SettingsRow = {
       favorite_schedule_start?: boolean
       favorite_schedule_end_d1?: boolean

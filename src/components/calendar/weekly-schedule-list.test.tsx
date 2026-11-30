@@ -453,3 +453,70 @@ describe("WeeklyScheduleList favourite schedules (R35)", () => {
     expect(props.onSelectDate).not.toHaveBeenCalled()
   })
 })
+
+describe("WeeklyScheduleList R121-C due-date, confirm action and confirmed-schedule dim", () => {
+  it("renders DD(weekday) due-date badges, shows [확정] only on PLANNED rows without nested buttons, and dims CONFIRMED rows", () => {
+    const onConfirmExpense = vi.fn()
+    const props = renderList({ onConfirmExpense })
+    const section = within(currentWeek()).getByTestId("expense-section")
+
+    const dueDates = within(section).getAllByTestId("expense-due-date").map((el) => el.textContent)
+    // Sorted by date: 2026-11-09 (Mon) -> 09(월), 2026-11-10 (Tue) -> 10(화)
+    expect(dueDates).toEqual(["09(월)", "10(화)"])
+
+    const confirmBtn = within(section).getByRole("button", { name: "예정 패키지 확정" })
+    expect(confirmBtn.textContent).toBe("확정")
+    expect(within(section).queryByRole("button", { name: "확정 패키지 확정" })).toBeNull()
+
+    // Ensure no nested <button> inside any <button>.
+    section.querySelectorAll("button").forEach((button) => {
+      expect(button.querySelector("button")).toBeNull()
+    })
+
+    // Confirmed expense row is dimmed while planned row keeps full opacity.
+    const expenseRows = within(section).getAllByTestId("expense-row")
+    expect(expenseRows[0].className).toContain("opacity-65")
+    expect(expenseRows[1].className).not.toContain("opacity-65")
+
+    // Clicking [확정] triggers onConfirmExpense without opening detail modal.
+    fireEvent.click(confirmBtn)
+    expect(onConfirmExpense).toHaveBeenCalledWith("e1")
+    expect(props.onSelectExpense).not.toHaveBeenCalled()
+  })
+
+  it("disables [확정] button when confirmDisabled is true (offline)", () => {
+    const onConfirmExpense = vi.fn()
+    renderList({ onConfirmExpense, confirmDisabled: true })
+    const confirmBtn = within(currentWeek()).getByRole("button", { name: "예정 패키지 확정" }) as HTMLButtonElement
+    expect(confirmBtn.disabled).toBe(true)
+    fireEvent.click(confirmBtn)
+    expect(onConfirmExpense).not.toHaveBeenCalled()
+  })
+
+  it("dims only schedules present in confirmedScheduleIds while keeping click and favourite interactions", () => {
+    const onToggleFavorite = vi.fn()
+    const props = renderList({
+      confirmedScheduleIds: new Set(["s1"]),
+      favoriteScheduleIds: new Set(),
+      onToggleFavorite,
+    })
+    fireEvent.click(filterChip("전체"))
+
+    const rows = within(currentWeek()).getAllByTestId("timeline-row")
+    const confirmedRow = rows.find((row) => row.textContent?.includes("픽업 A")) as HTMLElement
+    const normalRow = rows.find((row) => row.textContent?.includes("버전 1.0")) as HTMLElement
+
+    const confirmedBtn = within(confirmedRow).getAllByRole("button")[0]
+    const normalBtn = within(normalRow).getAllByRole("button")[0]
+
+    expect(confirmedBtn.getAttribute("data-expense-confirmed")).toBe("true")
+    expect(confirmedBtn.className).toContain("opacity-55")
+    expect(normalBtn.getAttribute("data-expense-confirmed")).toBeNull()
+    expect(normalBtn.className).not.toContain("opacity-55")
+
+    fireEvent.click(confirmedBtn)
+    expect(props.onSelectDate).toHaveBeenCalledWith("2026-11-09")
+    fireEvent.click(within(confirmedRow).getByRole("button", { name: "픽업 A 관심 일정 등록" }))
+    expect(onToggleFavorite).toHaveBeenCalledWith("s1")
+  })
+})

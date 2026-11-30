@@ -5,21 +5,26 @@ import type { FormEvent } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { StoreWalletWidget } from "@/components/wallet/store-wallet-widget"
 import { FinanceSettingsCard } from "@/components/finance/finance-settings-card"
 import { UserRequestsCard } from "@/components/game/user-requests-card"
 import { ProfileAvatarCard } from "@/components/profile/profile-avatar-card"
 import { ProfileNicknameCard } from "@/components/profile/profile-nickname-card"
 import { DataExportCard } from "@/components/settings/data-export-card"
+import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { useAuth } from "@/lib/auth-context"
 import { requestAccountDeletion } from "@/lib/account-deletion"
 import { clearUserGameOrderStorage } from "@/lib/game-order-storage"
 import { loadSchedulePreference, saveSchedulePreference } from "@/lib/schedule-preferences"
 
+type SettingsTab = "personal" | "notifications"
+
 export default function SettingsPage() {
   const { user, role, beginAccountDeletionTracking } = useAuth()
   const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+  const [activeTab, setActiveTab] = useState<SettingsTab>("personal")
   const [confirmationEmail, setConfirmationEmail] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,6 +33,24 @@ export default function SettingsPage() {
   const [isLoadingSchedulePreference, setIsLoadingSchedulePreference] = useState(true)
   const [isSavingSchedulePreference, setIsSavingSchedulePreference] = useState(false)
   const [schedulePreferenceError, setSchedulePreferenceError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const tab = new URLSearchParams(window.location.search).get("tab")
+    if (tab === "notifications") {
+      setActiveTab("notifications")
+    }
+  }, [])
+
+  const handleTabChange = (value: string) => {
+    const nextTab: SettingsTab = value === "notifications" ? "notifications" : "personal"
+    if (nextTab === activeTab) return
+    setActiveTab(nextTab)
+    if (typeof window !== "undefined") {
+      const nextUrl = nextTab === "notifications" ? "/dashboard/settings?tab=notifications" : "/dashboard/settings"
+      window.history.replaceState(null, "", nextUrl)
+    }
+  }
 
   useEffect(() => {
     if (!user?.id) {
@@ -108,74 +131,98 @@ export default function SettingsPage() {
         </p>
       </header>
 
-      <ProfileAvatarCard />
-      <ProfileNicknameCard />
-
-      <FinanceSettingsCard />
-
-      <StoreWalletWidget />
-
-      {!isAdmin && <UserRequestsCard />}
-
-      <Card className="border-line text-content">
-        <CardHeader>
-          <CardTitle>일정 표시 설정</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-content-secondary">
-            테스트 서버·유출 등 비공식으로 분류된 일정을 캘린더와 게임 일정에서 표시합니다.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            role="switch"
-            aria-label="비공식 일정(테스트 서버·유출 등) 표시"
-            aria-checked={showUnofficialSchedules}
-            onClick={() => void handleSchedulePreferenceChange()}
-            disabled={isLoadingSchedulePreference || !isSchedulePreferenceAvailable || isSavingSchedulePreference}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 border border-line bg-surface-2">
+          <TabsTrigger
+            value="personal"
+            onClick={() => handleTabChange("personal")}
+            className="data-[state=active]:bg-surface data-[state=active]:text-content"
           >
-            비공식 일정(테스트 서버·유출 등) 표시: {showUnofficialSchedules ? "켜짐" : "꺼짐"}
-          </Button>
-          {isLoadingSchedulePreference && <p role="status" className="text-xs text-content-secondary">설정을 불러오는 중...</p>}
-          {schedulePreferenceError && <p role="alert" className="text-sm text-danger">{schedulePreferenceError}</p>}
-        </CardContent>
-      </Card>
+            개인
+          </TabsTrigger>
+          <TabsTrigger
+            value="notifications"
+            onClick={() => handleTabChange("notifications")}
+            className="data-[state=active]:bg-surface data-[state=active]:text-content"
+          >
+            알림
+          </TabsTrigger>
+        </TabsList>
 
-      {user?.id && <NotificationSettingsCard userId={user.id} />}
+        <TabsContent value="personal" className="mt-0 space-y-6">
+          <ProfileAvatarCard />
+          <ProfileNicknameCard />
+          <DesktopResolutionCard />
 
-      {user?.id && <DataExportCard userId={user.id} />}
+          <FinanceSettingsCard />
 
-      <Card className="border-danger/50 text-content">
-        <CardHeader>
-          <CardTitle className="text-danger">계정 삭제</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-content">
-            계정을 삭제하면 개인 재무, 예산, 게임 구독, 지출, 메모, 포인트 원장, 요청 내역과 비공개 게임 아이콘이 제거됩니다. 공용 게임과 일정은 유지됩니다. 이 작업은 되돌릴 수 없습니다.
-          </p>
-          <p className="text-sm text-content-secondary">
-            정리 작업이 진행되는 동안에는 개인 기능 접근이 차단됩니다. 정리가 완료되면 등록 이메일로 안내한 뒤 인증 계정을 삭제합니다.
-          </p>
-          <form className="space-y-3" onSubmit={(event) => void handleAccountDeletion(event)}>
-            <label htmlFor="delete-account-email" className="block text-sm font-medium">
-              확인을 위해 로그인 이메일{user?.email ? ` (${user.email})` : ""}을 입력하세요.
-            </label>
-            <Input
-              id="delete-account-email"
-              type="email"
-              autoComplete="email"
-              value={confirmationEmail}
-              onChange={(event) => setConfirmationEmail(event.target.value)}
-              required
-              className="bg-surface-2 text-content border-line"
-            />
-            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            <Button type="submit" variant="destructive" disabled={isSubmitting}>
-              {isSubmitting ? "삭제 요청 중..." : "계정 삭제 요청"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <StoreWalletWidget />
+
+          {!isAdmin && <UserRequestsCard />}
+
+          <Card className="border-line text-content">
+            <CardHeader>
+              <CardTitle>일정 표시 설정</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-content-secondary">
+                테스트 서버·유출 등 비공식으로 분류된 일정을 캘린더와 게임 일정에서 표시합니다.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                role="switch"
+                aria-label="비공식 일정(테스트 서버·유출 등) 표시"
+                aria-checked={showUnofficialSchedules}
+                onClick={() => void handleSchedulePreferenceChange()}
+                disabled={isLoadingSchedulePreference || !isSchedulePreferenceAvailable || isSavingSchedulePreference}
+              >
+                비공식 일정(테스트 서버·유출 등) 표시: {showUnofficialSchedules ? "켜짐" : "꺼짐"}
+              </Button>
+              {isLoadingSchedulePreference && <p role="status" className="text-xs text-content-secondary">설정을 불러오는 중...</p>}
+              {schedulePreferenceError && <p role="alert" className="text-sm text-danger">{schedulePreferenceError}</p>}
+            </CardContent>
+          </Card>
+
+          {user?.id && <DataExportCard userId={user.id} />}
+
+          <Card className="border-danger/50 text-content">
+            <CardHeader>
+              <CardTitle className="text-danger">계정 삭제</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-content">
+                계정을 삭제하면 개인 재무, 예산, 게임 구독, 지출, 메모, 포인트 원장, 요청 내역과 비공개 게임 아이콘이 제거됩니다. 공용 게임과 일정은 유지됩니다. 이 작업은 되돌릴 수 없습니다.
+              </p>
+              <p className="text-sm text-content-secondary">
+                정리 작업이 진행되는 동안에는 개인 기능 접근이 차단됩니다. 정리가 완료되면 등록 이메일로 안내한 뒤 인증 계정을 삭제합니다.
+              </p>
+              <form className="space-y-3" onSubmit={(event) => void handleAccountDeletion(event)}>
+                <label htmlFor="delete-account-email" className="block text-sm font-medium">
+                  확인을 위해 로그인 이메일{user?.email ? ` (${user.email})` : ""}을 입력하세요.
+                </label>
+                <Input
+                  id="delete-account-email"
+                  type="email"
+                  autoComplete="email"
+                  value={confirmationEmail}
+                  onChange={(event) => setConfirmationEmail(event.target.value)}
+                  required
+                  className="bg-surface-2 text-content border-line"
+                />
+                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+                <Button type="submit" variant="destructive" disabled={isSubmitting}>
+                  {isSubmitting ? "삭제 요청 중..." : "계정 삭제 요청"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notifications" className="mt-0 space-y-6">
+          {user?.id && <NotificationSettingsCard userId={user.id} />}
+        </TabsContent>
+      </Tabs>
     </main>
   )
 }

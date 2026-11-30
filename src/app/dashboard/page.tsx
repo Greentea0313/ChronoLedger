@@ -43,7 +43,7 @@ import { downloadUserIcon } from "@/lib/storage-upload"
 import { loadSchedulePreference } from "@/lib/schedule-preferences"
 import { PaymentPopupDialog, type PaymentPopupExpense } from "@/components/layout/notification-payment-popup"
 
-const EXPENSE_COLUMNS = "id, title, final_amount, status, target_date, start_date, end_date, game_id, category, original_price, discount_amount, point_discount_amount, used_points, earned_points, payment_method, deduct_from_asset, point_platform, template_id"
+const EXPENSE_COLUMNS = "id, title, final_amount, status, target_date, start_date, end_date, game_id, category, original_price, discount_amount, point_discount_amount, used_points, earned_points, payment_method, deduct_from_asset, point_platform, template_id, schedule_id, pickup_schedule_id, memo"
 
 interface ScheduleRow {
   id: string
@@ -87,6 +87,10 @@ interface ExpenseRow {
   payment_method: string
   deduct_from_asset: boolean
   point_platform: string | null
+  template_id?: string | null
+  schedule_id?: string | null
+  pickup_schedule_id?: string | null
+  memo?: string | null
 }
 
 interface UserGameRow {
@@ -883,6 +887,30 @@ export default function DashboardPage() {
       }))
   }, [expenses, user])
 
+  const confirmedScheduleIds = useMemo<ReadonlySet<string> | undefined>(() => {
+    if (!user) return undefined
+    const counts = new Map<string, { plannedCount: number; confirmedCount: number }>()
+    for (const expense of expenses) {
+      if (expense.status === "CANCELLED") continue
+      const linkedIds = new Set<string>()
+      if (expense.schedule_id) linkedIds.add(expense.schedule_id)
+      if (expense.pickup_schedule_id) linkedIds.add(expense.pickup_schedule_id)
+      linkedIds.forEach((scheduleId) => {
+        const current = counts.get(scheduleId) ?? { plannedCount: 0, confirmedCount: 0 }
+        if (expense.status === "PLANNED") current.plannedCount += 1
+        else if (expense.status === "CONFIRMED") current.confirmedCount += 1
+        counts.set(scheduleId, current)
+      })
+    }
+    const confirmed = new Set<string>()
+    counts.forEach(({ plannedCount, confirmedCount }, scheduleId) => {
+      if (confirmedCount >= 1 && plannedCount === 0) {
+        confirmed.add(scheduleId)
+      }
+    })
+    return confirmed
+  }, [expenses, user])
+
   // R32 summary strip: independent of the viewed month; counts follow the active game filter.
   const { weekRange, weeklyPlannedExpenses, summary } = useMemo(() => {
     const { weekStart, weekEnd } = getCurrentWeekRange(todayDate)
@@ -1214,6 +1242,12 @@ export default function DashboardPage() {
                 }
               }}
               onSelectExpense={setDetailExpenseId}
+              onConfirmExpense={user ? (id) => {
+                const found = expenses.find((e) => e.id === id && e.status === "PLANNED")
+                if (found) setPayingExpense(found)
+              } : undefined}
+              confirmDisabled={!isOnline}
+              confirmedScheduleIds={confirmedScheduleIds}
               favoriteScheduleIds={favoriteScheduleIds}
               onToggleFavorite={user ? (id) => void toggleFavorite(id) : undefined}
               typeFilter={weeklyTypeFilter}

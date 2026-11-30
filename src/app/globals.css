@@ -133,9 +133,11 @@
 }
 
 @layer base {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(var(--control-border) / 0.55) transparent;
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--control-border) / 0.55) transparent;
+    }
   }
 
   *::-webkit-scrollbar {

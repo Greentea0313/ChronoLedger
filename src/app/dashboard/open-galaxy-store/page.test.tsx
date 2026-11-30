@@ -59,7 +59,9 @@ describe("OpenGalaxyStorePage (R119 119A-8)", () => {
 
     const openLink = await screen.findByRole("link", { name: "출석체크 열기" })
     expect(openLink.getAttribute("href")).toBe(validUrl)
-    expect(screen.getByRole("link", { name: "알림 설정으로 이동" }).getAttribute("href")).toBe("/dashboard/settings")
+    expect(screen.getByRole("link", { name: "알림 설정으로 이동" }).getAttribute("href")).toBe(
+      "/dashboard/settings?tab=notifications",
+    )
     expect(replaceMock).not.toHaveBeenCalled()
     expect(assignMock).not.toHaveBeenCalled()
     expect(screen.queryByRole("link", { name: "갤럭시 스토어 앱 열기" })).toBeNull()
@@ -85,7 +87,7 @@ describe("OpenGalaxyStorePage (R119 119A-8)", () => {
       "https://galaxystore.samsung.com/",
     )
     expect(screen.getByRole("link", { name: "알림 설정에서 주간 링크 등록" }).getAttribute("href")).toBe(
-      "/dashboard/settings",
+      "/dashboard/settings?tab=notifications",
     )
   })
 
