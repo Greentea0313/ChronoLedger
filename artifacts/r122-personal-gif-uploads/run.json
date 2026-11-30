@@ -10,7 +10,7 @@
                                 "Step 4 (User): apply production migration, deploy, verify animated GIF upload \u0026 reload persistence on personal 4 image slots (122-8)"
                             ],
     "base_sha":  "336d9f8459f4d2bc18cafd04274465ef789d0919",
-    "target_sha":  null,
+    "target_sha":  "5e66648fbcae9bf0267c03ee818920243dbed101",
     "branch":  "collab/r122-personal-gif-uploads",
     "worktree_path":  ".worktrees/r122-personal-gif-uploads",
     "max_iterations":  3,
