@@ -515,9 +515,9 @@ describe("AdminPage - 일정 관리", () => {
       expect(screen.getByText("픽업 캐릭터 선택 (단일 또는 복수)")).toBeTruthy()
       expect(screen.queryByLabelText("픽업 캐릭터 이미지 파일")).toBeNull()
       fireEvent.click(screen.getByRole("button", { name: "카프카" }))
-      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("카프카 픽업")
+      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("카프카")
       fireEvent.click(screen.getByRole("button", { name: /블랙 스완/ }))
-      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("카프카 · 블랙 스완 픽업")
+      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("카프카 / 블랙 스완")
       expect(screen.getByRole("button", { name: "카프카" }).getAttribute("aria-pressed")).toBe("true")
     })
 
@@ -616,7 +616,7 @@ describe("AdminPage - 일정 관리", () => {
       const added = await screen.findByRole("button", { name: /신규 캐릭/ })
       expect(added.getAttribute("aria-pressed")).toBe("true")
       expect(added.textContent).toContain("픽업 전용")
-      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("신규 캐릭 픽업")
+      expect((screen.getByLabelText("타이틀 *") as HTMLInputElement).value).toBe("신규 캐릭")
       expect(screen.queryByTestId("new-pickup-character-form")).toBeNull()
 
       fillDates()

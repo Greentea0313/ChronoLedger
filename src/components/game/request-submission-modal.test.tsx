@@ -715,9 +715,9 @@ describe("RequestSubmissionModal", () => {
       expect(document.body.textContent).toContain("픽업 캐릭터 선택 (단일 또는 복수)")
       expect(document.body.querySelector("#pickup-image-url")).toBeNull()
       await click(pickerButton("Alice"))
-      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice 픽업")
+      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice")
       await click(pickerButton("Legacy"))
-      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice · Legacy 픽업")
+      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice / Legacy")
 
       await change("#schedule-title", "내 제목")
       await click(pickerButton("Alice"))
@@ -775,7 +775,7 @@ describe("RequestSubmissionModal", () => {
 
       expect(document.body.querySelector('[data-testid="pickup-proposals"]')?.textContent).toContain("신규 캐릭터")
       expect(document.body.querySelector('[data-testid="pickup-proposals"]')?.textContent).toContain("신규 제안")
-      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice · 신규 캐릭터 픽업")
+      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("Alice / 신규 캐릭터")
       expect(document.body.textContent).toContain("2 / 8")
       await submit()
 
@@ -843,7 +843,7 @@ describe("RequestSubmissionModal", () => {
     it("lets the user remove a proposal and rolls the auto title back", async () => {
       await openPickupForm()
       await typeProposal("지울 캐릭터")
-      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("지울 캐릭터 픽업")
+      expect((document.body.querySelector("#schedule-title") as HTMLInputElement).value).toBe("지울 캐릭터")
       await click(document.body.querySelector('button[aria-label="지울 캐릭터 제안 취소"]') as HTMLElement)
 
       expect(document.body.querySelector('[data-testid="pickup-proposals"]')).toBeNull()

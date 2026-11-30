@@ -1496,7 +1496,7 @@ export default function AdminPage() {
     const names = next
       .map((id) => (id === characterId && knownName ? knownName : characters.find((character) => character.id === id)?.name))
       .filter((name): name is string => !!name)
-    const autoTitle = names.length > 0 ? `${names.join(" · ")} 픽업` : ""
+    const autoTitle = names.length > 0 ? names.join(" / ") : ""
     if (!title.trim() || isTitleAutoFilled) {
       setTitle(autoTitle)
       setIsTitleAutoFilled(autoTitle !== "")

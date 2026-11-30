@@ -924,6 +924,8 @@ describe("DashboardPage favourite schedules (R35)", () => {
     const filter = screen.getByRole("button", { name: "관심 일정만" })
     expect(filter.getAttribute("aria-pressed")).toBe("false")
     fireEvent.click(filter)
+    expect(filter.getAttribute("aria-pressed")).toBe("true")
+    expect(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("true")
 
     expect(filter.getAttribute("aria-pressed")).toBe("true")
     expect(screen.queryAllByText("일반 콘텐츠")).toHaveLength(0)

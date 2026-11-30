@@ -1220,7 +1220,14 @@ export default function DashboardPage() {
               <button
                 type="button"
                 aria-pressed={onlyFavorites}
-                onClick={() => setOnlyFavorites((prev) => !prev)}
+                onClick={() => {
+                  const next = !onlyFavorites
+                  setOnlyFavorites(next)
+                  if (next) {
+                    setWeeklyTypeFilter("ALL")
+                    setWeeklyPickupFilter("ALL")
+                  }
+                }}
                 className={`min-h-8 rounded-md border px-3 text-sm transition-colors duration-fast ${onlyFavorites ? "border-primary bg-primary text-primary-foreground" : "border-line bg-surface-2 text-content-secondary hover:text-content"}`}
               >
                 관심 일정만

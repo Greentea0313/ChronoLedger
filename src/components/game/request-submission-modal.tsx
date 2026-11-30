@@ -234,7 +234,7 @@ export function RequestSubmissionModal({
       ...ids.map((id) => characters.find((character) => character.id === id)?.name).filter((value): value is string => !!value),
       ...proposals.map((proposal) => proposal.name),
     ]
-    const autoTitle = names.length > 0 ? `${names.join(" · ")} 픽업` : ""
+    const autoTitle = names.length > 0 ? names.join(" / ") : ""
     if (!title.trim() || isTitleAutoFilled) {
       setTitle(autoTitle)
       setIsTitleAutoFilled(autoTitle !== "")
