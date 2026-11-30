@@ -1041,6 +1041,28 @@ describe("RequestSubmissionModal", () => {
       expect(document.body.querySelector('[role="alert"]')).toBeNull()
       expect(document.body.textContent).toContain("제출한 요청이 없습니다.")
     })
+
+    it("shows KST daily remaining count and disables submit at 3 feedback requests without affecting game requests (R120-C)", async () => {
+      const kstNowIso = new Date().toISOString()
+      feedbackResult.current = {
+        data: [
+          { id: "f1", category: "기능 제안", title: "1", content: "1", request_status: "PENDING", admin_answer: null, created_at: kstNowIso },
+          { id: "f2", category: "오류 신고", title: "2", content: "2", request_status: "ANSWERED", admin_answer: "답변", created_at: kstNowIso },
+          { id: "f3", category: "기타", title: "3", content: "3", request_status: "CLOSED", admin_answer: null, created_at: kstNowIso },
+        ],
+        error: null,
+      }
+      await selectKind()
+
+      const banner = document.body.querySelector('[data-testid="feedback-daily-limit-banner"]')
+      expect(banner?.textContent).toContain("오늘 남은 건의 횟수: 0 / 3건")
+      expect(banner?.textContent).toContain("오늘 등록 가능한 건의 횟수(3건)를 모두 사용했습니다.")
+      const submitBtn = document.body.querySelector('button[type="submit"]') as HTMLButtonElement
+      expect(submitBtn.disabled).toBe(true)
+
+      await change("#request-kind", "game")
+      expect((document.body.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false)
+    })
   })
 
   it("surfaces database submission failures", async () => {

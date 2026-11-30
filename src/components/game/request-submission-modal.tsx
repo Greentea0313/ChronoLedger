@@ -23,6 +23,7 @@ import {
 } from "@/lib/schedule-time"
 import { convertIconSourceToDataUrlWithUpscale, isDesktopAiUpscaleAvailable, isLowResolutionFile } from "@/lib/image-upscaler"
 import { isCharacterTemplateActive, normalizeClassificationSchema, type ClassificationSchema } from "@/lib/character-utils"
+import { getKstToday } from "@/lib/dashboard-date"
 import { validateGameRequest, validateScheduleRequest } from "./request-validation"
 
 type Game = { id: string; name: string; classification_schema?: ClassificationSchema }
@@ -81,6 +82,7 @@ type FeedbackRequest = {
   content: string
   request_status: "PENDING" | "ANSWERED" | "CLOSED"
   admin_answer: string | null
+  created_at?: string | null
 }
 type RequestKind = "game" | "schedule" | "character" | "feedback"
 type RequestMode = "ADD" | "EDIT"
@@ -91,6 +93,19 @@ const feedbackStatusLabels = { PENDING: "검토 대기", ANSWERED: "답변 완�
 const FEEDBACK_CATEGORIES: FeedbackCategory[] = ["기능 제안", "오류 신고", "기타"]
 const FEEDBACK_TITLE_MAX = 100
 const FEEDBACK_CONTENT_MAX = 2000
+const DAILY_FEEDBACK_LIMIT = 3
+
+function toKstDateKey(value: string | null | undefined): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date)
+}
 
 /** `feedback_requests` not migrated yet (R84): behave as an empty list instead of failing the history tab. */
 function isMissingFeedbackTable(error: { code?: string } | null | undefined): boolean {
@@ -107,7 +122,8 @@ export function RequestSubmissionModal({
   className?: string
   initialKind?: RequestKind
 } = {}) {
-  const { user } = useAuth()
+  const { user, role } = useAuth()
+  const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
   const isOnline = useOnlineStatus()
   const [isOpen, setIsOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("submit")
@@ -122,6 +138,12 @@ export function RequestSubmissionModal({
   const [feedbackCategory, setFeedbackCategory] = useState<FeedbackCategory>("기능 제안")
   const [feedbackTitle, setFeedbackTitle] = useState("")
   const [feedbackContent, setFeedbackContent] = useState("")
+  const todayFeedbackCount = useMemo(() => {
+    const today = getKstToday()
+    return feedbackRequests.filter((item) => toKstDateKey(item.created_at) === today).length
+  }, [feedbackRequests])
+  const remainingFeedbackCount = Math.max(0, DAILY_FEEDBACK_LIMIT - todayFeedbackCount)
+  const isFeedbackLimitReached = !isAdmin && requestKind === "feedback" && remainingFeedbackCount === 0
   const [catalogLoading, setCatalogLoading] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [catalogError, setCatalogError] = useState<string | null>(null)
@@ -341,7 +363,7 @@ export function RequestSubmissionModal({
           .eq("user_id", user.id).order("created_at", { ascending: false }),
         supabase.from("schedule_requests").select("*")
           .eq("user_id", user.id).order("created_at", { ascending: false }),
-        supabase.from("feedback_requests").select("id, category, title, content, request_status, admin_answer")
+        supabase.from("feedback_requests").select("id, category, title, content, request_status, admin_answer, created_at")
           .eq("user_id", user.id).order("created_at", { ascending: false }),
       ])
       if (feedbackResult.error) {
@@ -411,7 +433,8 @@ export function RequestSubmissionModal({
     const validationError = requestKind === "game"
       ? validateGameRequest(name)
       : requestKind === "feedback"
-        ? (!feedbackTitle.trim() || feedbackTitle.trim().length > FEEDBACK_TITLE_MAX ? `건의 제목을 1~${FEEDBACK_TITLE_MAX}자로 입력해 주세요.`
+        ? (isFeedbackLimitReached ? `오늘 등록 가능한 건의 횟수(${DAILY_FEEDBACK_LIMIT}건)를 모두 사용했습니다.`
+          : !feedbackTitle.trim() || feedbackTitle.trim().length > FEEDBACK_TITLE_MAX ? `건의 제목을 1~${FEEDBACK_TITLE_MAX}자로 입력해 주세요.`
           : !feedbackContent.trim() || feedbackContent.trim().length > FEEDBACK_CONTENT_MAX ? `건의 내용을 1~${FEEDBACK_CONTENT_MAX.toLocaleString()}자로 입력해 주세요.`
           : null)
       : requestKind === "schedule"
@@ -510,9 +533,13 @@ export function RequestSubmissionModal({
           })
       if (result.error) {
         if (requestKind === "feedback") {
+          const isDailyLimitError = result.error.code === "23514" || (result.error.message ?? "").includes("하루 최대 3건")
+          if (isDailyLimitError) void loadRequests()
           setSubmitError(isMissingFeedbackTable(result.error)
             ? "R84 마이그레이션이 적용되지 않았습니다. 관리자에게 DB 마이그레이션 적용을 요청해 주세요."
-            : "건의를 저장하지 못했습니다. 입력값과 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
+            : isDailyLimitError
+              ? `오늘 등록 가능한 건의 횟수(${DAILY_FEEDBACK_LIMIT}건)를 모두 사용했습니다.`
+              : "건의를 저장하지 못했습니다. 입력값과 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
           return
         }
         const migrationError = result.error.code === "42703" || result.error.code === "PGRST204" || result.error.code === "23514"
@@ -620,6 +647,17 @@ export function RequestSubmissionModal({
                 </div>
               ) : requestKind === "feedback" ? (
                 <>
+                  {!isAdmin && (
+                    <div
+                      data-testid="feedback-daily-limit-banner"
+                      className="rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-content-secondary"
+                    >
+                      <p>{`오늘 남은 건의 횟수: ${remainingFeedbackCount} / ${DAILY_FEEDBACK_LIMIT}건 · 매일 00:00 KST 초기화`}</p>
+                      {remainingFeedbackCount === 0 && (
+                        <p className="mt-1 font-medium text-danger">{`오늘 등록 가능한 건의 횟수(${DAILY_FEEDBACK_LIMIT}건)를 모두 사용했습니다.`}</p>
+                      )}
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <label htmlFor="feedback-category" className="text-sm font-medium text-content">건의 분류</label>
                     <select id="feedback-category" className={selectClassName} value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value as FeedbackCategory)}>
@@ -984,7 +1022,7 @@ export function RequestSubmissionModal({
               )}
               {submitError && <p role="alert" className="text-sm text-danger">{submitError}</p>}
               {successMessage && <p role="status" className="text-sm text-success">{successMessage}</p>}
-              <Button type="submit" disabled={isSubmitting || isProcessingIcon || !user || !isOnline} className="w-full bg-primary hover:bg-primary-hover text-primary-foreground">
+              <Button type="submit" disabled={isSubmitting || isProcessingIcon || !user || !isOnline || isFeedbackLimitReached} className="w-full bg-primary hover:bg-primary-hover text-primary-foreground">
                 {isSubmitting ? "제출 중..." : "요청 제출"}
               </Button>
             </form>

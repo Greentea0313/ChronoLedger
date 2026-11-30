@@ -222,4 +222,11 @@ describe("NotificationSettingsCard (R119 119A-9 & 119B-4)", () => {
     expect(await screen.findByText(/OS 알림 권한이 거부되어 있습니다/)).toBeTruthy()
     expect(screen.getByTestId("tauri-permission-badge").textContent).toContain("차단됨")
   })
+
+  it("shows updated 100% confirmed expense description for game budget alert (R120-B)", async () => {
+    render(<NotificationSettingsCard userId="user-1" />)
+    expect(
+      await screen.findByText("구독 게임의 이번 달 확정 지출이 설정한 월 예산(100%)에 도달하면 알림을 받습니다."),
+    ).toBeTruthy()
+  })
 })
