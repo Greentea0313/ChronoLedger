@@ -17,18 +17,18 @@
 
 - **워크트리·브랜치**: `.worktrees/r120-alerts-feedback-limit-and-sw`, `collab/r120-alerts-feedback-limit-and-sw` *(매니페스트 `artifacts/r120-alerts-feedback-limit-and-sw/run.json`)*
 - **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2(결정 `R120-A`~`R120-D`·인수 기준 120-1~120-9)·§6(모델 배정). 세부는 명세를 따름.
-- **리뷰 범위**: Base `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Target은 Step 완료 시 기록함. Step 1 Target과 Step 2 Target을 합쳐 Step 3에서 통합 리뷰함.
+- **리뷰 범위**: Base `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Step 1 Target `14d46e194a8fe83827c8b0baec3b8dbaa3578b65`; Step 2 Target은 완료 시 기록함. Step 1·2 범위를 Step 3에서 통합 리뷰함.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `SCHEMA.sql`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC 변경 없음.
 - **후속 Run 순서**: `R120` → `R121`(`r121-settings-tauri-weekly-and-scrollbar`) → `R122`(`r122-personal-gif-uploads`) → `R116` 재개. `R120` 마감 뒤 차례로 등록함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL: 갤럭시 스토어 링크 주간 초기화(함수·`pg_cron`·`galaxy_store_url_updated_at`·트리거·`enqueue_daily_notifications` 보조 가드), 게임 예산 알림 `CONFIRMED` 기준·`GAME_BUDGET_100`만, `feedback_requests` KST 1일 3건 트리거 | 명세 §2.1 A~C(120-1~120-5). 허용 파일: `sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시). 마이그레이션 2회 멱등·로컬 DB 2경로(업그레이드·신규) 각 2회 `TESTS.sql` PASS. `GAME_BUDGET_80` 과거 행·제약 호환 유지 |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
+| **1** | **`✅ DONE (SHA: 14d46e194a8fe83827c8b0baec3b8dbaa3578b65)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL: 갤럭시 스토어 링크 주간 초기화(함수·`pg_cron`·`galaxy_store_url_updated_at`·트리거·`enqueue_daily_notifications` 보조 가드), 게임 예산 알림 `CONFIRMED` 기준·`GAME_BUDGET_100`만, `feedback_requests` KST 1일 3건 트리거 | 명세 §2.1 A~C(120-1~120-5). 허용 파일: `sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시). 마이그레이션 2회 멱등·로컬 DB 2경로(업그레이드·신규) 각 2회 `TESTS.sql` PASS. `GAME_BUDGET_80` 과거 행·제약 호환 유지 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
 | **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 웹 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9) | Step 3 병합 후 안내함 |
 
-> **다음 단계**: **GPT Codex**(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High` — 도구에서 High 선택)로 `"인수인계 문서를 확인해"`를 입력해 Step 1을 진행함. Docker Desktop을 먼저 켜 둠. 워크트리 `node_modules`가 없으면 `npm ci`로 설치함.
+> **다음 단계**: **Gemini 4 Hydrogen (`Medium`)**으로 `"인수인계 문서를 확인해"`를 입력해 Step 2를 진행함. Step 1 SQL 구현·로컬 DB 검증 완료 상태임.
 
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R120`~`R122` 완료 후 Step 1 재개)*
 
