@@ -23,11 +23,11 @@
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: ebcea6fd62b5931b495885767e7692cd21c04074)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 설정 `[개인/알림]` 2탭(`?tab=notifications`, `open-galaxy-store` 링크 갱신), Tauri 전용 `DesktopResolutionCard` + Rust `get/set_startup_resolution`(`720p`/`900p`, `desktop-prefs.json`), 주차별 지출 `DD(요일)`·`PLANNED` `[확정]` 모달 호출·`confirmedScheduleIds` 일정 흐림, `globals.css` `@supports` 스크롤바 통일, Vitest·Rust/CI 게이트 | 명세 §3.1~§3.2(`121-1`~`121-7`). 허용 파일 12개 커밋 완료(미병합·미push) |
-| **2** | **`🔄 IN_PROGRESS (main 병합 310b17edbad17fd64625a1a1406883934873d668, 재검증·문서 마감 남음)`** | **GPT Codex** *(Fallback 1: Claude Opus `High — 도구에서 High 선택`, Fallback 2: Claude Sonnet `Medium`)* | Reviewer & Rust Gate: Base↔Target 정적 리뷰(`review.json`)·`test.json`(`cargo check --manifest-path src-tauri/Cargo.toml`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | Tauri 런타임 경계(웹 비노출)·Rust 경로/입력 검증·중첩 `<button>` 부재 확인. 허용: `artifacts/r121-settings-tauri-weekly-and-scrollbar/**`, 루트 운영 문서 |
-| **3** | `⏳ WAITING` | **사용자** | 웹 배포·데스크톱 릴리스(`desktop-vX.Y.Z`) 후 설정 탭 전환, 캐릭터 가로 스크롤바 캡슐, 주차별 지출 확정 모달, Tauri `720p`/`900p` 즉시 변경·재시작 유지 확인(`121-8`) | Step 2 병합 후 안내함 |
+| **1** | **`✅ DONE (SHA: ebcea6fd62b5931b495885767e7692cd21c04074)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 설정 `[개인/알림]` 2탭(`?tab=notifications`, `open-galaxy-store` 링크 갱신), Tauri 전용 `DesktopResolutionCard` + Rust `get/set_startup_resolution`(`720p`/`900p`, `desktop-prefs.json`), 주차별 지출 `DD(요일)`·`PLANNED` `[확정]` 모달 호출·`confirmedScheduleIds` 일정 흐림, `globals.css` `@supports` 스크롤바 통일, Vitest·Rust/CI 게이트 | 명세 §3.1~§3.2(`121-1`~`121-7`). 허용 파일 12개 커밋 완료, `main` 병합 `310b17e` |
+| **2** | **`✅ DONE (SHA: 5a59c4660a2a6408651f90861b937d5c9db1222f)`** | **GPT Codex** *(Fallback 1: Claude Opus `High — 도구에서 High 선택`, Fallback 2: Claude Sonnet `Medium`)* | Reviewer & Rust Gate: Base↔Target 정적 리뷰(`review.json`)·`test.json`(`cargo check --manifest-path src-tauri/Cargo.toml`·`cargo metadata --locked`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | Tauri 런타임 경계(웹 비노출)·Rust 경로/입력 검증·중첩 `<button>` 부재 확인. 허용: `artifacts/r121-settings-tauri-weekly-and-scrollbar/**`, 루트 운영 문서 |
+| **3** | **`▶ READY`** | **사용자** | 웹 배포·데스크톱 릴리스(`desktop-vX.Y.Z`) 후 설정 탭 전환, 캐릭터 가로 스크롤바 캡슐, 주차별 지출 확정 모달, Tauri `720p`/`900p` 즉시 변경·재시작 유지 확인(`121-8`) | Step 2 병합 `310b17edbad17fd64625a1a1406883934873d668`·검증 완료함 |
 
-> **다음 단계**: **GPT Codex** *(Fallback 1: Claude Opus `High — 도구에서 High 선택`, Fallback 2: Claude Sonnet `Medium`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R121` Step 2 정적 리뷰·Rust/CI 게이트·`main` 병합을 진행함.
+> **다음 단계**: 사용자가 `R121` Step 3 운영 확인을 진행함. `main`을 push·웹 배포하고 데스크톱 릴리스(`desktop-vX.Y.Z`) 후 설정 탭·가로 스크롤바·주차별 확정 모달·Tauri 해상도 저장 및 재시작 유지(`121-8`)를 확인함.
 
 #### 📝 `r121-settings-tauri-weekly-and-scrollbar` Step 1 완료 기록 (Gemini 4 Neon `High`, 2026-11-30)
 
@@ -41,6 +41,13 @@
 - **실행 검증 (전부 통과)**: `git diff --check`, `npx tsc --noEmit`, `npm run lint`(경고·오류 0), `npx vitest run`(90파일 1,202건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML·산출 CSS `@supports not selector(::-webkit-scrollbar)` 확인, 워크트리 임시 플레이스홀더 Supabase 환경변수 사용), `cargo metadata --manifest-path src-tauri/Cargo.toml --locked`, `cargo check --manifest-path src-tauri/Cargo.toml`, `cargo test --manifest-path src-tauri/Cargo.toml --lib`(3/3 PASS).
 - **미실행 항목**: 실제 웹 배포·데스크톱 설치본 런타임 화면/해상도 재시작 확인(`121-8`, Step 3 사용자 확인 대상).
 
+#### 📝 `r121-settings-tauri-weekly-and-scrollbar` Step 2 완료 기록 (GPT Codex Reviewer)
+
+- **Target / 아티팩트 / 병합 SHA**: Target `ebcea6fd62b5931b495885767e7692cd21c04074`, 아티팩트 커밋 `5a59c4660a2a6408651f90861b937d5c9db1222f`, `main` 병합 `310b17edbad17fd64625a1a1406883934873d668`임.
+- **리뷰**: 변경 범위·Tauri 웹 비노출·해상도 파일 경로와 허용값·주차별 지출 버튼 구조·일정 흐림 조건을 검토했고 finding 없음(`clean`)임. `review.json`·`test.json`을 작성하고 두 스키마 검증을 통과함. SQL 변경이 없어 Docker DB 게이트는 해당 없음임.
+- **검증**: Target 및 병합 후 `main`에서 `tsc`·lint·Vitest 90파일 1,202건·정적 빌드 17/17 및 CSP 14 HTML·Rust metadata/check·Rust 단위 테스트 3건 모두 통과함. `git diff --check` 통과함.
+- **다음**: 사용자 Step 3 배포·데스크톱 릴리스·실기기 확인(`121-8`)이 남음. R121은 사용자 확인 뒤 마감함.
+
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R121`~`R122` 완료 후 Step 1 재개)*
 
 - **대기 Run**: **`R116` 공개 게임별 일정 페이지·SEO (`r116-public-game-pages`)**
@@ -52,7 +59,7 @@
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`⏳ WAITING`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | `Maker (R116 공개 페이지·메타데이터·sitemap)` | 명세 §6 전부(`src/lib/public-catalog.ts`·P4 범위 함수·`src/app/games/**`(목록·`[gameId]`, `generateStaticParams`·`dynamicParams = false`)·열람 시 최신화 클라이언트 컴포넌트·`generateMetadata`·`src/app/sitemap.ts`·`src/app/robots.ts`·`/auth` 링크·`public/_redirects` 점검·빌드 산출물 검사 스크립트·테스트)·인수 기준 116-1~116-7. 기존 `/auth`·`/dashboard/**`·`/admin`·데스크톱 빌드 영향 금지. `service role` 키 참조 금지. 허용 파일: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/**`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/auth/page.tsx`(링크 1건), `public/_redirects`(필요 시), `scripts/inject-csp.mjs`(필요 시), 빌드 산출물 검사 스크립트, 루트 `docs/handoff.md`, `docs/progress.md` | `⏳ R121~R122 완료 후 재개 (결정 U8)` |
 | **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `⏳ Step 1 완료 대기` |
-| **3** | `⏳ WAITING` | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 병합 후 안내함 |
+| **3** | `⏳ WAITING` | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 완료 후 안내함 |
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
