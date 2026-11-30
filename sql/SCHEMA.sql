@@ -428,7 +428,11 @@ CREATE TABLE IF NOT EXISTS public.user_characters (
     is_favorite BOOLEAN NOT NULL DEFAULT false,
     favorite_sort_order INTEGER,
     breakthrough_level SMALLINT NOT NULL DEFAULT 0 CHECK (breakthrough_level BETWEEN 0 AND 12),
-    custom_icon_path TEXT CHECK (custom_icon_path IS NULL OR custom_icon_path = user_id::text || '/characters/' || character_id::text || '.webp'),
+    custom_icon_path TEXT,
+    CONSTRAINT user_characters_custom_icon_path_check CHECK (custom_icon_path IS NULL OR custom_icon_path IN (
+        user_id::text || '/characters/' || character_id::text || '.webp',
+        user_id::text || '/characters/' || character_id::text || '.gif'
+    )),
     memo VARCHAR(200),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -850,6 +854,10 @@ CREATE TABLE public.user_games (
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE(user_id, game_id),
+    CONSTRAINT chk_user_games_custom_icon_path CHECK (custom_icon_path IS NULL OR custom_icon_path IN (
+        user_id::text || '/' || game_id::text || '.webp',
+        user_id::text || '/' || game_id::text || '.gif'
+    )),
     CONSTRAINT chk_user_games_monthly_budget CHECK (monthly_budget IS NULL OR monthly_budget > 0)
 );
 
@@ -3591,16 +3599,37 @@ CREATE POLICY "Allow admin manage games" ON public.games FOR ALL TO authenticate
         OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
     );
 
--- Storage 버킷은 비공개로 생성한다. 설정: 최대 102,400 bytes, 허용 MIME `image/webp`.
--- 클라이언트는 PNG/JPG/JPEG/WebP 원본(최대 5 MiB)을 256x256 WebP(최대 100 KiB)로 변환해 업로드한다.
--- Storage 정책은 storage.objects에 별도 적용한다.
+-- 개인 아이콘은 비공개 버킷이며 원본 WebP/GIF(최대 2 MiB)를 저장한다.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('user-icons', 'user-icons', false, 2097152, ARRAY['image/webp', 'image/gif'])
+ON CONFLICT (id) DO UPDATE
+SET public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- 정책은 사용자 소유 폴더의 프로필·게임·캐릭터 아이콘 파일만 쓰도록 제한한다.
 CREATE POLICY "Users read own icons" ON storage.objects FOR SELECT TO authenticated
     USING (bucket_id = 'user-icons' AND (storage.foldername(name))[1] = auth.uid()::text);
 CREATE POLICY "Users upload own icons" ON storage.objects FOR INSERT TO authenticated
-    WITH CHECK (bucket_id = 'user-icons' AND (storage.foldername(name))[1] = auth.uid()::text);
+    WITH CHECK (
+        bucket_id = 'user-icons'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+        AND position('..' IN name) = 0
+        AND name ~ ('^' || auth.uid()::text || '/(profile|[0-9a-f-]{36}|characters/[0-9a-f-]{36})\.(webp|gif)$')
+    );
 CREATE POLICY "Users update own icons" ON storage.objects FOR UPDATE TO authenticated
-    USING (bucket_id = 'user-icons' AND (storage.foldername(name))[1] = auth.uid()::text)
-    WITH CHECK (bucket_id = 'user-icons' AND (storage.foldername(name))[1] = auth.uid()::text);
+    USING (
+        bucket_id = 'user-icons'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+        AND position('..' IN name) = 0
+        AND name ~ ('^' || auth.uid()::text || '/(profile|[0-9a-f-]{36}|characters/[0-9a-f-]{36})\.(webp|gif)$')
+    )
+    WITH CHECK (
+        bucket_id = 'user-icons'
+        AND (storage.foldername(name))[1] = auth.uid()::text
+        AND position('..' IN name) = 0
+        AND name ~ ('^' || auth.uid()::text || '/(profile|[0-9a-f-]{36}|characters/[0-9a-f-]{36})\.(webp|gif)$')
+    );
 CREATE POLICY "Users delete own icons" ON storage.objects FOR DELETE TO authenticated
     USING (bucket_id = 'user-icons' AND (storage.foldername(name))[1] = auth.uid()::text);
 

@@ -136,6 +136,8 @@
 --                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
 --   R120-01 DB fixture / auth      Galaxy Store 링크 주간 초기화·KST 주 지연 가드·크론, 확정 지출 100%만 알림·월간 초과 집계,
 --                                  feedback_requests 상태 혼합 3건 제한·4번째 거부·관리자 예외·KST 전날 기록 제외.
+--   R122-01 fixture / B            user-icons 비공개·2MiB·WebP/GIF, canonical 프로필/게임/캐릭터 경로만 INSERT/UPDATE,
+--                                  타 사용자·확장자 위장·경로 traversal 거부, 두 custom_icon_path CHECK의 GIF/WebP 허용.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -5380,7 +5382,7 @@ BEGIN
         IF SQLERRM <> '관리자 권한이 필요합니다.' THEN RAISE; END IF;
     END;
     INSERT INTO storage.objects(bucket_id, name)
-    VALUES ('user-icons', current_setting('chronoledger.other_user_id') || '/r109-own.webp');
+    VALUES ('user-icons', current_setting('chronoledger.other_user_id') || '/profile.webp');
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> 1 THEN RAISE EXCEPTION 'FAIL: R109 user-icons own-folder upload broke'; END IF;
 END $$;
@@ -5458,7 +5460,7 @@ BEGIN
     IF v_rows <> 0 THEN RAISE EXCEPTION 'FAIL: R109 non-admin deleted a game asset'; END IF;
     BEGIN
         UPDATE storage.objects SET bucket_id = 'game-assets', name = current_setting('chronoledger.r109_game_path') || '.moved'
-        WHERE bucket_id = 'user-icons' AND name = current_setting('chronoledger.other_user_id') || '/r109-own.webp';
+        WHERE bucket_id = 'user-icons' AND name = current_setting('chronoledger.other_user_id') || '/profile.webp';
         RAISE EXCEPTION 'FAIL: R109 non-admin moved an own icon into game-assets';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
@@ -6867,6 +6869,151 @@ BEGIN
     ) THEN RAISE EXCEPTION 'FAIL: R120 feedback limit unexpectedly covers catalog requests'; END IF;
 END $$;
 \echo PASS: R120 weekly Galaxy reset and guard, confirmed-only game budget alerts, monthly report consistency, and daily feedback limit/admin exemption
+
+-- ============================================================================
+-- R122: private GIF support for personal user-icons only.
+-- ============================================================================
+
+-- R122-01) Fixture role: bucket, policy set and path constraints.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM storage.buckets
+        WHERE id = 'user-icons' AND public = false AND file_size_limit = 2097152
+          AND allowed_mime_types = ARRAY['image/webp', 'image/gif']
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R122 user-icons bucket settings are wrong';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM storage.buckets
+        WHERE id = 'game-assets' AND public = true AND file_size_limit = 102400
+          AND allowed_mime_types = ARRAY['image/webp']
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R122 changed public game-assets bucket settings';
+    END IF;
+    IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects'
+        AND policyname IN ('Users read own icons', 'Users upload own icons', 'Users update own icons', 'Users delete own icons')) <> 4 THEN
+        RAISE EXCEPTION 'FAIL: R122 user-icons policies missing';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.user_characters'::regclass
+          AND conname = 'user_characters_custom_icon_path_check'
+          AND position('.gif' IN pg_get_constraintdef(oid)) > 0
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R122 user_characters GIF path constraint missing';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.user_games'::regclass
+          AND conname = 'chk_user_games_custom_icon_path'
+          AND position('.gif' IN pg_get_constraintdef(oid)) > 0
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R122 user_games GIF path constraint missing';
+    END IF;
+END $$;
+
+-- R122-02) Authenticated user B: GIF/WebP canonical uploads accepted; unsafe paths rejected.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.other_user_id'), true);
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub', current_setting('chronoledger.other_user_id'), 'role', 'authenticated')::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_user TEXT := current_setting('chronoledger.other_user_id');
+    v_other TEXT := current_setting('chronoledger.test_user_id');
+    v_game TEXT := current_setting('chronoledger.r13_game_id');
+    v_character TEXT := current_setting('chronoledger.r13_character_1_id');
+    v_path TEXT;
+    v_rows INT;
+BEGIN
+    INSERT INTO storage.objects(bucket_id, name)
+    VALUES ('user-icons', v_user || '/profile.gif'),
+           ('user-icons', v_user || '/' || v_game || '.gif'),
+           ('user-icons', v_user || '/characters/' || v_character || '.gif');
+    UPDATE storage.objects SET metadata = '{"r122":true}'::jsonb
+    WHERE bucket_id = 'user-icons' AND name = v_user || '/profile.gif';
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN RAISE EXCEPTION 'FAIL: R122 own GIF object could not be updated'; END IF;
+
+    FOREACH v_path IN ARRAY ARRAY[
+        v_user || '/profile.svg',
+        v_user || '/' || v_game || '.html',
+        v_user || '/not-a-uuid.gif',
+        v_user || '/characters/not-a-uuid.gif',
+        v_user || '/../profile.gif',
+        v_user || '/characters/../' || v_character || '.gif',
+        v_other || '/profile.gif'
+    ] LOOP
+        BEGIN
+            INSERT INTO storage.objects(bucket_id, name) VALUES ('user-icons', v_path);
+            RAISE EXCEPTION 'FAIL: R122 unsafe icon path accepted: %', v_path;
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+    END LOOP;
+
+    BEGIN
+        UPDATE storage.objects SET name = v_user || '/../profile.gif'
+        WHERE bucket_id = 'user-icons' AND name = v_user || '/profile.gif';
+        RAISE EXCEPTION 'FAIL: R122 unsafe icon rename accepted';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
+    INSERT INTO public.user_characters(user_id, game_id, character_id, custom_icon_path)
+    VALUES (v_user::uuid, v_game::uuid, v_character::uuid, v_user || '/characters/' || v_character || '.gif')
+    ON CONFLICT (user_id, character_id) DO UPDATE SET custom_icon_path = EXCLUDED.custom_icon_path;
+    UPDATE public.user_characters
+    SET custom_icon_path = v_user || '/characters/' || v_character || '.webp'
+    WHERE user_id = v_user::uuid AND character_id = v_character::uuid;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN RAISE EXCEPTION 'FAIL: R122 user_characters WebP compatibility failed'; END IF;
+    BEGIN
+        UPDATE public.user_characters
+        SET custom_icon_path = v_user || '/characters/' || v_character || '.svg'
+        WHERE user_id = v_user::uuid AND character_id = v_character::uuid;
+        RAISE EXCEPTION 'FAIL: R122 user_characters accepted invalid icon extension';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE public.user_characters
+        SET custom_icon_path = v_other || '/characters/' || v_character || '.gif'
+        WHERE user_id = v_user::uuid AND character_id = v_character::uuid;
+        RAISE EXCEPTION 'FAIL: R122 user_characters accepted another user path';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+
+    INSERT INTO public.user_games(user_id, game_id, custom_icon_path)
+    VALUES (v_user::uuid, v_game::uuid, v_user || '/' || v_game || '.gif')
+    ON CONFLICT (user_id, game_id) DO UPDATE SET custom_icon_path = EXCLUDED.custom_icon_path;
+    UPDATE public.user_games
+    SET custom_icon_path = v_user || '/' || v_game || '.webp'
+    WHERE user_id = v_user::uuid AND game_id = v_game::uuid;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 1 THEN RAISE EXCEPTION 'FAIL: R122 user_games WebP compatibility failed'; END IF;
+    BEGIN
+        UPDATE public.user_games
+        SET custom_icon_path = v_user || '/' || v_game || '.svg'
+        WHERE user_id = v_user::uuid AND game_id = v_game::uuid;
+        RAISE EXCEPTION 'FAIL: R122 user_games accepted invalid icon extension';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE public.user_games
+        SET custom_icon_path = v_other || '/' || v_game || '.gif'
+        WHERE user_id = v_user::uuid AND game_id = v_game::uuid;
+        RAISE EXCEPTION 'FAIL: R122 user_games accepted another user path';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R122 user-icons GIF/WebP bucket settings, canonical storage RLS paths, traversal rejection and personal icon CHECK constraints
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
