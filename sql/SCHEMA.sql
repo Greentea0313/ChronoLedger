@@ -87,9 +87,45 @@ CREATE TABLE public.notification_settings (
             AND galaxy_store_attendance_url ~* '^https://([a-z0-9-]+\.)*(samsung|samsungapps)\.com([/?#]|$)'
         )
     ),
+    galaxy_store_url_updated_at TIMESTAMPTZ NULL,
     push_enabled BOOLEAN NOT NULL DEFAULT false,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE OR REPLACE FUNCTION public.sync_galaxy_store_url_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.galaxy_store_attendance_url IS NULL THEN
+        NEW.galaxy_store_url_updated_at := NULL;
+    ELSIF TG_OP = 'INSERT' OR NEW.galaxy_store_attendance_url IS DISTINCT FROM OLD.galaxy_store_attendance_url THEN
+        NEW.galaxy_store_url_updated_at := NOW();
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SET search_path = public;
+
+DROP TRIGGER IF EXISTS trg_notification_settings_galaxy_url_timestamp ON public.notification_settings;
+CREATE TRIGGER trg_notification_settings_galaxy_url_timestamp
+BEFORE INSERT OR UPDATE ON public.notification_settings
+FOR EACH ROW EXECUTE FUNCTION public.sync_galaxy_store_url_updated_at();
+
+CREATE OR REPLACE FUNCTION public.reset_weekly_galaxy_store_attendance_urls()
+RETURNS INTEGER AS $$
+DECLARE
+    v_rows INTEGER := 0;
+BEGIN
+    UPDATE public.notification_settings
+    SET galaxy_store_attendance_url = NULL,
+        galaxy_store_url_updated_at = NULL,
+        updated_at = NOW()
+    WHERE galaxy_store_attendance_url IS NOT NULL;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    RETURN v_rows;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.reset_weekly_galaxy_store_attendance_urls() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_weekly_galaxy_store_attendance_urls() TO service_role;
 
 -- 1-5. 사용자별 Web Push 기기 구독 (R96). 본인 조회 전용, 등록/해제는 전용 RPC로만 처리.
 CREATE TABLE public.push_subscriptions (
@@ -2046,6 +2082,45 @@ DROP POLICY IF EXISTS "Read own incomes" ON public.incomes;
 CREATE POLICY "Read own incomes" ON public.incomes FOR SELECT TO authenticated
     USING (auth.uid() = user_id);
 
+-- R120-C: 기타 건의만 KST 날짜별 3건 제한. 같은 사용자의 INSERT는 트랜잭션 잠금으로 직렬화함.
+CREATE OR REPLACE FUNCTION public.enforce_daily_feedback_request_limit()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_count INTEGER;
+    v_kst_today DATE;
+    v_day_start TIMESTAMPTZ;
+    v_day_end TIMESTAMPTZ;
+BEGIN
+    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
+       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = NEW.user_id AND u.role = 'admin') THEN
+        RETURN NEW;
+    END IF;
+
+    NEW.created_at := NOW();
+    PERFORM pg_advisory_xact_lock(hashtext('feedback_daily_limit:' || NEW.user_id::text));
+    v_kst_today := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_day_start := v_kst_today::timestamp AT TIME ZONE 'Asia/Seoul';
+    v_day_end := (v_kst_today + 1)::timestamp AT TIME ZONE 'Asia/Seoul';
+
+    SELECT count(*) INTO v_count
+    FROM public.feedback_requests
+    WHERE user_id = NEW.user_id
+      AND created_at >= v_day_start
+      AND created_at < v_day_end;
+
+    IF v_count >= 3 THEN
+        RAISE EXCEPTION '하루 최대 3건까지만 건의를 등록할 수 있습니다.' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.enforce_daily_feedback_request_limit() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_enforce_daily_feedback_limit ON public.feedback_requests;
+CREATE TRIGGER trg_enforce_daily_feedback_limit
+BEFORE INSERT ON public.feedback_requests
+FOR EACH ROW EXECUTE FUNCTION public.enforce_daily_feedback_request_limit();
+
 -- R84 기타 건의 요청: 본인 조회/PENDING 등록, 관리자 전체 조회/관리, 직접 UPDATE/DELETE 차단.
 ALTER TABLE public.feedback_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.feedback_requests FROM PUBLIC, anon, authenticated;
@@ -2112,8 +2187,8 @@ CREATE POLICY "Update own notification settings" ON public.notification_settings
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
 
--- R114 (B4·B8): 게임별 월 예산 알림. p_today(KST)가 속한 달 기준, 예정+확정 final_amount 합(예정은 end_date가 있으면 end_date 달)을
---   user_games.monthly_budget과 비교함. 100% 이상이면 GAME_BUDGET_100만, 80% 이상 100% 미만이면 GAME_BUDGET_80.
+-- R120: 게임별 월 예산 알림. p_today(KST)가 속한 달의 CONFIRMED final_amount 합만
+--   user_games.monthly_budget과 비교함. 100% 이상일 때 GAME_BUDGET_100만 적재함.
 --   source_id = game_id, scheduled_for = 이번 달 1일로 종류별 한 달 1회. 금액은 본문에 넣지 않음(잠금 화면 보호).
 CREATE OR REPLACE FUNCTION public.enqueue_game_budget_notifications(p_today DATE)
 RETURNS INTEGER AS $$
@@ -2129,12 +2204,9 @@ BEGIN
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
     SELECT
         u.user_id,
-        CASE WHEN u.used >= u.monthly_budget THEN 'GAME_BUDGET_100' ELSE 'GAME_BUDGET_80' END,
-        CASE WHEN u.used >= u.monthly_budget THEN '게임 월 예산을 모두 사용했습니다' ELSE '게임 월 예산의 80%를 사용했습니다' END,
-        left(coalesce(nullif(btrim(u.game_name), ''), '게임'), 100)
-            || CASE WHEN u.used >= u.monthly_budget
-                    THEN ' 이번 달 지출(예정 포함)이 월 예산에 도달했습니다. 지출 관리에서 확인하세요.'
-                    ELSE ' 이번 달 지출(예정 포함)이 월 예산의 80%를 넘었습니다. 지출 관리에서 확인하세요.' END,
+        'GAME_BUDGET_100',
+        '게임 월 예산을 모두 사용했습니다',
+        left(coalesce(nullif(btrim(u.game_name), ''), '게임'), 100) || ' 이번 달 확정 지출이 월 예산에 도달했습니다. 지출 관리에서 확인하세요.',
         '/dashboard/expenses',
         u.game_id,
         v_month_start
@@ -2146,15 +2218,15 @@ BEGIN
         LEFT JOIN public.expenses e
             ON e.user_id = ug.user_id
            AND e.game_id = ug.game_id
-           AND e.status IN ('PLANNED', 'CONFIRMED')
-           AND (CASE WHEN e.status = 'PLANNED' AND e.end_date IS NOT NULL THEN e.end_date ELSE e.target_date END) >= v_month_start
-           AND (CASE WHEN e.status = 'PLANNED' AND e.end_date IS NOT NULL THEN e.end_date ELSE e.target_date END) < v_next_month
+           AND e.status = 'CONFIRMED'
+           AND e.target_date >= v_month_start
+           AND e.target_date < v_next_month
         WHERE ug.monthly_budget IS NOT NULL
           AND coalesce(ns.game_budget_alert, true) = true
           AND NOT public.account_deletion_is_pending(ug.user_id)
         GROUP BY ug.user_id, ug.game_id, ug.monthly_budget, g.name
     ) AS u
-    WHERE u.used * 100 >= u.monthly_budget * 80
+    WHERE u.used >= u.monthly_budget
     ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO NOTHING;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     RETURN v_rows;
@@ -2164,7 +2236,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 REVOKE ALL ON FUNCTION public.enqueue_game_budget_notifications(DATE) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.enqueue_game_budget_notifications(DATE) TO service_role;
 
--- R114 (B9): 월간 리포트. p_today(KST)가 1일일 때만 전월 CONFIRMED 지출이 1건 이상인 사용자에게 1건.
+-- R114/R120: 월간 리포트. p_today(KST)가 1일일 때만 전월 CONFIRMED 지출이 1건 이상인 사용자에게 1건.
 --   본문: 'N월 확정 지출 X원(전월 대비 ±Y%) · 예산 초과 게임 K개'. 전전월 확정 합이 0이면 '(전월 기록 없음)'.
 --   예산 초과 = 전월 귀속 예정+확정 합 > monthly_budget(B2 규칙). source_id = user_id, scheduled_for = 전월 1일.
 CREATE OR REPLACE FUNCTION public.enqueue_monthly_report_notifications(p_today DATE)
@@ -2214,9 +2286,9 @@ BEGIN
                     LEFT JOIN public.expenses e3
                         ON e3.user_id = ug.user_id
                        AND e3.game_id = ug.game_id
-                       AND e3.status IN ('PLANNED', 'CONFIRMED')
-                       AND (CASE WHEN e3.status = 'PLANNED' AND e3.end_date IS NOT NULL THEN e3.end_date ELSE e3.target_date END) >= v_prev_start
-                       AND (CASE WHEN e3.status = 'PLANNED' AND e3.end_date IS NOT NULL THEN e3.end_date ELSE e3.target_date END) < v_month_start
+                       AND e3.status = 'CONFIRMED'
+                       AND e3.target_date >= v_prev_start
+                       AND e3.target_date < v_month_start
                     WHERE ug.user_id = p.user_id AND ug.monthly_budget IS NOT NULL
                     GROUP BY ug.game_id, ug.monthly_budget
                     HAVING coalesce(sum(e3.final_amount), 0) > ug.monthly_budget
@@ -2358,9 +2430,18 @@ BEGIN
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_inserted_count := v_inserted_count + v_rows;
 
-    -- 6) 게임별 월 예산 80%·100% (GAME_BUDGET_80·GAME_BUDGET_100, R114) / 7) 매월 1일 월간 리포트 (MONTHLY_REPORT, R114)
+    -- 6) 게임별 월 예산 100% (GAME_BUDGET_100, R120) / 7) 매월 1일 월간 리포트 (MONTHLY_REPORT, R114)
     v_inserted_count := v_inserted_count + public.enqueue_game_budget_notifications(v_today);
     v_inserted_count := v_inserted_count + public.enqueue_monthly_report_notifications(v_today);
+
+    -- R120-A: 크론 지연 시 이번 KST 주 시작 전 링크도 정리함.
+    UPDATE public.notification_settings
+    SET galaxy_store_attendance_url = NULL,
+        galaxy_store_url_updated_at = NULL,
+        updated_at = NOW()
+    WHERE galaxy_store_attendance_url IS NOT NULL
+      AND (galaxy_store_url_updated_at IS NULL OR galaxy_store_url_updated_at <
+           (date_trunc('week', NOW() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'));
 
     -- 8) Galaxy Store attendance reminder (GALAXY_STORE_ATTENDANCE, R119): mobile-only, opt-in.
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
@@ -4270,6 +4351,20 @@ BEGIN
         'chronoledger-subscription-daily',
         '50 23 * * *',
         'SELECT public.run_daily_subscription_automation();'
+    );
+END;
+$$;
+
+-- R120-A: 매주 일요일 15:00 UTC(월요일 00:00 KST)에 Galaxy Store 링크 초기화.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-galaxy-url-weekly-reset') THEN
+        PERFORM cron.unschedule('chronoledger-galaxy-url-weekly-reset');
+    END IF;
+    PERFORM cron.schedule(
+        'chronoledger-galaxy-url-weekly-reset',
+        '0 15 * * 0',
+        'SELECT public.reset_weekly_galaxy_store_attendance_urls();'
     );
 END;
 $$;
