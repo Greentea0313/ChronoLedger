@@ -263,12 +263,24 @@ describe("preparePersonalImageBlob & GIF handling (R122)", () => {
     expect(toBlobSpy).not.toHaveBeenCalled();
   });
 
-  it("rejects GIF files larger than 2MB", async () => {
+  it("compresses GIF files larger than 2MB via dynamic gif-compressor and rejects if still above limit", async () => {
     const oversized = new Uint8Array(MAX_GIF_INPUT_SIZE + 1);
     oversized.set(makeGifBytes("GIF89a"), 0);
     const file = new File([oversized], "huge.gif", { type: "image/gif" });
 
-    await expect(preparePersonalImageBlob(file)).rejects.toThrow("GIF 이미지는 2MB 이하만 업로드 가능합니다.");
+    const compressSpy = vi.spyOn(await import("@/lib/gif-compressor"), "compressGifToLimit");
+    const compressedBytes = makeGifBytes("GIF89a", [0, 1, 2]);
+    compressSpy.mockResolvedValueOnce(new Blob([compressedBytes], { type: "image/gif" }));
+
+    const result = await preparePersonalImageBlob(file);
+    expect(compressSpy).toHaveBeenCalledWith(file, MAX_GIF_INPUT_SIZE);
+    expect(result.ext).toBe("gif");
+    expect(result.contentType).toBe("image/gif");
+    expect(result.blob.size).toBeLessThanOrEqual(MAX_GIF_INPUT_SIZE);
+
+    compressSpy.mockRejectedValueOnce(new Error("GIF 자동 압축 후에도 2MB를 초과해 업로드할 수 없습니다."));
+    await expect(preparePersonalImageBlob(file)).rejects.toThrow("GIF 자동 압축 후에도 2MB를 초과해 업로드할 수 없습니다.");
+    compressSpy.mockRestore();
   });
 
   it("rejects spoofed files whose bytes do not match GIF magic signature", async () => {

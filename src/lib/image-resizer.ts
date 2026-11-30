@@ -52,14 +52,11 @@ export async function isGifFile(file: File): Promise<boolean> {
 }
 
 /**
- * 개인 이미지용 GIF 파일을 검증하고(2MB 이하, GIF87a/GIF89a 시그니처, 디코딩 가능, 4096px 이하),
- * 캔버스 재인코딩 없이 원본 바이트를 보존한 image/gif Blob을 반환합니다.
+ * 개인 이미지용 GIF 파일을 검증하고(GIF87a/GIF89a 시그니처, 디코딩 가능, 4096px 이하),
+ * 2MB 이하이면 원본 바이트를 보존한 image/gif Blob을 반환하고,
+ * 2MB 초과이면 동적 로딩된 압축기로 2MB 이하 애니메이션 GIF로 압축합니다.
  */
 export async function validateGifFile(file: File): Promise<Blob> {
-  if (file.size > MAX_GIF_INPUT_SIZE) {
-    throw new Error("GIF 이미지는 2MB 이하만 업로드 가능합니다.");
-  }
-
   let head: Uint8Array;
   try {
     head = await readHeadBytes(file, 6);
@@ -86,7 +83,12 @@ export async function validateGifFile(file: File): Promise<Blob> {
     throw new Error("GIF 해상도는 가로·세로 4096px 이하만 지원합니다.");
   }
 
-  return file.slice(0, file.size, "image/gif");
+  if (file.size <= MAX_GIF_INPUT_SIZE) {
+    return file.slice(0, file.size, "image/gif");
+  }
+
+  const { compressGifToLimit } = await import("@/lib/gif-compressor");
+  return compressGifToLimit(file, MAX_GIF_INPUT_SIZE);
 }
 
 /**

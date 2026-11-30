@@ -330,7 +330,7 @@ function CharacterSettingsDialog({
         open={isIconDialogOpen}
         onOpenChange={setIsIconDialogOpen}
         title={`${character.name} 아이콘 등록`}
-        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF(2MB 이하)는 애니메이션 원본이 유지됩니다."
+        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF는 2MB 이하 원본 유지, 초과 시 자동 압축됩니다."
         allowGif
         convert={async (file) => (await preparePersonalImageBlob(file)).blob}
         previewSrc={(blob) => URL.createObjectURL(blob)}
