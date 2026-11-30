@@ -25,10 +25,11 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
    - **Cross-doc consistency (`handoff.md` ↔ `to-do.md` ↔ `progress.md` ↔ `changelog.md`)**:
      - Verify every Run, status, and merge SHA mentioned in `docs/handoff.md` matches `docs/to-do.md` (`[x]`/`[ ]`), `docs/progress.md`, and `docs/changelog.md`.
      - Flag finished or already-applied items lingering in the `handoff.md` reservation/agenda summary table.
-   - **Archive & size hygiene (`chronoledger-docs-closeout` §2)**:
+   - **Archive & size hygiene (`chronoledger-docs-closeout` §2 & `chronoledger-sql-migration` §1-6)**:
      - `docs/handoff.md` must keep only the active Run table(s), handover checkpoint, reservation/agenda summary, and **one** latest finished Run record.
      - `docs/progress.md` and `docs/changelog.md` should keep roughly two weeks of entries; flag older entries for `docs/archive/` migration.
      - Flag fully completed `R` items in `docs/to-do.md` (with no open children) that are ready for `docs/archive/to-do-archive.md`.
+     - Flag `sql/migrations/*.sql` files that have been applied to production for 7+ days without pending local/production checks (`⚠️ LOCAL_DB_DEFERRED` etc.) as candidates to move to `sql/archive/` (along with their `sql/README.md` Table B rows to `sql/archive/README.md`).
    - **Git SHA & worktree reality check**:
      - Verify cited commit SHAs in the 7-day doc diff exist (`git cat-file -t <sha>`). If a SHA is missing, check whether the doc says its branch was not pushed (`원격 미push`, `push 안 함`); report that case as "다른 PC에만 있음(push 필요)", not as a broken SHA.
      - List any merged Run worktrees still present in `git worktree list` as cleanup candidates (local runs only).

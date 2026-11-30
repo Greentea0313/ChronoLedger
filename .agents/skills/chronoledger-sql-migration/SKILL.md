@@ -14,7 +14,7 @@ Any change to money, ledger, points, RLS or SQL/RPC is a promotion condition (`.
 3. `sql/README.md` section B: one row with the file, what it does, and check queries with expected results.
 4. `sql/tests/TESTS.sql`: a rollback-only smoke block plus its line in the header table.
 5. `src/types/database.types.ts`: `Row`/`Insert`/`Update`/`Relationships` for new tables and `Args`/`Returns` for new RPCs; then `npx tsc --noEmit`.
-6. If an older migration becomes stale, move it to `sql/archive/` with a do-not-run comment. Never run anything in `sql/archive/`.
+6. If an older migration becomes stale or has been applied to production for 7+ days without pending local/production checks, move it to `sql/archive/` (and move its `sql/README.md` section B row to `sql/archive/README.md`). Never run anything in `sql/archive/`.
 
 ## 2. Project rules for personal tables and RPCs
 
