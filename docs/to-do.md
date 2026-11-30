@@ -78,9 +78,7 @@
 - [x] R120. [Run `r120-alerts-feedback-limit-and-sw` 완료 · `main` 병합 `0ab7a50` · Step 4 운영 DB·배포·모바일 실기기 확인 완료(사용자, 2026-11-30) · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
   - [ ] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가
   - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정, 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘
-- [ ] R121. [Run `r121-settings-tauri-weekly-and-scrollbar` · Step 2 DONE · Step 3 사용자 확인 READY · main 병합 `310b17e`] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — 같은 명세 §3
-  - [ ] 사용자 확인: `main` push·웹 배포·`desktop-vX.Y.Z` 릴리스 후 설정 탭·가로 스크롤바·주차별 확정 모달·Tauri `720p`/`900p` 변경 및 재시작 유지 확인(`121-8`)
-- [ ] R122. [명세 확정 2026-11-30 · `R121` 완료 후 순차 착수 · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4
+- [ ] R122. [Run `r122-personal-gif-uploads` 등록 2026-11-30 · Base `336d9f8` · Step 1 `▶ READY` · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4
 - [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
 - [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · 결정 `U8`에 따라 `R120`~`R122` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
