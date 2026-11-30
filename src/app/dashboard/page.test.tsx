@@ -937,6 +937,32 @@ describe("DashboardPage favourite schedules (R35)", () => {
     expect(screen.getAllByText("관심 픽업").length).toBeGreaterThan(0)
   })
 
+  it("keeps the 관심 일정만 filter from narrowing the weekly default to 픽업/신규 when switching views", async () => {
+    setup()
+    render(<DashboardPage />)
+    expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+    const filter = screen.getByRole("button", { name: "관심 일정만" })
+    fireEvent.click(filter)
+    fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
+
+    const typeGroup = within(screen.getByRole("group", { name: "일정 유형 필터" }))
+    expect(filter.getAttribute("aria-pressed")).toBe("true")
+    expect(typeGroup.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("true")
+    expect(typeGroup.getByRole("button", { name: "픽업" }).getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("turns 관심 일정만 off when a schedule type chip is chosen", async () => {
+    setup()
+    await renderWeekly()
+    const filter = screen.getByRole("button", { name: "관심 일정만" })
+    fireEvent.click(filter)
+    expect(filter.getAttribute("aria-pressed")).toBe("true")
+
+    fireEvent.click(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "픽업" }))
+    expect(filter.getAttribute("aria-pressed")).toBe("false")
+    expect(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "픽업" }).getAttribute("aria-pressed")).toBe("true")
+  })
+
   it("inserts a favourite on toggle and deletes it on a second toggle", async () => {
     const { insert, deleteEq } = setup()
     await renderWeekly()

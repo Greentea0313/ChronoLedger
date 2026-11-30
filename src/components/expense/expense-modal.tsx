@@ -747,6 +747,10 @@ export function ExpenseModal({
       const validation = validatePayment(input, getKstToday(), input.usedPoints > 0 ? (pointWallet?.current_balance ?? 0) : null)
       if (validation) return setError(validation)
     }
+    // Planned expenses are stored at list price; discounts and points are entered only when the payment is confirmed.
+    if (actionType === "PLAN" && (toAmount(discountAmount) !== 0 || toAmount(usedPoints) !== 0 || couponPercent.trim() !== "")) {
+      return setError("예정 지출에는 할인·쿠폰·포인트를 저장하지 않습니다. 할인은 결제 확정 때 입력해 주세요.")
+    }
     if (!isPlannedPayment && !title.trim()) return setError("항목명을 입력해 주세요.")
 
     setIsSubmitting(true)
@@ -1035,11 +1039,11 @@ export function ExpenseModal({
             </div>
             <div>
               <label htmlFor="expense-coupon" className={labelClassName}>쿠폰 (%)</label>
-              <Input id="expense-coupon" type="number" inputMode="numeric" min={0} max={100} step={1} placeholder="선택 사항" value={couponPercent} onChange={(event) => handleCouponChange(event.target.value)} className={inputClassName} />
+              <Input id="expense-coupon" type="number" inputMode="numeric" min={0} max={100} step={1} placeholder={isEditMode ? "결제 확정 때 입력" : "선택 사항"} disabled={isEditMode} value={couponPercent} onChange={(event) => handleCouponChange(event.target.value)} className={inputClassName} />
             </div>
             <div>
               <label htmlFor="expense-discount" className={labelClassName}>할인 (원)</label>
-              <Input id="expense-discount" type="number" inputMode="numeric" min={0} step={1} value={discountAmount} onChange={(event) => handleDiscountChange(event.target.value)} className={inputClassName} />
+              <Input id="expense-discount" type="number" inputMode="numeric" min={0} step={1} placeholder={isEditMode ? "결제 확정 때 입력" : undefined} disabled={isEditMode} value={discountAmount} onChange={(event) => handleDiscountChange(event.target.value)} className={inputClassName} />
             </div>
             <div>
               <label htmlFor="expense-used-points" className={labelClassName}>사용 포인트 (P)</label>
@@ -1050,8 +1054,8 @@ export function ExpenseModal({
                 min={0}
                 step={1}
                 value={usedPoints}
-                disabled={paymentPlatform === "OTHER"}
-                placeholder={paymentPlatform === "OTHER" ? "스토어 외 포인트 사용 불가" : undefined}
+                disabled={isEditMode || paymentPlatform === "OTHER"}
+                placeholder={isEditMode ? "결제 확정 때 입력" : paymentPlatform === "OTHER" ? "스토어 외 포인트 사용 불가" : undefined}
                 onChange={(event) => handleUsedPointsChange(event.target.value)}
                 className={inputClassName}
               />
@@ -1061,7 +1065,9 @@ export function ExpenseModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label htmlFor="expense-final-amount" className={labelClassName}>최종 실결제액 (원)</label>
-              <span className="text-[11px] text-info">수동 수정 시 할인이 자동 역산됩니다</span>
+              <span className="text-[11px] text-info">
+                {isEditMode ? "예정 지출은 정가로 저장됩니다. 할인·포인트는 결제 확정 때 입력합니다" : "수동 수정 시 할인이 자동 역산됩니다"}
+              </span>
             </div>
             <Input
               id="expense-final-amount"
@@ -1069,6 +1075,7 @@ export function ExpenseModal({
               inputMode="numeric"
               min={0}
               step={1}
+              disabled={isEditMode}
               value={finalAmountInput}
               onChange={(event) => handleFinalAmountChange(event.target.value)}
               className={inputClassName}

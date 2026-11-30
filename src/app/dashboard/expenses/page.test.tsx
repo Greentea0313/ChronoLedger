@@ -983,6 +983,21 @@ describe("ExpensesPage", () => {
     })
   })
 
+  it("예정 기간형 지출의 날짜 열은 정렬 기준인 end_date(결제 마감일)로 표시한다", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    from.mockReturnValue(createExpenseQueryBuilder(sampleExpenses))
+
+    render(<ExpensesPage />)
+    await screen.findByRole("heading", { name: "소비" })
+
+    const row = (await screen.findAllByText("게임 버전 패스"))
+      .map((el) => el.closest("tr"))
+      .find((tr): tr is HTMLTableRowElement => tr !== null)
+    expect(row).toBeTruthy()
+    expect(within(row as HTMLElement).getByText("2026-10-25")).toBeTruthy()
+    expect(within(row as HTMLElement).queryByText("2026-10-15")).toBeNull()
+  })
+
   it("과거 기록 전환 시 과거 지출 내역이 날짜 내림차순(최신순)으로 정렬되어 표시된다", async () => {
     useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
     const pastExpensesList = [

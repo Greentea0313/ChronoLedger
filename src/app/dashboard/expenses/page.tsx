@@ -1904,7 +1904,7 @@ export default function ExpensesPage() {
                         {paginatedExpenses.map((expense) => (
                           <tr key={expense.id} className="hover:bg-surface-2/40 transition-colors">
                             <td className="py-3 text-content-secondary whitespace-nowrap">
-                              {expense.target_date}
+                              {getExpenseEffectiveDate(expense)}
                             </td>
                             <td className="py-3">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -2048,7 +2048,7 @@ export default function ExpensesPage() {
                               <p className="font-semibold text-content">{expense.title}</p>
                             </div>
                             <p className="text-xs text-content-secondary mt-0.5">
-                              {expense.target_date} · {expense.category} ·{" "}
+                              {getExpenseEffectiveDate(expense)} · {expense.category} ·{" "}
                               {METHOD_LABELS[expense.payment_method] || expense.payment_method}
                             </p>
                           </div>

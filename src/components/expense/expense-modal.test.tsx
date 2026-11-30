@@ -485,6 +485,44 @@ describe("ExpenseModal", () => {
     }))
   })
 
+  it("blocks saving a planned expense with a discount and tells the user to enter it at payment", async () => {
+    setup()
+    const onCompleted = vi.fn()
+    render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+    await screen.findByRole("option", { name: "Sample RPG" })
+
+    fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "할인 예정" } })
+    fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
+    fireEvent.change(screen.getByLabelText("할인 (원)"), { target: { value: "1000" } })
+    fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
+
+    expect((await screen.findByRole("alert")).textContent).toContain("결제 확정 때 입력")
+    expect(insert).not.toHaveBeenCalled()
+    expect(onCompleted).not.toHaveBeenCalled()
+  })
+
+  it("disables discount, coupon, points and final amount when editing a planned expense and saves the list price", async () => {
+    setup()
+    const onCompleted = vi.fn()
+    render(
+      <ExpenseModal
+        open
+        onOpenChange={vi.fn()}
+        onCompleted={onCompleted}
+        editingExpense={{ id: "exp-plan-price", title: "정가 예정", original_price: 33000, category: "식비", target_date: "2026-10-20", payment_method: "WALLET" }}
+      />,
+    )
+
+    for (const label of ["쿠폰 (%)", "할인 (원)", "사용 포인트 (P)", "최종 실결제액 (원)"]) {
+      expect((screen.getByLabelText(label) as HTMLInputElement).disabled).toBe(true)
+    }
+    fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
+
+    await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ original_price: 33000, final_amount: 33000 }))
+    expect(update.mock.calls[0][0]).not.toHaveProperty("discount_amount")
+  })
+
   it("예정 지출 수정 시 기존 사용자 메모를 보존한다", async () => {
     setup()
     const onCompleted = vi.fn()

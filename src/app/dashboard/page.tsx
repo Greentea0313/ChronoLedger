@@ -151,12 +151,21 @@ export default function DashboardPage() {
   const [viewMode, setViewMode] = useState<"calendar" | "weekly">("calendar")
   const [weeklyTypeFilter, setWeeklyTypeFilter] = useState<WeeklyTypeFilter>("PICKUP")
   const [weeklyPickupFilter, setWeeklyPickupFilter] = useState<WeeklyPickupFilter>("NEW")
-  const switchViewMode = useCallback((nextMode: "calendar" | "weekly") => {
-    setViewMode(nextMode)
-    if (nextMode === "weekly") {
-      setWeeklyTypeFilter("PICKUP")
-      setWeeklyPickupFilter("NEW")
-    }
+  const switchViewMode = useCallback(
+    (nextMode: "calendar" | "weekly") => {
+      setViewMode(nextMode)
+      if (nextMode === "weekly") {
+        // 관심 일정만이 켜져 있으면 픽업/신규 기본 필터로 좁히지 않고 전체 유형의 관심 일정을 보여 줌.
+        setWeeklyTypeFilter(onlyFavorites ? "ALL" : "PICKUP")
+        setWeeklyPickupFilter(onlyFavorites ? "ALL" : "NEW")
+      }
+    },
+    [onlyFavorites],
+  )
+  // 관심 일정만(상단 토글)과 유형 칩은 서로 배타적임: 유형 칩을 고르면 관심 일정만을 끔.
+  const handleWeeklyTypeFilterChange = useCallback((next: WeeklyTypeFilter) => {
+    setWeeklyTypeFilter(next)
+    if (next !== "ALL") setOnlyFavorites(false)
   }, [])
   const [viewMonth, setViewMonth] = useState<{ year: number; month: number } | null>(null)
   const [isQuickStartOpen, setIsQuickStartOpen] = useState(false)
@@ -1268,7 +1277,7 @@ export default function DashboardPage() {
               onToggleFavorite={user ? (id) => void toggleFavorite(id) : undefined}
               typeFilter={weeklyTypeFilter}
               pickupFilter={weeklyPickupFilter}
-              onTypeFilterChange={setWeeklyTypeFilter}
+              onTypeFilterChange={handleWeeklyTypeFilterChange}
               onPickupFilterChange={setWeeklyPickupFilter}
               onPrevMonth={() => setViewMonth(prev => prev ? { year: prev.month === 1 ? prev.year - 1 : prev.year, month: prev.month === 1 ? 12 : prev.month - 1 } : null)}
               onNextMonth={() => setViewMonth(prev => prev ? { year: prev.month === 12 ? prev.year + 1 : prev.year, month: prev.month === 12 ? 1 : prev.month + 1 } : null)}
