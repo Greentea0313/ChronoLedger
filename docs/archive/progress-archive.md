@@ -3,6 +3,231 @@
 - `docs/progress.md`에서 옮긴 2026-11-10 이전 기록임. 새로 옮기는 기록은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음. 과거 경위를 확인할 때만 검색해 읽음.
 
+## R86 후속 검토: 수집 경로·약관 확인 (2026-11-12)
+
+- **수행 주체**: Claude Opus (사용자 요청)임. 문서 전용, 코드·DB 변경 없음.
+- **요구사항 확정**: 수집기는 1차 정보 수집 용도이고 가공·등록은 관리자 몫임. Steam 뉴스는 림버스 컴퍼니만 유효하다는 사용자 판단 반영함.
+- **약관 확인**: HoYoLAB은 COGNOSPHERE 약관(2026-05-20) 제7조 c항이 사전 서면 허락 없는 스크래핑 금지함(원문 확인). 네이버 라운지는 사용자가 제공한 약관 원문으로 사전 허락 없는 자동 수단 게시물 수집 금지를 확인함(수량·목적 예외 없음).
+- **비교 관찰**: pickupgg.com은 SSR로 Supabase 데이터를 담아 보내고, 수동/자동 구분·잠금 플래그·확정/소문 상태로 운영함.
+- **기록 위치**: `docs/schedule-crawling-research.md` 10절. R90은 결정 전 착수 보류함.
+- **다음 단계**: 10.4 결정 5건(경로 처리 방식·미정 게임 채널·저장 범위·실행 위치·알림) 확정 후 R90 수용 기준 갱신 필요.
+
+## 작업 트리 정리 (2026-11-12)
+
+- **수행 주체**: Claude Opus (사용자 요청)임.
+- **미커밋 문서 커밋**: GitHub Copilot이 R86 Step 2 마감 중 남긴 미커밋 문서(handoff·progress·changelog·to-do·조사 문서 결정 반영, 후속 `R90` 등록)를 `2f583ce`로 커밋함.
+- **워크트리 정리**: `.worktrees/` 등록 워크트리 14개(r13-phase13-2~r88)를 `git worktree remove`로 제거함. 모두 미커밋 변경 없었고 `collab/*` 브랜치는 그대로 유지해 커밋 손실 없음(미병합 브랜치: `r13-phase13-1-db-and-r30-icon-resave` 4커밋, `require-main-run-sha` 2커밋, `r82-version-grouped-schedules` manifest 1커밋 — 브랜치로 보존됨).
+- **고아 폴더 7개 삭제**: git 연결이 이미 끊긴 phase5~9·r13-phase13-1·require-main-run-sha 폴더를 브랜치 최신 커밋과 비교해 삭제함. 고유 내용은 phase8 `collab/iterations/iteration-01/review.json`·`test.json` 2개뿐이라 저장소 밖 `C:Usersinhachronoledger-worktree-backup-2026-11-12`에 백업함.
+- **남김**: `.claude/worktrees/`의 앱 세션 워크트리 2개(`handover-docs-review-ddffbe`, `project-feature-review-comparison-2974fa`)는 해당 세션이 열려 있을 수 있어 유지함. 앱 설정 Storage의 `Clean up inactive sessions`(30일 이상 미사용) 또는 세션 보관 후 정리 가능함.
+- **이후 Run**: 새 Run은 `New-CollaborationRun.ps1`로 워크트리를 다시 만들면 됨.
+
+## Run `r86-schedule-crawling-research` 완료 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Reviewer & Orchestrator`, Gemini 4 Argon 1순위 대체)임.
+- **검토**: 공식 출처·약관 확인 범위·Steam 피드 혼재·날짜 형식 변동·자동 기간 확정 위험을 확인함.
+- **사용자 결정**: 별도 `schedule_candidates` 테이블, Steam 6개 공지 감지+버전 주기 추정, 하루 1회, Supabase Edge Function+`pg_cron`, 미확인 항목은 구현 전 추가 조사로 확정함.
+- **다음 단계**: R89 푸시 알림 조사 후 R84를 재검토하고, R90 일정 후보 수집 구현을 별도 Run으로 등록함.
+
+## Run `r86-schedule-crawling-research` Step 1 (조사) 완료 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Researcher`)임.
+- **산출물**: `docs/schedule-crawling-research.md`. 등록 게임 14개 기준으로 공식 출처·이용 조건·실행 환경·데이터 흐름을 조사함.
+- **결론**: Steam 공식 공지 감지(6개 게임) + 버전 주기 추정 + 관리자 승인의 반자동 방식 권장. 네이버 라운지·X·비문서화 API는 제외함.
+- **다음 단계**: Step 2(`Gemini 4 Argon`, 검토·결정 질문) `▶ READY`임.
+
+## R88 운영 적용 완료·Run `r86-schedule-crawling-research` 등록 (2026-11-11)
+
+- 사용자가 운영 DB에 `MIGRATION_R88_OPTIONAL_CHARACTER_ICONS.sql`을 적용하고 확인 쿼리 검증을 마침. 일반 캐릭터도 아이콘 없이 등록 가능함.
+- 사용자 지시로 예약 `R86`(공식 일정 자동 수집 가능성 조사, 문서 전용)을 활성 Run으로 등록함(`main`에서 진행, Docker 불필요).
+- **다음 단계**: Step 1(`Claude Opus`, 조사 문서 작성) `▶ READY`임.
+
+## Run `r88-optional-character-icons` 완료 — `main` 병합 `66d55d8` (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Reviewer & Orchestrator`, Step 3)임.
+- **결과**: 템플릿 게임 일반 캐릭터도 아이콘 없이 등록·승인 가능함(아이콘 없으면 기본 아바타). 리뷰 지적 없음.
+- **검증**: 로컬 Supabase에서 마이그레이션·`TESTS.sql` 전체 통과, 병합 후 `main` tsc·Vitest 159파일/1463개 통과함.
+- **남은 작업 (사용자)**: 운영 DB에 `MIGRATION_R88_OPTIONAL_CHARACTER_ICONS.sql` 적용·확인 쿼리, 실브라우저 확인.
+- **규칙 추가**: Docker Desktop이 필요한 작업은 시작 전 상태를 확인하고, 꺼져 있으면 기다리지 않고 즉시 사용자에게 요청함(`.agents/rules/handoff.md` §5).
+- **다음 단계**: 활성 과제 없음. `R85`(결정 완료)·`R89`(푸시 알림 조사)·`R86`은 지목 시 등록함.
+
+
+## R88 일반 캐릭터 아이콘 선택 사항 UI 구현 (2026-11-11)
+
+- **수행 주체**: Claude Sonnet (Run `r88-optional-character-icons` Step 2)임.
+- **결과**: 워크트리 커밋 `f30ae52`(미병합). 관리자 캐릭터 폼·요청 승인·요청 모달에서 아이콘을 선택 사항으로 바꾸고 미적용 DB 오류 안내를 추가함. tsc·lint·diff-check 통과, Vitest 69파일/841개 통과함.
+- **미확인**: 실DB(R88 마이그레이션 적용 전후)·실브라우저 동작.
+- **다음 단계**: Step 3(`Claude Opus`, 리뷰·병합·마이그레이션 적용 안내) `▶ READY`임.
+
+## Run `r88-optional-character-icons` Step 1 완료 — Target `0be4f44` (2026-11-11)
+
+- **수행 주체**: Claude Opus (`GPT Codex` 1순위 대체, RLS/SQL 승격 조건)임.
+- **변경**: 일반 캐릭터의 `chk_game_characters_icon_or_pickup_only` 제약 제거, 아이콘 없는 `approve_character_request` 생성 허용, 확인 쿼리·직접 등록/승인 SQL 테스트 추가함.
+- **검증**: `git diff --check` 통과함. Docker/psql 미실행으로 `TESTS.sql` 전체 실행은 미수행임.
+- **운영 상태**: 마이그레이션 미적용임. Step 2 UI 구현 후 Step 3 리뷰가 필요함.
+- **다음 단계**: Claude Sonnet이 R88 UI Step 2를 수행함.
+
+## Run `r88-optional-character-icons` 등록·R84/R85 결정 기록 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Gemini 4 Argon` 1순위 대체, Orchestrator)임.
+- **사용자 보고**: 템플릿 게임에서 아이콘 없이 캐릭터를 추가할 수 없음 → 화면 검사와 DB 제약 `chk_game_characters_icon_or_pickup_only`·`approve_character_request` 검사가 원인임. 사용자 결정으로 아이콘을 선택 사항으로 바꾸는 Run `r88`을 등록함(DB Codex → UI Sonnet → 리뷰 Opus).
+- **R84 결정**: 분류 기능 제안·오류 신고·기타, 첨부 없음, 답변 알림은 푸시 알림 설계 후 착수 → 보류함.
+- **R85 결정**: 분 단위 입력, 종료 시각 미입력 시 날짜만, KST 입력·표시, 달력 칸 미표시 → 등록 가능함.
+- **신규 예약 `R89`**: 푸시 알림 설계 조사(문서 전용).
+- **다음 단계**: `r88` Step 1(`GPT Codex`) `▶ READY`임.
+
+## Run `r83-schedule-dialog-and-character-sort` 완료 — `main` 병합 `6af6780` (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Gemini 4 Argon` 1순위 대체, Step 2 리뷰·병합)임.
+- **결과**: 게임별 일정 모달의 중복 `기타 일정` 영역 삭제, 캐릭터 기본 정렬을 첫 번째 분류 축 + 가나다순으로 변경(즐겨찾기는 사용자 순서 유지, 관리자 표 포함). 리뷰 지적 없음.
+- **검증**: 병합 후 `main`에서 tsc·Vitest 159파일/1457개 통과함.
+- **남은 작업 (사용자)**: 일정 모달·캐릭터 정렬 실브라우저 확인.
+- **다음 단계**: 활성 과제 없음. 예약 `R84`(기타 건의 창구)·`R85`(일정 시간 단위)는 사용자 결정 대기, `R86`(일정 자동 수집 조사)은 지목 시 착수함.
+
+
+## R83 기타 일정 제거·캐릭터 기본 정렬 구현 (2026-11-11)
+
+- **수행 주체**: Claude Sonnet (Run `r83-schedule-dialog-and-character-sort` Step 1)임.
+- **결과**: 워크트리 커밋 `bc33d83`(미병합). 게임별 일정 모달의 `기타 일정` 영역을 삭제하고, 캐릭터 기본 정렬을 첫 번째 분류 축 → 가나다 → id로 바꿈(보유·미보유·관리자 표, 즐겨찾기는 사용자 순서 유지). tsc·lint·diff-check 통과, Vitest 69파일/835개 통과함.
+- **미확인**: 실브라우저 화면.
+- **다음 단계**: Step 2(`Gemini 4 Argon`, 리뷰·병합·문서 마감) `▶ READY`임.
+
+## Run `r83-schedule-dialog-and-character-sort` 등록 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Gemini 4 Argon` 1순위 대체, Orchestrator)임.
+- **배경**: r81·r82·r79가 모두 마감돼 예약 `R83`을 활성 Run으로 등록함. `R84`·`R85`는 착수 전 사용자 결정이 필요해 대기, `R86`은 사용자 지목 시 착수함.
+- **Worktree**: `.worktrees/r83-schedule-dialog-and-character-sort`(Base `2571663`).
+- **다음 단계**: Step 1(`Claude Sonnet`) `▶ READY`임.
+
+## Run `r79-sql-tests-local-run` 완료 — `main` 병합 `b38d65e` (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Reviewer & Orchestrator`)임.
+- **결과**: `sql/README.md`의 잘못된 `psql` 연결 형식을 `-h/-p/-U/-d` 및 `PGPASSWORD` 방식으로 수정한 Target `270f2c7`을 재리뷰하고 병합함. `R79-REV-001` 해소, 정적 리뷰 clean임.
+- **산출물**: iteration-02 `review.json`·`test.json` 커밋 `50b26ce`임.
+- **검증**: `git diff --check` 통과함. 기존 로컬 실행 38개 블록 PASS·최종 rollback PASS 증거 유지함. Docker 엔진 미실행으로 재실행 및 Python 아티팩트 스키마 검증은 미수행임.
+- **다음 단계**: 예약 과제 `R83`~`R86`은 사용자 우선순위 확인 후 착수함.
+
+## Run `r81-image-input-unification` 완료 — `main` 병합 `3c87917` (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Reviewer & Orchestrator`, Step 4)임.
+- **결과**: 캘린더 배경을 뺀 모든 이미지 입력(사용자 4곳, 관리자·요청 8곳, 분류 아이콘)이 공용 등록 모달(URL·붙여넣기·파일·미리보기)을 씀. 리뷰 P1~P3 없음, P4 3건은 to-do `R87`로 이관함.
+- **검증**: 병합 후 `main`에서 tsc·lint·Vitest 159파일/1450개 통과함.
+- **남은 작업 (사용자)**: 각 위치 실브라우저 확인(URL·붙여넣기·파일, wsrv.nl 대체 경로, 투명 이미지 붙여넣기).
+- **다음 단계**: Run `r79` Step 2 재리뷰(`Gemini 4 Argon`) `▶ READY`임.
+
+
+## R81 관리자·요청 화면 이미지 입력 교체 (2026-11-11)
+
+- **수행 주체**: Claude Sonnet (Run `r81-image-input-unification` Step 3)임.
+- **결과**: 워크트리 커밋 `c266232`(미병합). 관리자 화면 A1~A4·A9, 요청 승인 화면 A5·A6, 요청 모달 A7·A8을 공용 이미지 모달(URL·붙여넣기·파일)로 교체함. R77 인라인 모달 삭제. tsc·lint·diff-check 통과, Vitest 66파일/810개 통과함.
+- **미확인**: 실브라우저 동작(URL 가져오기·wsrv.nl·붙여넣기 투명도·AI 업스케일 체크박스).
+- **다음 단계**: Step 4(`Claude Opus`, 통합 리뷰·병합·문서 마감) `▶ READY`임.
+
+
+## R81 공용 이미지 입력 모달·사용자 화면 4곳 구현 (2026-11-11)
+
+- **수행 주체**: Claude Sonnet (Run `r81-image-input-unification` Step 2)임.
+- **결과**: 워크트리 커밋 `77edee9`(미병합). 공용 `image-source.ts`·`image-source-dialog.tsx` 추가, 게임 화면·게임 추가 모달·보유 캐릭터 설정 창·프로필 사진을 URL·붙여넣기·파일 모달로 교체함. 붙여넣기는 `text/html` 원본 주소 우선(투명도 보존), 실패 시 비트맵 폴백함. tsc·lint·diff-check 통과, Vitest 66파일/809개 통과함.
+- **미확인**: 실브라우저 URL 가져오기·wsrv.nl 프록시·Windows 이미지 복사 붙여넣기 투명도.
+- **다음 단계**: Step 3(`Claude Sonnet`, 관리자·요청 화면 + R77 모달 교체) `▶ READY`임.
+
+
+## Excalidraw 기반 통합 ERD 및 서비스 기능 상호작용 지도 제작 (2026-11-11)
+
+- **수행 주체**: Gemini 4 Argon임.
+- **통합 ERD (`docs/diagrams/chronoledger-erd.excalidraw`)**:
+  - 5개 논리 영역(① 인증·프로필·감사, ② 게임·버전·캘린더 일정, ③ 결제 원장·예산·환불, ④ 가챠·캐릭터·프리셋·인벤토리, ⑤ 공지·커뮤니티) 기준 핵심 테이블 20개와 Supabase Auth/Storage·pg_cron 인프라 박스를 158개 요소로 시각화함.
+  - FK·RPC·트리거·pg_cron·Storage 경로 경계를 반영하고 검증 스크립트로 텍스트 넘침 0건·요소 겹침 0건·영역 이탈 0건·고유 ID 검증을 통과함.
+- **서비스 기능 상호작용 지도 (`docs/diagrams/chronoledger-functional-map.excalidraw`)**:
+  - 소스코드·DB 용어 대신 자연어 중심 6개 기능 영역(로그인·계정 관리, 게임 일정·버전 캘린더, 과금 장부·예산·환불, 보유 캐릭터·프리셋·재화 기록, 알림·공지·운영 지원, 자동 정리·동기화)과 목적 콜아웃, 10개 상호작용 화살표, 3대 핵심 사용자 흐름 루프를 147개 요소로 구성함.
+  - 검증 스크립트로 넘침·겹침·라벨 충돌 0건 및 고유 ID 검증을 통과함.
+- **아키텍처 문서 연동 (`docs/architecture.md`)**: 두 `.excalidraw` 다이어그램 파일 경로 링크를 추가하고 `markdownlint-cli` 검증을 통과함.
+
+## r82-version-grouped-schedules 리뷰 및 `main` 병합 (2026-11-11)
+
+- **수행 주체**: Claude Opus (Reviewer & Orchestrator)임.
+- **리뷰 (`7c0a319` ↔ `58aa956`)**: 같은 게임의 픽업·콘텐츠를 시작일이 속한 버전 아래로 묶는 순수 함수, 주간 목록 버전 행 접힘 요약, 선택일 상세 카드 묶음·소속 라벨을 확인함. 지적 0건(`clean`).
+- **산출물**: 워크트리에 없던 manifest(`run.json`)와 `iteration-01/{review,test}.json`을 작성·스키마 검증하고 커밋(`642849b`)함.
+- **검증**: diff-check·tsc·lint 통과, Vitest 65파일/801개 통과, 빌드 통과함. `main` 병합(`2c1f5c5`) 후 tsc 통과·Vitest 66파일/802개 통과함.
+- **남은 확인**: 데스크톱·모바일에서 주간 목록 버전 접기/펼치기와 선택일 상세 묶음 실화면 확인 필요함(사용자).
+- **다음 단계**: `r81` Step 2(**Claude Sonnet**) `▶ READY` 유지, 그 뒤 `r79` 재리뷰와 예약 과제 `R83`~`R86` 순서임.
+
+## 모바일 대시보드 폭·필터 칩 줄바꿈 `main` 직접 수정 및 붙여넣기 투명도 결함 이관 (2026-11-11)
+
+- **수행 주체**: Claude Opus (사용자 지시 "바로 수정")임. 커밋 `8eaeaf9`.
+- **수정**: 모바일에서 주차별 리스트 선택 시 화면이 넓어지던 문제(대시보드 그리드 열 규칙 누락)와 캐릭터 필터 칩이 라벨 아래로 줄바꿈되던 문제를 해소함.
+- **원인 확정·이관**: 투명 PNG가 검은 배경으로 저장되는 문제는 Windows 클립보드 붙여넣기 경로의 투명도 손실임(사용자 확인). 앱 변환 경로는 투명도를 유지함. 클립보드 `text/html` 원본 주소 우선 사용·안내 문구 추가를 `r81` Step 2 수용 기준에 추가함.
+- **검증**: tsc·lint 통과, Vitest 65파일/784개 통과함. 루트 `node_modules`에 `@dnd-kit`이 없어 `npm ci`로 재설치함. 실제 모바일 화면 확인 필요함.
+
+## 사용자 요청 5건 분석·과제 등록 `R83`~`R86` (2026-11-11)
+
+- **수행 주체**: Claude Opus (Orchestrator, Gemini 4 Argon 1순위 대체)임. 코드 변경 없음.
+- **원인 확인**: 게임별 일정 모달 `기타 일정`은 진행 중·다음 예정 영역과 항상 중복됨(지난 일정은 별도 기록이라 남은 일정이 모두 두 영역에 포함됨). 캐릭터 정렬은 캐릭터 페이지 이름순, 관리자 표 등급→이름순이며 분류 축 기준 정렬은 없음.
+- **등록**: `R83`(화면 결함 2건), `R84`(기타 건의 창구, DB), `R85`(시간 단위 일정 설계, `R37` 흡수), `R86`(공식 일정 수집 조사)을 `docs/handoff.md` 「다음 Run 예약」과 `docs/to-do.md`에 등록함. 활성 Run `r81`·`r82`와 파일 충돌을 피해 두 Run 마감 후 착수함.
+
+## Run `r82-version-grouped-schedules` 등록 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Gemini 4 Argon` 1순위 대체, Orchestrator)임.
+- **배경**: 사용자 요청. 버전 일정이 있는 게임은 버전을 상위 일정으로 두고 픽업·콘텐츠를 그 아래로 묶어 표시를 간소화함.
+- **결정**: 주간 일정 목록·선택일 상세만 적용(달력 칸 유지), 시작일 기준 자동 소속, 접힘 + 요약, 방송 일정 제외, DB 변경 없음.
+- **Worktree**: `.worktrees/r82-version-grouped-schedules`(Base `7c0a319`). r81과 파일이 겹치지 않아 병행 가능함.
+- **다음 단계**: Step 1(`Claude Sonnet`) `▶ READY`임.
+
+## Run `r81-image-input-unification` Step 1 (명세) 완료 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Architect`)임.
+- **커밋 `96d4b3d`** (워크트리, 미병합): `docs/spec/R81_Image_Input_Unification_Spec.md` 작성함. 대상 13곳(사용자 4·관리자·요청 8·R77 모달), 공용 모달 API·변환 규격·회귀 금지·테스트·허용 파일 확정함.
+- **다음 단계**: Step 2(`Claude Sonnet`, 공용 모달 + 사용자 화면 4곳) `▶ READY`임.
+
+## Run `r81-image-input-unification` 등록 (2026-11-11)
+
+- **수행 주체**: Claude Opus (`Gemini 4 Argon` 1순위 대체, Orchestrator)임.
+- **배경**: 사용자 요청. R77 등록 모달처럼 모든 이미지 입력을 URL·붙여넣기·파일로 통일함.
+- **조사**: 파일 전용 5곳(캘린더 배경 제외 시 4곳), 이미 지원하지만 각자 구현한 관리자·요청 입력 7곳 + R77 모달 확인함.
+- **결정**: 공용 등록 모달, 캘린더 배경 제외, 기존 7곳도 교체, 사용자 화면도 wsrv.nl 프록시 대체 경로 사용.
+- **Worktree**: `.worktrees/r81-image-input-unification`(Base `adb8e72`). Run `r79` Step 2 리뷰는 이 Run 뒤로 보류함.
+- **다음 단계**: Step 1(`Claude Opus`, 명세) `▶ READY`임.
+
+## Run `r79-sql-tests-local-run` Step 2 정적 리뷰 보류 (2026-11-11)
+
+- **리뷰**: Base `a580d1d` ↔ Target `f13087d`에서 `R79-REV-001`(P3) 발견함. [sql/README.md](../sql/README.md) 61~62행의 `psql ******127.0.0.1:54322/postgres`가 유효하지 않은 명령임.
+- **동적 검증**: 로컬 Docker Supabase에서 `TESTS.sql` 재실행 결과 38개 PASS·최종 rollback PASS 확인함.
+- **산출물**: `review.json`·`test.json` 커밋 `4c1e84a`임.
+- **상태**: 실행 절차 명령 수정 전 `main` 병합 보류함. 수정 후 재리뷰 필요함.
+
+## Run `r79-sql-tests-local-run` 등록·Step 1 완료 (2026-11-11)
+
+- **수행 주체**: Claude Opus (Orchestrator 대체 + Maker)임.
+- **환경**: 사용자가 psql 17·Docker Desktop을 설치함. 저장소 밖 폴더에 로컬 Supabase(CLI 2.120.0)를 띄우고 `SCHEMA.sql`·`user-icons` 버킷을 적용함.
+- **결과 (워크트리 `f13087d`, 미병합)**: `TESTS.sql` 첫 실행에서 테스트 버그 3건을 찾아 고친 뒤 38개 블록 전체 PASS함. 스키마·RPC 버그는 없음. README에 로컬 실행 절차를 추가함.
+- **상태**: Step 2 정적 리뷰에서 P3 finding 발견함.
+
+## R80 마이그레이션 운영 적용 (2026-11-11)
+
+- 사용자가 운영 DB에 `MIGRATION_R80_CLASSIFICATION_ICON_ADMIN_POLICY.sql`을 적용하고 수정된 확인 쿼리에서 `true`를 확인함. `users.role` 관리자도 분류 아이콘을 저장할 수 있는 상태임.
+- **남은 확인 (사용자)**: 관리자 화면 분류 아이콘 등록 재시도, 보유 캐릭터 화면 아바타·이름 크기 확인.
+- **다음 단계**: 활성 Dispatch Queue 과제 없음.
+
+## R80 확인 쿼리 수정 (2026-11-11)
+
+- 사용자가 R80 마이그레이션 적용 후 확인 쿼리에서 `false`를 받음 → `pg_get_expr`가 `public.`을 생략해 생긴 확인 쿼리 오류임. `sql/README.md` 쿼리를 고치고 `docs/known-pitfalls.md` 39번에 기록함(Claude Opus).
+- **다음 단계**: 사용자가 수정 쿼리 실행(`true` 기대) 후 분류 아이콘 등록 재시도함. 결과에 따라 Run `r80` Step 3 마감함.
+
+## Run `r80-classification-icon-admin-policy` Step 2 완료 — `main` 병합 `dbded69` (2026-11-11)
+
+- **리뷰**: Base `103dbf5` ↔ Target `c6ddd4d` 정적 리뷰 findings 없음. 정책의 JWT `app_metadata.role`·`users.role` 조건, 자기 승격 차단 트리거, 사용자 조회 정책을 확인함.
+- **산출물**: `review.json`·`test.json` 커밋 `d621604`임.
+- **검증**: tsc·lint·diff-check·Vitest 64파일/783개 통과함. Python 부재로 아티팩트 스키마 검증은 미실행함.
+- **다음 단계**: 사용자가 운영 DB에 `MIGRATION_R80_CLASSIFICATION_ICON_ADMIN_POLICY.sql`을 적용하고 확인 쿼리 및 아이콘 저장을 재시험해야 함.
+
+## Run `r80-classification-icon-admin-policy` 등록·Step 1 완료 (2026-11-11)
+
+- **수행 주체**: Claude Opus (Orchestrator 대체 + Maker)임.
+- **원인**: 분류 아이콘 저장 실패는 R64 쓰기 정책만 JWT `app_metadata.role`을 요구해서였음. `users.role`로만 관리자인 계정은 RLS `42501`로 막혔고 화면에는 일반 문구만 나왔음.
+- **Step 1 (워크트리 `a2c2f47`·`c6ddd4d`, 미병합)**: 정책을 다른 관리자 테이블과 같은 조건으로 교체하는 마이그레이션·스키마·테스트·명세 개정, 저장 실패 시 코드·메시지 표시, 보유 캐릭터 아바타·이름 확대. tsc·lint·diff-check 통과, Vitest 783개 통과함.
+- **상태**: Step 2 리뷰·병합 완료함. 이후 사용자가 R80 마이그레이션을 운영 DB에 적용해야 아이콘 저장이 됨.
+
+
+
 ## Run `r78-r76-followups-and-browser-check` 완료 — `main` 병합 `519ac81` (2026-11-10)
 
 - **수행 주체**: Claude Opus (`Reviewer & Orchestrator`, Step 3)임.

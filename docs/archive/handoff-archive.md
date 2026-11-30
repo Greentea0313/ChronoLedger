@@ -6,6 +6,62 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+
+### 🗂️ 완료 Run 기록: `r117-classification-axes-3` *(2026-11-30 이관)*
+
+
+- **Run ID**: `r117-classification-axes-3` **(완료, `main` 병합 `065fe4a322c602dad6f6b9fec27b6aee85948cfb`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
+- **Worktree 경로**: `.worktrees/r117-classification-axes-3` (브랜치 `collab/r117-classification-axes-3`, 매니페스트 `artifacts/r117-classification-axes-3/run.json`, 미삭제·원격 미push)
+- **Base SHA**: `123a70b699b80398999d171140eec6e471d2cc53` · **Target SHA**: `3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8` *(Iteration 02, 산출물 `a3f7c55`, `main` 병합 `065fe4a`)*
+- **명세**: 별도 문서 없이 `R13`·`R52` 명세 문구를 3축으로 갱신함. Step 1~2 상세 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **DB 변경**: 있음 (`sql/migrations/MIGRATION_R117_CLASSIFICATION_AXES_3.sql`, `SCHEMA.sql`). **운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)**.
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (Iteration 02, SHA: 3c8168eb01b2697e4b36f2d0eaf7d4612cd77bd8)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Maker (R117 SQL 제약·화면 3축 대응·명세)` | 요청 모달의 3축 Vitest 회귀 추가, R52 현재 UI 명세를 class1~3으로 갱신. 레이아웃 실화면 확인은 Step 3로 이관함 | `R117-REV-001`·`002` 보완함 |
+| **2** | **`✅ DONE (artifact a3f7c55, main 병합 065fe4a322c602dad6f6b9fec27b6aee85948cfb)`** | **GPT Codex** *(Fallback: Claude Sonnet `Medium` — Maker인 Opus 제외)* | `Reviewer & Local DB Gate` | Iteration 02 재리뷰·격리 DB 양 경로·앱 검증·main 재검증 통과 | Step 2 Iteration 02 기록 참조 |
+| **3** | **`✅ DONE (2026-11-27, 사용자 확인)`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 배포, 한 게임에 세 번째 분류 축 추가·390/900/1280 화면 및 필터 확인 | 사용자가 운영 적용·배포·화면·필터 확인을 마쳤다고 알림(세부 결과 기록은 사용자 말뿐). 후속 필터 칩 다시 누르면 `전체`로(`main` `aebb7dc`) 사용자 dev 서버 확인 완료 |
+
+#### 📝 `r117-classification-axes-3` 핵심 요약 (2026-11-27)
+
+- **구현**: `is_valid_classification_schema`의 축 상한 `> 2` → `> 3`(기존 0~2축 게임 불변), `TEMPLATE_AXIS_MAX_COUNT = 3`·정규화 `slice(0, 3)`, 관리자 템플릿 폼 문구·`축 추가` 상한, 3축 요청 모달 회귀 테스트, `R52` 명세 갱신, 후속으로 필터 칩을 다시 누르면 `전체`로 돌아감(`main` `aebb7dc`).
+- **리뷰·검증**: Iteration 01 `R117-REV-001`·`002` 보완 후 Iteration 02 clean. 🐳 격리 DB 업그레이드·신규 경로 각 2회 멱등·`TESTS.sql` 63개 PASS, Vitest 1,150개·`next build` 통과.
+
+### 🗂️ 상세 완료 기록: `r118-payment-notification-popup` Step 1~3 *(2026-11-30 이관)*
+
+#### 📝 `r118-payment-notification-popup` Step 1 완료 기록 (2026-11-27, Claude Opus `High`)
+
+- **Target SHA**: `959c8c81e610d37a63801b61410c04d7eb9660b6` (워크트리 커밋, 미병합·원격 미push)
+- **변경 파일**: 신규 `sql/migrations/MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`, `sql/SCHEMA.sql`(`enqueue_daily_notifications()` 3번 절만), `sql/README.md`(B절 1행·확인 쿼리), `sql/tests/TESTS.sql`(R39 `EXPENSE_D1` 단정 요약 형식으로 갱신·기본값 재실행 정리 조건 수정·새 `R118A-01` 블록·헤더 표), `src/components/settings/notification-settings-card.tsx`(설명 문구 1건)
+- **결정·가정**: 마이그레이션 함수 본문은 `SCHEMA.sql` 본문을 글자 그대로 복사함(CR 제거 후 동일 확인). `R118A-01`은 전용 사용자 C를 만들어 앞선 R39·R107B 고정 데이터와 섞이지 않게 함. 설정 문구 전용 Vitest는 추가하지 않음(문구 1건, 토글 저장·복원은 기존 `settings/page.test.tsx`가 검증).
+- **검증 (실제 실행)**: 🐳 로컬 Supabase `db reset` 후 ① 업그레이드 경로(Base `bbf5114` `SCHEMA.sql` → 마이그레이션 2회) ② 신규 경로(새 `SCHEMA.sql` → 마이그레이션 2회) 각각 `TESTS.sql` 64개 블록 PASS·최종 `ROLLBACK` PASS. 두 경로 함수 본문 해시 일치, README 확인 쿼리 `true, true, true, false`. 변이: 구버전 함수로 되돌리면 R39 `EXPENSE_D1` 단정 FAIL 확인 후 복원. `tsc`·`lint`·Vitest 85파일 1,152개·`git diff --check` 통과. 테스트 로그 WARNING 5건은 기존 R107-A/C 실패 격리 블록의 의도된 출력임.
+- **남음**: Step 2(UI)·Step 3(리뷰·병합)·Step 4(운영 적용). `next build`·실화면은 Step 2 이후 확인함.
+
+#### 📝 `r118-payment-notification-popup` Step 2 완료 기록 (2026-11-27, Claude Sonnet `Medium`)
+
+- **Target SHA**: `1c74e41101e71586ba9b6a7a62f430d64365776a` (워크트리 커밋, 미병합·원격 미push)
+- **변경 파일**: 신규 `src/lib/monthly-report.ts`·`.test.ts`, 신규 `src/components/layout/notification-payment-popup.tsx`·`notification-report-popup.tsx`·`notification-popups.test.tsx`, `notification-bell.tsx`·`.test.tsx`(조회 열 `kind, scheduled_for` 추가·팝업 분기), `src/app/dashboard/expenses/page.tsx`·`.test.tsx`(일별 누적 확정 지출 카드).
+- **결정·가정**: 팝업 조회에 `user_id` 조건을 추가함(RLS와 이중 방어, 명세 B3의 「본인」 반영). 팝업 닫힘 시 `onCloseAutoFocus`로 알림함 버튼에 포커스 복귀. 월간 리포트 팝업은 알림 본문(`body`)을 설명으로 그대로 표시. 누적 카드는 지출 탭 그리드에 `lg:col-span-2` 전체 폭으로 배치(차트 3개라 홀수 칸 방지). 선택 달 색 `#6366F1`(월별 추이 막대와 동일), 전달 색 `rgb(var(--text-secondary))`.
+- **검증 (실제 실행)**: `tsc --noEmit`·`npm run lint`·Vitest 전체 1,168개(신규 포함)·`git diff --check` 통과. `next build` 통과(정적 페이지 16/16, 워크트리에 메인의 `.env.local`을 복사해 실행, 해당 파일은 gitignore 대상이라 미커밋). Reviewer도 워크트리에 `.env.local` 복사 필요.
+- **남음(미검증)**: 390/900/1280 너비·라이트/다크 실화면 확인(118B-5·118C-4)은 하지 않음 → Step 3 Reviewer 또는 사용자 확인. 원격 브랜치 push 안 함.
+
+#### 📝 `r118-payment-notification-popup` Step 2 Iteration 02 완료 기록 (2026-11-27, GPT Codex — Copilot Fallback)
+
+- **Target SHA**: `af624ea6fc2419096f51d969f90231191e23e01b` (워크트리 커밋, 미병합·미push)
+- **변경 파일**: `src/components/layout/notification-report-popup.tsx`, `src/components/layout/notification-popups.test.tsx`.
+- **조치**: R118-REV-001에 따라 월간 리포트 조회를 날짜·ID 오름차순으로 정렬하고 1,000행 단위 페이지 처리함. 한 페이지 조회 실패 시 부분 합계 대신 오류 상태를 표시함. 첫 1,000건과 다음 페이지 데이터가 모두 차트 합계에 반영되는 회귀 테스트 추가함.
+- **검증 (실제 실행)**: `npx tsc --noEmit`, `npm run lint`, 대상 Vitest 8건, 전체 Vitest 87파일·1,169건, `npm run build`(정적 페이지 16/16), `git diff --check` 통과함. 코드 변경이 UI 전용이라 SQL은 수정하지 않음.
+- **남음**: Step 3 독립 정적 리뷰·재검증, 390/900/1280 너비 및 라이트/다크 실화면 확인, 이후 Step 4 운영 적용·사용자 확인임. Copilot 토큰 소진에 따라 Maker Fallback으로 GPT Codex가 수행함.
+
+#### 📝 `r118-payment-notification-popup` Step 3 완료 기록 (2026-11-27, Claude Sonnet `Medium`, 독립 리뷰어)
+
+- **리뷰 범위**: Base `bbf5114` ↔ Target `af624ea6fc2419096f51d969f90231191e23e01b`(범위 확인: Target이 HEAD 조상, `git diff Target HEAD -- src sql` 비어 있음). 산출물 커밋 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`(`iteration-02/review.json` `clean`·`test.json` `passed`, 스키마 검증 통과), `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`(충돌 없음).
+- **정적 리뷰 결과**: 신규 발견 없음. `SCHEMA.sql`·마이그레이션의 `enqueue_daily_notifications()` 본문이 글자 그대로 같음. 3번 절만 바뀌고 결제·환불 RPC·RLS·`expenses` 제약·`sw.js`는 diff에 없음. `R118-REV-001`(월간 조회 1,000행 한도)은 `af624ea`의 `order`+`range` 페이지 처리와 회귀 테스트로 해소됨 확인함.
+- **산출물 정정**: iteration-01 `review.json`·`test.json` 끝에 리터럴 `
+`이 붙어 JSON이 깨져 있어 제거함(내용 불변). `run.json` `target_sha`를 `af624ea…`로 갱신함.
+- **검증 (실제 실행)**: Target에서 `tsc`·`lint`·Vitest 87파일 1,169건·`build`(16/16) 통과. 🐳 `db reset` 후 ① 업그레이드(Base `SCHEMA.sql` → migration 2회) ② 신규(Target `SCHEMA.sql` → migration 2회) 각각 `TESTS.sql` 64개 PASS·최종 `ROLLBACK`, 두 경로 함수 해시 일치, README 확인 쿼리 `true, true, true, false`. 컨테이너 안 파일 해시로 각 경로가 의도한 스키마를 썼음을 확인함(첫 시도는 `docker cp` 경로 오류로 무효 처리 후 재실행함). `main` 병합 후 `tsc`·`lint`·Vitest 1,169건·`build` 재통과함.
+- **미검증**: 390/900/1280 너비·라이트/다크 실화면(118B-5·118C-4)은 로그인 가능한 테스트 사용자·데이터가 없어 하지 않음(운영 계정 자격 증명 미사용) → Step 4에서 사용자 확인. 원격 push 안 함.
+- **남음**: Step 4(사용자): 운영 SQL Editor에서 `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·README 확인 쿼리(적용한 날 `enqueue_daily_notifications()` 수동 재실행 금지), 배포, 알림 팝업·월간 차트·누적 추이 화면 확인.
 ### 🗂️ 상세 완료 기록: `r117-classification-axes-3` Step 1~2 *(2026-11-27 이관)*
 
 #### 📝 `r117-classification-axes-3` Step 1 (Maker) 완료 기록 (Claude Opus `High`, 2026-11-27)
