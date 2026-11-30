@@ -7,6 +7,48 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 완료 Run 기록: `r120-alerts-feedback-limit-and-sw` *(2026-11-30 이관)*
+
+
+- **Run ID**: `r120-alerts-feedback-limit-and-sw` **(완료, `main` 병합 `0ab7a50`, Step 4 사용자 실기기 확인 2026-11-30)** · **Orchestrator**: Claude Sonnet `Medium` *(등록)* · 마감: Gemini 4 Hydrogen `Medium`
+- **Worktree 경로**: `.worktrees/r120-alerts-feedback-limit-and-sw` (브랜치 `collab/r120-alerts-feedback-limit-and-sw`, 매니페스트 `artifacts/r120-alerts-feedback-limit-and-sw/run.json`, 미삭제·원격 미push)
+- **Base / Target**: `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Step 1 `14d46e194a8fe83827c8b0baec3b8dbaa3578b65` ↔ Step 2 `2d0af835690191350fd5807ceb91899aba340e83` *(Step 3 산출물 `7b6870d`, `main` 병합 `0ab7a50`)*
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2(`R120-A`~`R120-D`, `120-1`~`120-9`). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **DB·배포**: `MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql` 운영 적용·확인 쿼리 일치, 웹 배포 및 모바일 실기기 푸시 알림 탭 포그라운드 실행(`120-9`) 확인 완료(사용자, 2026-11-30).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 14d46e1)`** | **GPT Codex** | 🐳 SQL: 갤럭시 스토어 주간 링크 초기화·가드, 월 예산 확정 100% 단일화, `feedback_requests` KST 1일 3건 트리거 | `handoff-archive.md` 참조 |
+| **2** | **`✅ DONE (SHA: 2d0af83)`** | **Gemini 4 Hydrogen (`Medium`)** | 클라이언트: `public/sw.js` `notificationclick`(`focus` 선행·`openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·예산 문구 | `handoff-archive.md` 참조 |
+| **3** | **`✅ DONE (main 병합 0ab7a50)`** | **Claude Opus (`High`)** | 🐳 Reviewer & Local DB Gate: 정적 리뷰(비차단 P3 1·P4 3), 🐳 2경로 `TESTS.sql` 66줄·Vitest 1,189건·`build` 통과 후 병합 | `handoff-archive.md` 참조 |
+| **4** | **`✅ DONE (2026-11-30, 사용자 확인)`** | **사용자** | 운영 DB 적용·배포·모바일 실기기 푸시 탭 포그라운드 실행(`120-9`) 확인 완료 | Run 종료 |
+
+#### 📝 `r120-alerts-feedback-limit-and-sw` 핵심 요약 (2026-11-30)
+
+- **구현**: 일요일 24:00 KST(`0 15 * * 0` UTC) 갤럭시 스토어 주간 링크 자동 초기화 및 `enqueue_daily_notifications()` 보조 가드, 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의 KST 1일 3건 트리거+모달 잔여 횟수, `public/sw.js` `notificationclick` `focus` 선행·`openWindow` 폴백.
+- **검증·후속**: 🐳 로컬 2경로 `TESTS.sql` 66줄·Vitest 89파일 1,189개·`next build` 및 실기기 확인 통과. 비차단 후속 `R120-REV-001`~`004`는 `docs/to-do.md` `R120` 참조.
+
+### 🗂️ 상세 완료 기록: `r121-settings-tauri-weekly-and-scrollbar` Step 1~2 *(2026-11-30 이관)*
+
+#### 📝 `r121-settings-tauri-weekly-and-scrollbar` Step 1 완료 기록 (Gemini 4 Neon `High`, 2026-11-30)
+
+- **Target SHA**: `ebcea6fd62b5931b495885767e7692cd21c04074` *(워크트리 `.worktrees/r121-settings-tauri-weekly-and-scrollbar`, 브랜치 `collab/r121-settings-tauri-weekly-and-scrollbar`, 원격 브랜치: push 안 함)*.
+- **변경 파일 (12개)**: `src/app/dashboard/settings/page.tsx`, `src/app/dashboard/settings/page.test.tsx`, `src/components/settings/desktop-resolution-card.tsx`(신규), `src/components/settings/desktop-resolution-card.test.tsx`(신규), `src/app/dashboard/open-galaxy-store/page.tsx`, `src/app/dashboard/open-galaxy-store/page.test.tsx`, `src/components/calendar/weekly-schedule-list.tsx`, `src/components/calendar/weekly-schedule-list.test.tsx`, `src/app/dashboard/page.tsx`, `src/app/dashboard/page.test.tsx`, `src/app/globals.css`, `src-tauri/src/lib.rs`. (`Cargo.toml`·`Cargo.lock`·`run.json` 무변경)
+- **구현·판단 요약**:
+  - `R121-A`: `/dashboard/settings`에 `[개인/알림]` 2탭과 `?tab=notifications` 마운트 동기화·`history.replaceState` 반영, `/dashboard/open-galaxy-store` 알림 설정 링크 2곳을 `/dashboard/settings?tab=notifications`로 갱신함.
+  - `R121-B`: `DesktopResolutionCard`는 마운트 후 `isTauriDesktop()`(`@tauri-apps/api/core` `isTauri()`) 참일 때만 렌더링해 SSR 하이드레이션 일치 및 웹/PWA 비노출 보장함. Rust는 고정 파일명 `desktop-prefs.json`(`app_config_dir`)과 `"720p"`/`"900p"` 화이트리스트 검증, `setup` 720p 초기 크기 적용·비최대화/비전체화면 창 즉시 리사이즈·가운데 배치를 구현함.
+  - `R121-C`: 주차별 지출 행에 `DD(요일)` 배지(`data-testid="expense-due-date"`), `PLANNED` 전용 형제 `[확정]` 버튼(중첩 `<button>` 없음, 오프라인 비활성화), `CONFIRMED` 행 `opacity-65` 적용함. `dashboard/page.tsx`의 `EXPENSE_COLUMNS`에 `schedule_id, pickup_schedule_id, memo`를 추가해 확정 모달 결제 시 기존 메모 보존과 `confirmedScheduleIds`(`confirmedCount >= 1 && plannedCount === 0`, `CANCELLED`·게스트 제외) 일정 `opacity-55`·`data-expense-confirmed="true"` 처리를 연결함.
+  - `R121-D`: `src/app/globals.css`의 `* { scrollbar-width: thin; scrollbar-color: ... }`를 `@supports not selector(::-webkit-scrollbar)`로 격리하고 캡슐 스크롤바·`html`/`body` 외부 숨김을 유지함.
+- **실행 검증 (전부 통과)**: `git diff --check`, `npx tsc --noEmit`, `npm run lint`(경고·오류 0), `npx vitest run`(90파일 1,202건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML·산출 CSS `@supports not selector(::-webkit-scrollbar)` 확인, 워크트리 임시 플레이스홀더 Supabase 환경변수 사용), `cargo metadata --manifest-path src-tauri/Cargo.toml --locked`, `cargo check --manifest-path src-tauri/Cargo.toml`, `cargo test --manifest-path src-tauri/Cargo.toml --lib`(3/3 PASS).
+- **미실행 항목**: 실제 웹 배포·데스크톱 설치본 런타임 화면/해상도 재시작 확인(`121-8`, Step 3 사용자 확인 대상).
+
+#### 📝 `r121-settings-tauri-weekly-and-scrollbar` Step 2 완료 기록 (GPT Codex Reviewer)
+
+- **Target / 아티팩트 / 병합 SHA**: Target `ebcea6fd62b5931b495885767e7692cd21c04074`, 아티팩트 커밋 `5a59c4660a2a6408651f90861b937d5c9db1222f`, `main` 병합 `310b17edbad17fd64625a1a1406883934873d668`임.
+- **리뷰**: 변경 범위·Tauri 웹 비노출·해상도 파일 경로와 허용값·주차별 지출 버튼 구조·일정 흐림 조건을 검토했고 finding 없음(`clean`)임. `review.json`·`test.json`을 작성하고 두 스키마 검증을 통과함. SQL 변경이 없어 Docker DB 게이트는 해당 없음임.
+- **검증**: Target 및 병합 후 `main`에서 `tsc`·lint·Vitest 90파일 1,202건·정적 빌드 17/17 및 CSP 14 HTML·Rust metadata/check·Rust 단위 테스트 3건 모두 통과함. `git diff --check` 통과함.
+- **다음**: 사용자 Step 3 배포·데스크톱 릴리스·실기기 확인(`121-8`)이 남음. R121은 사용자 확인 뒤 마감함.
+
 ### 🗂️ 완료 Run 기록: `r119-galaxy-attendance-and-tauri-tray` *(2026-11-30 이관)*
 
 

@@ -3,6 +3,10 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-11-30 이관 (`R121` 완료)
+
+- [x] R121. [Run `r121-settings-tauri-weekly-and-scrollbar` 완료 · `main` 병합 `310b17e` · Step 3 실기기 확인 완료(사용자, 2026-11-30)] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](../r120-r122-ux-alerts-and-gif-spec.md) §3
+
 ### 2026-11-30 추가 이관 (`R118` 마감)
 
 - [x] R118. [Run `r118-payment-notification-popup` 완료 · `main` 병합 `df6af75` · 운영 DB 적용(2026-11-27) 및 배포·실화면 확인 완료(2026-11-29) · 🐳] 전날 결제 예정 요약 알림·알림 팝업·월간 리포트 차트·일별 누적 추이 — [`docs/archive/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)
