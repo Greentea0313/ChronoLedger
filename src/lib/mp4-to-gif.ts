@@ -26,6 +26,9 @@ function loadVideoMetadata(video: HTMLVideoElement): Promise<void> {
 }
 
 function seekVideoTo(video: HTMLVideoElement, timeSec: number): Promise<void> {
+  if (Math.abs(video.currentTime - timeSec) < 0.001 && video.readyState >= 2) {
+    return Promise.resolve()
+  }
   return new Promise((resolve, reject) => {
     const onSeeked = () => {
       cleanup()
@@ -61,8 +64,9 @@ export async function convertMp4ToGif(file: File, maxBytes: number): Promise<Blo
 
   const objectUrl = URL.createObjectURL(file)
   try {
+    const metadataPromise = loadVideoMetadata(video)
     video.src = objectUrl
-    await loadVideoMetadata(video)
+    await metadataPromise
 
     const vw = video.videoWidth
     const vh = video.videoHeight

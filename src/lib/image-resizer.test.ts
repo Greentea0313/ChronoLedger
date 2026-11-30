@@ -337,6 +337,16 @@ describe("preparePersonalImageBlob & GIF handling (R122)", () => {
     expect(urlResult.ext).toBe("gif");
     expect(urlResult.contentType).toBe("image/gif");
 
+    localFetchSpy.mockResolvedValueOnce(
+      new Response(new Blob(["mp4data"], { type: "application/octet-stream" }), {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      }),
+    );
+    const octetResult = await preparePersonalImageBlob("https://cdn.example.com/clip.mp4?expires=123&key=abc");
+    expect(octetResult.ext).toBe("gif");
+    expect(octetResult.contentType).toBe("image/gif");
+
     localFetchSpy.mockRestore();
     mp4Spy.mockRestore();
   });

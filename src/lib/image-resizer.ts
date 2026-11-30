@@ -242,7 +242,7 @@ export async function fetchImageFile(
   const isMp4Url = parsedUrl.pathname.toLowerCase().endsWith(".mp4");
 
   try {
-    const blob = await fetchImageBlob(parsedUrl.toString(), allowMp4);
+    const blob = await fetchImageBlob(parsedUrl.toString(), allowMp4, isMp4Url);
     const filename = blob.type === "video/mp4" ? "video.mp4" : "game-icon";
     return new File([blob], filename, { type: blob.type });
   } catch {
@@ -276,7 +276,7 @@ export async function fetchImageFile(
   }
 }
 
-async function fetchImageBlob(url: string, allowMp4 = false): Promise<Blob> {
+async function fetchImageBlob(url: string, allowMp4 = false, isMp4Url = false): Promise<Blob> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
 
@@ -292,7 +292,10 @@ async function fetchImageBlob(url: string, allowMp4 = false): Promise<Blob> {
     const rawContentType = response.headers.get("content-type")?.trim().toLowerCase() ?? "";
     const contentType = rawContentType.split(";")[0].trim();
     const isValidImage = contentType.startsWith("image/");
-    const isValidMp4 = allowMp4 && contentType === "video/mp4";
+    const isValidMp4 =
+      allowMp4 &&
+      (contentType === "video/mp4" ||
+        (isMp4Url && (contentType === "" || contentType === "application/octet-stream" || contentType === "binary/octet-stream")));
     if (!isValidImage && !isValidMp4) {
       throw new Error("Image response has an invalid content type.");
     }
@@ -303,7 +306,7 @@ async function fetchImageBlob(url: string, allowMp4 = false): Promise<Blob> {
       throw new Error("Response exceeds input size limit.");
     }
 
-    return new Blob([blob], { type: contentType });
+    return new Blob([blob], { type: isValidMp4 ? "video/mp4" : contentType });
   } finally {
     clearTimeout(timeoutId);
   }

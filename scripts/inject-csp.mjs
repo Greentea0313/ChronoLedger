@@ -27,6 +27,7 @@ function buildPolicy(scriptHashes) {
     "style-src 'self' 'unsafe-inline'",
     // https: covers Google avatars, Supabase Storage URLs and admin-set https icon URLs.
     "img-src 'self' data: blob: https:",
+    "media-src 'self' blob:",
     "font-src 'self' data:",
     // ipc: / http://ipc.localhost are the Tauri v2 IPC channels; harmless on the web build.
     `connect-src 'self' ${supabase.origin} ${supabaseWs} ${IMAGE_PROXY_ORIGIN} data: blob: ipc: http://ipc.localhost`,
