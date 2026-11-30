@@ -70,15 +70,16 @@
   - [ ] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 실제 CSV 1개 가져오기·취소 확인
 - [x] R117. [**운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)** · Step 1·2 완료 · `main` 병합 `065fe4a` · 🐳 격리 DB 두 경로 PASS] 게임별 캐릭터 분류 축 최대 2개 → 3개 확대(`R116`보다 먼저).
   - [ ] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 게임 하나의 세 번째 축 설정 및 390/900/1280 화면·필터 확인
-- [ ] R118. [Run `r118-payment-notification-popup` 등록 2026-11-27 · Base `bbf5114` · Step 1~3 완료, `main` 병합 `df6af75` · Step 4 사용자 대기 · 🐳] 전날 결제 예정 요약 알림·알림 팝업·월간 리포트 차트·일별 누적 추이 — [`docs/r118-payment-notification-report-popup-spec.md`](archive/r118-payment-notification-report-popup-spec.md)
-  - [x] 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·확인 쿼리 검증 완료(사용자 확인, 2026-11-27)
-  - [ ] 사용자 확인: 배포(빌드 릴리스), 알림 팝업·월간 차트·누적 추이 화면, 다음 날 09:00 요약 알림 1건
 - [x] R119. [**완료(2026-11-30)** · Run `r119-galaxy-attendance-and-tauri-tray` Step 1~7 완료 · `main` 병합 `f53605b`·A10-R1 후속 병합 `e7b63a8` · `desktop-v0.4.0` · 🐳] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md)
   - [x] 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` 재배포, `main` push, `desktop-v0.4.0` 릴리스 완료(사용자 알림, 2026-11-30)
   - [x] 사용자 확인: 설치된 PWA에서 `[출석체크 열기]`로 앱 내 출석체크 진입, Windows 트레이·토스트(`119B-7`) 확인 완료(사용자, 2026-11-30)
   - [x] 저장한 주간 링크 자동 이동이 공유 페이지의 앱 전환을 막던 문제를 A10-R1 버튼 탭 방식으로 수정·병합(`e7b63a8`, 2026-11-30)
   - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시
-- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · `R119` 마감(2026-11-30)으로 Step 1 `▶ READY`] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
+- [ ] R120. [명세 확정 2026-11-30 · Run 등록 `▶ READY` · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
+- [ ] R121. [명세 확정 2026-11-30 · `R120` 완료 후 순차 착수] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — 같은 명세 §3
+- [ ] R122. [명세 확정 2026-11-30 · `R121` 완료 후 순차 착수 · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4
+- [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
+- [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · 결정 `U8`에 따라 `R120`~`R122` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 

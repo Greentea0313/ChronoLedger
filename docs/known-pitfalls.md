@@ -199,3 +199,13 @@
 53. **워크트리 자체 `node_modules`와 루트 실행 파일 혼용**
    - 증상: 워크트리에서 `node ../../node_modules/next/dist/bin/next build`를 실행하면 정적 생성 단계에서 `TypeError: Cannot read properties of null (reading 'useContext')`가 남(2026-11-26, `r113-data-export`). 워크트리에 `npm install`로 자체 `node_modules`가 생긴 경우, 루트 `next`와 워크트리 React가 함께 로드돼 React가 두 벌이 됨.
    - 방어책: 워크트리에 `node_modules`가 있으면 그 안의 실행 파일(`node node_modules/next/dist/bin/next build` 등)을 쓰고, 없을 때만 루트 `../../node_modules`를 씀. 같은 Run에서 다른 도구가 보고한 `.next/types/app` `EPERM`은 이 PC에서 재현되지 않았음(도구 샌드박스 권한 문제로 추정).
+
+54. **Chromium 121+에서 `scrollbar-width` 선언 시 `::-webkit-scrollbar` 규칙이 무시됨**
+   - 증상: `globals.css`에 `*::-webkit-scrollbar`와 `*::-webkit-scrollbar-button { display: none }`을 선언했는데도 가로 스크롤(`overflow-x-auto`) 등에서 양끝 화살표가 달린 OS 기본 스크롤바가 노출됨(`R121-D`, 2026-11-30).
+   - 원인: CSS Scrollbars 사양상 같은 요소에 표준 `scrollbar-width` 또는 `scrollbar-color`가 지정되면 Chromium(Chrome·Edge·Tauri WebView2)은 레거시 `::-webkit-scrollbar` 의사 요소를 전부 무시함.
+   - 방어책: `scrollbar-width: thin; scrollbar-color: ...`은 `@supports not selector(::-webkit-scrollbar)` 블록 안에만 선언해 Firefox 전용 폴백으로 격리함.
+
+55. **모바일 PWA Service Worker `notificationclick`에서 비동기 `navigate()` 선행 시 포커스 유실**
+   - 증상: 모바일 상단 알림을 탭하면 알림만 사라지고 백그라운드 PWA/브라우저 창이 열리지 않음(`R120-D`, 2026-11-30).
+   - 원인: `windowClient.navigate(url)` 네트워크 대기가 먼저 실행되는 동안 일시적 사용자 활성화(transient user activation)가 만료되어 뒤이은 `client.focus()`가 거부되거나, 동결·비제어(`includeUncontrolled: true`) 창에서 `focus()` 실패 시 `clients.openWindow(url)` 폴백이 호출되지 않음.
+   - 방어책: 매칭 클라이언트에 대해 `client.focus()`를 먼저 호출해 포그라운드 전환을 확보한 뒤 `navigate()`를 수행하고, `focus()`가 예외/거부/`null`을 반환하면 즉시 `self.clients.openWindow(targetUrl)`로 폴백함.

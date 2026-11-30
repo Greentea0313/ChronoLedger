@@ -3,7 +3,13 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
-### 2026-11-30 일괄 이관 (	o-do.md 완료 항목)
+### 2026-11-30 추가 이관 (`R118` 마감)
+
+- [x] R118. [Run `r118-payment-notification-popup` 완료 · `main` 병합 `df6af75` · 운영 DB 적용(2026-11-27) 및 배포·실화면 확인 완료(2026-11-29) · 🐳] 전날 결제 예정 요약 알림·알림 팝업·월간 리포트 차트·일별 누적 추이 — [`docs/archive/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)
+  - [x] 운영 DB `MIGRATION_R118_EXPENSE_D1_SUMMARY.sql` 적용·확인 쿼리 검증 완료(사용자 확인, 2026-11-27)
+  - [x] 사용자 확인: 배포(빌드 릴리스), 알림 팝업·월간 차트·누적 추이 화면 확인 완료(사용자 확인, 2026-11-29)
+
+### 2026-11-30 일괄 이관 (`to-do.md` 완료 항목)
 
 1. [x] **[Web/PWA MVP · callback 구현]** `.worktrees/phase1-setup`에서 PKCE callback과 provider 오류/취소, code 누락, 교환 실패 처리를 구현했다. Supabase URL 자동 세션 감지를 끄고 callback에서 code를 한 번만 교환하며 React Strict Mode에서도 완료되도록 수정했다. 관련 단위 테스트 5개 통과.
 2. [x] Google provider 활성화와 `http://localhost:3000/auth/callback` Redirect URL 등록을 사용자 확인 및 성공한 실제 OAuth 왕복으로 검증했다. 키·비밀값은 문서에 기록하지 않았다.
