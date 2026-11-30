@@ -34,9 +34,6 @@ vi.mock("@/lib/storage-upload", () => ({
   getCustomCharacterIconUrl,
   uploadCustomCharacterIcon,
   deleteCustomCharacterIcon,
-  getIconExtFromBlob: (blob: Blob) => (blob.type.toLowerCase() === "image/gif" ? "gif" : "webp"),
-  getCustomCharacterIconPath: (userId: string, characterId: string, ext: "webp" | "gif" = "webp") =>
-    `${userId}/characters/${characterId}.${ext}`,
 }))
 // jsdom has no real pointer drag: keep the latest DndContext props so a test can finish a drag with synthetic ids.
 const dndContext = vi.hoisted(() => ({ last: null as null | { onDragEnd?: (event: unknown) => void } }))
@@ -298,7 +295,7 @@ describe("CharactersPage", () => {
     useAuth.mockReturnValue({ user: { id: USER_ID } })
     downloadUserIcon.mockResolvedValue(null)
     getCustomCharacterIconUrl.mockResolvedValue("blob:custom")
-    uploadCustomCharacterIcon.mockResolvedValue(undefined)
+    uploadCustomCharacterIcon.mockImplementation(async (userId: string, characterId: string) => `${userId}/characters/${characterId}.webp`)
     deleteCustomCharacterIcon.mockResolvedValue(undefined)
     preparePersonalImageBlob.mockResolvedValue({
       blob: new Blob(["webp"], { type: "image/webp" }),

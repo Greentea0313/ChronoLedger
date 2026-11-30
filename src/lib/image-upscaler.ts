@@ -1,4 +1,4 @@
-import { convertIconSourceToDataUrl, resizeImageToWebP } from "@/lib/image-resizer"
+import { convertIconSourceToDataUrl, isGifFile, resizeImageToWebP } from "@/lib/image-resizer"
 
 // R60: desktop-only waifu2x upscaling for low-resolution icons, with the canvas resizer as the fallback.
 // Model contract (docs/upscaler-model.md): waifu2x cunet/art scale2x, input "x" [1,3,H,W] float 0..1 (RGB, NCHW),
@@ -51,30 +51,10 @@ export function isDesktopAiUpscaleAvailable(): boolean {
   return typeof WebAssembly !== "undefined"
 }
 
-async function isGifCandidate(file: File): Promise<boolean> {
-  if (file.type.toLowerCase() === "image/gif") return true
-  try {
-    const slice = file.slice(0, 6)
-    if (typeof slice.arrayBuffer !== "function") return false
-    const bytes = new Uint8Array(await slice.arrayBuffer())
-    if (bytes.length < 6) return false
-    return (
-      bytes[0] === 0x47 &&
-      bytes[1] === 0x49 &&
-      bytes[2] === 0x46 &&
-      bytes[3] === 0x38 &&
-      (bytes[4] === 0x37 || bytes[4] === 0x39) &&
-      bytes[5] === 0x61
-    )
-  } catch {
-    return false
-  }
-}
-
 /** True when the selected file decodes to an image smaller than 256px on either side (drives the toggle). */
 export async function isLowResolutionFile(file: File): Promise<boolean> {
   // R122: static upscaling drops animation frames, so GIF files are never AI-upscale candidates.
-  if (await isGifCandidate(file)) return false
+  if (await isGifFile(file)) return false
   try {
     const image = await loadImage(file)
     return isLowResolutionImage(image.naturalWidth || image.width, image.naturalHeight || image.height)

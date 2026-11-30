@@ -5,8 +5,9 @@ const userIconCache = new Map<string, string | null>()
 // Object names per user-icons folder, so icons that do not exist are never downloaded.
 // Storage answers a missing object with HTTP 400, which the browser logs once per game without a custom icon.
 // null = listing unavailable (error, or the folder may hold more than one page): fall back to downloading.
+// Values are each object's updated_at ("" when unknown), so a slot holding both .gif and .webp shows the newer one.
 const FOLDER_LIST_LIMIT = 1000
-const folderNamesCache = new Map<string, Promise<Set<string> | null>>()
+const folderNamesCache = new Map<string, Promise<Map<string, string> | null>>()
 
 /**
  * 캐시된 유저 아이콘 메모리 해제 및 초기화
@@ -26,14 +27,14 @@ function splitObjectPath(filePath: string): { folder: string; name: string } {
   return { folder: filePath.slice(0, slash), name: filePath.slice(slash + 1) }
 }
 
-function listFolderNames(folder: string): Promise<Set<string> | null> {
+function listFolderNames(folder: string): Promise<Map<string, string> | null> {
   let pending = folderNamesCache.get(folder)
   if (!pending) {
     pending = (async () => {
       try {
         const { data, error } = await supabase.storage.from('user-icons').list(folder, { limit: FOLDER_LIST_LIMIT })
         if (error || !data || data.length >= FOLDER_LIST_LIMIT) return null
-        return new Set(data.map((entry) => entry.name))
+        return new Map(data.map((entry) => [entry.name, entry.updated_at ?? ""]))
       } catch {
         return null
       }
@@ -47,7 +48,7 @@ async function updateFolderNames(filePath: string, exists: boolean): Promise<voi
   const { folder, name } = splitObjectPath(filePath)
   const names = await folderNamesCache.get(folder)
   if (!names) return
-  if (exists) names.add(name)
+  if (exists) names.set(name, new Date().toISOString())
   else names.delete(name)
 }
 
@@ -58,10 +59,6 @@ function resolveIconFormat(blob: Blob): { ext: PersonalIconExt; contentType: "im
     return { ext: "gif", contentType: "image/gif" }
   }
   return { ext: "webp", contentType: "image/webp" }
-}
-
-export function getIconExtFromBlob(blob: Blob): PersonalIconExt {
-  return resolveIconFormat(blob).ext
 }
 
 export function getUserIconPath(userId: string, gameId: string, ext: PersonalIconExt = "webp"): string {
@@ -95,7 +92,7 @@ async function uploadIconSlot(basePath: string, cacheKey: string, imageBlob: Blo
   const { name: oppositeName } = splitObjectPath(oppositePath)
   const names = await listFolderNames(folder)
   if (names) {
-    names.add(uploadedName)
+    names.set(uploadedName, new Date().toISOString())
   }
   if (names?.has(oppositeName)) {
     try {
@@ -143,7 +140,7 @@ async function downloadExactPath(filePath: string, cacheKey: string): Promise<st
 /**
  * Downloads an object from the private user-icons bucket and returns a temporary Object URL.
  * When `preferredPath` is given (e.g. DB `custom_icon_path`), it is checked first; otherwise the folder
- * listing checks `{basePath}.gif` first and falls back to `{basePath}.webp`.
+ * listing picks the newer of `{basePath}.gif`/`{basePath}.webp` when both exist, else whichever exists.
  */
 async function downloadIconSlot(basePath: string, cacheKey: string, preferredPath?: string | null): Promise<string | null> {
   if (userIconCache.has(cacheKey)) {
@@ -174,6 +171,11 @@ async function downloadIconSlot(basePath: string, cacheKey: string, preferredPat
       }
       userIconCache.set(cacheKey, null)
       return null
+    }
+    if (names.has(gifName) && names.has(webpName)) {
+      // R122-REV-001: a failed opposite-extension cleanup leaves both objects; show the newer upload.
+      const newerPath = (names.get(webpName) ?? "") > (names.get(gifName) ?? "") ? webpPath : gifPath
+      return downloadExactPath(newerPath, cacheKey)
     }
     if (names.has(gifName)) {
       return downloadExactPath(gifPath, cacheKey)

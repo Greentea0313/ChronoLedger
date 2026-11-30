@@ -25,9 +25,7 @@ import {
 import {
   deleteCustomCharacterIcon,
   downloadUserIcon,
-  getCustomCharacterIconPath,
   getCustomCharacterIconUrl,
-  getIconExtFromBlob,
   uploadCustomCharacterIcon,
 } from "@/lib/storage-upload"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
@@ -479,9 +477,7 @@ export default function CharactersPage() {
     setBusy(character.id, true)
     let uploadedPath: string
     try {
-      uploadedPath =
-        (await uploadCustomCharacterIcon(userId, character.id, iconBlob)) ??
-        getCustomCharacterIconPath(userId, character.id, getIconExtFromBlob(iconBlob))
+      uploadedPath = await uploadCustomCharacterIcon(userId, character.id, iconBlob)
     } catch (cause) {
       setBusy(character.id, false)
       return `아이콘 업로드에 실패했습니다: ${cause instanceof Error ? cause.message : "알 수 없는 오류"}`

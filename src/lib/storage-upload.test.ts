@@ -240,6 +240,32 @@ describe("storage-upload (R13 custom character icons)", () => {
       const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
       await expect(uploadProfileAvatar(USER_ID, gifBlob)).resolves.toBe(`${USER_ID}/profile.gif`)
     })
+
+    it("R122-REV-001: shows the newer avatar when a failed cleanup left both .gif and .webp", async () => {
+      const list = vi.fn().mockResolvedValue({
+        data: [
+          { name: "profile.gif", updated_at: "2026-11-29T10:00:00.000Z" },
+          { name: "profile.webp", updated_at: "2026-11-30T10:00:00.000Z" },
+        ],
+        error: null,
+      })
+      ;(fromResult as { list?: unknown }).list = list
+
+      expect(await downloadProfileAvatar(USER_ID)).toBe("blob:mock-1")
+      expect(download).toHaveBeenCalledWith(`${USER_ID}/profile.webp`)
+
+      clearUserIconCache()
+      download.mockClear()
+      list.mockResolvedValue({
+        data: [
+          { name: "profile.gif", updated_at: "2026-11-30T11:00:00.000Z" },
+          { name: "profile.webp", updated_at: "2026-11-30T10:00:00.000Z" },
+        ],
+        error: null,
+      })
+      await downloadProfileAvatar(USER_ID)
+      expect(download).toHaveBeenCalledWith(`${USER_ID}/profile.gif`)
+    })
   })
 
   it("surfaces upload and delete errors", async () => {

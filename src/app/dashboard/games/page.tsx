@@ -12,7 +12,7 @@ import { GameSelectModal } from "@/components/game/game-select-modal"
 import { RequestSubmissionModal } from "@/components/game/request-submission-modal"
 import { GameOnboardingModal } from "@/components/game/game-onboarding-modal"
 import { isGameOnboardingDismissed, loadGameOrder, moveGameInOrder, saveGameOrder, sortByGameOrder } from "@/lib/game-order-storage"
-import { deleteUserIcon, downloadUserIcon, getIconExtFromBlob, getUserIconPath, uploadUserIcon } from "@/lib/storage-upload"
+import { deleteUserIcon, downloadUserIcon, uploadUserIcon } from "@/lib/storage-upload"
 import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
 import { getKstToday } from "@/lib/dashboard-date"
@@ -691,9 +691,7 @@ export default function GamesPage() {
     if (!user) return "로그인이 필요합니다."
     setUploadingGameId(gameId)
     try {
-      const uploadedPath =
-        (await uploadUserIcon(user.id, gameId, iconBlob)) ??
-        getUserIconPath(user.id, gameId, getIconExtFromBlob(iconBlob))
+      const uploadedPath = await uploadUserIcon(user.id, gameId, iconBlob)
       await supabase
         .from("user_games")
         .update({ custom_icon_path: uploadedPath })

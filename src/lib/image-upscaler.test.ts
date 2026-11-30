@@ -4,7 +4,8 @@ const { convertIconSourceToDataUrl } = vi.hoisted(() => ({
   convertIconSourceToDataUrl: vi.fn(async () => "fallback-data-url"),
 }))
 
-vi.mock("@/lib/image-resizer", () => ({
+vi.mock("@/lib/image-resizer", async (importOriginal) => ({
+  isGifFile: (await importOriginal<typeof import("@/lib/image-resizer")>()).isGifFile,
   convertIconSourceToDataUrl,
   resizeImageToWebP: vi.fn(),
 }))

@@ -21,8 +21,6 @@ vi.mock("@/lib/storage-upload", () => ({
   downloadUserIcon,
   deleteUserIcon,
   uploadUserIcon,
-  getIconExtFromBlob: (blob: Blob) => (blob.type.toLowerCase() === "image/gif" ? "gif" : "webp"),
-  getUserIconPath: (userId: string, gameId: string, ext: "webp" | "gif" = "webp") => `${userId}/${gameId}.${ext}`,
 }))
 vi.mock("@/lib/image-resizer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/image-resizer")>()),
