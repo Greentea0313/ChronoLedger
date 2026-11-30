@@ -11,40 +11,27 @@
 
 - **현재 알림 없음**
 
-### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(2026-11-30, 12건 중 확인 완료 1건 제외 설계·판단 대상 11건)의 미결 제품 결정과 수용 기준을 명세함(질문 카드로 제품 결정 확정, `R116`과의 우선순위 포함) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2·§6 근거로 **Run 1 (`R120`: `r120-alerts-feedback-limit-and-sw`)** 등록·격리 워크트리 생성·Step별 모델 배정 수행(`R120` 마감 후 `R121` → `R122` 순차 등록 뒤 `R116` 재개; Run 등록 시 위 `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
-
-#### 📝 `R120`~`R123` Chief Architect 명세 확정 기록 (2026-11-30, Gemini 4 Carbon `High`)
-
-- **산출물**: 신규 [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) 확정 및 원격 `origin/main`(`R119` 완료본) 로컬 문서 동기화 병합 `a4e7191` 완료(`src/**`·`src-tauri/**`·`sql/**`·`public/**` 직접 수정 없음).
-- **확정 결정(`U1`~`U8`)**: ① 설정 단일 페이지 내 `[개인 / 알림]` 2탭 분할(`?tab=notifications` 지원, `UserRequestsCard`는 `[개인]` 배치) ② Tauri 전용 시작 기본 해상도 `720p (1280×720)` / `900p (1600×900 기본)`(웹/PWA 비표시, 즉시 리사이즈·재시작 유지) ③ 개인 이미지 4종(프로필·커스텀 게임/캐릭터 아이콘·캘린더 배경) GIF 원본 허용(최대 `2 MiB`, 공용 카탈로그는 정적 WebP 유지) ④ 홍보용 더미 CSV(`R123`)는 예시 CSV 직접 제공 시 생성하는 후순위 보류로 분리 ⑤ 주차별 지출 행 `DD(요일)`·`[확정]`(결제 확정 모달 호출) 및 연결 지출이 모두 `CONFIRMED`인 일정 어둡게 표시 ⑥ 게임 월 예산 알림은 `CONFIRMED` 기준으로만 집계·80% 폐지·100% 월 1회 단일화 ⑦ `feedback_requests`만 KST 1일 최대 3건 트리거·UI 제한(관리자 무제한) ⑧ `R120` → `R121` → `R122`를 `R116`보다 우선 진행함.
-- **권장 Run 분할**: Run 1 `R120`(`r120-alerts-feedback-limit-and-sw`, 🐳 SQL·크론·트리거 + SW 클릭 + 건의 UI) → Run 2 `R121`(`r121-settings-tauri-weekly-and-scrollbar`, 설정 탭·Tauri 해상도·주차별 확정/흐림·스크롤바) → Run 3 `R122`(`r122-personal-gif-uploads`, 🐳 `user-icons` GIF 2MB·경로 확장) → 이후 `R116` 재개.
-
-#### 📝 요구사항 접수 기록 (2026-11-30)
-
-- **요청 요지 (총 12건 — 사실 확인 완료 1건 + 설계·결정 필요 11건)**:
-  - **사실 확인 완료 1건 (`Gemini 4 Hydrogen` 코드·DB 확인)**:
-    - **④ 자동 확정(`R107-C`) 동작 확인**: `run_daily_subscription_automation()` → `auto_confirm_due_expenses()`가 매일 KST 배치로 `auto_confirm = true`·활성·스토어 결제수단(`GOOGLE_PLAY`/`GALAXY_STORE`) 템플릿 중 `PLANNED`·`NOT auto_confirm_blocked`·`target_date ∈ [today-2, today]`·`created_at < today 00:00 KST` 행을 정가(할인0/포인트0)로 자동 결제(`_process_expense_payment_core`)하고 다음 회차를 생성한 뒤 `EXPENSE_AUTO_CONFIRMED` 요약 알림을 적재함.
-  - **설계·판단 필요 11건**:
-    1. **① 설정 페이지 분할**: 설정(`/dashboard/settings`)을 `[개인(프로필 사진·닉네임 설정·개인 재무 설정·스토어 지갑 관리·일정 표시 설정·데이터 내보내기·계정 삭제) / 알림(알림 설정 일체)]`로 분할함(`UserRequestsCard` 배치 포함).
-    2. **⑫ Tauri 전용 시작 기본 해상도 설정**: 개인 설정에 Tauri 데스크톱 클라이언트 전용 옵션으로 시작 시 기본 해상도(`720` / `900` 등) 선택·적용 기능을 추가함(웹/PWA 비표시).
-    3. **② 모든 이미지 업로드 GIF 지원(프로필 우선)**: 프로필 아바타를 우선으로 모든 이미지 삽입에 GIF 업로드를 검토함(현재 `image-resizer.ts` WebP 리사이징 + `storage-upload.ts` `.webp` 고정 + Storage 버킷·DB `image/webp` MIME 제한 해소 필요).
-    4. **③ 더미 데이터 CSV 생성·테스트 계정 삽입**: 예시 CSV 업로드 시 이를 바탕으로 9~11월 더미 데이터 CSV를 생성하고 테스트 계정에 삽입하는 도구·절차를 마련함.
-    5. **⑤ 주차별 리스트 지출 일정 결제 예정일(DD/요일)·확정 버튼 추가** + **⑥ 지출 확정 난 일정 어둡게 표시**: `weekly-schedule-list.tsx` 지출 행에 결제 예정일(`DD` 또는 요일)과 `[확정]` 버튼을 두고, 연결된 지출이 확정된 일정은 어둡게 표시함.
-    6. **⑦ 캐릭터 페이지 게임 목록 가로 스크롤바 등 잔여 기본 스크롤바 통일**: `characters/page.tsx` 구독 게임 가로 스크롤바(`overflow-x-auto`)를 비롯해 기본 스크롤바로 보이는 구간을 점검·통일함.
-    7. **⑧ 매주 일요일 24:00 갤럭시 스토어 링크 초기화(비우기)**: `R119` 주간 출석체크 링크(`notification_settings.galaxy_store_attendance_url`)를 매주 `일요일 24:00 = 월요일 00:00 KST`에 초기화(비우기)하는 방식 확정 필요.
-    8. **⑨ 게임 월 예산 초과 알림(`GAME_BUDGET_80`/`100`) 빈도 개선·대안**: `enqueue_game_budget_notifications()`가 `PLANNED + CONFIRMED` 합산으로 울려 너무 자주 표시되는 문제를 제거 또는 대안(기준·임계치·리포트 통합·기본값 등)으로 개선함.
-    9. **⑩ 모바일 상단 알림 클릭 시 앱 미실행/알림만 삭제 현상**: `public/sw.js` `notificationclick` 핸들러(`client.navigate` → `client.focus()` / `openWindow`)가 모바일 PWA/브라우저 백그라운드 상태에서 앱 포커스·실행 없이 알림만 닫히는 원인 수정 및 실기기 검증 기준 확정 필요.
-    10. **⑪ 유저 건의(`feedback_requests`) 1일 최대 3건 제한 추가**: 기존 무제한 상태에서 사용자당 1일(KST 기준) 최대 3건 제한을 DB(RLS/트리거 또는 RPC)·클라이언트에 적용함(`game_requests`·`schedule_requests` 제외 여부, 반려/종료 건 포함 여부, 잔여 횟수 UI 안내 포함).
-- **설계 이관 사유**: `.agents/rules/collaboration.md` §1~§2 기준 ① 다수 모듈·정보구조 개편(설정 분할, 주차별 지출/일정 연동), ② Storage MIME·DB `CHECK`·CSP·업로드 보안 경계(GIF 지원), ③ 신규 DB/Cron/클라이언트 저장소 설계(갤럭시 스토어 링크 주간 초기화, Tauri 창 크기 영속화), ④ 기존 승인 명세(`R114` 예산 알림·`R96` SW 푸시) 변경 및 미결 제품 결정 포함으로 `Chief Architect` 명세가 필요함.
-- **초기 설계 질문 (질문 카드 후보)**: ① 설정 분할 방식(서브라우트 vs 탭) 및 `UserRequestsCard` 소속 위치 ② Tauri 기본 해상도 프리셋(`1280×720`·`1600×900`) 및 적용 시점 ③ GIF 허용 범위(개인 이미지 전체 vs 공용 포함, 최대 용량) ④ 더미 CSV 생성·삽입 방식 ⑤ 주차별 `[확정]` 버튼 동작 및 일정 어둡게 표시 기준 ⑥ 갤럭시 스토어 링크 주간 초기화 시점 ⑦ `GAME_BUDGET` 알림 유지/제거/대안 ⑧ 유저 건의 1일 3건 제한 범위 ⑨ `R116`과 신규 요구사항 간 진행 순서.
-- **관련 문서·코드**: `src/app/dashboard/settings/page.tsx`, `src-tauri/tauri.conf.json`, `src/lib/image-resizer.ts`, `src/lib/storage-upload.ts`, `src/components/calendar/weekly-schedule-list.tsx`, `src/app/dashboard/characters/page.tsx`, `src/app/globals.css`, `src/components/expense/expense-import-modal.tsx`, `public/sw.js`, `sql/SCHEMA.sql` (`auto_confirm_due_expenses`, `enqueue_game_budget_notifications`, `feedback_requests`), `docs/r113-r116-data-budget-public-spec.md`, `docs/r119-galaxy-attendance-and-tauri-tray-spec.md`.
-
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
+
+#### 🧩 Run: `r120-alerts-feedback-limit-and-sw` *(`R120` 알림 주기·예산 기준·건의 제한·푸시 클릭 수정)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-11-30 등록, Gemini 4 Hydrogen 지정 행을 Fallback 1로 수행)*
+
+- **워크트리·브랜치**: `.worktrees/r120-alerts-feedback-limit-and-sw`, `collab/r120-alerts-feedback-limit-and-sw` *(매니페스트 `artifacts/r120-alerts-feedback-limit-and-sw/run.json`)*
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2(결정 `R120-A`~`R120-D`·인수 기준 120-1~120-9)·§6(모델 배정). 세부는 명세를 따름.
+- **리뷰 범위**: Base `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Target은 Step 완료 시 기록함. Step 1 Target과 Step 2 Target을 합쳐 Step 3에서 통합 리뷰함.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `SCHEMA.sql`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC 변경 없음.
+- **후속 Run 순서**: `R120` → `R121`(`r121-settings-tauri-weekly-and-scrollbar`) → `R122`(`r122-personal-gif-uploads`) → `R116` 재개. `R120` 마감 뒤 차례로 등록함.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL: 갤럭시 스토어 링크 주간 초기화(함수·`pg_cron`·`galaxy_store_url_updated_at`·트리거·`enqueue_daily_notifications` 보조 가드), 게임 예산 알림 `CONFIRMED` 기준·`GAME_BUDGET_100`만, `feedback_requests` KST 1일 3건 트리거 | 명세 §2.1 A~C(120-1~120-5). 허용 파일: `sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시). 마이그레이션 2회 멱등·로컬 DB 2경로(업그레이드·신규) 각 2회 `TESTS.sql` PASS. `GAME_BUDGET_80` 과거 행·제약 호환 유지 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 클라이언트: `public/sw.js` `notificationclick`(focus → navigate, `openWindow` 폴백, `SHELL_CACHE` v9), 건의 모달 잔여 횟수·제출 비활성화, 알림 설정 문구 갱신, Vitest | 명세 §2.1 B(문구)·C(UI)·D(SW)(120-6·120-7). 허용 파일: `public/sw.js`, `src/components/game/request-submission-modal*.tsx`, `src/components/settings/notification-settings-card*.tsx`, SW 관련 Vitest. DB·결제 RPC 변경 금지 |
+| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(로컬 DB 2경로·`TESTS.sql`·`tsc`·lint·Vitest·`next build`)·통과 시 `main` 병합 | `SECURITY DEFINER`·크론·트리거 동시성(advisory lock)·`GAME_BUDGET_80` 호환·결제·환불 RPC 무변경 확인. Maker(Codex·Hydrogen)와 다른 모델 |
+| **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리, 웹 배포, 모바일 실기기에서 푸시 알림 탭 시 PWA 포그라운드 실행 확인(120-9) | Step 3 병합 후 안내함 |
+
+> **다음 단계**: **GPT Codex**(Fallback 1: Gemini 4 Neon `High` / Claude Opus `High` — 도구에서 High 선택)로 `"인수인계 문서를 확인해"`를 입력해 Step 1을 진행함. Docker Desktop을 먼저 켜 둠. 워크트리 `node_modules`가 없으면 `npm ci`로 설치함.
+
+#### ⏳ 대기 Run: `r116-public-game-pages` *(`R120`~`R122` 완료 후 Step 1 재개)*
+
 
 - **대기 Run**: **`R116` 공개 게임별 일정 페이지·SEO (`r116-public-game-pages`)**
 - **Base / Worktree**: `442fb6965b6c170eea66af2f817b1f2190353c33` / `.worktrees/r116-public-game-pages`. 승인 명세 [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(결정 P1~P13·인수 기준 116-1~116-8)·§7 기준임. 사용자 결정(2026-11-30 `U8`)에 따라 신규 요구사항 `R120`~`R122` 완료 후 Step 1을 재개함.
