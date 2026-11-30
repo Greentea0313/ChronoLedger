@@ -15,16 +15,15 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(2026-11-30, 12건 중 확인 완료 2건 제외 설계·판단 대상 10건)의 미결 제품 결정과 수용 기준을 명세함(질문 카드로 제품 결정 확정, `R116`과의 우선순위 포함) | 명세 확정 대기 |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(2026-11-30, 12건 중 확인 완료 1건 제외 설계·판단 대상 11건)의 미결 제품 결정과 수용 기준을 명세함(질문 카드로 제품 결정 확정, `R116`과의 우선순위 포함) | 명세 확정 대기 |
 | **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 Run·격리 워크트리·허용 파일 범위·모델 배정을 등록함 | `⏳ Step 1 완료 대기` |
 
 #### 📝 요구사항 접수 기록 (2026-11-30)
 
-- **요청 요지 (총 12건 — 사실 확인 완료 2건 + 설계·결정 필요 10건)**:
-  - **사실 확인 완료 2건 (`Gemini 4 Hydrogen` 코드·DB 확인)**:
+- **요청 요지 (총 12건 — 사실 확인 완료 1건 + 설계·결정 필요 11건)**:
+  - **사실 확인 완료 1건 (`Gemini 4 Hydrogen` 코드·DB 확인)**:
     - **④ 자동 확정(`R107-C`) 동작 확인**: `run_daily_subscription_automation()` → `auto_confirm_due_expenses()`가 매일 KST 배치로 `auto_confirm = true`·활성·스토어 결제수단(`GOOGLE_PLAY`/`GALAXY_STORE`) 템플릿 중 `PLANNED`·`NOT auto_confirm_blocked`·`target_date ∈ [today-2, today]`·`created_at < today 00:00 KST` 행을 정가(할인0/포인트0)로 자동 결제(`_process_expense_payment_core`)하고 다음 회차를 생성한 뒤 `EXPENSE_AUTO_CONFIRMED` 요약 알림을 적재함.
-    - **⑪ 유저 건의 1일 상한 확인**: `public.feedback_requests` 테이블·RLS·`request-submission-modal.tsx` 기준 **1일 건수 제한 없음**(제목 1~100자·내용 1~2,000자 CHECK만 존재).
-  - **설계·판단 필요 10건**:
+  - **설계·판단 필요 11건**:
     1. **① 설정 페이지 분할**: 설정(`/dashboard/settings`)을 `[개인(프로필 사진·닉네임 설정·개인 재무 설정·스토어 지갑 관리·일정 표시 설정·데이터 내보내기·계정 삭제) / 알림(알림 설정 일체)]`로 분할함(`UserRequestsCard` 배치 포함).
     2. **⑫ Tauri 전용 시작 기본 해상도 설정**: 개인 설정에 Tauri 데스크톱 클라이언트 전용 옵션으로 시작 시 기본 해상도(`720` / `1080` 등) 선택·적용 기능을 추가함(웹/PWA 비표시).
     3. **② 모든 이미지 업로드 GIF 지원(프로필 우선)**: 프로필 아바타를 우선으로 모든 이미지 삽입에 GIF 업로드를 검토함(현재 `image-resizer.ts` WebP 리사이징 + `storage-upload.ts` `.webp` 고정 + Storage 버킷·DB `image/webp` MIME 제한 해소 필요).
@@ -34,8 +33,9 @@
     7. **⑧ 매주 일요일 24:00 갤럭시 스토어 링크 초기화(비우기)**: 현재 코드·DB에 갤럭시 스토어 링크 저장 컬럼/UI가 없음 — 링크 저장 UI·저장소 신설 여부 및 주간(`일요일 24:00 = 월요일 00:00 KST`) 초기화 방식 결정 필요.
     8. **⑨ 게임 월 예산 초과 알림(`GAME_BUDGET_80`/`100`) 빈도 개선·대안**: `enqueue_game_budget_notifications()`가 `PLANNED + CONFIRMED` 합산으로 울려 너무 자주 표시되는 문제를 제거 또는 대안(기준·임계치·리포트 통합·기본값 등)으로 개선함.
     9. **⑩ 모바일 상단 알림 클릭 시 앱 미실행/알림만 삭제 현상**: `public/sw.js` `notificationclick` 핸들러(`client.navigate` → `client.focus()` / `openWindow`)가 모바일 PWA/브라우저 백그라운드 상태에서 앱 포커스·실행 없이 알림만 닫히는 원인 수정 및 실기기 검증 기준 확정 필요.
+    10. **⑪ 유저 건의(`feedback_requests`) 1일 최대 3건 제한 추가**: 기존 무제한 상태에서 사용자당 1일(KST 기준) 최대 3건 제한을 DB(RLS/트리거 또는 RPC)·클라이언트에 적용함(`game_requests`·`schedule_requests` 제외 여부, 반려/종료 건 포함 여부, 잔여 횟수 UI 안내 포함).
 - **설계 이관 사유**: `.agents/rules/collaboration.md` §1~§2 기준 ① 다수 모듈·정보구조 개편(설정 분할, 주차별 지출/일정 연동), ② Storage MIME·DB `CHECK`·CSP·업로드 보안 경계(GIF 지원), ③ 신규 DB/Cron/클라이언트 저장소 설계(갤럭시 스토어 링크 주간 초기화, Tauri 창 크기 영속화), ④ 기존 승인 명세(`R114` 예산 알림·`R96` SW 푸시) 변경 및 미결 제품 결정 포함으로 `Chief Architect` 명세가 필요함.
-- **초기 설계 질문 (질문 카드 후보)**: ① 설정 분할 방식(서브라우트 vs 탭) 및 `UserRequestsCard` 소속 위치 ② Tauri 기본 해상도 프리셋(`1280×720`·`1920×1080` 외 현행 `1600×900` 유지 여부) 및 적용 시점(재시작 vs 즉시 리사이즈) ③ GIF 허용 범위(프로필 전용 `user-icons` 우선 vs 공용/캐릭터 전체, 최대 용량·프레임/CSP 영향) ④ 더미 CSV 생성 방식(로컬 CLI/관리자 도구 vs 앱 내 모달, 테스트 계정 삽입 경로) ⑤ 주차별 `[확정]` 버튼 동작(모달 열기 vs 즉시 원클릭 확정) 및 일정 어둡게 표시 기준(`CONFIRMED` 1건 vs 전체) ⑥ 갤럭시 스토어 링크 저장 UI 위치·저장소 및 초기화 시점 ⑦ `GAME_BUDGET` 알림 유지/제거/대안 ⑧ `R116`(현재 `▶ READY`)과 신규 요구사항 간 진행 순서.
+- **초기 설계 질문 (질문 카드 후보)**: ① 설정 분할 방식(서브라우트 vs 탭) 및 `UserRequestsCard` 소속 위치 ② Tauri 기본 해상도 프리셋(`1280×720`·`1920×1080` 외 현행 `1600×900` 유지 여부) 및 적용 시점(재시작 vs 즉시 리사이즈) ③ GIF 허용 범위(프로필 전용 `user-icons` 우선 vs 공용/캐릭터 전체, 최대 용량·프레임/CSP 영향) ④ 더미 CSV 생성 방식(로컬 CLI/관리자 도구 vs 앱 내 모달, 테스트 계정 삽입 경로) ⑤ 주차별 `[확정]` 버튼 동작(모달 열기 vs 즉시 원클릭 확정) 및 일정 어둡게 표시 기준(`CONFIRMED` 1건 vs 전체) ⑥ 갤럭시 스토어 링크 저장 UI 위치·저장소 및 초기화 시점 ⑦ `GAME_BUDGET` 알림 유지/제거/대안 ⑧ 유저 건의 1일 3건 제한 범위(`feedback_requests` 단독 vs 요청 전체, 관리자 제외 여부) ⑨ `R116`(현재 `▶ READY`)과 신규 요구사항 간 진행 순서.
 - **관련 문서·코드**: `src/app/dashboard/settings/page.tsx`, `src-tauri/tauri.conf.json`, `src/lib/image-resizer.ts`, `src/lib/storage-upload.ts`, `src/components/calendar/weekly-schedule-list.tsx`, `src/app/dashboard/characters/page.tsx`, `src/app/globals.css`, `src/components/expense/expense-import-modal.tsx`, `public/sw.js`, `sql/SCHEMA.sql` (`auto_confirm_due_expenses`, `enqueue_game_budget_notifications`, `feedback_requests`), `docs/r113-r116-data-budget-public-spec.md`.
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
