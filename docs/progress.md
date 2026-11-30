@@ -1,3 +1,4 @@
+- **2026-11-30 (`r122-personal-gif-uploads` Step 3 — Claude Opus `High`)**: 통합 리뷰 `findings`(차단 0건, P4 3건), 🐳 로컬 DB 2경로 `TESTS.sql` 각 2회 PASS, 산출물 `4a31cff`, `main` 병합 `dac4af6`(미push). 병합 후 `main` tsc·lint·Vitest 1,218개·build 통과. 다음: 사용자 Step 4(운영 DB 적용·배포·GIF 업로드 확인).
 - **2026-11-30 (`R121` Step 2 완료 — GPT Codex Reviewer)**: 리뷰 clean, 아티팩트 `5a59c46`, `main` 병합 `310b17e` 완료함. 병합 후 tsc·lint·Vitest 90파일 1,202건·`next build`·CSP·Rust 검사 통과함. 다음: 사용자 웹 배포·데스크톱 릴리스 및 설정/일정/해상도 실기기 확인임.
 - **2026-11-30 (`R120` Step 1 완료 — GPT Codex Maker)**: Target `14d46e194a8fe83827c8b0baec3b8dbaa3578b65` 커밋함(미병합·미push). 주간 알림 링크 초기화, 확정 지출 예산 100% 알림, 건의 일일 제한 SQL 및 테스트 추가함. 로컬 DB 업그레이드·신규 경로 각 migration 2회·전체 `TESTS.sql`, tsc·lint 통과함. Vitest 1,185개 통과, 타임아웃 2건은 단독 실행 통과함. 다음: Step 2 `Gemini 4 Hydrogen (Medium)` 클라이언트 Maker임.
 # 프로젝트 진행 현황
