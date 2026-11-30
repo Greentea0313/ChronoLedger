@@ -17,15 +17,15 @@
 
 - **워크트리·브랜치**: `.worktrees/r122-personal-gif-uploads`, `collab/r122-personal-gif-uploads` *(매니페스트 `artifacts/r122-personal-gif-uploads/run.json`)*
 - **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §4(`122-1`~`122-8`)·§6(모델 배정). 세부는 명세를 따름.
-- **리뷰 범위**: Base `336d9f8459f4d2bc18cafd04274465ef789d0919` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*. Step 1·2 범위를 Step 3에서 통합 리뷰함.
+- **리뷰 범위**: Base `336d9f8459f4d2bc18cafd04274465ef789d0919` ↔ Step 1 `73c2b7e3e752b4196674ca61396e2b1891f9a603` ↔ Step 2 `5e66648fbcae9bf0267c03ee818920243dbed101`. Step 1·2 범위를 Step 3에서 통합 리뷰함.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R122_PERSONAL_GIF_ICONS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3). 공용 `game-assets` 버킷·결제 RPC 변경 없음.
 - **후속 Run 순서**: `R122` → `R116`(`r116-public-game-pages`) 재개. `R122` 마감 뒤 `R116` Step 1을 `▶ READY`로 전환함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 73c2b7e3e752b4196674ca61396e2b1891f9a603)`** | **GPT Codex** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | 🐳 SQL·Storage: `user-icons` 버킷(`2MiB`, `image/webp`·`image/gif`) 멱등 선언, 경로 traversal/정규식 RLS 가드, `user_characters`/`user_games` `custom_icon_path` `.gif` 허용 CHECK, `SCHEMA.sql`·`README.md`·`TESTS.sql` 동기화, 로컬 DB 2경로 각 마이그레이션 2회·전체 테스트 PASS | 명세 §4.1(4)(`122-1`~`122-3`). 허용 파일: `sql/migrations/MIGRATION_R122_PERSONAL_GIF_ICONS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시), 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet `Medium` / Claude Opus `High`)* | 클라이언트: `preparePersonalImageBlob`(GIF 매직바이트·2MB·4096px 검증, `wsrv.nl` `output=gif&n=-1`), `isLowResolutionFile` GIF 제외, `storage-upload` `.gif`/`.webp` 처리 및 반대 확장자 정리, 개인 이미지 4종(프로필·게임/캐릭터 커스텀·캘린더 배경) `allowGif` 활성화(공용 카탈로그·제보·관리자 `allowGif=false` 유지), Vitest·`tsc`·`lint`·`build` | 명세 §4.1(1~3)(`122-4`~`122-7`). 허용 파일: `src/lib/image-resizer*.ts`, `src/lib/image-upscaler*.ts`, `src/lib/storage-upload*.ts`, `src/lib/calendar-bg-storage*.ts`, `src/components/ui/image-source-dialog*.tsx`, `src/components/profile/profile-avatar-card*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/components/calendar/*bg*`, `src/components/game/request-submission-modal*.tsx`, `src/app/admin/**`(필요 시 `allowGif=false` 유지), 루트 `docs/handoff.md`·`docs/progress.md` |
-| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(🐳 로컬 DB 2경로·`TESTS.sql`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `user-icons` RLS 경로 traversal 차단·공용 `game-assets` 정적 WebP 불변·CSP(`sw.js` `user-icons` 비개입) 확인. 허용: `artifacts/r122-personal-gif-uploads/**`, 루트 운영 문서 |
+| **2** | **`✅ DONE (SHA: 5e66648fbcae9bf0267c03ee818920243dbed101)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet `Medium` / Claude Opus `High`)* | 클라이언트: `preparePersonalImageBlob`(GIF 매직바이트·2MB·4096px 검증, `wsrv.nl` `output=gif&n=-1`), `isLowResolutionFile` GIF 제외, `storage-upload` `.gif`/`.webp` 처리 및 반대 확장자 정리, 개인 이미지 4종(프로필·게임/캐릭터 커스텀·캘린더 배경) `allowGif` 활성화(공용 카탈로그·제보·관리자 `allowGif=false` 유지), Vitest·`tsc`·`lint`·`build` | 명세 §4.1(1~3)(`122-4`~`122-7`). 19개 파일 커밋 완료(미병합·미push; 캐릭터 아이콘 다이얼로그 위치 `src/components/character/character-roster.tsx` 포함) |
+| **3** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(🐳 로컬 DB 2경로·`TESTS.sql`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `user-icons` RLS 경로 traversal 차단·공용 `game-assets` 정적 WebP 불변·CSP(`sw.js` `user-icons` 비개입) 확인. 허용: `artifacts/r122-personal-gif-uploads/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리·웹 배포 후 프로필 아바타·구독 게임·캐릭터·캘린더 배경에 움직이는 GIF 업로드·새로고침 유지 확인(`122-8`) | Step 3 병합 후 안내함 |
 
 #### 📝 `r122-personal-gif-uploads` Step 1 완료 기록 (GPT Codex)
@@ -36,7 +36,19 @@
 - **검증**: 구버전 스키마 업그레이드 경로와 신규 `SCHEMA.sql` 경로 각각 마이그레이션 2회 및 전체 `TESTS.sql` 롤백 PASS함. `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(90파일·1,202건), `git diff --check` 통과함.
 - **남은 작업**: Step 2 클라이언트 GIF 검증·업로드·UI 구현 및 검증임.
 
-> **다음 단계**: **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet `Medium` / Claude Opus `High`)* 에 `"인수인계 문서를 확인해"`를 입력해 `R122` Step 2를 진행함.
+#### 📝 `r122-personal-gif-uploads` Step 2 완료 기록 (Gemini 4 Neon `High`, 2026-11-30)
+
+- **Target SHA**: `5e66648fbcae9bf0267c03ee818920243dbed101` *(워크트리 `.worktrees/r122-personal-gif-uploads`, 브랜치 `collab/r122-personal-gif-uploads`, 원격 브랜치: push 안 함)*.
+- **변경 파일 (19개)**: `src/lib/image-resizer.ts`, `src/lib/image-resizer.test.ts`, `src/lib/image-upscaler.ts`, `src/lib/image-upscaler.test.ts`, `src/lib/storage-upload.ts`, `src/lib/storage-upload.test.ts`, `src/lib/calendar-bg-storage.ts`, `src/lib/calendar-bg-storage.test.ts`, `src/components/ui/image-source-dialog.tsx`, `src/components/ui/image-source-dialog.test.tsx`, `src/components/profile/profile-avatar-card.tsx`, `src/components/profile/profile-avatar-card.test.tsx`, `src/app/dashboard/games/page.tsx`, `src/app/dashboard/games/page.test.tsx`, `src/app/dashboard/characters/page.tsx`, `src/app/dashboard/characters/page.test.tsx`, `src/components/character/character-roster.tsx`*(캐릭터 커스텀 아이콘 `ImageSourceDialog`가 실제 위치한 하위 컴포넌트)*, `src/components/calendar/calendar-bg-customizer.tsx`, `src/components/calendar/calendar-bg-customizer.test.tsx`. (`sql/**`·`public/sw.js`·`scripts/inject-csp.mjs`·`run.json` 무변경)
+- **구현·판단 요약**:
+  - `image-resizer.ts`: `MAX_GIF_INPUT_SIZE`(2MB)·`MAX_GIF_DIMENSION`(4096)·`hasGifMagicBytes`(`GIF87a`/`GIF89a`)·`isGifFile`·`validateGifFile`·`preparePersonalImageBlob` 추가함. 유효 GIF는 `<canvas>` 재인코딩 없이 원본 바이트 보존, `fetchImageFile`의 `wsrv.nl` 폴백은 `.gif` URL(대소문자 무관)일 때 `output=gif&n=-1` 적용함. 기존 `resizeImageToWebP`/`convertIconSourceToDataUrl`은 정적 WebP 전용 유지함.
+  - `image-upscaler.ts`: `isLowResolutionFile`에서 GIF(MIME 또는 `GIF87a`/`GIF89a` 시그니처)는 `false` 반환해 AI 업스케일 토글 비노출 보장함.
+  - `storage-upload.ts`: `blob.type === "image/gif"`에 따라 `.gif`/`.webp` 경로·`contentType` 분기, 업로드 직후 `listFolderNames`에 신규 파일명 반영 및 반대 확장자 객체 비동기 정리(실패 무시), 다운로드 시 `customIconPath` 우선 조회 및 미전달 시 `.gif`→`.webp` 순 확인, 삭제 시 존재하는 `.gif`/`.webp` 모두 제거하도록 구현함.
+  - 개인 이미지 4종 UI: `ImageSourceDialog`에 `allowGif`(기본 `false`) 추가해 프로필 아바타·구독 게임 커스텀 아이콘(`user_games.custom_icon_path`)·보유 캐릭터 커스텀 아이콘(`character-roster.tsx` + `user_characters.custom_icon_path`)에만 `allowGif`와 `preparePersonalImageBlob`을 연결하고, 캘린더 배경(`compressCalendarBgImage`·`CalendarBgCustomizer`)도 GIF 원본 보존 및 `image/gif` 허용 반영함. 공용 카탈로그·분류 아이콘·제보 모달(`admin/**`·`request-submission-modal.tsx`)은 기본 `allowGif=false` 정적 WebP 유지함.
+- **실행 검증 (전부 통과)**: `git diff --check`, `npx tsc --noEmit`, `npm run lint`(경고·오류 0), `npx vitest run`(90파일 1,218건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입, 워크트리 임시 플레이스홀더 Supabase 환경변수 사용).
+- **미실행 항목**: 🐳 로컬 DB 2경로 통합 게이트(Step 3 Reviewer 수행 대상), 운영 DB 적용·웹 배포 후 실기기 움직이는 GIF 확인(`122-8`, Step 4 사용자 확인 대상).
+
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* 에 `"인수인계 문서를 확인해"`를 입력해 `R122` Step 3(🐳 통합 리뷰·로컬 DB 2경로 게이트·`main` 병합·문서 마감)을 진행함.
 
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R122` 완료 후 Step 1 재개)*
 
