@@ -12,7 +12,7 @@ Write every operating document in Korean itemized style (`~함`, `~임`, `~됨`)
 | File | When | What |
 | :--- | :--- | :--- |
 | `docs/handoff.md` | every step | Update your row status and add one `#### 📝 <run> Step N 완료 기록` block (Target SHA, changed files, decisions, checks actually run, what is left). This is the only detailed record. |
-| `docs/progress.md` | every step | One short entry at the top: who, result, next step (3–5 lines). Do not copy the handoff record. |
+| `docs/progress.md` | every step | One short entry at the top: who, result, next step (3–5 lines). Do not copy the handoff record. For a direct (non-queue) request, the entry also names the model, level and role-check result (`역할 확인: 범위 안` or `범위 밖 — 사용자 지시, 리뷰: <모델>`; `.agents/rules/collaboration.md` §2.1). |
 | `docs/changelog.md` | only when work is merged into `main` (or a `main` direct fix) | One entry at the top describing user-visible or structural changes. |
 | `docs/to-do.md` | when an item is finished or a new follow-up appears | Tick or add the `R` item; keep the label short. A ticked item with no open child moves to the top of `docs/archive/to-do-archive.md` in the same commit (§2). If a user check is still pending, add it as an open child `- [ ] 사용자 확인: …` instead of writing `남음` inside a ticked item. |
 | `docs/architecture.md` | when files, modules or responsibilities change | Update the affected section only. |

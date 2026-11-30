@@ -59,6 +59,23 @@ description: ChronoLedger 6-model AI collaboration roles, default reasoning leve
 5. **Return**: the Chief Architect sets its row to `✅ DONE` and returns Run registration, worktree creation and model assignment to `Gemini 4 Hydrogen` (`▶ READY` Orchestrator row) to save Carbon's quota, unless it already registered the Run in the same step.
 6. **Mid-task discovery**: if a non-escalation model finds such a condition while working, it stops, saves its work and records `📐 SPEC_NEEDED` for judgment (spec, design, security/ledger decision) or `⚠️ HANDOVER_NEEDED` to `Gemini 4 Neon` / `Claude Opus` for implementation-only promotion, as in §1.
 
+### 2.1 Direct (Non-Queue) Request Role Check
+
+Applies to **every model** whenever the user gives a task directly instead of `"인수인계 문서를 확인해"` (a queue row already states its role and scope).
+
+1. **Check before starting**: compare the request with your own row in §1 and these out-of-scope triggers:
+   - money, ledger, points, wallet/balance, or `expenses` amount fields (`original_price`, `discount_amount`, `point_discount_amount`, `final_amount`) — Opus / Neon (Maker) / GPT Codex only;
+   - RLS, SQL, triggers, `SECURITY DEFINER` RPCs — Opus / Neon (Maker) / GPT Codex only;
+   - browser lifecycle or async concurrency edge cases — Opus / Neon;
+   - restructuring across 3+ modules, an open product/design decision, or acceptance criteria the approved documents cannot settle — Carbon / Opus (§2);
+   - collaboration rule or skill changes (`.agents/**`, `AGENTS.md`, `CLAUDE.md`) — Carbon / Opus;
+   - any `src/**` edit by `Gemini 4 Carbon`, or by a model acting as Orchestrator or Chief Architect in that step.
+2. **Declare it**: the first line of the reply is `역할 확인: <모델 (레벨)> — 범위 안 (<근거>)` or `역할 확인: <모델 (레벨)> — 범위 밖 (<걸린 조건>)`.
+3. **Out of scope**: do not start that part. Name the model to switch to (with level and `"도구에서 High 선택"` when needed) or record `📐 SPEC_NEEDED` (§2). Finish only the in-scope parts and say which part was left.
+4. **User override**: if the user insists after hearing why it is out of scope, proceed, record `범위 밖 — 사용자 지시` in the `docs/progress.md` entry, and ask an independent model from the trigger's owner list (or Opus) to review the diff before it is committed to `main`.
+5. **Two roles in one request**: when one request needs both a design decision and its implementation, record the decision (spec or `docs/spec/revisions_and_decisions.md`) in its own commit first, then implement in a separate commit, and have a different model review the implementation.
+6. **Record**: every direct-request entry in `docs/progress.md` names the model, the level and the role-check result.
+
 ## 3. Role-Scoped `src/**` Implementation Boundaries, `/swarm` Policy & Hybrid Delegation
 
 1. **Role-Scoped Product Source (`src/**`) Implementation Boundaries**:
