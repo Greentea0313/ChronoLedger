@@ -9,7 +9,7 @@
                                 "Step 3 (User): web deploy, desktop release, verify settings tabs, character horizontal scrollbar, weekly confirm modal, and Tauri 720p/900p persistence (121-8)"
                             ],
     "base_sha":  "63c0765e2e065becd023451da2376c6d03ac87f6",
-    "target_sha":  null,
+    "target_sha":  "ebcea6fd62b5931b495885767e7692cd21c04074",
     "branch":  "collab/r121-settings-tauri-weekly-and-scrollbar",
     "worktree_path":  ".worktrees/r121-settings-tauri-weekly-and-scrollbar",
     "max_iterations":  3,

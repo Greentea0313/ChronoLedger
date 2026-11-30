@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "r121-settings-tauri-weekly-and-scrollbar",
+  "iteration": 1,
+  "agent": "GPT Codex",
+  "role": "dynamic-test",
+  "base_sha": "63c0765e2e065becd023451da2376c6d03ac87f6",
+  "target_sha": "ebcea6fd62b5931b495885767e7692cd21c04074",
+  "status": "passed",
+  "created_at": "2026-11-30T05:14:11Z",
+  "finished_at": "2026-11-30T05:14:11Z",
+  "sandbox": "vm",
+  "redactions_applied": false,
+  "tests": [
+    {
+      "name": "Diff scope and whitespace",
+      "command": "git diff --check <base> <target>",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest",
+      "command": "npx vitest run --maxWorkers=1 --no-file-parallelism --reporter=dot",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Next production build",
+      "command": "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=<placeholder> npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Rust metadata",
+      "command": "cargo metadata --manifest-path src-tauri/Cargo.toml --locked",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Rust check",
+      "command": "cargo check --manifest-path src-tauri/Cargo.toml",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Rust unit tests",
+      "command": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    }
+  ]
+}
