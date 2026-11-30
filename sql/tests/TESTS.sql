@@ -134,6 +134,8 @@
 --   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
 --                                  삼성 HTTPS URL CHECK 허용/거부, PC-only SKIPPED·모바일 구독 클레임,
 --                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
+--   R120-01 DB fixture / auth      Galaxy Store 링크 주간 초기화·KST 주 지연 가드·크론, 확정 지출 100%만 알림·월간 초과 집계,
+--                                  feedback_requests 상태 혼합 3건 제한·4번째 거부·관리자 예외·KST 전날 기록 제외.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -163,7 +165,7 @@
 --   R107C-REV-002 fixture / C     chk_expense_auto_confirmed_status 검증됨, PLANNED 행 auto_confirmed_at 삽입·본인 수정 -> check_violation.
 --   PRIV-01 fixture / B           users SELECT 본인 행만(B는 A 프로필 조회 불가), 가입 닉네임은 메타데이터 nickname 공백 제거·20자(없으면 NULL),
 --                                  65자·공백 닉네임 -> chk_users_nickname_length check_violation.
---   R114-01 DB fixture 역할       게임 월 예산 80%·100% 알림(예정+확정·end_date 귀속·포인트 할인 후 금액·정기 구독 포함·game_id 없음/취소/환불 제외),
+--   R114/R120-01 DB fixture 역할  게임 월 예산 알림(확정 지출만·100% 단일 임계치·예정/취소/환불/game_id 없음 제외),
 --                                  한 달 종류별 1회·같은 날 재실행 0건·토글 false 제외·100% 직행 시 100만·본문 금액 미포함·내부 함수 권한.
 --   R114-02 DB fixture 역할       MONTHLY_REPORT 1일만·전월 확정 합·전월 대비 ±%·전월 기록 없음·예산 초과 게임 수·토글 false/확정 0건 제외·재실행 0건.
 --   R115-01 authenticated / I1    가져오기 행 CONFIRMED·WALLET·자산 미차감·할인/포인트 0·제목 trim·빈 메모 NULL, 가져오기와 환불 후
@@ -6134,9 +6136,7 @@ BEGIN
     INSERT INTO public.notification_settings(user_id, game_budget_alert, monthly_report) VALUES (v_g2, false, false)
     ON CONFLICT (user_id) DO UPDATE SET game_budget_alert = false, monthly_report = false;
 
-    -- G1 October usage (114-1 cases): confirmed after point discount 5000, PLANNED ending in October 2000,
-    -- '정기 구독' with the game 1000 -> 8000 (80%). Excluded: PLANNED ending in November, cancelled, refunded, no game_id.
-    -- Using target_date instead of end_date for PLANNED rows would give 7000 (70%) and no alert.
+    -- G1: CONFIRMED 5000 + '정기 구독' 1000 = 6000. PLANNED/취소/환불/game_id 없는 행은 집계 제외함.
     INSERT INTO public.expenses(user_id, game_id, title, category, status, target_date, original_price, point_discount_amount, used_points, point_platform, final_amount)
     VALUES (v_g1, v_game, 'R114 confirmed', '게임', 'CONFIRMED', DATE '2026-10-05', 6000, 1000, 1000, 'GOOGLE_PLAY', 5000);
     INSERT INTO public.expenses(user_id, game_id, title, category, status, target_date, start_date, end_date, original_price, final_amount)
@@ -6149,15 +6149,14 @@ BEGIN
     VALUES (v_g1, v_game, 'R114 game subscription', '정기 구독', 'CONFIRMED', DATE '2026-10-12', 1000, 1000);
     INSERT INTO public.expenses(user_id, title, category, status, target_date, original_price, final_amount)
     VALUES (v_g1, 'R114 no game', '게임', 'CONFIRMED', DATE '2026-10-12', 9000, 9000);
-    -- G2 is over budget but has the alert toggle off; G4 jumps straight past 100%.
+    -- G2 is over budget but has the alert toggle off; G4 is already over 100%.
     INSERT INTO public.expenses(user_id, game_id, title, category, status, target_date, original_price, final_amount)
     VALUES (v_g2, v_game, 'R114 g2', '게임', 'CONFIRMED', DATE '2026-10-05', 5000, 5000),
            (v_g4, v_game, 'R114 g4', '게임', 'CONFIRMED', DATE '2026-10-05', 5000, 5000);
 
     PERFORM public.enqueue_game_budget_notifications(DATE '2026-10-15');
-    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_80' AND source_id = v_game AND scheduled_for = DATE '2026-10-01') <> 1
-       OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_100') THEN
-        RAISE EXCEPTION 'FAIL: R114 80%% alert for exactly 8000 of 10000';
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g1 AND kind LIKE 'GAME_BUDGET_%') THEN
+        RAISE EXCEPTION 'FAIL: R120 alert created below 100%% confirmed spend';
     END IF;
     IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g2 AND kind LIKE 'GAME_BUDGET_%') THEN
         RAISE EXCEPTION 'FAIL: R114 alert created although game_budget_alert=false';
@@ -6166,18 +6165,24 @@ BEGIN
        OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g4 AND kind = 'GAME_BUDGET_80') THEN
         RAISE EXCEPTION 'FAIL: R114 a user past 100%% must get only GAME_BUDGET_100';
     END IF;
-    -- Same-day re-run adds nothing.
+    -- Same-day re-run adds nothing. 85% confirmed spend remains silent; only 100% emits a notice.
     v_n := public.enqueue_game_budget_notifications(DATE '2026-10-15');
     IF v_n <> 0 THEN
         RAISE EXCEPTION 'FAIL: R114 re-run created % alerts', v_n;
     END IF;
-    -- G1 reaches 100% later in the month: GAME_BUDGET_100 once, the 80% row stays single.
     INSERT INTO public.expenses(user_id, game_id, title, category, status, target_date, original_price, final_amount)
-    VALUES (v_g1, v_game, 'R114 confirmed 2', '게임', 'CONFIRMED', DATE '2026-10-13', 2000, 2000);
+    VALUES (v_g1, v_game, 'R120 confirmed 85 percent', '게임', 'CONFIRMED', DATE '2026-10-13', 2500, 2500);
+    PERFORM public.enqueue_game_budget_notifications(DATE '2026-10-16');
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g1 AND kind LIKE 'GAME_BUDGET_%') THEN
+        RAISE EXCEPTION 'FAIL: R120 85%% confirmed spend generated a notice';
+    END IF;
+    -- G1 reaches 100% later in the month: GAME_BUDGET_100 once.
+    INSERT INTO public.expenses(user_id, game_id, title, category, status, target_date, original_price, final_amount)
+    VALUES (v_g1, v_game, 'R114 confirmed 2', '게임', 'CONFIRMED', DATE '2026-10-14', 1500, 1500);
     PERFORM public.enqueue_game_budget_notifications(DATE '2026-10-20');
     PERFORM public.enqueue_game_budget_notifications(DATE '2026-10-21');
     IF (SELECT count(*) FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_100') <> 1
-       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_80') <> 1 THEN
+       OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_80') THEN
         RAISE EXCEPTION 'FAIL: R114 100%% alert not created exactly once';
     END IF;
     SELECT body INTO v_body FROM public.notifications WHERE user_id = v_g1 AND kind = 'GAME_BUDGET_100';
@@ -6188,7 +6193,7 @@ BEGIN
     -- The daily batch calls both helpers with the real KST date without raising.
     PERFORM public.enqueue_daily_notifications();
 END $$;
-\echo PASS: R114-01 game budget 80/100 alerts once per month, attribution cases, toggle off, re-run idempotent, privileges
+\echo PASS: R120 game budget confirmed-only 100 percent alert once per month, planned exclusion, toggle off, re-run idempotent, privileges
 
 -- R114-02) Monthly report on the 1st (114-3).
 DO $$
@@ -6215,10 +6220,10 @@ BEGIN
     END IF;
     PERFORM public.enqueue_monthly_report_notifications(DATE '2026-11-01');
 
-    -- G1: October confirmed 5000 + 1000 + 2000 + 9000 (no game) = 17000, no September record, game usage 10000 is not over 10000.
+    -- G1: October confirmed 5000 + 1000 + 2500 + 1500 + 9000 (no game) = 19000, no September record, game usage equals 10000.
     IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g1 AND kind = 'MONTHLY_REPORT'
                    AND source_id = v_g1 AND scheduled_for = DATE '2026-10-01' AND title = '10월 지출 리포트'
-                   AND body = '10월 확정 지출 17,000원(전월 기록 없음) · 예산 초과 게임 0개' AND link_path = '/dashboard/expenses') THEN
+                    AND body = '10월 확정 지출 19,000원(전월 기록 없음) · 예산 초과 게임 0개' AND link_path = '/dashboard/expenses') THEN
         RAISE EXCEPTION 'FAIL: R114 G1 report (%)', (SELECT body FROM public.notifications WHERE user_id = v_g1 AND kind = 'MONTHLY_REPORT');
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_g3 AND kind = 'MONTHLY_REPORT'
@@ -6729,6 +6734,139 @@ BEGIN
     DELETE FROM auth.users WHERE id IN (v_user_mobile, v_user_pc, v_user_off, v_user_no_settings, v_user_pending, v_user_android_label);
 END $$;
 \echo PASS: R119A opt-in daily alert, Samsung URL validation, idempotence, mobile-only claim and ordinary PC delivery
+
+
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_user_yesterday UUID := gen_random_uuid();
+    v_game UUID := gen_random_uuid();
+    v_game_planned_only UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_month_start DATE := date_trunc('month', (NOW() AT TIME ZONE 'Asia/Seoul')::date)::date;
+    v_next_month DATE := (date_trunc('month', (NOW() AT TIME ZONE 'Asia/Seoul')::date) + INTERVAL '1 month')::date;
+    v_inserted INTEGER;
+    v_alert_count INTEGER;
+    v_week_start TIMESTAMPTZ := date_trunc('week', NOW() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul';
+    v_day_start TIMESTAMPTZ := ((NOW() AT TIME ZONE 'Asia/Seoul')::date::timestamp AT TIME ZONE 'Asia/Seoul');
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_user, 'authenticated', 'authenticated', 'r120-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'),
+        (v_user_yesterday, 'authenticated', 'authenticated', 'r120-yesterday-' || replace(v_user_yesterday::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}');
+
+    INSERT INTO public.notification_settings(user_id, galaxy_store_attendance)
+    VALUES (v_user, true);
+    UPDATE public.notification_settings
+    SET galaxy_store_attendance = true,
+        galaxy_store_attendance_url = 'https://samsung.com/r120'
+    WHERE user_id = v_user;
+    UPDATE public.notification_settings
+    SET galaxy_store_url_updated_at = v_week_start - INTERVAL '1 second'
+    WHERE user_id = v_user;
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_settings
+        WHERE user_id = v_user AND galaxy_store_url_updated_at < v_week_start
+    ) THEN RAISE EXCEPTION 'FAIL: R120 stale Galaxy URL fixture was not set'; END IF;
+
+    -- Weekly reset clears the URL and timestamp while preserving the opt-in toggle.
+    PERFORM public.reset_weekly_galaxy_store_attendance_urls();
+    IF EXISTS (
+        SELECT 1 FROM public.notification_settings
+        WHERE user_id = v_user
+          AND (galaxy_store_attendance_url IS NOT NULL OR galaxy_store_url_updated_at IS NOT NULL OR galaxy_store_attendance IS DISTINCT FROM true)
+    ) THEN RAISE EXCEPTION 'FAIL: R120 weekly reset changed wrong Galaxy Store fields'; END IF;
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = 'https://samsung.com/r120-new' WHERE user_id = v_user;
+    PERFORM public.enqueue_daily_notifications();
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_settings
+        WHERE user_id = v_user AND galaxy_store_attendance_url = 'https://samsung.com/r120-new'
+          AND galaxy_store_url_updated_at >= v_week_start AND galaxy_store_attendance = true
+    ) THEN RAISE EXCEPTION 'FAIL: R120 daily guard cleared a current-week URL'; END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-galaxy-url-weekly-reset' AND schedule = '0 15 * * 0'
+    ) THEN RAISE EXCEPTION 'FAIL: R120 weekly reset cron schedule missing'; END IF;
+
+    INSERT INTO public.games (id, name, default_icon_url) VALUES
+        (v_game, 'R120 budget ' || replace(v_game::text, '-', ''), 'https://example.invalid/game.webp'),
+        (v_game_planned_only, 'R120 planned ' || replace(v_game_planned_only::text, '-', ''), 'https://example.invalid/game.webp');
+    INSERT INTO public.user_games (user_id, game_id, monthly_budget) VALUES
+        (v_user, v_game, 1000), (v_user, v_game_planned_only, 1000);
+    INSERT INTO public.expenses (user_id, game_id, title, category, status, target_date, original_price, final_amount)
+    VALUES
+        (v_user, v_game, 'R120 planned over budget', '게임', 'PLANNED', v_today, 2000, 2000),
+        (v_user, v_game, 'R120 confirmed below budget', '게임', 'CONFIRMED', v_today, 900, 900),
+        (v_user, v_game_planned_only, 'R120 planned only', '게임', 'PLANNED', v_today, 2000, 2000);
+    v_inserted := public.enqueue_game_budget_notifications(v_today);
+    IF v_inserted <> 0 OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user AND kind IN ('GAME_BUDGET_80','GAME_BUDGET_100')) THEN
+        RAISE EXCEPTION 'FAIL: R120 planned expenses or confirmed <100%% generated a game budget notice';
+    END IF;
+
+    INSERT INTO public.expenses (user_id, game_id, title, category, status, target_date, original_price, final_amount)
+    VALUES (v_user, v_game, 'R120 confirmed reaches budget', '게임', 'CONFIRMED', v_today, 100, 100);
+    v_inserted := public.enqueue_game_budget_notifications(v_today);
+    IF v_inserted <> 1 OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user AND kind = 'GAME_BUDGET_100' AND source_id = v_game AND scheduled_for = v_month_start) <> 1
+       OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user AND kind = 'GAME_BUDGET_80') THEN
+        RAISE EXCEPTION 'FAIL: R120 100 percent confirmed spend did not create exactly one GAME_BUDGET_100';
+    END IF;
+    IF public.enqueue_game_budget_notifications(v_today) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R120 game budget notice was not idempotent';
+    END IF;
+
+    -- Over-budget game count in the monthly report is CONFIRMED-only as well.
+    INSERT INTO public.expenses (user_id, game_id, title, category, status, target_date, original_price, final_amount)
+    VALUES (v_user, v_game, 'R120 confirmed above budget', '게임', 'CONFIRMED', v_today, 1, 1);
+    v_inserted := public.enqueue_monthly_report_notifications(v_next_month);
+    SELECT count(*) INTO v_alert_count FROM public.notifications
+    WHERE user_id = v_user AND kind = 'MONTHLY_REPORT' AND body LIKE '%예산 초과 게임 1개';
+    IF v_alert_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R120 monthly report over-budget game count did not use confirmed-only spend';
+    END IF;
+
+    -- Seed two same-day rows in answered/closed states as the admin, then confirm the user reaches the third slot.
+    PERFORM set_config('request.jwt.claim.sub', v_user::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user::text, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role','admin'))::text, true);
+    INSERT INTO public.feedback_requests(user_id, category, title, content, request_status)
+    VALUES (v_user, '기타', 'R120 answered fixture', 'seed', 'ANSWERED'),
+           (v_user, '기타', 'R120 closed fixture', 'seed', 'CLOSED');
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user::text, 'role', 'authenticated', 'app_metadata', '{}'::jsonb)::text, true);
+    INSERT INTO public.feedback_requests(user_id, category, title, content)
+    VALUES (v_user, '기타', 'R120 third', 'third');
+    BEGIN
+        INSERT INTO public.feedback_requests(user_id, category, title, content)
+        VALUES (v_user, '기타', 'R120 fourth', 'fourth');
+        RAISE EXCEPTION 'FAIL: R120 fourth same-day feedback request was accepted';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+        IF SQLERRM <> '하루 최대 3건까지만 건의를 등록할 수 있습니다.' THEN RAISE; END IF;
+    END;
+
+    -- Admin fixture inserts prior-day rows; an ordinary user's forged created_at is replaced with server time.
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user_yesterday::text, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role','admin'))::text, true);
+    INSERT INTO public.feedback_requests(user_id, category, title, content, created_at)
+    VALUES (v_user_yesterday, '기타', 'R120 yesterday 1', 'y', v_day_start - INTERVAL '1 second'),
+           (v_user_yesterday, '기타', 'R120 yesterday 2', 'y', v_day_start - INTERVAL '1 second'),
+           (v_user_yesterday, '기타', 'R120 yesterday 3', 'y', v_day_start - INTERVAL '1 second');
+    PERFORM set_config('request.jwt.claim.sub', v_user_yesterday::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user_yesterday::text, 'role', 'authenticated', 'app_metadata', '{}'::jsonb)::text, true);
+    INSERT INTO public.feedback_requests(user_id, category, title, content, created_at)
+    VALUES (v_user_yesterday, '기타', 'R120 current KST day', 'current day', v_day_start - INTERVAL '1 second');
+    IF NOT EXISTS (SELECT 1 FROM public.feedback_requests WHERE user_id = v_user_yesterday AND title = 'R120 current KST day' AND created_at >= v_day_start) THEN
+        RAISE EXCEPTION 'FAIL: R120 client-supplied created_at bypassed the daily limit timestamp';
+    END IF;
+
+    -- Admin is exempt; catalog request tables remain outside this trigger.
+    PERFORM set_config('request.jwt.claim.sub', v_user::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user::text, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role','admin'))::text, true);
+    INSERT INTO public.feedback_requests(user_id, category, title, content)
+    VALUES (v_user, '기타', 'R120 admin exemption', 'admin');
+    IF EXISTS (
+        SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+        WHERE NOT t.tgisinternal AND t.tgname='trg_enforce_daily_feedback_limit'
+          AND c.relname IN ('game_requests','schedule_requests','character_requests')
+    ) THEN RAISE EXCEPTION 'FAIL: R120 feedback limit unexpectedly covers catalog requests'; END IF;
+END $$;
+\echo PASS: R120 weekly Galaxy reset and guard, confirmed-only game budget alerts, monthly report consistency, and daily feedback limit/admin exemption
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

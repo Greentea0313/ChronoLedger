@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "run_id": "r120-alerts-feedback-limit-and-sw",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "67a23292007e4d5a5aadc024aa08b7c96b66aa3c",
+  "target_sha": "2d0af835690191350fd5807ceb91899aba340e83",
+  "status": "passed",
+  "created_at": "2026-11-30T03:40:00Z",
+  "finished_at": "2026-11-30T04:20:00Z",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Upgrade path: Base SCHEMA.sql then migration applied twice", "command": "psql -v ON_ERROR_STOP=1 -f SCHEMA.sql@67a2329; psql -f sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Upgrade path: TESTS.sql run twice (66 PASS lines each, final rollback PASS)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: db reset, Target SCHEMA.sql then migration applied twice", "command": "supabase db reset; psql -f sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: TESTS.sql run twice (66 PASS lines each, final rollback PASS)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "README check queries (column, cron 0 15 * * 0, functions, confirmed-only, trigger, GAME_BUDGET_80 kept, privileges)", "command": "psql -tA -f readme-check-queries.sql", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Ad hoc: daily guard clears a pre-week Galaxy URL and keeps a current-week URL and toggle (rolled back)", "command": "psql: BEGIN; fixture; SELECT enqueue_daily_notifications(); ROLLBACK", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Ad hoc: two concurrent sessions inserting the 3rd and 4th feedback row are serialized by the advisory lock (4th rejected, 3 rows)", "command": "psql session A (BEGIN; INSERT; pg_sleep(4); COMMIT) || psql session B (INSERT)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (89 files, 1189 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Static export build with inject-csp (14 HTML files), dummy public Supabase env", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Payment/refund RPCs unchanged", "command": "git diff 67a2329 2d0af83 -- sql/SCHEMA.sql | grep process_expense_payment|refund_expense_payment", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Real phone push tap opens the PWA (120-9)", "command": "user check after deploy (Step 4)", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}

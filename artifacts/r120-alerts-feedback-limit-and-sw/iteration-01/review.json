@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "run_id": "r120-alerts-feedback-limit-and-sw",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "67a23292007e4d5a5aadc024aa08b7c96b66aa3c",
+  "target_sha": "2d0af835690191350fd5807ceb91899aba340e83",
+  "status": "findings",
+  "created_at": "2026-11-30T04:20:00Z",
+  "findings": [
+    {
+      "id": "R120-REV-001",
+      "severity": "P3",
+      "file": "sql/tests/TESTS.sql",
+      "line": 6772,
+      "evidence": "The R120 block backdates galaxy_store_url_updated_at but then calls reset_weekly_galaxy_store_attendance_urls(); enqueue_daily_notifications() is only exercised with a current-week URL. The stale-URL branch of the daily guard (acceptance 120-2, first half) has no automated assertion. The reviewer verified it manually on the local DB (stale URL and timestamp cleared, toggle kept, current-week URL kept).",
+      "impact": "A future redefinition of enqueue_daily_notifications() could drop or break the delayed-cron guard without any test failing.",
+      "recommendation": "Before calling reset_weekly_galaxy_store_attendance_urls(), call enqueue_daily_notifications() with the backdated row and assert URL/timestamp are NULL and galaxy_store_attendance stays true."
+    },
+    {
+      "id": "R120-REV-002",
+      "severity": "P4",
+      "file": "src/types/database.types.ts",
+      "line": 106,
+      "evidence": "notification_settings Insert changed \"user_id\": string to \"user_id\"?: string. In SCHEMA.sql user_id is the primary key without a default.",
+      "impact": "Type checking no longer catches a notification_settings insert/upsert without user_id; it would fail at runtime (NOT NULL / RLS).",
+      "recommendation": "Restore \"user_id\": string in the Insert type."
+    },
+    {
+      "id": "R120-REV-003",
+      "severity": "P4",
+      "file": "sql/SCHEMA.sql",
+      "line": 2241,
+      "evidence": "The header comment of enqueue_monthly_report_notifications still says over-budget is the planned+confirmed sum (B2 rule), while the body now counts CONFIRMED rows by target_date only.",
+      "impact": "Misleading documentation for the next maintainer of the monthly report query.",
+      "recommendation": "Change the comment to the CONFIRMED-only rule (R120-B)."
+    },
+    {
+      "id": "R120-REV-004",
+      "severity": "P4",
+      "file": "src/components/game/request-submission-modal.tsx",
+      "line": 536,
+      "evidence": "isDailyLimitError is true for any SQLSTATE 23514 on a feedback insert, not only the daily-limit trigger message.",
+      "impact": "Any other check_violation on feedback_requests (title/content/category CHECK) would be shown as the daily-limit message. Client-side validation makes this unlikely today.",
+      "recommendation": "Match the trigger message ('하루 최대 3건') only, and keep the generic error for other 23514 codes."
+    }
+  ]
+}

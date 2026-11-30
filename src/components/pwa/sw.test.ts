@@ -167,8 +167,8 @@ describe("service worker 읽기 API 캐시", () => {
 })
 
 describe("PWA 정적 매니페스트 및 서비스 워커 셸 캐시 설정", () => {
-  it("SHELL_CACHE 버전이 v8(chronoledger-shell-v8)로 선언되어 있다", () => {
-    expect(source).toContain('const SHELL_CACHE = "chronoledger-shell-v8"')
+  it("SHELL_CACHE 버전이 v9(chronoledger-shell-v9)로 선언되어 있다", () => {
+    expect(source).toContain('const SHELL_CACHE = "chronoledger-shell-v9"')
   })
 
   it("푸시 배지 아이콘은 투명 배경 RGBA PNG이고 셸 캐시에 포함된다 (Android 흰 사각형 방지)", () => {
@@ -266,9 +266,12 @@ describe("service worker Web Push (R96)", () => {
     await waitPromise
     expect(sw.openWindow).toHaveBeenCalledWith("https://app.example/dashboard")
 
-    const focus = vi.fn().mockResolvedValue(undefined)
-    const navigate = vi.fn().mockResolvedValue(undefined)
-    sw.matchAll.mockResolvedValueOnce([{ url: "https://app.example/dashboard", focus, navigate }])
+    const existingClient: Record<string, unknown> = { url: "https://app.example/dashboard", visibilityState: "visible" }
+    const focus = vi.fn().mockResolvedValue(existingClient)
+    const navigate = vi.fn().mockResolvedValue(existingClient)
+    existingClient.focus = focus
+    existingClient.navigate = navigate
+    sw.matchAll.mockResolvedValueOnce([existingClient])
 
     sw.listeners.notificationclick({
       notification: { close, data: { link_path: "/dashboard/expenses" } },
@@ -276,8 +279,37 @@ describe("service worker Web Push (R96)", () => {
     })
     await waitPromise
 
-    expect(navigate).toHaveBeenCalledWith("https://app.example/dashboard/expenses")
     expect(focus).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith("https://app.example/dashboard/expenses")
+    expect(focus.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0])
+
+    sw.openWindow.mockClear()
+    const staleFocus = vi.fn().mockRejectedValue(new Error("cannot focus frozen window"))
+    const staleNavigate = vi.fn()
+    sw.matchAll.mockResolvedValueOnce([
+      { url: "https://app.example/dashboard", visibilityState: "hidden", focus: staleFocus, navigate: staleNavigate },
+    ])
+
+    sw.listeners.notificationclick({
+      notification: { close, data: { link_path: "/dashboard/expenses" } },
+      waitUntil: (p: Promise<unknown>) => void (waitPromise = p),
+    })
+    await waitPromise
+
+    expect(staleFocus).toHaveBeenCalledTimes(1)
+    expect(staleNavigate).not.toHaveBeenCalled()
+    expect(sw.openWindow).toHaveBeenCalledWith("https://app.example/dashboard/expenses")
+
+    sw.openWindow.mockClear()
+    sw.matchAll.mockResolvedValueOnce([
+      { url: "https://app.example/dashboard", focus: vi.fn().mockResolvedValue(null), navigate: vi.fn() },
+    ])
+    sw.listeners.notificationclick({
+      notification: { close, data: { link_path: "/dashboard/settings" } },
+      waitUntil: (p: Promise<unknown>) => void (waitPromise = p),
+    })
+    await waitPromise
+    expect(sw.openWindow).toHaveBeenCalledWith("https://app.example/dashboard/settings")
   })
 })
 

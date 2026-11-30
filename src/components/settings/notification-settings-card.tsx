@@ -71,7 +71,7 @@ const DAILY_AND_EVENT_OPTIONS: { key: Exclude<SettingKey, "push_enabled">; label
   {
     key: "game_budget_alert",
     label: "게임 예산 알림",
-    description: "게임별 월 예산의 80%·100%에 도달하면 오전 9시(KST)에 게임마다 한 번씩 알려줌(최대 하루 늦을 수 있음). 금액은 표시하지 않음.",
+    description: "구독 게임의 이번 달 확정 지출이 설정한 월 예산(100%)에 도달하면 알림을 받습니다.",
   },
   {
     key: "monthly_report",

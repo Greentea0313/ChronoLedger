@@ -6,7 +6,7 @@
  * 3) 공개 게임·캐릭터 아이콘: Supabase Storage public/game-assets GET 응답만 Cache-First(상한 500)로 캐시한다.
  *    - 비공개 버킷(user-icons 등)은 절대 가로채거나 캐시하지 않는다.
  * 쓰기(비-GET) 요청은 절대 가로채지 않는다. */
-const SHELL_CACHE = "chronoledger-shell-v8"
+const SHELL_CACHE = "chronoledger-shell-v9"
 const DATA_CACHE = "chronoledger-data-v1"
 const GAME_ASSET_CACHE = "chronoledger-game-assets-v1"
 const GAME_ASSET_CACHE_LIMIT = 500
@@ -239,15 +239,31 @@ self.addEventListener("notificationclick", (event) => {
   const targetUrl = new URL(linkPath, self.location.origin).toString()
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
+      const sameOriginClients = []
       for (const client of windowClients) {
         try {
           if (new URL(client.url).origin === self.location.origin) {
-            const navPromise = typeof client.navigate === "function" ? client.navigate(targetUrl).catch(() => client) : Promise.resolve(client)
-            return navPromise.then(() => (typeof client.focus === "function" ? client.focus() : undefined))
+            sameOriginClients.push(client)
           }
         } catch {
           // Ignore malformed client URL and continue scanning.
+        }
+      }
+      sameOriginClients.sort((a, b) => Number(b.visibilityState === "visible") - Number(a.visibilityState === "visible"))
+
+      for (const client of sameOriginClients) {
+        if (typeof client.focus !== "function") continue
+        try {
+          const focused = await client.focus()
+          if (!focused) continue
+          const navTarget = typeof focused.navigate === "function" ? focused : client
+          if (focused.url !== targetUrl && typeof navTarget.navigate === "function") {
+            await navTarget.navigate(targetUrl).catch(() => undefined)
+          }
+          return focused
+        } catch {
+          // Try next candidate or fall back to openWindow.
         }
       }
       return self.clients.openWindow(targetUrl)
