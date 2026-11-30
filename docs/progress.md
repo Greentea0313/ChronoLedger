@@ -425,3 +425,4 @@
   - `R94`: 첨부 이미지(픽업지지 스타일)와 같이 주차별 리스트를 날짜순(`MM/DD(요일)` + `TODAY`) 타임라인 행 및 캐릭터 아바타(우하단 게임 아이콘 배지 오버레이) 레이아웃으로 개편하는 과제를 등록함.
 
 > 2026-11-12 이전 기록은 [`docs/archive/progress-archive.md`](archive/progress-archive.md)로 옮김.
+- **2026-11-30 (`R122` Step 1 완료 — GPT Codex Maker)**: Target `73c2b7e3e752b4196674ca61396e2b1891f9a603` 커밋함(미병합·미push). 비공개 `user-icons` WebP/GIF 2 MiB 버킷, canonical 경로 RLS, `user_characters`·`user_games` GIF/WebP 제약 및 README·전체 롤백 테스트를 추가함. 구버전·신규 스키마 두 경로에서 마이그레이션 각 2회와 `TESTS.sql` PASS, tsc·lint·Vitest 1,202건 통과함. 다음: Step 2 `Gemini 4 Neon (High)` 클라이언트 GIF 구현임.
