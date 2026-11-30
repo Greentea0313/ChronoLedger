@@ -50,6 +50,9 @@ interface WeeklyScheduleListProps {
   expenses: WeeklyExpenseEntry[] | null
   onSelectDate: (date: string) => void
   onSelectExpense?: (expenseId: string) => void
+  onConfirmExpense?: (expenseId: string) => void
+  confirmDisabled?: boolean
+  confirmedScheduleIds?: ReadonlySet<string>
   onPrevMonth: () => void
   onNextMonth: () => void
   /** R35 favourites (omit onToggleFavorite for guests to hide the controls). */
@@ -88,6 +91,11 @@ function slashDate(date: string): string {
 function dateWithWeekday(date: string): string {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay()
   return `${slashDate(date)}(${WEEKDAYS[day]})`
+}
+
+function dayWithWeekday(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay()
+  return `${date.slice(8, 10)}(${WEEKDAYS[day]})`
 }
 
 function matchesFilters(schedule: WeeklyScheduleEntry, typeFilter: WeeklyTypeFilter, pickupFilter: WeeklyPickupFilter, clock: ScheduleClock): boolean {
@@ -150,6 +158,9 @@ export function WeeklyScheduleList({
   expenses,
   onSelectDate,
   onSelectExpense,
+  onConfirmExpense,
+  confirmDisabled,
+  confirmedScheduleIds,
   onPrevMonth,
   onNextMonth,
   favoriteScheduleIds,
@@ -318,6 +329,7 @@ export function WeeklyScheduleList({
                       {rows.map(({ schedule, carried, displayDate }, rowIndex) => {
                         const showDate = rowIndex === 0 || rows[rowIndex - 1].displayDate !== displayDate
                         const isToday = displayDate === todayDate
+                        const isExpenseConfirmed = Boolean(confirmedScheduleIds?.has(schedule.id))
                         // Carried-over schedules select this week's first day.
                         return (
                           <li key={schedule.id} data-testid="timeline-row" className="flex items-center gap-2">
@@ -337,7 +349,11 @@ export function WeeklyScheduleList({
                               type="button"
                               onClick={() => onSelectDate(displayDate)}
                               aria-pressed={selectedDate === displayDate}
-                              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2 text-left text-sm hover:border-line-control"
+                              data-expense-confirmed={isExpenseConfirmed ? "true" : undefined}
+                              className={cn(
+                                "flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2 text-left text-sm hover:border-line-control",
+                                isExpenseConfirmed && "opacity-55",
+                              )}
                             >
                               <ScheduleAvatar schedule={schedule} />
                               <span className="min-w-0 flex-1">
@@ -389,20 +405,48 @@ export function WeeklyScheduleList({
                       </h4>
                       {expensesOpen && (
                         <ul id={`week-panel-${expenseKey}`} className="space-y-1.5">
-                          {weekExpenses.map((expense) => (
-                            <li key={`expense-${expense.id}`}>
-                              <button
-                                type="button"
-                                onClick={() => onSelectExpense?.(expense.id)}
-                                aria-label={`${expense.title} 상세`}
-                                className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 py-2 text-left text-sm hover:border-line-control"
-                              >
-                                <span className="min-w-0 flex-1 truncate text-content">{expense.title}</span>
-                                <span className="text-xs text-content-muted">{expense.status === "PLANNED" ? "예정" : "확정"}</span>
-                                <span className="font-semibold text-info">{`${expense.amount.toLocaleString()} 원`}</span>
-                              </button>
-                            </li>
-                          ))}
+                          {weekExpenses.map((expense) => {
+                            const isConfirmed = expense.status === "CONFIRMED"
+                            return (
+                              <li key={`expense-${expense.id}`}>
+                                <div
+                                  data-testid="expense-row"
+                                  className={cn(
+                                    "flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-2 text-sm hover:border-line-control",
+                                    isConfirmed && "opacity-65",
+                                  )}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => onSelectExpense?.(expense.id)}
+                                    aria-label={`${expense.title} 상세`}
+                                    className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
+                                  >
+                                    <span
+                                      data-testid="expense-due-date"
+                                      className="w-[46px] shrink-0 text-xs font-semibold tabular-nums text-content-secondary"
+                                    >
+                                      {dayWithWeekday(expense.date)}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-content">{expense.title}</span>
+                                    <span className="shrink-0 text-xs text-content-muted">{expense.status === "PLANNED" ? "예정" : "확정"}</span>
+                                    <span className="shrink-0 font-semibold text-info">{`${expense.amount.toLocaleString()} 원`}</span>
+                                  </button>
+                                  {expense.status === "PLANNED" && onConfirmExpense && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onConfirmExpense(expense.id)}
+                                      disabled={confirmDisabled}
+                                      aria-label={`${expense.title} 확정`}
+                                      className="shrink-0 rounded border border-primary/40 bg-primary/10 px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      확정
+                                    </button>
+                                  )}
+                                </div>
+                              </li>
+                            )
+                          })}
                         </ul>
                       )}
                     </section>

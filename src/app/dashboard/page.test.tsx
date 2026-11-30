@@ -27,6 +27,8 @@ function createQueryBuilder() {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
+    in: vi.fn(),
+    order: vi.fn(),
     maybeSingle: vi.fn(),
     gte: vi.fn(),
     lt: vi.fn(),
@@ -34,6 +36,8 @@ function createQueryBuilder() {
   }
   query.select.mockReturnValue(query)
   query.eq.mockReturnValue(query)
+  query.in.mockReturnValue(query)
+  query.order.mockReturnValue(query)
   query.gte.mockReturnValue(query)
   query.lt.mockReturnValue(query)
   query.or.mockReturnValue(query)
@@ -42,6 +46,7 @@ function createQueryBuilder() {
 
 function createThenableBuilder(data: unknown[]) {
   const query = createQueryBuilder()
+  query.maybeSingle.mockResolvedValue({ data: data[0] ?? null, error: null })
   Object.assign(query, {
     then: (resolve: (value: unknown) => unknown) => resolve({ data, error: null }),
   })
@@ -1278,5 +1283,98 @@ describe("DashboardPage summary bar (R105)", () => {
     expect(screen.getByTestId("summary-budget-remaining").textContent).toBe("-")
     expect(screen.getAllByText("로그인 후 확인")).toHaveLength(2)
     expect(screen.getByTestId("summary-card-week").textContent).toContain("전체 일정 기준")
+  })
+})
+
+describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim", () => {
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.localStorage.setItem("chronoledger:game-onboarding-dismissed:user-1", "1")
+    loadSchedulePreference.mockResolvedValue({ showUnofficialSchedules: false, isAvailable: true })
+    ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
+  })
+
+  it("opens the payment confirmation modal from [확정] and dims only schedules whose linked expenses are all CONFIRMED", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-1" }, isLoading: false })
+
+    const finance = createQueryBuilder()
+    finance.maybeSingle.mockResolvedValue({ data: { total_asset: 500000, default_budget: 200000 }, error: null })
+    const budget = createQueryBuilder()
+    budget.maybeSingle.mockResolvedValue({ data: null, error: null })
+
+    const schedulesData = [
+      { id: "s-confirmed-direct", title: "확정 버전", schedule_type: "VERSION", start_date: today, end_date: today, game_id: "g1", is_official: true },
+      { id: "s-confirmed-pickup", title: "확정 픽업", schedule_type: "PICKUP", start_date: today, end_date: today, game_id: "g1", is_official: true },
+      { id: "s-mixed", title: "혼합 픽업", schedule_type: "PICKUP", start_date: today, end_date: today, game_id: "g1", is_official: true },
+      { id: "s-none", title: "지출 없음", schedule_type: "CONTENTS", start_date: today, end_date: today, game_id: "g1", is_official: true },
+    ]
+    const expensesData = [
+      { id: "e-c1", title: "패스 확정", final_amount: 12000, original_price: 12000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: "s-confirmed-direct", pickup_schedule_id: null },
+      { id: "e-c2", title: "트럭 확정", final_amount: 119000, original_price: 119000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-confirmed-pickup" },
+      { id: "e-c3", title: "혼합 확정분", final_amount: 10000, original_price: 10000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-mixed" },
+      { id: "e-p1", title: "혼합 예정분", final_amount: 33000, original_price: 33000, status: "PLANNED", target_date: today, end_date: today, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-mixed" },
+      { id: "e-x1", title: "취소된 지출", final_amount: 5000, original_price: 5000, status: "CANCELLED", target_date: today, end_date: null, game_id: "g1", schedule_id: "s-none", pickup_schedule_id: null },
+    ]
+
+    from.mockImplementation((table: string) => {
+      switch (table) {
+        case "user_finances": return finance
+        case "monthly_budgets": return budget
+        case "game_schedules": return createThenableBuilder(schedulesData)
+        case "expenses": return createThenableBuilder(expensesData)
+        case "user_games": return createThenableBuilder([{ game_id: "g1", games: { name: "테스트 게임", default_icon_url: "" } }])
+        case "games": return createThenableBuilder([{ id: "g1", name: "테스트 게임", default_icon_url: "" }])
+        default: return createThenableBuilder([])
+      }
+    })
+
+    render(<DashboardPage />)
+    expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
+    fireEvent.click(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "전체" }))
+
+    const currentWeek = screen.getAllByTestId("week-group").find((g) => g.getAttribute("data-current-week") === "true") as HTMLElement
+    const timeline = within(currentWeek).getByTestId("schedule-timeline")
+    const cardButtonFor = (title: string) => {
+      const row = within(timeline).getAllByTestId("timeline-row").find((el) => el.textContent?.includes(title)) as HTMLElement
+      return within(row).getAllByRole("button")[0]
+    }
+
+    expect(cardButtonFor("확정 버전").getAttribute("data-expense-confirmed")).toBe("true")
+    expect(cardButtonFor("확정 픽업").getAttribute("data-expense-confirmed")).toBe("true")
+    expect(cardButtonFor("혼합 픽업").getAttribute("data-expense-confirmed")).toBeNull()
+    expect(cardButtonFor("지출 없음").getAttribute("data-expense-confirmed")).toBeNull()
+
+    // Click [확정] on the planned expense and verify payment confirmation modal opens.
+    fireEvent.click(within(currentWeek).getByRole("button", { name: "혼합 예정분 확정" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.textContent).toContain("혼합 예정분")
+    expect(dialog.textContent).toContain("결제")
+  })
+
+  it("keeps schedules undimmed in guest mode", async () => {
+    useAuth.mockReturnValue({ user: null, isLoading: false })
+    from.mockImplementation((table: string) => {
+      switch (table) {
+        case "game_schedules":
+          return createThenableBuilder([
+            { id: "s1", title: "게스트 픽업", schedule_type: "PICKUP", start_date: today, end_date: today, game_id: "g1", is_official: true },
+          ])
+        case "games":
+          return createThenableBuilder([{ id: "g1", name: "테스트 게임", default_icon_url: "" }])
+        default:
+          return createThenableBuilder([])
+      }
+    })
+
+    render(<DashboardPage />)
+    expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
+    const currentWeek = screen.getAllByTestId("week-group").find((g) => g.getAttribute("data-current-week") === "true") as HTMLElement
+    const row = within(currentWeek).getAllByTestId("timeline-row").find((el) => el.textContent?.includes("게스트 픽업")) as HTMLElement
+    expect(within(row).getAllByRole("button")[0].getAttribute("data-expense-confirmed")).toBeNull()
   })
 })

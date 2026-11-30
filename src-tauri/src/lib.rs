@@ -1,7 +1,104 @@
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, Manager};
 
+const DESKTOP_PREFS_FILE_NAME: &str = "desktop-prefs.json";
+const RESOLUTION_720P: &str = "720p";
+const RESOLUTION_900P: &str = "900p";
+const DEFAULT_STARTUP_RESOLUTION: &str = RESOLUTION_900P;
+
 struct CloseToTrayState(AtomicBool);
+
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+struct DesktopPrefs {
+  #[serde(default)]
+  startup_resolution: Option<String>,
+}
+
+fn normalize_startup_resolution(value: &str) -> Option<&'static str> {
+  match value {
+    RESOLUTION_720P => Some(RESOLUTION_720P),
+    RESOLUTION_900P => Some(RESOLUTION_900P),
+    _ => None,
+  }
+}
+
+fn resolution_logical_size(resolution: &str) -> Option<(f64, f64)> {
+  match resolution {
+    RESOLUTION_720P => Some((1280.0, 720.0)),
+    RESOLUTION_900P => Some((1600.0, 900.0)),
+    _ => None,
+  }
+}
+
+fn parse_startup_resolution_json(contents: &str) -> &'static str {
+  serde_json::from_str::<DesktopPrefs>(contents)
+    .ok()
+    .and_then(|prefs| {
+      prefs
+        .startup_resolution
+        .as_deref()
+        .and_then(normalize_startup_resolution)
+    })
+    .unwrap_or(DEFAULT_STARTUP_RESOLUTION)
+}
+
+fn desktop_prefs_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+  let config_dir = app
+    .path()
+    .app_config_dir()
+    .map_err(|err| format!("Failed to resolve app config directory: {err}"))?;
+  Ok(config_dir.join(DESKTOP_PREFS_FILE_NAME))
+}
+
+fn read_startup_resolution(app: &tauri::AppHandle) -> String {
+  let Ok(path) = desktop_prefs_path(app) else {
+    return DEFAULT_STARTUP_RESOLUTION.to_string();
+  };
+  let Ok(contents) = std::fs::read_to_string(path) else {
+    return DEFAULT_STARTUP_RESOLUTION.to_string();
+  };
+  parse_startup_resolution_json(&contents).to_string()
+}
+
+fn write_startup_resolution(app: &tauri::AppHandle, resolution: &str) -> Result<(), String> {
+  let path = desktop_prefs_path(app)?;
+  if let Some(parent) = path.parent() {
+    std::fs::create_dir_all(parent)
+      .map_err(|err| format!("Failed to create app config directory: {err}"))?;
+  }
+  let prefs = DesktopPrefs {
+    startup_resolution: Some(resolution.to_string()),
+  };
+  let serialized = serde_json::to_string(&prefs)
+    .map_err(|err| format!("Failed to serialize desktop prefs: {err}"))?;
+  std::fs::write(&path, serialized)
+    .map_err(|err| format!("Failed to write desktop prefs: {err}"))?;
+  Ok(())
+}
+
+#[cfg(desktop)]
+fn apply_startup_resolution_to_main(app: &tauri::AppHandle, resolution: &str) {
+  let Some((width, height)) = resolution_logical_size(resolution) else {
+    return;
+  };
+  let Some(window) = app.get_webview_window("main") else {
+    return;
+  };
+  let is_fullscreen = window.is_fullscreen().unwrap_or(false);
+  let is_maximized = window.is_maximized().unwrap_or(false);
+  if !is_fullscreen && !is_maximized {
+    if let Err(err) = window.set_size(tauri::Size::Logical(tauri::LogicalSize::new(width, height))) {
+      log::warn!("Failed to set main window size to {width}x{height}: {err}");
+    }
+    if let Err(err) = window.center() {
+      log::warn!("Failed to center main window: {err}");
+    }
+  }
+}
+
+#[cfg(not(desktop))]
+fn apply_startup_resolution_to_main(_app: &tauri::AppHandle, _resolution: &str) {}
 
 #[tauri::command]
 fn set_close_to_tray(enabled: bool, state: tauri::State<'_, CloseToTrayState>) {
@@ -11,6 +108,21 @@ fn set_close_to_tray(enabled: bool, state: tauri::State<'_, CloseToTrayState>) {
 #[tauri::command]
 fn get_close_to_tray(state: tauri::State<'_, CloseToTrayState>) -> bool {
   state.0.load(Ordering::Relaxed)
+}
+
+#[tauri::command]
+fn get_startup_resolution(app: tauri::AppHandle) -> String {
+  read_startup_resolution(&app)
+}
+
+#[tauri::command]
+fn set_startup_resolution(resolution: String, app: tauri::AppHandle) -> Result<String, String> {
+  let Some(normalized) = normalize_startup_resolution(resolution.as_str()) else {
+    return Err(format!("Unsupported startup resolution: {resolution}"));
+  };
+  write_startup_resolution(&app, normalized)?;
+  apply_startup_resolution_to_main(&app, normalized);
+  Ok(normalized.to_string())
 }
 
 fn restore_main_window(app: &tauri::AppHandle) {
@@ -36,7 +148,12 @@ pub fn run() {
     // R110: signed self-update from GitHub Releases (latest.json) and restart after install.
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(tauri_plugin_process::init())
-    .invoke_handler(tauri::generate_handler![set_close_to_tray, get_close_to_tray])
+    .invoke_handler(tauri::generate_handler![
+      set_close_to_tray,
+      get_close_to_tray,
+      get_startup_resolution,
+      set_startup_resolution
+    ])
     .on_window_event(|window, event| {
       if window.label() == "main" {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -73,6 +190,11 @@ pub fn run() {
       {
         use tauri::menu::{Menu, MenuItem};
         use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+        let startup_resolution = read_startup_resolution(app.handle());
+        if startup_resolution == RESOLUTION_720P {
+          apply_startup_resolution_to_main(app.handle(), &startup_resolution);
+        }
 
         let tray_setup: tauri::Result<()> = (|| {
           let open_item = MenuItem::with_id(app, "open", "ChronoLedger 열기", true, None::<&str>)?;
@@ -127,4 +249,44 @@ pub fn run() {
     })
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn normalize_startup_resolution_accepts_only_720p_and_900p() {
+    assert_eq!(normalize_startup_resolution("720p"), Some("720p"));
+    assert_eq!(normalize_startup_resolution("900p"), Some("900p"));
+    assert_eq!(normalize_startup_resolution("1080p"), None);
+    assert_eq!(normalize_startup_resolution("720P"), None);
+    assert_eq!(normalize_startup_resolution("../desktop-prefs.json"), None);
+    assert_eq!(normalize_startup_resolution(""), None);
+  }
+
+  #[test]
+  fn resolution_logical_size_matches_presets() {
+    assert_eq!(resolution_logical_size("720p"), Some((1280.0, 720.0)));
+    assert_eq!(resolution_logical_size("900p"), Some((1600.0, 900.0)));
+    assert_eq!(resolution_logical_size("invalid"), None);
+  }
+
+  #[test]
+  fn parse_startup_resolution_json_falls_back_to_900p_on_invalid_input() {
+    assert_eq!(
+      parse_startup_resolution_json(r#"{"startup_resolution":"720p"}"#),
+      "720p"
+    );
+    assert_eq!(
+      parse_startup_resolution_json(r#"{"startup_resolution":"900p"}"#),
+      "900p"
+    );
+    assert_eq!(
+      parse_startup_resolution_json(r#"{"startup_resolution":"1080p"}"#),
+      "900p"
+    );
+    assert_eq!(parse_startup_resolution_json("not-json"), "900p");
+    assert_eq!(parse_startup_resolution_json("{}"), "900p");
+  }
 }
