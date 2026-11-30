@@ -1,7 +1,111 @@
 const MAX_INPUT_SIZE = 5 * 1024 * 1024;
+export const MAX_GIF_INPUT_SIZE = 2 * 1024 * 1024;
+export const MAX_GIF_DIMENSION = 4096;
 const IMAGE_FETCH_TIMEOUT_MS = 10_000;
 const IMAGE_PROXY_BASE_URL = "https://wsrv.nl/";
 const DEFAULT_OUTPUT_SIZE = 256;
+
+export interface PreparedPersonalImage {
+  blob: Blob;
+  contentType: "image/webp" | "image/gif";
+  ext: "webp" | "gif";
+}
+
+const GIF87A_MAGIC = [0x47, 0x49, 0x46, 0x38, 0x37, 0x61] as const;
+const GIF89A_MAGIC = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61] as const;
+
+export function hasGifMagicBytes(bytes: Uint8Array): boolean {
+  if (bytes.length < 6) return false;
+  const is87a = GIF87A_MAGIC.every((byte, idx) => bytes[idx] === byte);
+  const is89a = GIF89A_MAGIC.every((byte, idx) => bytes[idx] === byte);
+  return is87a || is89a;
+}
+
+async function readHeadBytes(blob: Blob, length: number): Promise<Uint8Array> {
+  const slice = blob.slice(0, length);
+  if (typeof slice.arrayBuffer === "function") {
+    return new Uint8Array(await slice.arrayBuffer());
+  }
+  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result instanceof ArrayBuffer) resolve(reader.result);
+      else reject(new Error("파일 헤더를 읽지 못했습니다."));
+    };
+    reader.onerror = () => reject(new Error("파일 헤더를 읽지 못했습니다."));
+    reader.readAsArrayBuffer(slice);
+  });
+  return new Uint8Array(buffer);
+}
+
+/**
+ * 파일의 MIME 타입이 image/gif이거나 첫 6바이트가 GIF87a/GIF89a 시그니처인지 판별합니다.
+ */
+export async function isGifFile(file: File): Promise<boolean> {
+  if (file.type.toLowerCase() === "image/gif") return true;
+  try {
+    const head = await readHeadBytes(file, 6);
+    return hasGifMagicBytes(head);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 개인 이미지용 GIF 파일을 검증하고(2MB 이하, GIF87a/GIF89a 시그니처, 디코딩 가능, 4096px 이하),
+ * 캔버스 재인코딩 없이 원본 바이트를 보존한 image/gif Blob을 반환합니다.
+ */
+export async function validateGifFile(file: File): Promise<Blob> {
+  if (file.size > MAX_GIF_INPUT_SIZE) {
+    throw new Error("GIF 이미지는 2MB 이하만 업로드 가능합니다.");
+  }
+
+  let head: Uint8Array;
+  try {
+    head = await readHeadBytes(file, 6);
+  } catch {
+    throw new Error("올바른 GIF 이미지 파일이 아닙니다.");
+  }
+  if (!hasGifMagicBytes(head)) {
+    throw new Error("올바른 GIF 이미지 파일이 아닙니다.");
+  }
+
+  let image: HTMLImageElement;
+  try {
+    image = await createImage(file);
+  } catch {
+    throw new Error("올바른 GIF 이미지 파일이 아닙니다.");
+  }
+
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  if (width <= 0 || height <= 0) {
+    throw new Error("올바른 GIF 이미지 파일이 아닙니다.");
+  }
+  if (width > MAX_GIF_DIMENSION || height > MAX_GIF_DIMENSION) {
+    throw new Error("GIF 해상도는 가로·세로 4096px 이하만 지원합니다.");
+  }
+
+  return file.slice(0, file.size, "image/gif");
+}
+
+/**
+ * 개인 이미지 업로드용 헬퍼(R122):
+ * - GIF(최대 2MB, 4096px 이하)는 캔버스 재인코딩 없이 원본 바이트와 모든 애니메이션 프레임을 보존합니다.
+ * - PNG/JPG/JPEG/WebP는 기존 resizeImageToWebP(256x256 WebP, 100KB 이하)로 변환합니다.
+ */
+export async function preparePersonalImageBlob(
+  source: File | string,
+  outputSize: number = DEFAULT_OUTPUT_SIZE,
+): Promise<PreparedPersonalImage> {
+  const file = typeof source === "string" ? await fetchImageFile(source, outputSize) : source;
+  if (await isGifFile(file)) {
+    const blob = await validateGifFile(file);
+    return { blob, contentType: "image/gif", ext: "gif" };
+  }
+  const blob = await resizeImageToWebP(file, outputSize);
+  return { blob, contentType: "image/webp", ext: "webp" };
+}
 
 /**
  * 5MB 이하의 PNG/JPG/JPEG/WebP 이미지를 입력받아
@@ -119,12 +223,18 @@ export async function fetchImageFile(url: string, outputSize: number = DEFAULT_O
     const blob = await fetchImageBlob(parsedUrl.toString());
     return new File([blob], "game-icon", { type: blob.type });
   } catch {
+    const isGifUrl = parsedUrl.pathname.toLowerCase().endsWith(".gif");
     const proxyUrl = new URL(IMAGE_PROXY_BASE_URL);
     proxyUrl.searchParams.set("url", parsedUrl.toString());
     proxyUrl.searchParams.set("w", String(outputSize));
     proxyUrl.searchParams.set("h", String(outputSize));
     proxyUrl.searchParams.set("fit", "cover");
-    proxyUrl.searchParams.set("output", "webp");
+    if (isGifUrl) {
+      proxyUrl.searchParams.set("output", "gif");
+      proxyUrl.searchParams.set("n", "-1");
+    } else {
+      proxyUrl.searchParams.set("output", "webp");
+    }
 
     try {
       const blob = await fetchImageBlob(proxyUrl.toString());

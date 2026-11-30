@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
-import { resizeImageToWebP } from "@/lib/image-resizer"
+import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { deleteProfileAvatar, downloadProfileAvatar, uploadProfileAvatar } from "@/lib/storage-upload"
 
 export function ProfileAvatarCard() {
@@ -89,7 +89,7 @@ export function ProfileAvatarCard() {
         <Button type="button" variant="outline" className="min-h-[44px]" disabled={isBusy || !isOnline} onClick={() => setIsDialogOpen(true)}>
           {previewUrl ? "사진 변경" : "사진 선택"}
         </Button>
-        <p className="text-xs text-content-secondary">URL·붙여넣기·파일(PNG, JPG, WebP · 5MB 이하)로 등록함.</p>
+        <p className="text-xs text-content-secondary">URL·붙여넣기·파일(PNG, JPG, WebP 5MB 이하 · GIF 2MB 이하)로 등록함.</p>
         {hasCustom && (
           <Button type="button" variant="outline" disabled={isBusy || !isOnline} onClick={() => void handleRemove()}>
             직접 올린 사진 삭제
@@ -105,8 +105,9 @@ export function ProfileAvatarCard() {
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
         title="프로필 사진 등록"
-        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환해 저장합니다."
-        convert={(file) => resizeImageToWebP(file)}
+        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF(2MB 이하)는 애니메이션 원본이 유지됩니다."
+        allowGif
+        convert={async (file) => (await preparePersonalImageBlob(file)).blob}
         previewSrc={(blob) => URL.createObjectURL(blob)}
         onRegister={handleRegister}
       />

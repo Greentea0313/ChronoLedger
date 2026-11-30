@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
-import { resizeImageToWebP } from "@/lib/image-resizer"
+import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { cn } from "@/lib/utils"
 import { useBoardSensors } from "@/lib/use-board-sensors"
 import {
@@ -330,8 +330,9 @@ function CharacterSettingsDialog({
         open={isIconDialogOpen}
         onOpenChange={setIsIconDialogOpen}
         title={`${character.name} 아이콘 등록`}
-        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환해 저장합니다."
-        convert={(file) => resizeImageToWebP(file)}
+        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF(2MB 이하)는 애니메이션 원본이 유지됩니다."
+        allowGif
+        convert={async (file) => (await preparePersonalImageBlob(file)).blob}
         previewSrc={(blob) => URL.createObjectURL(blob)}
         onRegister={(blob) => onChangeIcon(character, blob)}
       />

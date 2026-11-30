@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { assertIconDataUrlSize, convertIconSourceToDataUrl, getClipboardImageFile, MAX_ICON_DATA_URL_LENGTH, resizeImageToWebP } from "@/lib/image-resizer";
+import {
+  assertIconDataUrlSize,
+  convertIconSourceToDataUrl,
+  fetchImageFile,
+  getClipboardImageFile,
+  MAX_GIF_INPUT_SIZE,
+  MAX_ICON_DATA_URL_LENGTH,
+  preparePersonalImageBlob,
+  resizeImageToWebP,
+} from "@/lib/image-resizer";
 
 function imageResponse(contentType = "image/png") {
   return new Response(new Blob(["image"], { type: contentType }), {
@@ -184,5 +193,133 @@ describe("assertIconDataUrlSize", () => {
     const converted = await convertIconSourceToDataUrl(huge);
     expect(converted).toBe(huge);
     expect(() => assertIconDataUrlSize(converted)).toThrow("이미지 용량이 너무 큽니다");
+  });
+});
+
+function makeGifBytes(header: "GIF89a" | "GIF87a" = "GIF89a", extraPayload = [0x01, 0x00, 0x01, 0x00, 0x3b]): Uint8Array<ArrayBuffer> {
+  return new Uint8Array([...Array.from(header).map((ch) => ch.charCodeAt(0)), ...extraPayload]);
+}
+
+describe("preparePersonalImageBlob & GIF handling (R122)", () => {
+  let mockImageWidth = 256;
+  let mockImageHeight = 256;
+  let mockImageShouldFail = false;
+
+  beforeEach(() => {
+    mockImageWidth = 256;
+    mockImageHeight = 256;
+    mockImageShouldFail = false;
+
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = mockImageWidth;
+        height = mockImageHeight;
+        naturalWidth = mockImageWidth;
+        naturalHeight = mockImageHeight;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+
+        set src(_value: string) {
+          if (mockImageShouldFail) {
+            this.onerror?.();
+          } else {
+            this.onload?.();
+          }
+        }
+      },
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:gif-test");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
+      callback(new Blob(["webp"], { type: "image/webp" }));
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("preserves valid GIF89a and GIF87a original bytes without canvas re-encoding", async () => {
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+    const toBlobSpy = vi.spyOn(HTMLCanvasElement.prototype, "toBlob");
+
+    for (const header of ["GIF89a", "GIF87a"] as const) {
+      const rawBytes = makeGifBytes(header, [0x02, 0x03, 0x04, 0x05, 0x3b]);
+      const file = new File([rawBytes], "anim.gif", { type: "image/gif" });
+      const result = await preparePersonalImageBlob(file);
+
+      expect(result.ext).toBe("gif");
+      expect(result.contentType).toBe("image/gif");
+      expect(result.blob.type).toBe("image/gif");
+      expect(Array.from(new Uint8Array(await result.blob.arrayBuffer()))).toEqual(Array.from(rawBytes));
+    }
+
+    expect(getContextSpy).not.toHaveBeenCalled();
+    expect(toBlobSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects GIF files larger than 2MB", async () => {
+    const oversized = new Uint8Array(MAX_GIF_INPUT_SIZE + 1);
+    oversized.set(makeGifBytes("GIF89a"), 0);
+    const file = new File([oversized], "huge.gif", { type: "image/gif" });
+
+    await expect(preparePersonalImageBlob(file)).rejects.toThrow("GIF 이미지는 2MB 이하만 업로드 가능합니다.");
+  });
+
+  it("rejects spoofed files whose bytes do not match GIF magic signature", async () => {
+    const fakeGif = new File(["<html><body>not a gif</body></html>"], "fake.gif", { type: "image/gif" });
+    await expect(preparePersonalImageBlob(fakeGif)).rejects.toThrow("올바른 GIF 이미지 파일이 아닙니다.");
+  });
+
+  it("rejects corrupt GIF files that fail Image decoding", async () => {
+    mockImageShouldFail = true;
+    const corrupt = new File([makeGifBytes("GIF89a")], "corrupt.gif", { type: "image/gif" });
+    await expect(preparePersonalImageBlob(corrupt)).rejects.toThrow("올바른 GIF 이미지 파일이 아닙니다.");
+  });
+
+  it("rejects GIF files exceeding 4096px in width or height", async () => {
+    mockImageWidth = 4097;
+    mockImageHeight = 512;
+    const tooWide = new File([makeGifBytes("GIF89a")], "wide.gif", { type: "image/gif" });
+    await expect(preparePersonalImageBlob(tooWide)).rejects.toThrow("GIF 해상도는 가로·세로 4096px 이하만 지원합니다.");
+
+    mockImageWidth = 512;
+    mockImageHeight = 4097;
+    const tooTall = new File([makeGifBytes("GIF89a")], "tall.gif", { type: "image/gif" });
+    await expect(preparePersonalImageBlob(tooTall)).rejects.toThrow("GIF 해상도는 가로·세로 4096px 이하만 지원합니다.");
+  });
+
+  it("keeps PNG/WebP inputs converted to static WebP via resizeImageToWebP and keeps resizeImageToWebP rejecting GIF", async () => {
+    const png = new File(["png"], "icon.png", { type: "image/png" });
+    const prepared = await preparePersonalImageBlob(png);
+    expect(prepared.ext).toBe("webp");
+    expect(prepared.contentType).toBe("image/webp");
+
+    const gif = new File([makeGifBytes("GIF89a")], "anim.gif", { type: "image/gif" });
+    await expect(resizeImageToWebP(gif)).rejects.toThrow("PNG, JPG, JPEG, WebP 형식의 이미지만 지원합니다.");
+  });
+
+  it("uses output=gif and n=-1 on wsrv.nl fallback for .gif URLs and keeps output=webp for static URLs", async () => {
+    const gifBytes = makeGifBytes("GIF89a");
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("CORS failed"))
+      .mockResolvedValueOnce(
+        new Response(gifBytes, { status: 200, headers: { "content-type": "image/gif" } }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const fetched = await fetchImageFile("https://cdn.example.test/anim.GIF", 256);
+    expect(fetched.type).toBe("image/gif");
+
+    const proxyUrl = new URL(fetchMock.mock.calls[1][0]);
+    expect(proxyUrl.origin).toBe("https://wsrv.nl");
+    expect(proxyUrl.searchParams.get("output")).toBe("gif");
+    expect(proxyUrl.searchParams.get("n")).toBe("-1");
   });
 });

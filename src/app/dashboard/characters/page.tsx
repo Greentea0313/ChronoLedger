@@ -27,6 +27,7 @@ import {
   downloadUserIcon,
   getCustomCharacterIconPath,
   getCustomCharacterIconUrl,
+  getIconExtFromBlob,
   uploadCustomCharacterIcon,
 } from "@/lib/storage-upload"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
@@ -177,7 +178,7 @@ export default function CharactersPage() {
           .filter((row) => !!row.custom_icon_path)
           .map(async (row) => {
             try {
-              const url = await downloadUserIcon(userId, row.game_id)
+              const url = await downloadUserIcon(userId, row.game_id, row.custom_icon_path)
               if (url) iconMap[row.game_id] = url
             } catch {
               // Keep the default game icon.
@@ -320,20 +321,27 @@ export default function CharactersPage() {
   // R76: every preset change is applied at once and saved through one write queue.
   const presetBoard = usePresetBoard({ userId, presets, setPresets, reload: loadUserCharacterData, onNotice: setNotice })
 
-  // Download the user's custom icons for the selected game (cached per full object path).
-  const customIconKey = rowsForGame
-    .filter((row) => !!row.custom_icon_path)
-    .map((row) => row.character_id)
-    .join(",")
+  // Download the user's custom icons for the selected game (cached per slot).
+  const customIconEntries = useMemo(
+    () =>
+      rowsForGame
+        .filter((row): row is UserCharacterRow & { custom_icon_path: string } => !!row.custom_icon_path)
+        .map((row) => ({ characterId: row.character_id, path: row.custom_icon_path })),
+    [rowsForGame],
+  )
+  const customIconKey = customIconEntries.map((entry) => `${entry.characterId}:${entry.path}`).join(",")
   useEffect(() => {
     if (!userId || !customIconKey) return
     let cancelled = false
     const loadIcons = async () => {
       const next: Record<string, string> = {}
       await Promise.all(
-        customIconKey.split(",").map(async (characterId) => {
+        customIconKey.split(",").map(async (item) => {
+          const sep = item.indexOf(":")
+          const characterId = sep >= 0 ? item.slice(0, sep) : item
+          const customPath = sep >= 0 ? item.slice(sep + 1) : null
           try {
-            const url = await getCustomCharacterIconUrl(userId, characterId)
+            const url = await getCustomCharacterIconUrl(userId, characterId, customPath)
             if (url) next[characterId] = url
           } catch {
             // Fall back to the catalog default icon.
@@ -463,23 +471,26 @@ export default function CharactersPage() {
     await saveUserCharacter(character, { breakthrough_level: level })
   }
 
-  // R81: the blob is already a 256x256 WebP from the shared image dialog; returns the dialog error text (null = saved).
-  const handleChangeIcon = async (character: GameCharacter, webpBlob: Blob): Promise<string | null> => {
+  // R81/R122: the blob is either 256x256 WebP or original GIF from the shared image dialog; returns error text (null = saved).
+  const handleChangeIcon = async (character: GameCharacter, iconBlob: Blob): Promise<string | null> => {
     if (!userId) return "로그인이 필요합니다."
     if (isOffline()) return OFFLINE_WRITE_MESSAGE
     setNotice(null)
     setBusy(character.id, true)
+    let uploadedPath: string
     try {
-      await uploadCustomCharacterIcon(userId, character.id, webpBlob)
+      uploadedPath =
+        (await uploadCustomCharacterIcon(userId, character.id, iconBlob)) ??
+        getCustomCharacterIconPath(userId, character.id, getIconExtFromBlob(iconBlob))
     } catch (cause) {
       setBusy(character.id, false)
       return `아이콘 업로드에 실패했습니다: ${cause instanceof Error ? cause.message : "알 수 없는 오류"}`
     }
     setBusy(character.id, false)
-    const saved = await saveUserCharacter(character, { custom_icon_path: getCustomCharacterIconPath(userId, character.id) })
+    const saved = await saveUserCharacter(character, { custom_icon_path: uploadedPath })
     if (!saved) return "아이콘 정보를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
     try {
-      const url = await getCustomCharacterIconUrl(userId, character.id)
+      const url = await getCustomCharacterIconUrl(userId, character.id, uploadedPath)
       if (url) setCharacterIcons((prev) => ({ ...prev, [character.id]: url }))
     } catch {
       // The row is saved; the icon appears on the next load.

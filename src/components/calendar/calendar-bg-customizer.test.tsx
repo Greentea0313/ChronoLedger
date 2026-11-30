@@ -91,5 +91,25 @@ describe("CalendarBgCustomizer", () => {
     expect(panel.className).not.toMatch(/(^|\s)right-0(\s|$)/)
     expect(panel.className).toContain("max-w-[calc(100vw-2rem)]")
   })
+
+  it("배경 파일 입력이 GIF 형식을 허용한다 (R122)", () => {
+    render(
+      <CalendarBgCustomizer
+        hasCustomImage={false}
+        opacity={40}
+        tileOpacity={15}
+        blur="OFF"
+        onUploadBlob={vi.fn()}
+        onChangeOpacity={vi.fn()}
+        onChangeTileOpacity={vi.fn()}
+        onChangeBlur={vi.fn()}
+        onReset={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "배경 커스텀 설정" }))
+    const fileInput = screen.getByTestId("calendar-bg-file-input") as HTMLInputElement
+    expect(fileInput.accept).toContain("image/gif")
+  })
 })
 

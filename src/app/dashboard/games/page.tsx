@@ -12,8 +12,8 @@ import { GameSelectModal } from "@/components/game/game-select-modal"
 import { RequestSubmissionModal } from "@/components/game/request-submission-modal"
 import { GameOnboardingModal } from "@/components/game/game-onboarding-modal"
 import { isGameOnboardingDismissed, loadGameOrder, moveGameInOrder, saveGameOrder, sortByGameOrder } from "@/lib/game-order-storage"
-import { downloadUserIcon, uploadUserIcon, deleteUserIcon } from "@/lib/storage-upload"
-import { resizeImageToWebP } from "@/lib/image-resizer"
+import { deleteUserIcon, downloadUserIcon, getIconExtFromBlob, getUserIconPath, uploadUserIcon } from "@/lib/storage-upload"
+import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
 import { getKstToday } from "@/lib/dashboard-date"
 import { getPeriodProgress } from "@/lib/calendar-utils"
@@ -611,7 +611,7 @@ export default function GamesPage() {
     await Promise.all(
       rows.map(async (ug) => {
         try {
-          const url = await downloadUserIcon(userId, ug.game_id)
+          const url = await downloadUserIcon(userId, ug.game_id, ug.custom_icon_path)
           if (url) iconMap[ug.game_id] = url
         } catch {
           // 커스텀 아이콘 없으면 기본 아이콘 유지
@@ -686,18 +686,23 @@ export default function GamesPage() {
     void fetchExpenses()
   }, [selectedGame, isSheetOpen, showUnofficialSchedules, userId])
 
-  // Returns the error text for the dialog (null = saved); the blob is already a 256x256 WebP.
-  const handleIconUpload = async (gameId: string, webpBlob: Blob): Promise<string | null> => {
+  // Returns the error text for the dialog (null = saved); the blob is either 256x256 WebP or original GIF (R122).
+  const handleIconUpload = async (gameId: string, iconBlob: Blob): Promise<string | null> => {
     if (!user) return "로그인이 필요합니다."
     setUploadingGameId(gameId)
     try {
-      await uploadUserIcon(user.id, gameId, webpBlob)
+      const uploadedPath =
+        (await uploadUserIcon(user.id, gameId, iconBlob)) ??
+        getUserIconPath(user.id, gameId, getIconExtFromBlob(iconBlob))
       await supabase
         .from("user_games")
-        .update({ custom_icon_path: `${user.id}/${gameId}.webp` })
+        .update({ custom_icon_path: uploadedPath })
         .eq("user_id", user.id)
         .eq("game_id", gameId)
-      const newUrl = (await downloadUserIcon(user.id, gameId)) ?? URL.createObjectURL(webpBlob)
+      const newUrl = (await downloadUserIcon(user.id, gameId, uploadedPath)) ?? URL.createObjectURL(iconBlob)
+      setUserGames((prev) =>
+        prev.map((row) => (row.game_id === gameId ? { ...row, custom_icon_path: uploadedPath } : row)),
+      )
       setGameIcons((prev) => ({ ...prev, [gameId]: newUrl }))
       alert("게임 아이콘이 성공적으로 변경되었습니다.")
       return null
@@ -1317,8 +1322,9 @@ export default function GamesPage() {
         open={iconDialogGame !== null}
         onOpenChange={(open) => { if (!open) setIconDialogGame(null) }}
         title={iconDialogGame ? `${iconDialogGame.name} 아이콘 등록` : "게임 아이콘 등록"}
-        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환해 저장합니다."
-        convert={(file) => resizeImageToWebP(file)}
+        description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF(2MB 이하)는 애니메이션 원본이 유지됩니다."
+        allowGif
+        convert={async (file) => (await preparePersonalImageBlob(file)).blob}
         previewSrc={(blob) => URL.createObjectURL(blob)}
         onRegister={(blob) => (iconDialogGame ? handleIconUpload(iconDialogGame.id, blob) : Promise.resolve("게임을 선택해 주세요."))}
       />

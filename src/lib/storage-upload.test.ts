@@ -15,11 +15,15 @@ vi.mock("@/lib/supabase/client", () => ({ supabase: { storage: { from } } }))
 import {
   clearUserIconCache,
   deleteCustomCharacterIcon,
+  deleteProfileAvatar,
   deleteUserIcon,
+  downloadProfileAvatar,
   downloadUserIcon,
   getCustomCharacterIconPath,
   getCustomCharacterIconUrl,
+  getUserIconPath,
   uploadCustomCharacterIcon,
+  uploadProfileAvatar,
   uploadUserIcon,
 } from "./storage-upload"
 
@@ -116,16 +120,16 @@ describe("storage-upload (R13 custom character icons)", () => {
     await getCustomCharacterIconUrl(USER_ID, CHARACTER_ID)
     await deleteCustomCharacterIcon(USER_ID, CHARACTER_ID)
 
-    expect(remove).toHaveBeenCalledWith([CHARACTER_PATH])
+    expect(remove).toHaveBeenCalledWith([CHARACTER_PATH, `${USER_ID}/characters/${CHARACTER_ID}.gif`])
 
     await getCustomCharacterIconUrl(USER_ID, CHARACTER_ID)
     expect(download).toHaveBeenCalledTimes(2)
   })
 
-  it("keeps the game icon delete path unchanged", async () => {
+  it("keeps the game icon delete path covering both .webp and .gif when listing is unavailable", async () => {
     await deleteUserIcon(USER_ID, "game-1")
 
-    expect(remove).toHaveBeenCalledWith([`${USER_ID}/game-1.webp`])
+    expect(remove).toHaveBeenCalledWith([`${USER_ID}/game-1.webp`, `${USER_ID}/game-1.gif`])
   })
 
   describe("folder listing before download", () => {
@@ -179,6 +183,62 @@ describe("storage-upload (R13 custom character icons)", () => {
       expect(await downloadUserIcon(USER_ID, "game-1")).toBeNull()
       expect(download).toHaveBeenCalledTimes(1)
       expect(list).toHaveBeenCalledTimes(1)
+    })
+
+    it("R122: uploads .gif, cleans up opposite .webp, and cleans up .gif when switching back to .webp", async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ name: "game-1.webp" }], error: null })
+      ;(fromResult as { list?: unknown }).list = list
+
+      const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
+      const uploadedGifPath = await uploadUserIcon(USER_ID, "game-1", gifBlob)
+      expect(uploadedGifPath).toBe(getUserIconPath(USER_ID, "game-1", "gif"))
+      expect(upload).toHaveBeenCalledWith(`${USER_ID}/game-1.gif`, gifBlob, { contentType: "image/gif", upsert: true })
+      expect(remove).toHaveBeenCalledWith([`${USER_ID}/game-1.webp`])
+
+      remove.mockClear()
+      const webpBlob = new Blob(["webp"], { type: "image/webp" })
+      const uploadedWebpPath = await uploadUserIcon(USER_ID, "game-1", webpBlob)
+      expect(uploadedWebpPath).toBe(`${USER_ID}/game-1.webp`)
+      expect(upload).toHaveBeenCalledWith(`${USER_ID}/game-1.webp`, webpBlob, { contentType: "image/webp", upsert: true })
+      expect(remove).toHaveBeenCalledWith([`${USER_ID}/game-1.gif`])
+    })
+
+    it("R122: prefers .gif over .webp when downloading profile avatar without an explicit path, and deletes all existing extensions", async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ name: "profile.webp" }, { name: "profile.gif" }], error: null })
+      ;(fromResult as { list?: unknown }).list = list
+
+      expect(await downloadProfileAvatar(USER_ID)).toBe("blob:mock-1")
+      expect(download).toHaveBeenCalledWith(`${USER_ID}/profile.gif`)
+
+      await deleteProfileAvatar(USER_ID)
+      expect(remove).toHaveBeenCalledWith([`${USER_ID}/profile.webp`, `${USER_ID}/profile.gif`])
+      expect(await downloadProfileAvatar(USER_ID)).toBeNull()
+    })
+
+    it("R122: prioritizes explicit customIconPath on download and handles character .gif replacement", async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ name: `${CHARACTER_ID}.webp` }], error: null })
+      ;(fromResult as { list?: unknown }).list = list
+
+      const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
+      const path = await uploadCustomCharacterIcon(USER_ID, CHARACTER_ID, gifBlob)
+      expect(path).toBe(getCustomCharacterIconPath(USER_ID, CHARACTER_ID, "gif"))
+      expect(remove).toHaveBeenCalledWith([CHARACTER_PATH])
+
+      clearUserIconCache()
+      const listAfter = vi.fn().mockResolvedValue({ data: [{ name: `${CHARACTER_ID}.gif` }], error: null })
+      ;(fromResult as { list?: unknown }).list = listAfter
+
+      expect(await getCustomCharacterIconUrl(USER_ID, CHARACTER_ID, path)).toBe("blob:mock-2")
+      expect(download).toHaveBeenCalledWith(`${USER_ID}/characters/${CHARACTER_ID}.gif`)
+    })
+
+    it("R122: does not fail upload when opposite-extension cleanup errors", async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ name: "profile.webp" }], error: null })
+      ;(fromResult as { list?: unknown }).list = list
+      remove.mockRejectedValueOnce(new Error("temporary cleanup failure"))
+
+      const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
+      await expect(uploadProfileAvatar(USER_ID, gifBlob)).resolves.toBe(`${USER_ID}/profile.gif`)
     })
   })
 

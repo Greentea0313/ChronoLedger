@@ -1,16 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { upload, download, remove, resize } = vi.hoisted(() => ({
+const { upload, download, remove, preparePersonalImageBlob } = vi.hoisted(() => ({
   upload: vi.fn(),
   download: vi.fn(),
   remove: vi.fn(),
-  resize: vi.fn(),
+  preparePersonalImageBlob: vi.fn(),
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "user-1" } }) }))
 vi.mock("@/lib/use-online-status", () => ({ useOnlineStatus: () => true }))
-vi.mock("@/lib/image-resizer", () => ({ resizeImageToWebP: resize }))
+vi.mock("@/lib/image-resizer", () => ({ preparePersonalImageBlob }))
 vi.mock("@/lib/storage-upload", () => ({
   uploadProfileAvatar: upload,
   downloadProfileAvatar: download,
@@ -27,27 +27,40 @@ describe("ProfileAvatarCard", () => {
     URL.revokeObjectURL = vi.fn()
   })
 
-  it("resizes and uploads the chosen photo", async () => {
+  it("prepares and uploads the chosen photo (WebP and animated GIF)", async () => {
     const blob = new Blob(["x"], { type: "image/webp" })
-    resize.mockResolvedValue(blob)
-    upload.mockResolvedValue(undefined)
+    preparePersonalImageBlob.mockResolvedValueOnce({ blob, contentType: "image/webp", ext: "webp" })
+    upload.mockResolvedValue("user-1/profile.webp")
     render(<ProfileAvatarCard />)
 
     const file = new File(["x"], "me.png", { type: "image/png" })
     fireEvent.click(screen.getByRole("button", { name: "사진 선택" }))
-    fireEvent.change(await screen.findByLabelText("이미지 파일"), { target: { files: [file] } })
+    const input = (await screen.findByLabelText("이미지 파일")) as HTMLInputElement
+    expect(input.accept).toContain("image/gif")
+    fireEvent.change(input, { target: { files: [file] } })
     await screen.findByAltText("미리보기")
-    expect(resize).toHaveBeenCalledWith(file)
+    expect(preparePersonalImageBlob).toHaveBeenCalledWith(file)
     fireEvent.click(screen.getByRole("button", { name: "등록" }))
 
     await waitFor(() => expect(upload).toHaveBeenCalledWith("user-1", blob))
     await waitFor(() => expect(screen.queryByTestId("image-source-dialog")).toBeNull())
     expect((await screen.findByRole("status")).textContent).toContain("변경했습니다")
     expect(screen.getByRole("button", { name: "직접 올린 사진 삭제" })).toBeTruthy()
+
+    const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
+    preparePersonalImageBlob.mockResolvedValueOnce({ blob: gifBlob, contentType: "image/gif", ext: "gif" })
+    upload.mockResolvedValueOnce("user-1/profile.gif")
+    fireEvent.click(screen.getByRole("button", { name: "사진 변경" }))
+    const gifFile = new File(["GIF89a"], "anim.gif", { type: "image/gif" })
+    fireEvent.change(await screen.findByLabelText("이미지 파일"), { target: { files: [gifFile] } })
+    await screen.findByAltText("미리보기")
+    fireEvent.click(screen.getByRole("button", { name: "등록" }))
+
+    await waitFor(() => expect(upload).toHaveBeenCalledWith("user-1", gifBlob))
   })
 
   it("shows the resize error and does not upload", async () => {
-    resize.mockRejectedValue(new Error("원본 이미지는 5MB 이하만 업로드 가능합니다."))
+    preparePersonalImageBlob.mockRejectedValue(new Error("원본 이미지는 5MB 이하만 업로드 가능합니다."))
     render(<ProfileAvatarCard />)
 
     fireEvent.click(screen.getByRole("button", { name: "사진 선택" }))
@@ -58,7 +71,7 @@ describe("ProfileAvatarCard", () => {
   })
 
   it("keeps the dialog open and shows the upload error when saving fails", async () => {
-    resize.mockResolvedValue(new Blob(["x"], { type: "image/webp" }))
+    preparePersonalImageBlob.mockResolvedValue({ blob: new Blob(["x"], { type: "image/webp" }), contentType: "image/webp", ext: "webp" })
     upload.mockRejectedValue(new Error("업로드 실패"))
     render(<ProfileAvatarCard />)
 

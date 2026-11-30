@@ -17,6 +17,7 @@ import {
   convertIconSourceToDataUrlWithUpscale,
   getUpscalerSessionForTests,
   isDesktopAiUpscaleAvailable,
+  isLowResolutionFile,
   isLowResolutionImage,
   outputToRgba,
   setOrtLoaderForTests,
@@ -121,5 +122,37 @@ describe("image-upscaler", () => {
     expect(Array.from(rgba.slice(0, 4))).toEqual([255, 0, 0, 255])
     expect(Array.from(rgba.slice(12, 16))).toEqual([128, 128, 128, 64])
     expect(() => outputToRgba({ data: [], dims: [1, 3, 4, 4] }, 2, null)).toThrow("AI 업스케일 결과 형식이 올바르지 않습니다.")
+  })
+
+  it("never marks GIF files as low-resolution AI upscale candidates (R122)", async () => {
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:small")
+    const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    vi.stubGlobal(
+      "Image",
+      class {
+        naturalWidth = 64
+        naturalHeight = 64
+        width = 64
+        height = 64
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_v: string) {
+          this.onload?.()
+        }
+      },
+    )
+    try {
+      const gifByMime = new File(["GIF89a\x01\x00"], "small.gif", { type: "image/gif" })
+      const gifByMagic = new File(["GIF89a\x01\x00"], "mystery.bin", { type: "" })
+      const smallPng = new File(["png"], "small.png", { type: "image/png" })
+
+      await expect(isLowResolutionFile(gifByMime)).resolves.toBe(false)
+      await expect(isLowResolutionFile(gifByMagic)).resolves.toBe(false)
+      await expect(isLowResolutionFile(smallPng)).resolves.toBe(true)
+    } finally {
+      createObjectUrlSpy.mockRestore()
+      revokeObjectUrlSpy.mockRestore()
+      vi.unstubAllGlobals()
+    }
   })
 })

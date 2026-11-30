@@ -26,6 +26,8 @@ export interface ImageSourceDialogProps<T> {
   extra?: ReactNode
   /** When it changes, the current source is converted again. */
   convertKey?: unknown
+  /** R122: allow animated GIF files for personal image slots (default false = static WebP only). */
+  allowGif?: boolean
 }
 
 interface CurrentSource {
@@ -45,6 +47,7 @@ function ImageSourceDialogBody<T>({
   registerLabel = "등록",
   extra,
   convertKey,
+  allowGif = false,
 }: Omit<ImageSourceDialogProps<T>, "open" | "title" | "description">) {
   const [text, setText] = useState("")
   const [fileInputKey, setFileInputKey] = useState(0)
@@ -198,7 +201,7 @@ function ImageSourceDialogBody<T>({
         <Input
           key={fileInputKey}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept={allowGif ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp"}
           aria-label="이미지 파일"
           onChange={(event) => {
             const file = event.target.files?.[0]

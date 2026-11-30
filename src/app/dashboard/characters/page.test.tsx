@@ -15,7 +15,7 @@ const {
   getCustomCharacterIconUrl,
   uploadCustomCharacterIcon,
   deleteCustomCharacterIcon,
-  resizeImageToWebP,
+  preparePersonalImageBlob,
 } = vi.hoisted(() => ({
   from: vi.fn(),
   rpc: vi.fn(),
@@ -24,7 +24,7 @@ const {
   getCustomCharacterIconUrl: vi.fn(),
   uploadCustomCharacterIcon: vi.fn(),
   deleteCustomCharacterIcon: vi.fn(),
-  resizeImageToWebP: vi.fn(),
+  preparePersonalImageBlob: vi.fn(),
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
@@ -34,7 +34,9 @@ vi.mock("@/lib/storage-upload", () => ({
   getCustomCharacterIconUrl,
   uploadCustomCharacterIcon,
   deleteCustomCharacterIcon,
-  getCustomCharacterIconPath: (userId: string, characterId: string) => `${userId}/characters/${characterId}.webp`,
+  getIconExtFromBlob: (blob: Blob) => (blob.type.toLowerCase() === "image/gif" ? "gif" : "webp"),
+  getCustomCharacterIconPath: (userId: string, characterId: string, ext: "webp" | "gif" = "webp") =>
+    `${userId}/characters/${characterId}.${ext}`,
 }))
 // jsdom has no real pointer drag: keep the latest DndContext props so a test can finish a drag with synthetic ids.
 const dndContext = vi.hoisted(() => ({ last: null as null | { onDragEnd?: (event: unknown) => void } }))
@@ -51,7 +53,7 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
 })
 vi.mock("@/lib/image-resizer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/image-resizer")>()),
-  resizeImageToWebP,
+  preparePersonalImageBlob,
 }))
 
 const USER_ID = "test-user-id"
@@ -298,7 +300,11 @@ describe("CharactersPage", () => {
     getCustomCharacterIconUrl.mockResolvedValue("blob:custom")
     uploadCustomCharacterIcon.mockResolvedValue(undefined)
     deleteCustomCharacterIcon.mockResolvedValue(undefined)
-    resizeImageToWebP.mockResolvedValue(new Blob(["webp"], { type: "image/webp" }))
+    preparePersonalImageBlob.mockResolvedValue({
+      blob: new Blob(["webp"], { type: "image/webp" }),
+      contentType: "image/webp",
+      ext: "webp",
+    })
     from.mockImplementation((table: string) => createQuery(table))
     rpc.mockImplementation(async (fn: string, args: Record<string, unknown>) => {
       rpcCalls.push({ fn, args })
@@ -379,7 +385,7 @@ describe("CharactersPage", () => {
 
       await renderPage()
 
-      expect(downloadUserIcon).toHaveBeenCalledWith(USER_ID, "game-a")
+      expect(downloadUserIcon).toHaveBeenCalledWith(USER_ID, "game-a", "user/game-a.webp")
       expect(gameChip("가나게임")).toBeTruthy()
       expect(cardNames()).toContain("아케론")
     })
@@ -575,7 +581,7 @@ describe("CharactersPage", () => {
       db.userCharacters = [{ character_id: "c1", game_id: "game-a", is_owned: true, custom_icon_path: `${USER_ID}/characters/c1.webp` }]
       await renderPage()
 
-      expect(getCustomCharacterIconUrl).toHaveBeenCalledWith(USER_ID, "c1")
+      expect(getCustomCharacterIconUrl).toHaveBeenCalledWith(USER_ID, "c1", `${USER_ID}/characters/c1.webp`)
       expect(cardByName("아케론").querySelector("img")?.getAttribute("src")).toBe("blob:custom")
       expect(cardByName("칼리").querySelector("img")?.getAttribute("src")).toBe("https://example.com/c2.png")
     })
@@ -751,7 +757,7 @@ describe("CharactersPage", () => {
       })
       await flush()
 
-      expect(resizeImageToWebP).toHaveBeenCalledWith(file)
+      expect(preparePersonalImageBlob).toHaveBeenCalledWith(file)
       expect(uploadCustomCharacterIcon).toHaveBeenCalledWith(USER_ID, "c1", expect.any(Blob))
       const write = writes.find((item) => item.table === "user_characters")
       expect(write?.payload).toEqual({
@@ -763,6 +769,41 @@ describe("CharactersPage", () => {
       })
       expect(cardByName("아케론").querySelector("img")?.getAttribute("src")).toBe("blob:custom")
       expect(dialog.querySelector('button[aria-label="아케론 기본 아이콘 복원"]')).toBeTruthy()
+    })
+
+    it("uploads a GIF custom icon and stores the .gif custom_icon_path (R122)", async () => {
+      const gifBlob = new Blob(["GIF89a"], { type: "image/gif" })
+      preparePersonalImageBlob.mockResolvedValueOnce({ blob: gifBlob, contentType: "image/gif", ext: "gif" })
+      uploadCustomCharacterIcon.mockResolvedValueOnce(`${USER_ID}/characters/c1.gif`)
+
+      await renderPage()
+      const dialog = await openSettings("아케론")
+      const trigger = dialog.querySelector('button[aria-label="아케론 아이콘 변경"]') as HTMLButtonElement
+      await act(async () => {
+        Simulate.click(trigger)
+      })
+      await flush()
+      const imageDialog = document.body.querySelector('[data-testid="image-source-dialog"]') as HTMLElement
+      const input = imageDialog.querySelector('input[type="file"]') as HTMLInputElement
+      expect(input.accept).toContain("image/gif")
+
+      const gifFile = new File(["GIF89a"], "anim.gif", { type: "image/gif" })
+      await act(async () => {
+        Simulate.change(input, { target: { files: [gifFile] } as unknown as EventTarget })
+      })
+      await flush()
+      const register = Array.from(document.body.querySelectorAll("button")).find((button) => button.textContent === "등록") as HTMLButtonElement
+      await act(async () => {
+        Simulate.click(register)
+      })
+      await flush()
+
+      expect(uploadCustomCharacterIcon).toHaveBeenCalledWith(USER_ID, "c1", gifBlob)
+      const write = writes.find((item) => item.table === "user_characters")
+      expect(write?.payload).toMatchObject({
+        character_id: "c1",
+        custom_icon_path: `${USER_ID}/characters/c1.gif`,
+      })
     })
 
     it("restores the default icon by clearing the path and deleting the object", async () => {

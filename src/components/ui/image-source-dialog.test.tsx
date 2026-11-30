@@ -16,11 +16,13 @@ function Harness({
   onRegister,
   extra,
   convertKey,
+  allowGif,
 }: {
   convert: (file: File) => Promise<string>
   onRegister: (value: string) => Promise<string | null>
   extra?: ReactNode
   convertKey?: unknown
+  allowGif?: boolean
 }) {
   const [open, setOpen] = useState(true)
   return (
@@ -35,6 +37,7 @@ function Harness({
         onRegister={onRegister}
         extra={extra}
         convertKey={convertKey}
+        allowGif={allowGif}
       />
     </>
   )
@@ -253,5 +256,14 @@ describe("ImageSourceDialog", () => {
   it("renders the extra controls", () => {
     render(<Harness convert={async () => "x"} onRegister={vi.fn(async () => null)} extra={<label><input type="checkbox" />AI 고화질 업스케일</label>} />)
     expect(screen.getByLabelText("AI 고화질 업스케일")).toBeTruthy()
+  })
+
+  it("keeps file input static-WebP only by default and includes image/gif when allowGif is true (R122)", () => {
+    const { unmount } = render(<Harness convert={async () => "x"} onRegister={vi.fn(async () => null)} />)
+    expect(fileInput().accept).toBe("image/png,image/jpeg,image/webp")
+    unmount()
+
+    render(<Harness convert={async () => "x"} onRegister={vi.fn(async () => null)} allowGif />)
+    expect(fileInput().accept).toBe("image/png,image/jpeg,image/webp,image/gif")
   })
 })
