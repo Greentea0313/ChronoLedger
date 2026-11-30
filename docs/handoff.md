@@ -30,6 +30,12 @@
 
 > **다음 단계**: **Gemini 4 Hydrogen (`Medium`)**으로 `"인수인계 문서를 확인해"`를 입력해 Step 2를 진행함. Step 1 SQL 구현·로컬 DB 검증 완료 상태임.
 
+#### 📝 `r120-alerts-feedback-limit-and-sw` Step 1 완료 기록
+
+- **Target SHA**: `14d46e194a8fe83827c8b0baec3b8dbaa3578b65` (워크트리 커밋, 미병합·미push)임.
+- **변경**: 주간 Galaxy Store 링크 초기화·오래된 링크 발송 가드, 확정 지출의 월 예산 100% 단일 알림, KST 일일 건의 3건 제한 및 타입·테스트를 반영함. 변경 파일은 명세 허용 범위의 migration·`SCHEMA.sql`·`README.md`·`TESTS.sql`·`database.types.ts`임.
+- **검증**: 업그레이드·신규 DB 각각 migration 2회 및 전체 `TESTS.sql` 통과, `tsc`·lint 통과함. 전체 Vitest는 1,185개 통과·대시보드 테스트 2개 시간 초과였으며, 해당 2개 단독 실행은 통과함. `git diff --check` 통과함.
+- **다음**: Step 2 `Gemini 4 Hydrogen (Medium)`의 클라이언트 변경임. 이후 Step 3 통합 리뷰·DB 게이트·병합, Step 4 운영 적용·배포·모바일 확인이 남음.
 #### ⏳ 대기 Run: `r116-public-game-pages` *(`R120`~`R122` 완료 후 Step 1 재개)*
 
 
