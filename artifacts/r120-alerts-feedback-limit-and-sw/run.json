@@ -10,7 +10,7 @@
                                 "Step 4 (user): apply production migration, deploy, confirm push tap opens the PWA on a real phone (120-9)"
                             ],
     "base_sha":  "67a23292007e4d5a5aadc024aa08b7c96b66aa3c",
-    "target_sha":  null,
+    "target_sha":  "2d0af835690191350fd5807ceb91899aba340e83",
     "branch":  "collab/r120-alerts-feedback-limit-and-sw",
     "worktree_path":  ".worktrees/r120-alerts-feedback-limit-and-sw",
     "max_iterations":  3,
