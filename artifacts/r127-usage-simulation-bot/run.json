@@ -9,7 +9,7 @@
                                 "Step 3 (User): create dedicated bot test account, register GitHub Repository Secrets, push main and verify 1 workflow_dispatch run + 0 leftover [SIM-BOT] rows (127-8)"
                             ],
     "base_sha":  "838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb",
-    "target_sha":  null,
+    "target_sha":  "2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd",
     "branch":  "collab/r127-usage-simulation-bot",
     "worktree_path":  ".worktrees/r127-usage-simulation-bot",
     "max_iterations":  3,

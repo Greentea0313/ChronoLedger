@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r127-usage-simulation-bot",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb",
+  "target_sha": "2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd",
+  "status": "findings",
+  "created_at": "2026-12-01T10:00:00Z",
+  "findings": [
+    {
+      "id": "R127-REV-001",
+      "severity": "P3",
+      "file": ".github/workflows/usage-simulation.yml",
+      "line": 53,
+      "evidence": "The failure step is gated by `if: failure() && env.SIMULATION_ALERT_WEBHOOK_URL != ''`, but SIMULATION_ALERT_WEBHOOK_URL is defined only in that same step's `env:` block (and in the sim step). It is not set at workflow or job level. The GitHub contexts reference lists `env` as available in steps.if but does not state that a step's own `env:` block is visible to its `if:`; it is commonly evaluated without it, which would make the condition always false.",
+      "impact": "If the step's own env is not visible to its `if:`, the Discord/Slack failure alert (spec B7, 127-6) never fires and the bot fails silently except for GitHub's default notification.",
+      "recommendation": "Drop the env check and use `if: failure()`: the notify entry already skips when the URL is empty (sendFailureWebhook returns skipped 'empty'). Alternatively move SIMULATION_ALERT_WEBHOOK_URL to job-level env. Then confirm once with a forced failure during Step 3."
+    },
+    {
+      "id": "R127-REV-002",
+      "severity": "P4",
+      "file": "scripts/ops/usage-simulation.mjs",
+      "line": 38,
+      "evidence": "The catch block prints `err.message` raw with console.error, while the GITHUB_OUTPUT reason goes through sanitizeReason (URL/UUID/secret redaction).",
+      "impact": "Thrown messages are step codes today, but an unexpected library or network error message could print a URL into the public Actions log. Masks cover the secrets, not other URLs.",
+      "recommendation": "Print sanitizeReason(err, [...secrets]) instead of the raw message."
+    }
+  ]
+}
