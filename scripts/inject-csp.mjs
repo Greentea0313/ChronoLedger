@@ -54,6 +54,8 @@ let count = 0
 for (const file of listHtmlFiles(OUT_DIR)) {
   const html = readFileSync(file, "utf8")
   if (html.includes('http-equiv="Content-Security-Policy"')) continue
+  // Google Search Console ownership file (public/google*.html): plain text that must be served byte-for-byte.
+  if (html.startsWith("google-site-verification:")) continue
   const hashes = new Set()
   for (const [, attrs = "", body] of html.matchAll(INLINE_SCRIPT)) {
     if (/\ssrc\s*=/i.test(attrs) || body.length === 0) continue
