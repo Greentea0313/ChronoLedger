@@ -27,7 +27,7 @@
 | **2** | **`✅ DONE (SHA: 01a6c70, main 병합 817f2e7)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex / Gemini 4 Neon `High — 도구에서 High 선택`)* | Reviewer: 워크플로 트리거·권한·Secrets 노출 방지(`::add-mask::`)·웹훅 SSRF 화이트리스트·원장/RPC 무접근·`finally` 정리 정적 리뷰(`review.json`)·표준 검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**` 변경 0건 확인. 허용: `artifacts/r127-usage-simulation-bot/**`, 루트 운영 문서 |
 | **3** | **`▶ READY`** | **사용자** | 전용 테스트 계정 생성, Repository Secrets(`SIMULATION_BOT_EMAIL`·`SIMULATION_BOT_PASSWORD`·`SIMULATION_ALERT_WEBHOOK_URL`) 등록, `main` push 후 `workflow_dispatch` 1회 수동 실행·`[SIM-BOT]` 잔여 0건 확인(`127-8`) | 명세 §5 체크리스트, Step 2 병합 후 안내함 |
 
-> **다음 단계**: **사용자** `R127` Step 3 — 명세 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §5: 봇 전용 일반 계정 생성 → Repository Secrets `SIMULATION_BOT_EMAIL`·`SIMULATION_BOT_PASSWORD`·(선택) `SIMULATION_ALERT_WEBHOOK_URL` 등록 → `main` push → Actions `Usage Simulation Bot` 수동 실행 1회 녹색·로그 민감값 비노출·운영 DB `[SIM-BOT]` 잔여 0건 확인(`127-8`). 실패 알림을 쓸 거면 `R127-REV-001` 보완 뒤 강제 실패로 1회 확인 권장.
+> **다음 단계**: **사용자** `R127` Step 3 — 명세 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §5: 봇 전용 일반 계정 생성 → Repository Secrets `SIMULATION_BOT_EMAIL`·`SIMULATION_BOT_PASSWORD`·(선택) `SIMULATION_ALERT_WEBHOOK_URL` 등록 → `main` push → Actions `Usage Simulation Bot` 수동 실행 1회 녹색·로그 민감값 비노출·운영 DB `[SIM-BOT]` 잔여 0건 확인(`127-8`). 실패 알림 조건(`R127-REV-001`)은 `main`에서 `if: failure()`로 보완함. 웹훅을 등록했다면 강제 실패로 알림 도착 1회 확인 권장.
 
 #### 📝 `r127-usage-simulation-bot` Step 1 완료 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
 

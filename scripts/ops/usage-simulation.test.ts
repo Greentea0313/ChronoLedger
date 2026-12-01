@@ -162,6 +162,20 @@ describe("R127 usage-simulation workflow & security invariants", () => {
     expect(yml).not.toMatch(/service_role/i)
   })
 
+  it("gates the failure notification on failure() only, not on the step's own env (R127-REV-001)", () => {
+    const yml = readFileSync(join(process.cwd(), ".github/workflows/usage-simulation.yml"), "utf8")
+    const notifyStep = yml.slice(yml.indexOf("- name: Notify failure via webhook"))
+    expect(notifyStep).toMatch(/\n\s+if: failure\(\)\s*\n/)
+    expect(notifyStep).not.toMatch(/if:[^\n]*env\./)
+  })
+
+  it("skips the webhook request when SIMULATION_ALERT_WEBHOOK_URL is empty (R127-REV-001)", async () => {
+    const fetchImpl = vi.fn()
+    const res = await sendFailureWebhook({ webhookUrl: "", fetchImpl, warn: vi.fn() })
+    expect(res).toEqual({ sent: false, skipped: "empty" })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
   it("simulation scripts contain no .rpc(), service_role, or ledger/request writes (127-5)", () => {
     const core = readFileSync(join(process.cwd(), "scripts/ops/usage-simulation-core.mjs"), "utf8")
     const entry = readFileSync(join(process.cwd(), "scripts/ops/usage-simulation.mjs"), "utf8")

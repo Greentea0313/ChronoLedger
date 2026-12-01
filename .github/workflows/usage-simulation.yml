@@ -50,7 +50,9 @@ jobs:
         run: node scripts/ops/usage-simulation.mjs
 
       - name: Notify failure via webhook
-        if: failure() && env.SIMULATION_ALERT_WEBHOOK_URL != ''
+        # A step's own env is not guaranteed to be visible in its `if:`, so gate on failure() only.
+        # The notify entry skips the request when SIMULATION_ALERT_WEBHOOK_URL is empty.
+        if: failure()
         env:
           SIMULATION_ALERT_WEBHOOK_URL: ${{ secrets.SIMULATION_ALERT_WEBHOOK_URL }}
           FAILED_STEP: ${{ steps.sim.outputs.failed_step || 'workflow_step' }}
