@@ -33,20 +33,28 @@
   - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
 - **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
 
-> **다음 단계**: **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* 에 `"인수인계 문서를 확인해"`를 입력해 `R116` (`r116-public-game-pages`) Step 1 구현을 재개함. (`avatar-blob-url-ownership` Step 2 사용자 실화면 확인은 배포 후 병행함)
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* 에 `"인수인계 문서를 확인해"`를 입력해 `R116` (`r116-public-game-pages`) Step 2 리뷰를 진행함. (`avatar-blob-url-ownership` Step 2 사용자 실화면 확인은 배포 후 병행함)
 
 #### 🧩 Run: `r116-public-game-pages` *(`R116` 공개 게임별 일정 페이지·SEO — Step 1 재개)*
 
 - **활성 Run**: **`R116` 공개 게임별 일정 페이지·SEO (`r116-public-game-pages`)**
-- **Base / Worktree**: `442fb6965b6c170eea66af2f817b1f2190353c33` / `.worktrees/r116-public-game-pages`. 승인 명세 [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(결정 P1~P13·인수 기준 116-1~116-8)·§7 기준임. `R120`~`R122` 및 `R124` 리뷰 완료에 따라 Step 1을 재개함.
+- **Base / Worktree**: `fde294e049f05c74fdd36a62b3cd9d6068919f4d` *(2026-12-01 워크트리 재생성 기준, 최초 `442fb69`)* / `.worktrees/r116-public-game-pages`. 승인 명세 [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(결정 P1~P13·인수 기준 116-1~116-8)·§7 기준임. `R120`~`R122` 및 `R124` 리뷰 완료에 따라 Step 1을 재개함.
 - **DB 변경**: 없음. 🐳 Docker 불필요. 새 환경 변수 `NEXT_PUBLIC_SITE_URL`(없으면 canonical·sitemap 항목만 생략, 빌드 경고). 개인 데이터 비노출(공개 `games`·`is_official` 일정·픽업 캐릭터 이름만, anon 키 전용).
 - **주의 (명세 §6.1)**: 빌드 시점 서버 컴포넌트는 이 코드베이스의 새 관례임(P2). 빌드 시점 조회 실패는 빌드 실패(P9). Cloudflare Pages `_redirects` 규칙이 생성 HTML보다 앞서면 빈 SPA 셸이 나갈 수 있어 배포 뒤 확인(P11, 116-8).
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | `Maker (R116 공개 페이지·메타데이터·sitemap)` | 명세 §6 전부(`src/lib/public-catalog.ts`·P4 범위 함수·`src/app/games/**`(목록·`[gameId]`, `generateStaticParams`·`dynamicParams = false`)·열람 시 최신화 클라이언트 컴포넌트·`generateMetadata`·`src/app/sitemap.ts`·`src/app/robots.ts`·`/auth` 링크·`public/_redirects` 점검·빌드 산출물 검사 스크립트·테스트)·인수 기준 116-1~116-7. 기존 `/auth`·`/dashboard/**`·`/admin`·데스크톱 빌드 영향 금지. `service role` 키 참조 금지. 허용 파일: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/**`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/auth/page.tsx`(링크 1건), `public/_redirects`(필요 시), `scripts/inject-csp.mjs`(필요 시), 빌드 산출물 검사 스크립트, 루트 `docs/handoff.md`, `docs/progress.md` | `▶ R124 리뷰 완료 — 착수 가능` |
-| **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `⏳ Step 1 완료 대기` |
+| **1** | **`✅ DONE (SHA: ca2e26a684798d957f4d62f67b4abd6c199a7c5d)`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | `Maker (R116 공개 페이지·메타데이터·sitemap)` | 명세 §6 전부(`src/lib/public-catalog.ts`·P4 범위 함수·`src/app/games/**`(목록·`[gameId]`, `generateStaticParams`·`dynamicParams = false`)·열람 시 최신화 클라이언트 컴포넌트·`generateMetadata`·`src/app/sitemap.ts`·`src/app/robots.ts`·`/auth` 링크·`public/_redirects` 점검·빌드 산출물 검사 스크립트·테스트)·인수 기준 116-1~116-7. 기존 `/auth`·`/dashboard/**`·`/admin`·데스크톱 빌드 영향 금지. `service role` 키 참조 금지. 허용 파일: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/**`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/auth/page.tsx`(링크 1건), `public/_redirects`(필요 시), `scripts/inject-csp.mjs`(필요 시), 빌드 산출물 검사 스크립트, 루트 `docs/handoff.md`, `docs/progress.md` | ✅ 아래 Step 1 완료 기록 |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `▶ 착수 가능` |
 | **3** | `⏳ WAITING` | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 완료 후 안내함 |
+
+#### 📝 `r116-public-game-pages` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **SHA**: `ca2e26a684798d957f4d62f67b4abd6c199a7c5d`(워크트리 `.worktrees/r116-public-game-pages`, 미push). Base `fde294e049f05c74fdd36a62b3cd9d6068919f4d`. 최초 등록 워크트리·브랜치가 로컬·원격에 없어 같은 Run ID로 **현재 `main` 기준 재생성**함(명세 §6의 Base 최신화 점검 겸함). 변경 11개: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/page.tsx`, `src/app/games/[gameId]/page.tsx`·`public-game-schedules.tsx`·`.test.tsx`, `src/app/sitemap.ts`·`robots.ts`·`sitemap.test.ts`, `scripts/check-public-pages.mjs`, 수정 `src/app/auth/page.tsx`(링크 1건).
+- **구현**: 빌드 시점 서버 컴포넌트가 anon 키 `fetch`로 공개 데이터만 조회(P2·P3), 범위 함수(P4), 열람 시 최신화 클라이언트 컴포넌트(P5), `generateMetadata`·OG(P6), `NEXT_PUBLIC_SITE_URL` 유무 처리(P7), sitemap·robots(P8), 조회 실패 시 빌드 실패(P9), `/auth` 링크·공개 페이지 안내 링크(P10). `public/_redirects`·`inject-csp.mjs`는 수정하지 않음(CSP는 새 HTML에도 자동 주입됨, P11은 배포 뒤 확인).
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 95파일/1260개(신규 35개), `git diff --check` 통과. 실제 Supabase 환경 변수(`.env.local`, 읽기 전용 anon)로 `next build` 성공(공개 페이지 14개 생성) 후 `node scripts/check-public-pages.mjs` OK(SITE_URL 있음·없음 두 경우). 정적 서버로 연 게임 페이지가 JS 없이 게임명·일정을 담고 콘솔에 CSP 위반 메시지 없음. 116-1~116-7 대응. **미검증**: 116-8(배포 뒤 Cloudflare Pages `_redirects` 우선순위·`curl`·Search Console)은 사용자 Step 3.
+- **⚠️ 열린 결정(Step 2·Orchestrator 판단 필요)**: `.github/workflows/ci.yml`이 가짜 Supabase 주소(`ci-placeholder.supabase.co`)로 `npm run build`를 실행함. P9(조회 실패 = 빌드 실패)로 이 빌드가 **CI에서 실패함**(허용 파일 밖이라 이번 Step에서 수정하지 않음). 선택지: ① CI에서만 켜는 옵트아웃 환경 변수를 도입해 빈 카탈로그를 허용(권장 — 운영 빌드는 그대로 실패), ② CI에 읽기 전용 anon 공개 값을 Secrets로 주입, ③ P9를 완화. 병합 전에 결정·반영이 필요함.
+- **참고**: 로컬 빌드 검증용 `.env.local`은 워크트리에 복사해 사용했고 git 제외 파일임(커밋 안 됨). 원격 브랜치: push 안 함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
