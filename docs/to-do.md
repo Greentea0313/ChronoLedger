@@ -78,11 +78,9 @@
 - [x] R120. [Run `r120-alerts-feedback-limit-and-sw` 완료 · `main` 병합 `0ab7a50` · Step 4 운영 DB·배포·모바일 실기기 확인 완료(사용자, 2026-11-30) · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
   - [ ] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가
   - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정, 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘
-- [ ] R122. [Run `r122-personal-gif-uploads` 등록 2026-11-30 · Base `336d9f8` · Step 1~3 완료, `main` 병합 `dac4af6` · Step 4 사용자 운영 적용 대기 · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4
-  - [x] 사용자 확인: 운영 적용·배포 후 프로필 아바타·구독 게임 아이콘·보유 캐릭터 아이콘 움직이는 GIF 업로드·표시 확인(사용자, 2026-12-01)
-  - [ ] 사용자 확인: 캘린더 배경 움직이는 GIF 업로드·새로고침 유지(`122-8` 나머지)
-  - [ ] 아바타 공유 Blob URL 해제 수정(`b8e3eca`) 독립 리뷰 — GPT Codex 또는 Claude Sonnet(`Medium`), 배포 후 관리자 진입 → 설정 아바타 표시 확인(사용자)
-  - [x] `R122-REV-001`~`003` (P4) 프로필 아바타 옛 GIF 잔존 가능성 보완, `image-upscaler.ts` GIF 시그니처 검사 재사용, 도달 불가 `??` 경로 폴백 제거 — `main` 작업 트리 보완(2026-11-30)
+- [ ] R124. [리뷰 과제 `avatar-blob-url-ownership` 등록 2026-12-01 · 구현 `main` `b8e3eca`(결정 `ed2c846`) · 리뷰 `▶ READY`] 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제 — 공유 아이콘 캐시 Blob URL을 화면이 해제하지 않도록 수정(`topbar.tsx`·`profile-avatar-card.tsx`)
+  - [ ] 독립 리뷰: Gemini 4 Neon (`High`) *(Fallback: GPT Codex / Claude Sonnet `Medium`)* — `docs/handoff.md` 리뷰 과제 절
+  - [ ] 사용자 확인: 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시
 - [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
 - [ ] R116. [Run `r116-public-game-pages` 등록 2026-11-27 · 결정 `U8`에 따라 `R120`~`R122` 완료 후 Step 1 재개] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
 
