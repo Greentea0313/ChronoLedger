@@ -7,6 +7,35 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 📐 완료된 설계 이관 기록: `R127` 실사용 시뮬레이션 봇 (`SPEC_NEEDED`, 2026-12-01 이관)
+
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §3·§4 근거로 Run `r127-usage-simulation-bot` 등록·격리 워크트리 생성·Step별 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+
+#### 📝 `R127` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 작성 완료(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
+- **확정 결정(`U1`~`U6`)**: ① 원장 무오염 왕복(Auth 로그인 + 대시보드·지출 등 5종 조회 + `personal_memos`·`user_favorite_schedules` 생성·수정·즉시 물리 삭제; 모든 `SECURITY DEFINER` RPC 및 `expenses` 쓰기 금지) ② 봇 전용 별도 테스트 계정 신설 및 `notification_settings` 전체 `false` 격리(홍보용 `R123` 계정과 분리) ③ 시작일 기준 30일 운영(`DEFAULT_SIMULATION_UNTIL = "2026-12-31"` + `SIMULATION_UNTIL` 변수로 무코드 연장·조기 skip 종료) ④ 하루 1회 예약 실행(`'17 5 * * *'` UTC = 14:17 KST + 최대 3분 랜덤 지터) 및 `workflow_dispatch` 지원(`pull_request` 트리거 및 `service_role` 키 금지, 관리자 계정 오연결 차단, `::add-mask::` 적용) ⑤ 경량 Node 스크립트 + GitHub 기본 실패 알림 + Discord/Slack 인커밍 웹훅(`SIMULATION_ALERT_WEBHOOK_URL`, 허용 호스트 화이트리스트) ⑥ 병행 세션의 테스트 커밋(`39313fe`·`7bd16ba`) diff 직접 검토 완료(단위 테스트 격리·제한 시간 보정으로 별도 리뷰 단계 불필요).
+- **권장 Run 구성**: `r127-usage-simulation-bot`(🐳 불필요) — Step 1 Maker `Gemini 4 Hydrogen (Medium)` → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)` → Step 3 사용자 전용 계정·Repository Secrets 등록 및 수동 1회 실행 확인.
+
+#### 📝 요구사항 접수 기록 (2026-12-01, Claude Sonnet `Medium`)
+
+1. **요청 이해**: GitHub Actions 예약(cron) 워크플로로 **테스트 봇**을 만들어, 운영 Supabase 서버를 **일정 기간 동안 실제 사용자가 쓰는 것처럼** 계속 사용하게 함(사용자 선택: 「실사용 시뮬레이션」, 2026-12-01). 직전 설명의 구성 B(전용 테스트 계정으로 로그인 → 대시보드·지출 조회, 필요 시 예정 지출 추가·삭제)를 기본안으로 보되, 범위·기간은 미정임.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): ① 인증·보안 경계 설계(테스트 계정 비밀번호를 공개 저장소 Secrets에 보관, 운영 DB에 쓰기 수행하는 자동 실행 경로) ② 원장 무결성에 닿는 범위 결정(봇이 만든 지출이 예산·통계·알림에 섞임, 결제·환불 RPC 접근 금지 여부) ③ 승인된 문서로 인수 기준을 확정할 수 없는 열린 제품 결정. Sonnet은 직접 명세하지 않음.
+3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **쓰기 범위**: 조회만 / 예정 지출(`PLANNED`) 추가·삭제까지 / 그 이상. 클라이언트 `INSERT` 정책은 `PLANNED`만 허용하고 확정·환불·지갑은 `SECURITY DEFINER` RPC만 가능함. 봇의 RPC 호출 금지 여부 확정 필요.
+   - **계정**: 전용 테스트 계정 신규 생성 vs 홍보용 더미 계정(R123)과 공유. 이메일 인증·비밀번호 보관(Repository secrets, **Codespaces secrets는 Actions에서 읽히지 않음** — `docs/known-pitfalls.md` 47번)·교체 주기.
+   - **데이터 위생**: 봇 행 식별 방법(제목 접두사·메모 태그), 실행마다 정리 vs 기간 종료 때 일괄 정리, 테스트 계정의 알림·푸시·월간 리포트 영향(`enqueue_daily_notifications` 등).
+   - **일정**: 총 기간(예: N주 뒤 워크플로 안의 종료일 가드로 자동 종료), 주기(하루 1회 이하 권장), 실행 시각(KST)·분산.
+   - **대상 서버**: 운영 Supabase 직접 vs 별도 스테이징 프로젝트(현재 없음). 운영 직접이면 영향 범위와 중지 방법(워크플로 비활성화) 명시.
+   - **실행 방식**: Node/`curl` REST 호출 vs Playwright 브라우저 E2E, 실패 알림(GitHub 메일 vs 웹훅 Secret).
+   - **Supabase 플랜·휴면 정책**(사용자 확인 필요): 무료 플랜이면 휴면 방지 ping(구성 A)을 봇에 포함할지, 유료면 불필요.
+   - **공개 저장소 보안**: Secrets 노출 방지를 위해 `schedule`·`workflow_dispatch`만 사용하고 `pull_request` 트리거 금지, 예약 워크플로 60일 자동 중지 대응, 호출량 상한·이용 정책.
+4. **관련 문서·파일**: `.github/workflows/ci.yml`·`desktop-release.yml`(기존 워크플로·Secrets 사용 예), `sql/SCHEMA.sql`(`expenses` RLS·INSERT 정책), [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §5(`import_confirmed_expenses`·`delete_import_batch` 설계 I1~I6), `scripts/generate_dummy_expenses.py`(R123 더미 계정 데이터), `docs/known-pitfalls.md` 47번, 사용자와의 대화에서 제시한 구성 A(휴면 방지)·B(실사용 시뮬레이션)·C(E2E 감시) 설명.
+
 ### 🗂️ 이전 Run 기록 (완료): `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))*
 
 - **Run ID**: `r125-gachanote-rename` **(완료, `main` 병합 `3395b91`, Step 3 전환 완료 2026-12-01)** · **Orchestrator·Reviewer**: Claude Opus `High` · **Maker**: Claude Sonnet `Medium`
