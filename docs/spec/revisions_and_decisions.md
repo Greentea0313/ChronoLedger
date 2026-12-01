@@ -1097,3 +1097,8 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 비공개 `user-icons` 이미지의 Blob URL은 `src/lib/storage-upload.ts`의 `userIconCache`가 소유함. 같은 URL을 여러 화면에 함께 돌려주므로 호출하는 화면(`topbar.tsx`, `profile-avatar-card.tsx` 등)은 받은 URL을 `URL.revokeObjectURL`로 해제하지 않음.
 - 해제는 캐시만 함: 같은 슬롯을 다시 올릴 때(이전 URL), 삭제할 때, 로그아웃의 `clearUserIconCache()` 때임. 화면이 직접 `URL.createObjectURL`로 만든 URL은 그 화면이 계속 해제함.
 - 근거: 관리자 화면 진입처럼 Topbar가 따로 다시 마운트될 때 화면이 공유 URL을 해제해, 이후 설정 화면의 아바타가 해제된 URL을 받아 깨짐(2026-12-01 Sonnet 원인 조사).
+
+## 2026-12-01 결정 갱신 (제품 이름 변경)
+
+- 제품 이름을 **가챠노트(GachaNote)**로 바꿈. 화면 이름·웹 주소(`https://gachanote.pages.dev`)·앱 내부 식별자(데스크톱 `com.gachanote.app`, 딥링크 `gachanote://`, 저장 키 `gachanote:`)까지 변경함(사용자 결정, 현재 사용자 본인뿐·검색 노출 없음).
+- 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록·`pg_cron` 작업 이름)는 유지함. 상세 범위·단계는 [`docs/r125-gachanote-rename-spec.md`](../r125-gachanote-rename-spec.md).
