@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r127-usage-simulation-bot",
+    "created_at":  "2026-12-01T05:16:06.6650856+00:00",
+    "objective":  "R127: add scheduled GitHub Actions usage-simulation bot (daily non-ledger read + memo/favorite round-trip delete, 30-day KST auto-skip, Discord/Slack failure webhook).",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, Gemini 4 Hydrogen Medium): docs/r127-usage-simulation-bot-spec.md section 2-3 and 127-1..127-7: usage-simulation.mjs (+ core), usage-simulation.test.ts, .github/workflows/usage-simulation.yml (schedule 17 5 * * * + workflow_dispatch only, no pull_request/service_role, KST untilDate guard, non-admin check, notification_settings false, 5 reads + memo/favorite round-trip delete, finally cleanup/signOut, Discord/Slack webhook allowlist, ::add-mask::), tsc/lint/Vitest/next build with 0 src/sql/src-tauri edits",
+                                "Step 2 (Reviewer, Claude Opus High): static review of workflow triggers/permissions/secrets/SSRF/no-RPC/no-ledger-write/finally cleanup (review.json), test.json (tsc, lint, Vitest, next build), merge to main and docs closeout",
+                                "Step 3 (User): create dedicated bot test account, register GitHub Repository Secrets, push main and verify 1 workflow_dispatch run + 0 leftover [SIM-BOT] rows (127-8)"
+                            ],
+    "base_sha":  "838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb",
+    "target_sha":  "2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd",
+    "branch":  "collab/r127-usage-simulation-bot",
+    "worktree_path":  ".worktrees/r127-usage-simulation-bot",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}

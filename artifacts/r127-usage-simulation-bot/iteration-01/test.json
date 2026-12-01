@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "run_id": "r127-usage-simulation-bot",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb",
+  "target_sha": "2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd",
+  "status": "passed",
+  "created_at": "2026-12-01T09:40:00Z",
+  "finished_at": "2026-12-01T10:00:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Scope: no src/sql/src-tauri changes between Base and Target (127-7)", "command": "git diff --name-only 838cdd2 2d8da72 -- src sql src-tauri", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Static: no .rpc( calls, no service_role reference, no writes to ledger/request tables (expenses read only), no pull_request/issue_comment/workflow_run triggers, permissions contents: read (127-1, 127-5)", "command": "grep over scripts/ops/usage-simulation*.mjs and .github/workflows/usage-simulation.yml", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (97 files, 1276 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Usage simulation tests (7): period guard, order of steps, admin guard, finally cleanup, webhook allowlist and payloads, masks (127-2..127-6)", "command": "npx vitest run scripts/ops/usage-simulation.test.ts", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Build with CI placeholder env and PUBLIC_CATALOG_ALLOW_EMPTY=1 (CSP in 16 HTML files)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Live workflow_dispatch run against production with the bot account and webhook (127-8)", "command": "user step 3", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}
