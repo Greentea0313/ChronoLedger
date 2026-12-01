@@ -629,12 +629,23 @@ export async function runUsageSimulation(deps) {
             .maybeSingle()
           const expenseState = expenseRes?.error ? createdExpenseState : expenseRes.data?.status ?? createdExpenseState
           if (expenseState === "CONFIRMED") {
-            await supabase.rpc("refund_expense_payment", { p_expense_id: createdExpenseId })
+            const cleanupRes = await supabase.rpc("refund_expense_payment", { p_expense_id: createdExpenseId })
+            if (cleanupRes?.error) {
+              log(
+                `step=payment_cleanup status=failed reason=${sanitizeReason(cleanupRes.error.message ?? cleanupRes.error.code ?? "PAYMENT_CLEANUP_RPC_FAILED", secretsToMask)}`,
+              )
+            }
           } else if (expenseState === "PLANNED") {
-            await supabase.rpc("cancel_planned_expense", { p_expense_id: createdExpenseId })
+            const cleanupRes = await supabase.rpc("cancel_planned_expense", { p_expense_id: createdExpenseId })
+            if (cleanupRes?.error) {
+              log(
+                `step=payment_cleanup status=failed reason=${sanitizeReason(cleanupRes.error.message ?? cleanupRes.error.code ?? "PAYMENT_CLEANUP_RPC_FAILED", secretsToMask)}`,
+              )
+            }
           }
-        } catch {
+        } catch (err) {
           // Best-effort payment cleanup; pre_cleanup retries the marked row next run.
+          log(`step=payment_cleanup status=failed reason=${sanitizeReason(err, secretsToMask)}`)
         }
       }
       try {

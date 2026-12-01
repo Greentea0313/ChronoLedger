@@ -21,7 +21,7 @@ function createMockSupabase(options?: {
   finance?: { total_asset: number | string; default_budget: number | string } | null
   wallet?: { current_balance: number | string } | null
   staleExpenses?: Array<{ id: string; status: string; title?: string; memo?: string; [key: string]: unknown }>
-  failOnRpc?: string
+  failOnRpc?: string | string[]
   failOnConfirmedExpenseRead?: boolean
 }) {
   const ops: string[] = []
@@ -56,7 +56,9 @@ function createMockSupabase(options?: {
   }
   const rpc = vi.fn(async (name: string, args: Record<string, unknown> = {}) => {
     ops.push(`rpc:${name}`)
-    if (options?.failOnRpc === name) return { error: { code: "RPC_FAILED" } }
+    if (options?.failOnRpc === name || options?.failOnRpc?.includes?.(name)) {
+      return { error: { code: "RPC_FAILED" } }
+    }
     if (name === "set_user_finance_settings") {
       ledgerState.finance = {
         total_asset: Number(args.p_total_asset),
@@ -271,6 +273,8 @@ describe("R127 usage-simulation workflow & security invariants", () => {
     const combined = `${core}\n${entry}`
     const compact = combined.replace(/\s+/g, "")
     const rpcNames = Array.from(combined.matchAll(/\.rpc\(["']([^"']+)["']/g), (match) => match[1])
+    const rpcCallCount = Array.from(combined.matchAll(/\.rpc\s*\(/g)).length
+    expect(rpcNames).toHaveLength(rpcCallCount)
     expect(new Set(rpcNames)).toEqual(
       new Set([
         "set_user_finance_settings",
@@ -572,6 +576,75 @@ describe("R127 usage-simulation workflow & security invariants", () => {
       "cancel_planned_expense",
     ])
     expect(mock.ledgerState.expense?.status).toBe("CANCELLED")
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("logs a sanitized cleanup warning when the final refund RPC returns an error (R128-REV-001)", async () => {
+    const mock = createMockSupabase({ failOnConfirmedExpenseRead: true, failOnRpc: "refund_expense_payment" })
+    const logs: string[] = []
+    await expect(
+      runUsageSimulation({
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+          SIMULATION_BOT_EMAIL: "bot@example.com",
+          SIMULATION_BOT_PASSWORD: "pw",
+          SIMULATION_UNTIL: "2026-12-31",
+        },
+        createSupabaseClient: () => mock.client,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+        nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+        log: (line: string) => logs.push(line),
+      }),
+    ).rejects.toThrow("PAYMENT_CONFIRM_EXPENSE_READ_FAILED")
+
+    expect(logs).toContain("step=payment_cleanup status=failed reason=RPC_FAILED")
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps successful finally cleanup quiet (R128-REV-001)", async () => {
+    const mock = createMockSupabase({ failOnConfirmedExpenseRead: true })
+    const logs: string[] = []
+    await expect(
+      runUsageSimulation({
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+          SIMULATION_BOT_EMAIL: "bot@example.com",
+          SIMULATION_BOT_PASSWORD: "pw",
+          SIMULATION_UNTIL: "2026-12-31",
+        },
+        createSupabaseClient: () => mock.client,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+        nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+        log: (line: string) => logs.push(line),
+      }),
+    ).rejects.toThrow("PAYMENT_CONFIRM_EXPENSE_READ_FAILED")
+
+    expect(logs.some((line) => line.startsWith("step=payment_cleanup"))).toBe(false)
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("logs a cleanup warning when the final planned-expense cancellation RPC returns an error (R128-REV-001)", async () => {
+    const mock = createMockSupabase({ failOnRpc: ["process_expense_payment", "cancel_planned_expense"] })
+    const logs: string[] = []
+    await expect(
+      runUsageSimulation({
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+          SIMULATION_BOT_EMAIL: "bot@example.com",
+          SIMULATION_BOT_PASSWORD: "pw",
+          SIMULATION_UNTIL: "2026-12-31",
+        },
+        createSupabaseClient: () => mock.client,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+        nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+        log: (line: string) => logs.push(line),
+      }),
+    ).rejects.toThrow("PAYMENT_CONFIRM_FAILED")
+
+    expect(logs).toContain("step=payment_cleanup status=failed reason=RPC_FAILED")
     expect(mock.signOut).toHaveBeenCalledTimes(1)
   })
 
