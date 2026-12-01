@@ -84,6 +84,9 @@
 - [ ] R125. [Run `r125-gachanote-rename` · Step 1~2 완료, `main` 병합 `3395b91` · Step 3 사용자 전환 대기] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gacha-note.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)
   - [x] 사용자: 새 Cloudflare Pages 프로젝트 `gacha-note` 생성·환경 변수·push 배포(2026-12-01, `gachanote`는 선점돼 주소 변경)
   - [ ] 사용자 확인: 명세 §4 Step 3 전환 절차 2~8(새 Pages 프로젝트·Supabase·Edge Function·푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리)
+- [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 리뷰 `▶ READY`] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
+  - [ ] 독립 리뷰: Claude Sonnet (`Medium`) *(Fallback: GPT Codex)* — `docs/handoff.md` 리뷰 과제 절
+  - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
 - [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)

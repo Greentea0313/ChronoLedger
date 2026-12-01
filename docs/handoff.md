@@ -62,6 +62,19 @@
 - **리뷰 결과 `clean`**: 이전 이름 잔존은 명세 §1 예외(README 저장소 주소·코드명 안내, 업데이트 주소)뿐(125-1). 딥링크 스킴(`tauri.conf.json`)·`auth-adapter.ts` 콜백 URL·프로토콜 검사·Rust/TS 알림 이벤트 이름·`identifier`·`productName`·캐시·저장 키가 명세 §2와 일치(125-2·125-3). Rust는 설정의 스킴을 등록하므로 하드코딩 누락 없음. `sql/` 변경 없음(125-5).
 - **검증**: `tsc`·lint·Vitest 95파일/1,263개, `NEXT_PUBLIC_SITE_URL=https://gacha-note.pages.dev`로 실제 anon 환경 build(제목 `… | 가챠노트`, canonical 새 주소, CSP 29개)·`check-public-pages` OK, `cargo check` 통과(증분). 병합 후 `main`에서 같은 검사 재통과. 데스크톱 실제 로그인 복귀·트레이·알림은 사용자 Step 3.
 
+#### 🧩 리뷰 과제: `brand-logo-inner-outline` *(`R126` 가챠노트 로고 안쪽 외곽선 A안 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
+
+- **배경**: 사용자 직접 요청으로 Opus가 로고 시안을 만들고 A안(인라인 하이라이트)을 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함.
+- **리뷰 범위**: Base `ea166e3`(결정 커밋: `docs/spec/revisions_and_decisions.md` 「가챠노트 로고 안쪽 외곽선」, 시안 `docs/design-previews/gachanote-logo-*.html`) ↔ Target `6819472`(구현). 변경 파일: 신규 `src/components/layout/brand-logo.tsx`·`.test.tsx`, `src/components/layout/topbar.tsx`, `src/app/auth/page.tsx`, `src/app/auth/callback/page.tsx`.
+- **확인 기준**: ① 규격(글자 크기 100 기준 가장자리 2.5 안쪽에 두께 2 흰색 0.9 선, 선은 글자 모양으로 잘림)과 구현 일치 ② `clipPath` id가 화면에 여러 개 있어도 겹치지 않음 ③ 로고가 `role="img"`·이름 `가챠노트`로 한 번만 읽힘, 링크·제목의 접근성 이름 유지 ④ 다크·라이트 테마와 24px·28px에서 잘림·여백 이상 없음(정적 서버 화면 확인 권장) ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
+- **산출물**: `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json`(값은 이 절 기준, 매니페스트 없음). `main` 직접 수정이라 병합 없음, 리뷰어는 `src/**`를 고치지 않음.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | UI 표시 변경이라 Sonnet 범위. 문제 시 수정 행 추가 |
+
+> **다음 단계**: **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)*으로 `"인수인계 문서를 확인해"`를 입력하면 `R126` 로고 리뷰를 진행함. `R125` Step 3 전환 절차(사용자)는 병행 가능.
+
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
 - **현재 기록된 중단 체크포인트 없음** *(작업 도중 `⚠️ HANDOVER_NEEDED` 발생 시 이 영역에 완료 내역·남은 작업·가정·검증 상태를 기록함)*
