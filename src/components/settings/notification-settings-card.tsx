@@ -458,7 +458,7 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
         setTauriTestMessage("테스트 알림을 보냈습니다. Windows 알림 센터를 확인해 주세요.")
       } else if (result === "permission_denied") {
         setTauriPermission("denied")
-        setTauriTestError("OS 알림 권한이 거부되어 있습니다. Windows 설정에서 ChronoLedger 알림을 허용해 주세요.")
+        setTauriTestError("OS 알림 권한이 거부되어 있습니다. Windows 설정에서 가챠노트 알림을 허용해 주세요.")
       } else {
         setTauriTestError("테스트 알림을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.")
       }

@@ -766,11 +766,11 @@ describe("GamesPage", () => {
       })
 
       expect(cardTitles()).toEqual(["원신", "붕괴: 스타레일"])
-      expect(JSON.parse(window.localStorage.getItem("chronoledger:game-order:test-user-id") ?? "[]")).toEqual(["game-1", "game-2"])
+      expect(JSON.parse(window.localStorage.getItem("gachanote:game-order:test-user-id") ?? "[]")).toEqual(["game-1", "game-2"])
     })
 
     it("applies a stored order on load and keeps unlisted games after it by name", async () => {
-      window.localStorage.setItem("chronoledger:game-order:test-user-id", JSON.stringify(["game-1"]))
+      window.localStorage.setItem("gachanote:game-order:test-user-id", JSON.stringify(["game-1"]))
       await act(async () => root.render(<GamesPage />))
 
       expect(cardTitles()).toEqual(["원신", "붕괴: 스타레일"])
@@ -812,7 +812,7 @@ describe("GamesPage", () => {
 
       it("stays closed once dismissed", async () => {
         withNoSubscriptions()
-        window.localStorage.setItem("chronoledger:game-onboarding-dismissed:test-user-id", "1")
+        window.localStorage.setItem("gachanote:game-onboarding-dismissed:test-user-id", "1")
         await act(async () => root.render(<GamesPage />))
         await flushAll()
 
@@ -847,7 +847,7 @@ describe("GamesPage", () => {
         await flushAll()
 
         expect(insert).toHaveBeenCalledWith([{ user_id: "test-user-id", game_id: "game-1" }], { onConflict: "user_id,game_id", ignoreDuplicates: true })
-        expect(window.localStorage.getItem("chronoledger:game-order:test-user-id")).toBe('["game-1"]')
+        expect(window.localStorage.getItem("gachanote:game-order:test-user-id")).toBe('["game-1"]')
         expect(document.body.textContent).not.toContain("구독할 게임을 선택하세요")
         expect(from.mock.calls.filter(([table]) => table === "user_games").length).toBeGreaterThan(userGamesLoadsBefore)
       })
@@ -862,7 +862,7 @@ describe("GamesPage", () => {
         })
         await flushAll()
 
-        expect(window.localStorage.getItem("chronoledger:game-onboarding-dismissed:test-user-id")).toBe("1")
+        expect(window.localStorage.getItem("gachanote:game-onboarding-dismissed:test-user-id")).toBe("1")
         expect(document.body.textContent).not.toContain("구독할 게임을 선택하세요")
       })
     })

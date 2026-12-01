@@ -41,7 +41,7 @@ export default function AuthCallbackPage() {
     <div data-theme="dark" className="flex min-h-screen items-center justify-center bg-app p-4 text-content md:p-6">
       <Card className="w-full max-w-md shadow-modal">
         <CardHeader className="space-y-1 pb-2 pt-8 text-center">
-          <CardTitle className="text-center text-[28px] font-bold text-primary">ChronoLedger</CardTitle>
+          <CardTitle className="text-center text-[28px] font-bold text-primary">가챠노트</CardTitle>
           <p className="text-center text-sm text-content-muted">게임 일정과 지출을 한 곳에서 관리하세요.</p>
         </CardHeader>
         <CardContent className="space-y-6 pb-8 text-center">

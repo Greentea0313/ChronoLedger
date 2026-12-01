@@ -298,7 +298,7 @@ export function ExpenseImportModal({ open, onOpenChange, existingExpenses, onCha
           <div className="space-y-4">
             <div className="space-y-2">
               <p className="text-sm text-content-secondary">
-                ChronoLedger에서 내보낸 지출 CSV는 바로 미리보기로 넘어가고, 그 밖의 CSV는 열을 직접 지정합니다. 2MB·1,000행 이하, UTF-8 또는 EUC-KR 파일을 지원합니다.
+                가챠노트에서 내보낸 지출 CSV는 바로 미리보기로 넘어가고, 그 밖의 CSV는 열을 직접 지정합니다. 2MB·1,000행 이하, UTF-8 또는 EUC-KR 파일을 지원합니다.
               </p>
               <input
                 type="file"

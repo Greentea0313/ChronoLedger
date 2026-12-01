@@ -228,8 +228,8 @@ describe("사이트 주소·OG 이미지·갱신 시각 (116-5)", () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it("NEXT_PUBLIC_SITE_URL이 있으면 오리진만, 없거나 잘못되면 null", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://chronoledger.example/some/path/")
-    expect(getSiteUrl()).toBe("https://chronoledger.example")
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://gachanote.example/some/path/")
+    expect(getSiteUrl()).toBe("https://gachanote.example")
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "")
     expect(getSiteUrl()).toBeNull()
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "not a url")

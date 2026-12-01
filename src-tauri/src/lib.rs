@@ -197,12 +197,12 @@ pub fn run() {
         }
 
         let tray_setup: tauri::Result<()> = (|| {
-          let open_item = MenuItem::with_id(app, "open", "ChronoLedger 열기", true, None::<&str>)?;
+          let open_item = MenuItem::with_id(app, "open", "가챠노트 열기", true, None::<&str>)?;
           let quit_item = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
           let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
 
           let mut builder = TrayIconBuilder::with_id("main-tray")
-            .tooltip("ChronoLedger")
+            .tooltip("가챠노트")
             .menu(&menu)
             .show_menu_on_left_click(false)
             .on_menu_event(|app_handle, event| match event.id.as_ref() {
@@ -239,7 +239,7 @@ pub fn run() {
         let poll_handle = app.handle().clone();
         std::thread::spawn(move || loop {
           std::thread::sleep(std::time::Duration::from_secs(60));
-          if let Err(err) = poll_handle.emit("chronoledger://poll-notifications", ()) {
+          if let Err(err) = poll_handle.emit("gachanote://poll-notifications", ()) {
             log::warn!("Failed to emit background notification poll event: {err}");
           }
         });

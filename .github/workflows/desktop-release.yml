@@ -66,7 +66,7 @@ jobs:
           NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: ChronoLedger Desktop v__VERSION__
+          releaseName: GachaNote Desktop v__VERSION__
           releaseBody: Windows 데스크톱 앱 v__VERSION__. 설치된 앱은 다음 실행 때 업데이트 배너로 이 버전을 안내함.
           releaseDraft: false
           prerelease: false

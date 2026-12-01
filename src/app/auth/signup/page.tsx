@@ -75,7 +75,7 @@ export default function SignUpPage() {
       <Card className="w-full max-w-md shadow-modal">
         <CardHeader className="space-y-1 pb-2 pt-8">
           <CardTitle className="text-center text-[28px] font-bold text-primary">회원가입</CardTitle>
-          <p className="text-center text-sm text-content-muted">ChronoLedger 계정을 만들어 시작하세요.</p>
+          <p className="text-center text-sm text-content-muted">가챠노트 계정을 만들어 시작하세요.</p>
         </CardHeader>
         <CardContent className="space-y-6 pb-8">
           <form className="space-y-4" onSubmit={handleSignUp}>

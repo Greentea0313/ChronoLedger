@@ -25,7 +25,7 @@ export const MAX_BG_OPACITY = 90
 export const MIN_TILE_OPACITY = 0
 export const MAX_TILE_OPACITY = 90
 
-const DB_NAME = "chronoledger_calendar_bg"
+const DB_NAME = "gachanote_calendar_bg"
 const DB_VERSION = 1
 const STORE_NAME = "backgrounds"
 const MAX_INPUT_FILE_SIZE = 50 * 1024 * 1024 // 50MB

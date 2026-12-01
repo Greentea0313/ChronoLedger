@@ -162,9 +162,9 @@ describe("SettingsPage", () => {
   })
 
   it("clears the user's local game order and onboarding keys once the deletion request is accepted", async () => {
-    window.localStorage.setItem("chronoledger:game-order:user-123", '["g1"]')
-    window.localStorage.setItem("chronoledger:game-onboarding-dismissed:user-123", "1")
-    window.localStorage.setItem("chronoledger:game-order:someone-else", '["g2"]')
+    window.localStorage.setItem("gachanote:game-order:user-123", '["g1"]')
+    window.localStorage.setItem("gachanote:game-onboarding-dismissed:user-123", "1")
+    window.localStorage.setItem("gachanote:game-order:someone-else", '["g2"]')
     requestAccountDeletion.mockResolvedValueOnce("test-status-token")
 
     render(<SettingsPage />)
@@ -173,13 +173,13 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "계정 삭제 요청" }))
 
     await waitFor(() => expect(mockBeginAccountDeletionTracking).toHaveBeenCalledWith("test-status-token"))
-    expect(window.localStorage.getItem("chronoledger:game-order:user-123")).toBeNull()
-    expect(window.localStorage.getItem("chronoledger:game-onboarding-dismissed:user-123")).toBeNull()
-    expect(window.localStorage.getItem("chronoledger:game-order:someone-else")).toBe('["g2"]')
+    expect(window.localStorage.getItem("gachanote:game-order:user-123")).toBeNull()
+    expect(window.localStorage.getItem("gachanote:game-onboarding-dismissed:user-123")).toBeNull()
+    expect(window.localStorage.getItem("gachanote:game-order:someone-else")).toBe('["g2"]')
   })
 
   it("keeps the local game order when the deletion request fails", async () => {
-    window.localStorage.setItem("chronoledger:game-order:user-123", '["g1"]')
+    window.localStorage.setItem("gachanote:game-order:user-123", '["g1"]')
     requestAccountDeletion.mockRejectedValueOnce(new Error("network"))
 
     render(<SettingsPage />)
@@ -188,7 +188,7 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "계정 삭제 요청" }))
 
     await screen.findByText(/계정 삭제 요청을 접수하지 못했습니다/)
-    expect(window.localStorage.getItem("chronoledger:game-order:user-123")).toBe('["g1"]')
+    expect(window.localStorage.getItem("gachanote:game-order:user-123")).toBe('["g1"]')
   })
 
   it("persists the unofficial schedule display toggle", async () => {

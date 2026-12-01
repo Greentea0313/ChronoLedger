@@ -38,7 +38,7 @@ interface MobileDrawerProps {
   onToggleFavorite?: (scheduleId: string) => void
 }
 
-const DRAWER_HISTORY_KEY = "chronoledgerMobileDrawer"
+const DRAWER_HISTORY_KEY = "gachanoteMobileDrawer"
 
 function pushDrawerHistoryEntry() {
   window.history.pushState({ ...(window.history.state ?? {}), [DRAWER_HISTORY_KEY]: true }, "")

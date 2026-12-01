@@ -52,7 +52,7 @@ describe('AuthCallbackPage', () => {
     })
 
     expect(container.querySelector('.animate-spin')).not.toBeNull()
-    expect(container.textContent).toContain('ChronoLedger')
+    expect(container.textContent).toContain('가챠노트')
     expect(container.textContent).toContain('게임 일정과 지출을 한 곳에서 관리하세요.')
     expect(container.querySelector('[role="status"]')?.textContent).toContain('Google 인증을 확인하고 있습니다...')
   })

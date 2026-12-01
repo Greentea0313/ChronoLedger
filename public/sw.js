@@ -1,4 +1,4 @@
-/* ChronoLedger Service Worker
+/* GachaNote Service Worker
  * 1) 앱 셸: 동일 출처 정적 자산과 내비게이션을 캐시한다.
  * 2) 읽기 API: Supabase REST GET 응답을 "로그인 사용자별"로 캐시하고 오프라인에서만 사용한다.
  *    - 키: 요청 URL + JWT sub. 익명(anon) 토큰·만료 토큰 요청은 저장/제공하지 않는다.
@@ -6,9 +6,9 @@
  * 3) 공개 게임·캐릭터 아이콘: Supabase Storage public/game-assets GET 응답만 Cache-First(상한 500)로 캐시한다.
  *    - 비공개 버킷(user-icons 등)은 절대 가로채거나 캐시하지 않는다.
  * 쓰기(비-GET) 요청은 절대 가로채지 않는다. */
-const SHELL_CACHE = "chronoledger-shell-v9"
-const DATA_CACHE = "chronoledger-data-v1"
-const GAME_ASSET_CACHE = "chronoledger-game-assets-v1"
+const SHELL_CACHE = "gachanote-shell-v10"
+const DATA_CACHE = "gachanote-data-v1"
+const GAME_ASSET_CACHE = "gachanote-game-assets-v1"
 const GAME_ASSET_CACHE_LIMIT = 500
 const PRECACHE_URLS = [
   "/manifest.json",
@@ -204,7 +204,7 @@ function sanitizePushLinkPath(value) {
 }
 
 function parsePushPayload(event) {
-  const fallback = { title: "ChronoLedger 알림", body: "", link_path: "/dashboard", tag: undefined }
+  const fallback = { title: "가챠노트 알림", body: "", link_path: "/dashboard", tag: undefined }
   if (!event || !event.data) return fallback
   try {
     const data = typeof event.data.json === "function" ? event.data.json() : JSON.parse(event.data.text())

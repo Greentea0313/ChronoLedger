@@ -30,7 +30,7 @@ const listHtml = existsSync(listPath) ? readFileSync(listPath, "utf8") : ""
 for (const file of gameFiles) {
   const gameId = file.replace(/\.html$/, "")
   const html = readFileSync(join(gamesDir, file), "utf8")
-  if (!/<title>[^<]+ 픽업·버전 일정 \| ChronoLedger<\/title>/.test(html)) fail(`${file}: missing game title in <title>`)
+  if (!/<title>[^<]+ 픽업·버전 일정 \| 가챠노트<\/title>/.test(html)) fail(`${file}: missing game title in <title>`)
   if (!/<h1[^>]*>[^<]+(?:<!-- -->)? 픽업·버전 일정<\/h1>/.test(html)) fail(`${file}: game name is not in server-rendered HTML`)
   if (!html.includes('http-equiv="Content-Security-Policy"')) fail(`${file}: CSP meta not injected`)
   if (!listHtml.includes(`/games/${gameId}`)) fail(`games.html: missing link to /games/${gameId}`)

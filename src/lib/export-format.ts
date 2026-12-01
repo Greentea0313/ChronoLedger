@@ -1,6 +1,6 @@
 // R113: 데이터 내보내기 형식 정의. 열 순서·라벨·코드 매핑·수식 방지 규칙은 이 파일에만 둔다(R115가 같은 형식을 읽는다).
 
-export const BACKUP_FORMAT = "chronoledger-backup"
+export const BACKUP_FORMAT = "gachanote-backup"
 export const BACKUP_VERSION = 1
 export const PAGE_SIZE = 1000
 
@@ -101,15 +101,15 @@ export function formatKstDateStamp(now: Date = new Date()): string {
 }
 
 export function buildBackupFileName(now?: Date): string {
-  return `chronoledger-backup-${formatKstDateStamp(now)}.json`
+  return `gachanote-backup-${formatKstDateStamp(now)}.json`
 }
 
 export function buildExpensesFileName(now?: Date): string {
-  return `chronoledger-expenses-${formatKstDateStamp(now)}.csv`
+  return `gachanote-expenses-${formatKstDateStamp(now)}.csv`
 }
 
 export function buildIncomesFileName(now?: Date): string {
-  return `chronoledger-incomes-${formatKstDateStamp(now)}.csv`
+  return `gachanote-incomes-${formatKstDateStamp(now)}.csv`
 }
 
 const FORMULA_PREFIX = /^[=+\-@\t\r]/

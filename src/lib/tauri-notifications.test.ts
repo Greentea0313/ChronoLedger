@@ -109,7 +109,7 @@ describe("notifyNewTauriNotifications", () => {
       { id: "n1", title: "   ", body: "   ", read_at: null },
     ])
     expect(sent).toBe(1)
-    expect(sendNotification).toHaveBeenCalledWith({ title: "ChronoLedger" })
+    expect(sendNotification).toHaveBeenCalledWith({ title: "가챠노트" })
   })
 
   it("R97-REV-001: does not mark items as seen when ensurePermission throws so the next poll retries", async () => {
@@ -158,7 +158,7 @@ describe("notifyNewTauriNotifications", () => {
   it("R119 (119B-2): sendTestTauriNotification handles granted, denied, non-Tauri, and error states", async () => {
     expect(await sendTestTauriNotification()).toBe("ok")
     expect(sendNotification).toHaveBeenCalledWith({
-      title: "ChronoLedger 테스트 알림",
+      title: "가챠노트 테스트 알림",
       body: "데스크톱 OS 알림이 정상적으로 동작합니다.",
     })
 

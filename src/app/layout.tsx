@@ -6,7 +6,7 @@ import { DesktopUpdateBanner } from "@/components/layout/desktop-update-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 
 export const metadata: Metadata = {
-  title: "ChronoLedger",
+  title: "가챠노트",
   description: "게임 일정 및 지출 관리 매니저",
   referrer: "no-referrer",
   manifest: "/manifest.json",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "ChroLog",
+    title: "가챠노트",
     statusBarStyle: "black-translucent",
   },
   // Standard tag next to the apple-* one Next emits for appleWebApp.capable (iOS still needs it); silences Chrome's deprecation warning.

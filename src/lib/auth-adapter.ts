@@ -1,8 +1,8 @@
 import { isTauri } from "@tauri-apps/api/core"
 import { supabase } from "@/lib/supabase/client"
 
-export const DESKTOP_OAUTH_CALLBACK_URL = "chronoledger://auth/callback"
-export const OAUTH_CALLBACK_ERROR_EVENT = "chronoledger:oauth-callback-error"
+export const DESKTOP_OAUTH_CALLBACK_URL = "gachanote://auth/callback"
+export const OAUTH_CALLBACK_ERROR_EVENT = "gachanote:oauth-callback-error"
 
 export type OAuthStartResult = {
   mode: "browser-redirect" | "external-browser"
@@ -86,7 +86,7 @@ export function isOAuthCallbackUrl(rawUrl: string): boolean {
     const parsed = new URL(rawUrl)
     const normalizedPath = parsed.pathname.replace(/\/+$/, "")
 
-    if (parsed.protocol === "chronoledger:") {
+    if (parsed.protocol === "gachanote:") {
       return (
         (parsed.hostname === "auth" && normalizedPath === "/callback") ||
         (parsed.hostname === "" && normalizedPath === "/auth/callback")

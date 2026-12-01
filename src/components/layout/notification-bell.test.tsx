@@ -323,7 +323,7 @@ describe("NotificationBell", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/open-galaxy-store"))
   })
 
-  it("R119 (119B-3): subscribes to chronoledger://poll-notifications in Tauri, debounces bursts, and cleans up on unmount", async () => {
+  it("R119 (119B-3): subscribes to gachanote://poll-notifications in Tauri, debounces bursts, and cleans up on unmount", async () => {
     isTauri.mockReturnValue(true)
     let pollHandler: (() => void) | undefined
     const unlisten = vi.fn()
@@ -336,7 +336,7 @@ describe("NotificationBell", () => {
       mockInbox({ data: [], error: null })
       const { unmount } = render(<NotificationBell userId="u1" />)
       await waitFor(() => expect(from).toHaveBeenCalledTimes(1))
-      await waitFor(() => expect(listen).toHaveBeenCalledWith("chronoledger://poll-notifications", expect.any(Function)))
+      await waitFor(() => expect(listen).toHaveBeenCalledWith("gachanote://poll-notifications", expect.any(Function)))
 
       // Within 25s debounce window -> ignored
       nowSpy.mockReturnValue(110_000)

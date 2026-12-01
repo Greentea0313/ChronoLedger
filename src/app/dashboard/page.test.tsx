@@ -57,7 +57,7 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     window.localStorage.clear()
     // Most scenarios use a user without subscribed games; keep the R38 onboarding modal out of their way.
-    window.localStorage.setItem("chronoledger:game-onboarding-dismissed:user-1", "1")
+    window.localStorage.setItem("gachanote:game-onboarding-dismissed:user-1", "1")
     loadSchedulePreference.mockResolvedValue({ showUnofficialSchedules: false, isAvailable: true })
   })
 
@@ -496,7 +496,7 @@ describe("DashboardPage", () => {
     const now = new Date()
     const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-15`
     const endDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-25`
-    window.localStorage.setItem("chronoledger:game-order:user-1", JSON.stringify(["game-genshin", "game-arknights"]))
+    window.localStorage.setItem("gachanote:game-order:user-1", JSON.stringify(["game-genshin", "game-arknights"]))
 
     useAuth.mockReturnValue({ user: { id: "user-1" }, isLoading: false })
     ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
@@ -669,7 +669,7 @@ describe("DashboardPage", () => {
     }
 
     it("opens for a signed-in user without subscribed games", async () => {
-      window.localStorage.removeItem("chronoledger:game-onboarding-dismissed:user-1")
+      window.localStorage.removeItem("gachanote:game-onboarding-dismissed:user-1")
       mockUserWithoutGames()
       render(<DashboardPage />)
 
@@ -685,7 +685,7 @@ describe("DashboardPage", () => {
     })
 
     it("subscribes in bulk, closes and reloads the dashboard data", async () => {
-      window.localStorage.removeItem("chronoledger:game-onboarding-dismissed:user-1")
+      window.localStorage.removeItem("gachanote:game-onboarding-dismissed:user-1")
       const insert = mockUserWithoutGames()
       render(<DashboardPage />)
 
@@ -695,7 +695,7 @@ describe("DashboardPage", () => {
 
       await waitFor(() => expect(insert).toHaveBeenCalledWith([{ user_id: "user-1", game_id: "game-1" }], { onConflict: "user_id,game_id", ignoreDuplicates: true }))
       await waitFor(() => expect(screen.queryByText("구독할 게임을 선택하세요")).toBeNull())
-      expect(window.localStorage.getItem("chronoledger:game-order:user-1")).toBe('["game-1"]')
+      expect(window.localStorage.getItem("gachanote:game-order:user-1")).toBe('["game-1"]')
       await waitFor(() => expect(from.mock.calls.filter(([table]) => table === "user_games").length).toBeGreaterThan(loadsBefore))
     })
 
@@ -1043,22 +1043,22 @@ describe("DashboardPage favourite schedules (R35)", () => {
   })
 
   it("R103: 빠른 시작 가이드는 최초 방문 시 열려 있고 닫기·? 단축키로 토글된다", async () => {
-    window.localStorage.removeItem("chronoledger:quick-start-dismissed:user-1")
+    window.localStorage.removeItem("gachanote:quick-start-dismissed:user-1")
     setup()
     render(<DashboardPage />)
 
     expect(await screen.findByText("빠른 시작 가이드")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "빠른 시작 닫기" }))
     expect(screen.queryByText("빠른 시작 가이드")).toBeNull()
-    expect(window.localStorage.getItem("chronoledger:quick-start-dismissed:user-1")).toBe("1")
+    expect(window.localStorage.getItem("gachanote:quick-start-dismissed:user-1")).toBe("1")
 
     fireEvent.keyDown(window, { key: "?" })
     expect(await screen.findByText("빠른 시작 가이드")).toBeTruthy()
-    expect(window.localStorage.getItem("chronoledger:quick-start-dismissed:user-1")).toBeNull()
+    expect(window.localStorage.getItem("gachanote:quick-start-dismissed:user-1")).toBeNull()
   })
 
   it("R103: [, ], T, V, N 단축키가 동작하고 입력창·모달 및 게스트에서는 가드된다", async () => {
-    window.localStorage.setItem("chronoledger:quick-start-dismissed:user-1", "1")
+    window.localStorage.setItem("gachanote:quick-start-dismissed:user-1", "1")
     setup()
     render(<DashboardPage />)
     await screen.findByTestId("dashboard-summary")
@@ -1107,7 +1107,7 @@ describe("DashboardPage summary bar (R105)", () => {
 
   function setup(options: { signedIn?: boolean; budgetAmount?: number | null; favoriteRows?: { schedule_id: string }[] } = {}) {
     const { signedIn = true, budgetAmount = 100000, favoriteRows = [] } = options
-    window.localStorage.setItem("chronoledger:quick-start-dismissed:user-1", "1")
+    window.localStorage.setItem("gachanote:quick-start-dismissed:user-1", "1")
     useAuth.mockReturnValue({ user: signedIn ? { id: "user-1" } : null, isLoading: false })
     ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
     loadSchedulePreference.mockResolvedValue({ showUnofficialSchedules: false, isAvailable: true })
@@ -1325,7 +1325,7 @@ describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim",
 
   beforeEach(() => {
     window.localStorage.clear()
-    window.localStorage.setItem("chronoledger:game-onboarding-dismissed:user-1", "1")
+    window.localStorage.setItem("gachanote:game-onboarding-dismissed:user-1", "1")
     loadSchedulePreference.mockResolvedValue({ showUnofficialSchedules: false, isAvailable: true })
     ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
   })

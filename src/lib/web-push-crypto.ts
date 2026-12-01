@@ -8,7 +8,7 @@
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder()
 
-const DEFAULT_FALLBACK_TITLE = "ChronoLedger 알림"
+const DEFAULT_FALLBACK_TITLE = "가챠노트 알림"
 const DEFAULT_FALLBACK_LINK_PATH = "/dashboard"
 const DEFAULT_VAPID_EXPIRATION_SECONDS = 12 * 60 * 60
 const MAX_VAPID_EXPIRATION_SECONDS = 24 * 60 * 60

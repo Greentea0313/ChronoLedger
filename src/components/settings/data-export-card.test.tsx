@@ -30,17 +30,17 @@ describe("DataExportCard", () => {
     render(<DataExportCard userId="u1" />)
     fireEvent.click(screen.getByRole("button", { name: "전체 백업(JSON)" }))
     await waitFor(() => expect(downloadTextFile).toHaveBeenCalledTimes(1))
-    expect(downloadTextFile.mock.calls[0][0]).toMatch(/^chronoledger-backup-\d{8}\.json$/)
+    expect(downloadTextFile.mock.calls[0][0]).toMatch(/^gachanote-backup-\d{8}\.json$/)
     expect(downloadTextFile.mock.calls[0][1]).toBe("application/json")
 
     fireEvent.click(screen.getByRole("button", { name: "지출 CSV" }))
     await waitFor(() => expect(downloadTextFile).toHaveBeenCalledTimes(2))
-    expect(downloadTextFile.mock.calls[1][0]).toMatch(/^chronoledger-expenses-\d{8}\.csv$/)
+    expect(downloadTextFile.mock.calls[1][0]).toMatch(/^gachanote-expenses-\d{8}\.csv$/)
     expect(downloadTextFile.mock.calls[1][2]).toBe("csv-e")
 
     fireEvent.click(screen.getByRole("button", { name: "수익 CSV" }))
     await waitFor(() => expect(downloadTextFile).toHaveBeenCalledTimes(3))
-    expect(downloadTextFile.mock.calls[2][0]).toMatch(/^chronoledger-incomes-\d{8}\.csv$/)
+    expect(downloadTextFile.mock.calls[2][0]).toMatch(/^gachanote-incomes-\d{8}\.csv$/)
     expect(await screen.findByText("수익 CSV를 저장했습니다.")).toBeTruthy()
   })
 

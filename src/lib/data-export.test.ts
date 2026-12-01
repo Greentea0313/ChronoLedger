@@ -61,7 +61,7 @@ describe("data-export", () => {
 
   it("백업 형식 필드와 KST 시각을 채우고 제외 테이블은 조회하지 않는다", async () => {
     const backup = await buildBackup("u1", new Date("2026-11-26T03:00:00Z"))
-    expect(backup.format).toBe("chronoledger-backup")
+    expect(backup.format).toBe("gachanote-backup")
     expect(backup.version).toBe(1)
     expect(backup.exported_at).toBe("2026-11-26T12:00:00+09:00")
     expect(backup.user_id).toBe("u1")

@@ -18,9 +18,9 @@ describe("export-format", () => {
   it("파일명은 KST 날짜를 쓴다 (UTC 15:00 이후는 다음 날)", () => {
     const now = new Date("2026-11-26T16:00:00Z")
     expect(formatKstDateStamp(now)).toBe("20261127")
-    expect(buildBackupFileName(now)).toBe("chronoledger-backup-20261127.json")
-    expect(buildExpensesFileName(now)).toBe("chronoledger-expenses-20261127.csv")
-    expect(buildIncomesFileName(now)).toBe("chronoledger-incomes-20261127.csv")
+    expect(buildBackupFileName(now)).toBe("gachanote-backup-20261127.json")
+    expect(buildExpensesFileName(now)).toBe("gachanote-expenses-20261127.csv")
+    expect(buildIncomesFileName(now)).toBe("gachanote-incomes-20261127.csv")
   })
 
   it("시각을 KST 오프셋 ISO로 바꾸고 해석 불가 값은 원문을 유지한다", () => {

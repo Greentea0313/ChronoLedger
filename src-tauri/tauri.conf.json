@@ -1,7 +1,7 @@
 {
-  "productName": "ChronoLedger",
+  "productName": "GachaNote",
   "version": "../package.json",
-  "identifier": "com.chronoledger.app",
+  "identifier": "com.gachanote.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "ChronoLedger",
+        "title": "가챠노트",
         "width": 1600,
         "height": 900,
         "minWidth": 960,
@@ -43,7 +43,7 @@
     "deep-link": {
       "desktop": {
         "schemes": [
-          "chronoledger"
+          "gachanote"
         ]
       }
     },

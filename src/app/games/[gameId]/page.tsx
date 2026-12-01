@@ -28,9 +28,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const catalog = await getPublicCatalog()
   const game = catalog.games.find((item) => item.id === params.gameId)
-  if (!game) return { title: "게임을 찾을 수 없음 | ChronoLedger" }
+  if (!game) return { title: "게임을 찾을 수 없음 | 가챠노트" }
   const groups = groupSchedulesByScope(catalog.schedulesByGame.get(game.id) ?? [], getKstToday())
-  const title = `${game.name} 픽업·버전 일정 | ChronoLedger`
+  const title = `${game.name} 픽업·버전 일정 | 가챠노트`
   const description = `${game.name}의 진행 중 일정 ${groups.ongoing.length}건, 예정 일정 ${groups.upcoming.length}건을 한눈에 확인하세요.`
   const site = getSiteUrl()
   return {
