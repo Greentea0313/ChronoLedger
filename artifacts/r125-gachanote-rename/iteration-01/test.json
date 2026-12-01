@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "r125-gachanote-rename",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "8145932e672c2bd607eabeab5cd5a3a23c49fef8",
+  "target_sha": "b49d43d16381c2b350c3703a2991a87558163b27",
+  "status": "passed",
+  "created_at": "2026-12-01T08:40:00Z",
+  "finished_at": "2026-12-01T09:00:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Leftover name scan (125-1): only the spec section 1 exceptions remain (README repo URL and codename note, desktop updater endpoint)", "command": "git grep -in 'chronoledger|chrolog|chrono' <target> -- src public src-tauri supabase scripts/check-public-pages.mjs .github/workflows README.md", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Identifier consistency (125-2, 125-3): deep link scheme in tauri.conf, auth-adapter protocol check and callback URL, Rust/TS poll event name, identifier, productName, cache and storage key names match spec section 2", "command": "git diff 8145932 b49d43d (static comparison)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "No DB/RLS/RPC/payment change (125-5)", "command": "git diff --name-only 8145932 b49d43d -- sql", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (95 files, 1263 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Build with real read-only anon env and NEXT_PUBLIC_SITE_URL=https://gachanote.pages.dev (titles '| 가챠노트', canonical on gachanote.pages.dev, CSP in 29 HTML files)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Public page output check (14 game pages, sitemap, robots)", "command": "node scripts/check-public-pages.mjs", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Rust check (incremental, same sources as the Maker run)", "command": "cargo check (src-tauri)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Desktop deep-link sign-in, tray and notifications on a reinstalled build; new Pages project and Supabase redirect URLs", "command": "user step 3 after merge", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}

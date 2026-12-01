@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "r125-gachanote-rename",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "8145932e672c2bd607eabeab5cd5a3a23c49fef8",
+  "target_sha": "b49d43d16381c2b350c3703a2991a87558163b27",
+  "status": "clean",
+  "created_at": "2026-12-01T09:00:00Z",
+  "findings": []
+}

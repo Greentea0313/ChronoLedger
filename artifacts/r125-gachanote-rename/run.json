@@ -7,7 +7,7 @@
                                 "Step 1 (Maker): docs/r125-gachanote-rename-spec.md sections 2-4 and 125-1..125-5: no ChronoLedger/chronoledger/ChroLog left outside the section 1 exceptions, values match section 2, deep link and Rust event names consistent, tsc/lint/Vitest/build/check-public-pages/cargo check pass, no DB/RLS/RPC/payment change,Step 2 (Reviewer): independent static review of 125-1..125-5 (different model from the Maker), re-run checks, merge to main,Step 3 (user): Cloudflare Pages gachanote project, Supabase redirect URLs, Edge Function redeploy, push subscription cleanup, desktop reinstall, Search Console, retire the old project (spec section 4 Step 3)"
                             ],
     "base_sha":  "8145932e672c2bd607eabeab5cd5a3a23c49fef8",
-    "target_sha":  null,
+    "target_sha":  "b49d43d16381c2b350c3703a2991a87558163b27",
     "branch":  "collab/r125-gachanote-rename",
     "worktree_path":  ".worktrees/r125-gachanote-rename",
     "max_iterations":  3,
