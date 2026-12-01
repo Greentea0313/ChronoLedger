@@ -29,7 +29,7 @@
 
 #### 📝 `r128-simulation-payment-roundtrip` Step 1 완료 기록 (GPT Codex)
 
-- **Target SHA**: `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`임. 워크트리 `.worktrees/r128-simulation-payment-roundtrip`, 브랜치 `collab/r128-simulation-payment-roundtrip`; 원격 push 안 함.
+- **Target SHA**: `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`임. 워크트리 `.worktrees/r128-simulation-payment-roundtrip`, 브랜치 `collab/r128-simulation-payment-roundtrip`; 원격 `origin`에 push하고 추적 설정함.
 - **변경 파일**: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`임.
 - **구현·판단**: 기존 `user_finances` 값을 보존하고 행이 없을 때만 `(0,0)`으로 초기화함. 봇 표식이 모두 일치하는 지출만 선행 복구 대상으로 삼고, `PLANNED` 생성→결제 확정(-1,000원·+10P)→환불의 계정 잔액 불변식을 검증함. 중단 시 현재 상태에 따라 자동 환불·취소하며 4종 RPC 외 직접 호출은 허용하지 않음. 실행 진입점 실패 로그도 `sanitizeReason`으로 정화함.
 - **검증**: `npx tsc --noEmit`, `npm run lint`, `npm run test -- --run`(97파일·1,284건), `npm run build`, `git diff --check` 통과함. 빌드는 로컬 공개 환경설정을 사용했으며 실제 workflow 수동 실행은 하지 않음.
