@@ -1302,7 +1302,8 @@ describe("DashboardPage summary bar (R105)", () => {
 
     expect(await screen.findByText(currentLabel)).toBeTruthy()
     expect(screen.queryByText(`${next.getFullYear()}년 ${next.getMonth() + 1}월`)).toBeNull()
-  })
+    // 월 이동 두 번과 대시보드 전체 렌더를 거쳐, 전체 병렬 실행에서는 기본 5초에 근접(5~6.7초 실측)하므로 제한을 늘린다.
+  }, 20000)
 
   it("keeps the summary readable for guests: no links, dashes and a login hint", async () => {
     setup({ signedIn: false })
