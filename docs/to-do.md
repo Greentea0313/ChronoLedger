@@ -87,7 +87,7 @@
   - [x] `R127-REV-001` (P3) 실패 알림 단계 조건을 `if: failure()`로 단순화 — `main` 직접 수정(2026-12-01), 회귀 테스트 2건
   - [ ] 사용자 확인: 웹훅 등록 후 강제 실패 1회로 Discord·Slack 알림 도착 확인
   - [ ] `R127-REV-002` (P4) 실패 로그 출력에 `sanitizeReason` 적용 (`R128`에 포함해 일괄 해소 예정)
-- [ ] R128. [명세 확정 2026-12-01 · Run 등록 `▶ READY` · DB 변경 없음] 실사용 시뮬레이션 봇 결제 확정·환불 원장 왕복 확장(`PLANNED` 생성 → 내 지갑 자산 차감·구글플레이 포인트 적립 `CONFIRMED` → 즉시 환불 `CANCELLED` 및 잔액 `before === after` 검증, `R123` 공유 계정 기존 재무·지출 비침해 격리, `pre_cleanup`·`finally` 이중 자동 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 반영) — [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md)
+- [ ] R128. [Run `r128-simulation-payment-roundtrip` 등록 2026-12-01 · Base `ff34bfe` · Step 1 `▶ READY` · DB 변경 없음] 실사용 시뮬레이션 봇 결제 확정·환불 원장 왕복 확장(`PLANNED` 생성 → 내 지갑 자산 차감·구글플레이 포인트 적립 `CONFIRMED` → 즉시 환불 `CANCELLED` 및 잔액 `before === after` 검증, `R123` 공유 계정 기존 재무·지출 비침해 격리, `pre_cleanup`·`finally` 이중 자동 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 반영) — [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md)
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)

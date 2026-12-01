@@ -11,33 +11,23 @@
 
 - **현재 알림 없음**
 
-### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §3·§4 근거로 Run `r128-simulation-payment-roundtrip` 등록·격리 워크트리 생성·Step별 모델 배정(`Step 1 GPT Codex` → `Step 2 Claude Opus High`, `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
-
-#### 📝 `R128` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
-
-- **산출물**: 신규 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 및 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 상단 개정 포인터 추가(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
-- **확정 결정(`U1`~`U4`)**: ① 전체 원장 왕복(`PLANNED` 생성 → `process_expense_payment` 내 지갑 자산 차감 `-1,000원`·구글플레이 포인트 `+10P` 적립·`CONFIRMED` 단언 → 즉시 `refund_expense_payment`로 `CANCELLED`/`PAYMENT_REFUND` 및 총자산·포인트 전후 일치 `before === after` 단언) ② `R123` 홍보용 더미 데이터 공유 계정 보호(`user_finances` 기존 행 존재 시 `set_user_finance_settings` 미호출로 기존 자산·예산 무손상 보존, `title = "[SIM-BOT] payment-check"` + `memo = "[SIM-BOT] roundtrip"` 이중 일치 행만 복구 대상으로 격리) ③ `pre_cleanup` 및 `finally` 이중 자동 복구(`CONFIRMED` 자동 환불·`PLANNED` 자동 취소) ④ 허용 4종 RPC 화이트리스트(`set_user_finance_settings`·`process_expense_payment`·`refund_expense_payment`·`cancel_planned_expense`) 불변식 개정 및 `R127-REV-002` 실패 콘솔 로그 정화 동시 반영.
-- **권장 Run 구성**: `r128-simulation-payment-roundtrip`(DB 변경 없음·🐳 불필요) — Step 1 Maker `GPT Codex`(Fallback: `Gemini 4 Neon High` / `Claude Opus High`) → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)`(Fallback: `Gemini 4 Carbon High`) → Step 3 사용자 수동 실행 1회 확인.
-
-#### 📝 요구사항 접수 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
-
-1. **요청 이해**: 기존 실사용 시뮬레이션 봇(`R127`, 현재 `personal_memos`·`user_favorite_schedules` 왕복만 수행)에 **결제 확정 및 환불 왕복**을 추가하고 싶음.
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 금전·원장·포인트·`expenses` 금액/상태 전이 및 `SECURITY DEFINER` RPC(`process_expense_payment`, `refund_expense_payment`) 경계 설계, ② 기존 승인 명세 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`(모든 `SECURITY DEFINER` RPC 호출 및 `expenses` 쓰기 금지) 개정 및 열린 제품 결정 포함.
-3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
-   - **계정 분리 vs 더미 계정 공유**: `expenses`는 물리 삭제가 금지되어 환불 후에도 `CANCELLED` 행과 포인트 원장 이력이 남을 수 있음 — 홍보용 더미 CSV 계정과 분리해 전용 봇 계정을 쓸지 여부.
-   - **결제 수단 및 자산·포인트 영향**: `WALLET`(`deduct_from_asset = false`)으로 총자산 변동을 막을지, 또는 `deduct_from_asset = true` / 스토어 포인트 적립·환불 회수까지 검증할지.
-   - **결제 대상 지출 및 정리 규칙**: 봇이 매 실행마다 `PLANNED` 1건을 생성 → `process_expense_payment` → `refund_expense_payment`로 `CANCELLED` 마감할지(이때 `127-5` 정적 불변식 개정 필요), 월간 리포트/예산 집계에 미치는 영향은 없는지.
-   - **결제 후 환불 실패 시 복구**: 중간 실패 시 `finally` 환불 재시도 및 실패 알림 정책.
-4. **관련 문서·코드**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, `sql/SCHEMA.sql` (`process_expense_payment`, `refund_expense_payment`, `expenses` RLS).
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **활성 Run**: 없음 *(직전 `R127`은 2026-12-01 사용자 수동 실행 확인까지 마쳐 마감함. 새 Run은 사용자가 지목하면 Orchestrator가 등록함)*
+#### 🧩 Run: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 확장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-01 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r128-simulation-payment-roundtrip`, `collab/r128-simulation-payment-roundtrip` *(매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)*
+- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2~§4(`128-1`~`128-8`). `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 수정 불필요·금지함.
+- **리뷰 범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Target SHA*(Step 1 완료 시 기록)*.
+- **DB 변경**: 없음(🐳 Docker 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
+| **3** | `⏳ WAITING` | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회(`step=payment_roundtrip status=ok` 로그 및 테스트 계정 총자산·포인트 잔액 변동 0원/0P 확인, `128-8`) | 추가 Secret 등록 불필요, Step 2 병합 후 안내함 |
+
+> **다음 단계**: **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R128` Step 1 구현을 진행함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
