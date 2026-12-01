@@ -11,6 +11,28 @@
 
 - **현재 알림 없음**
 
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | ⏳ 명세 작성 대기 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 확정 명세로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+
+#### 📝 요구사항 접수 기록 (2026-12-01, Claude Sonnet `Medium`)
+
+1. **요청 이해**: GitHub Actions 예약(cron) 워크플로로 **테스트 봇**을 만들어, 운영 Supabase 서버를 **일정 기간 동안 실제 사용자가 쓰는 것처럼** 계속 사용하게 함(사용자 선택: 「실사용 시뮬레이션」, 2026-12-01). 직전 설명의 구성 B(전용 테스트 계정으로 로그인 → 대시보드·지출 조회, 필요 시 예정 지출 추가·삭제)를 기본안으로 보되, 범위·기간은 미정임.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): ① 인증·보안 경계 설계(테스트 계정 비밀번호를 공개 저장소 Secrets에 보관, 운영 DB에 쓰기 수행하는 자동 실행 경로) ② 원장 무결성에 닿는 범위 결정(봇이 만든 지출이 예산·통계·알림에 섞임, 결제·환불 RPC 접근 금지 여부) ③ 승인된 문서로 인수 기준을 확정할 수 없는 열린 제품 결정. Sonnet은 직접 명세하지 않음.
+3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **쓰기 범위**: 조회만 / 예정 지출(`PLANNED`) 추가·삭제까지 / 그 이상. 클라이언트 `INSERT` 정책은 `PLANNED`만 허용하고 확정·환불·지갑은 `SECURITY DEFINER` RPC만 가능함. 봇의 RPC 호출 금지 여부 확정 필요.
+   - **계정**: 전용 테스트 계정 신규 생성 vs 홍보용 더미 계정(R123)과 공유. 이메일 인증·비밀번호 보관(Repository secrets, **Codespaces secrets는 Actions에서 읽히지 않음** — `docs/known-pitfalls.md` 47번)·교체 주기.
+   - **데이터 위생**: 봇 행 식별 방법(제목 접두사·메모 태그), 실행마다 정리 vs 기간 종료 때 일괄 정리, 테스트 계정의 알림·푸시·월간 리포트 영향(`enqueue_daily_notifications` 등).
+   - **일정**: 총 기간(예: N주 뒤 워크플로 안의 종료일 가드로 자동 종료), 주기(하루 1회 이하 권장), 실행 시각(KST)·분산.
+   - **대상 서버**: 운영 Supabase 직접 vs 별도 스테이징 프로젝트(현재 없음). 운영 직접이면 영향 범위와 중지 방법(워크플로 비활성화) 명시.
+   - **실행 방식**: Node/`curl` REST 호출 vs Playwright 브라우저 E2E, 실패 알림(GitHub 메일 vs 웹훅 Secret).
+   - **Supabase 플랜·휴면 정책**(사용자 확인 필요): 무료 플랜이면 휴면 방지 ping(구성 A)을 봇에 포함할지, 유료면 불필요.
+   - **공개 저장소 보안**: Secrets 노출 방지를 위해 `schedule`·`workflow_dispatch`만 사용하고 `pull_request` 트리거 금지, 예약 워크플로 60일 자동 중지 대응, 호출량 상한·이용 정책.
+4. **관련 문서·파일**: `.github/workflows/ci.yml`·`desktop-release.yml`(기존 워크플로·Secrets 사용 예), `sql/SCHEMA.sql`(`expenses` RLS·INSERT 정책), [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §5(`import_confirmed_expenses`·`delete_import_batch` 설계 I1~I6), `scripts/generate_dummy_expenses.py`(R123 더미 계정 데이터), `docs/known-pitfalls.md` 47번, 사용자와의 대화에서 제시한 구성 A(휴면 방지)·B(실사용 시뮬레이션)·C(E2E 감시) 설명.
+
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
 - **활성 Run**: 없음 *(`R124` 리뷰·`R125` 이름 변경·`R126` 로고 리뷰 모두 마감함. 새 Run은 사용자 지목 시 Orchestrator가 등록함)*
