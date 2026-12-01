@@ -20,7 +20,7 @@ declare const Deno:
   | undefined
 
 const textEncoder = new TextEncoder()
-const DEFAULT_FALLBACK_TITLE = "ChronoLedger 알림"
+const DEFAULT_FALLBACK_TITLE = "가챠노트 알림"
 const DEFAULT_FALLBACK_LINK_PATH = "/dashboard"
 const DEFAULT_RECORD_SIZE = 4096
 const MAX_RETRY_ATTEMPTS = 3

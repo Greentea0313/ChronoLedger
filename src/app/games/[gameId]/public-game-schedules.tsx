@@ -159,7 +159,7 @@ export function PublicGameSchedules({
         ))}
       <p className="text-sm text-content-secondary">
         <Link href="/auth" className="text-info underline-offset-4 hover:underline">
-          ChronoLedger에서 과금·일정 관리하기
+          가챠노트에서 과금·일정 관리하기
         </Link>
       </p>
     </div>

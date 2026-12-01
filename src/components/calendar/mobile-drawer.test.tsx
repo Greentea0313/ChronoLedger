@@ -36,7 +36,7 @@ describe("useDrawerHistory", () => {
     expect(pushState.mock.calls[0][0]).toEqual({
       __NA: true,
       tree: "app-router-tree",
-      chronoledgerMobileDrawer: true,
+      gachanoteMobileDrawer: true,
     })
 
     // 열린 상태에서 리렌더링되어도 추가로 쌓지 않는다.

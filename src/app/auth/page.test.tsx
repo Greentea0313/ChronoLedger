@@ -127,7 +127,7 @@ describe("AuthPage", () => {
 
     await act(async () => {
       window.dispatchEvent(
-        new CustomEvent("chronoledger:oauth-callback-error", {
+        new CustomEvent("gachanote:oauth-callback-error", {
           detail: { message: "인증 응답에 코드가 없습니다." },
         }),
       )

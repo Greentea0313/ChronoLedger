@@ -22,18 +22,18 @@ describe("game order storage", () => {
     saveGameOrder("u2", ["x"])
     expect(loadGameOrder("u1")).toEqual(["b", "a"])
     expect(loadGameOrder("u2")).toEqual(["x"])
-    expect(window.localStorage.getItem("chronoledger:game-order:u1")).toBe('["b","a"]')
+    expect(window.localStorage.getItem("gachanote:game-order:u1")).toBe('["b","a"]')
   })
 
   it("returns [] for anonymous users, missing keys and corrupted data", () => {
     expect(loadGameOrder(null)).toEqual([])
     expect(loadGameOrder(undefined)).toEqual([])
     expect(loadGameOrder("u1")).toEqual([])
-    window.localStorage.setItem("chronoledger:game-order:u1", "{not json")
+    window.localStorage.setItem("gachanote:game-order:u1", "{not json")
     expect(loadGameOrder("u1")).toEqual([])
-    window.localStorage.setItem("chronoledger:game-order:u1", '{"a":1}')
+    window.localStorage.setItem("gachanote:game-order:u1", '{"a":1}')
     expect(loadGameOrder("u1")).toEqual([])
-    window.localStorage.setItem("chronoledger:game-order:u1", '["a",1,null,"a","b"]')
+    window.localStorage.setItem("gachanote:game-order:u1", '["a",1,null,"a","b"]')
     expect(loadGameOrder("u1")).toEqual(["a", "b"])
   })
 
@@ -83,7 +83,7 @@ describe("game order storage", () => {
   it("tracks onboarding dismissal per user", () => {
     expect(isGameOnboardingDismissed("u1")).toBe(false)
     dismissGameOnboarding("u1")
-    expect(window.localStorage.getItem("chronoledger:game-onboarding-dismissed:u1")).toBe("1")
+    expect(window.localStorage.getItem("gachanote:game-onboarding-dismissed:u1")).toBe("1")
     expect(isGameOnboardingDismissed("u1")).toBe(true)
     expect(isGameOnboardingDismissed("u2")).toBe(false)
     expect(isGameOnboardingDismissed(null)).toBe(false)

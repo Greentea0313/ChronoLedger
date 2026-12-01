@@ -24,12 +24,12 @@ describe("sitemap·robots (P7·P8, 116-5)", () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it("사이트 주소가 있으면 목록·게임 페이지를 담고 lastModified는 일정 최신 시각이다", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://chronoledger.example")
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://gachanote.example")
     const entries = await sitemap()
     expect(entries.map((entry) => entry.url)).toEqual([
-      "https://chronoledger.example/games",
-      "https://chronoledger.example/games/g1",
-      "https://chronoledger.example/games/g2",
+      "https://gachanote.example/games",
+      "https://gachanote.example/games/g1",
+      "https://gachanote.example/games/g2",
     ])
     expect(entries[1].lastModified).toBe("2026-11-01T00:00:00Z")
     expect(entries[2].lastModified).toBeUndefined()
@@ -45,10 +45,10 @@ describe("sitemap·robots (P7·P8, 116-5)", () => {
   })
 
   it("robots는 /games만 허용하고 앱 화면을 막으며 사이트 주소가 있을 때만 sitemap 줄을 둔다", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://chronoledger.example")
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://gachanote.example")
     const withSite = robots()
     expect(withSite.rules).toEqual({ userAgent: "*", allow: ["/games"], disallow: ["/dashboard", "/admin", "/auth"] })
-    expect(withSite.sitemap).toBe("https://chronoledger.example/sitemap.xml")
+    expect(withSite.sitemap).toBe("https://gachanote.example/sitemap.xml")
 
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "")
     expect(robots().sitemap).toBeUndefined()

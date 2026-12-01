@@ -146,7 +146,7 @@ describe("service worker 읽기 API 캐시", () => {
     const expired = jwt({ sub: "user-a", role: "authenticated", exp: 1 })
     await sw.dispatch(sw.request("/rest/v1/games", anon))
     await sw.dispatch(sw.request("/rest/v1/games", expired))
-    expect(sw.caches.stores.get("chronoledger-data-v1")?.size ?? 0).toBe(0)
+    expect(sw.caches.stores.get("gachanote-data-v1")?.size ?? 0).toBe(0)
   })
 
   it("비-GET 요청과 다른 출처는 가로채지 않는다", async () => {
@@ -167,8 +167,8 @@ describe("service worker 읽기 API 캐시", () => {
 })
 
 describe("PWA 정적 매니페스트 및 서비스 워커 셸 캐시 설정", () => {
-  it("SHELL_CACHE 버전이 v9(chronoledger-shell-v9)로 선언되어 있다", () => {
-    expect(source).toContain('const SHELL_CACHE = "chronoledger-shell-v9"')
+  it("SHELL_CACHE 버전이 v10(gachanote-shell-v10)로 선언되어 있다", () => {
+    expect(source).toContain('const SHELL_CACHE = "gachanote-shell-v10"')
   })
 
   it("푸시 배지 아이콘은 투명 배경 RGBA PNG이고 셸 캐시에 포함된다 (Android 흰 사각형 방지)", () => {
@@ -188,12 +188,12 @@ describe("PWA 정적 매니페스트 및 서비스 워커 셸 캐시 설정", ()
     expect(source).toContain('icon: "/icons/push-icon-192.png"')
   })
 
-  it("manifest.json의 name과 short_name이 모두 ChroLog로 설정되어 Android WebAPK/홈 화면 말줄임을 방지한다", () => {
+  it("manifest.json의 name과 short_name이 모두 가챠노트로 설정되어 Android WebAPK/홈 화면 말줄임을 방지한다", () => {
     const manifestRaw = readFileSync(join(process.cwd(), "public", "manifest.json"), "utf8")
     const manifest = JSON.parse(manifestRaw)
-    expect(manifest.name).toBe("ChroLog")
-    expect(manifest.short_name).toBe("ChroLog")
-    expect(manifest.description).toBe("ChronoLedger - 게임 일정 및 지출 관리 매니저")
+    expect(manifest.name).toBe("가챠노트")
+    expect(manifest.short_name).toBe("가챠노트")
+    expect(manifest.description).toBe("가챠노트 - 게임 일정 및 지출 관리 매니저")
     expect(manifest.start_url).toBe("/dashboard")
   })
 })
@@ -236,7 +236,7 @@ describe("service worker Web Push (R96)", () => {
     })
     await waitPromise
 
-    expect(sw.showNotification).toHaveBeenCalledWith("ChronoLedger 알림", {
+    expect(sw.showNotification).toHaveBeenCalledWith("가챠노트 알림", {
       body: "",
       icon: "/icons/push-icon-192.png",
       badge: "/icons/badge-96.png",
@@ -326,7 +326,7 @@ describe("service worker 공개 game-assets 이미지 캐시 (R109)", () => {
     const first = await sw.dispatch(sw.request(assetPath))
     expect(await first?.text()).toBe("webp-binary")
     expect(fetchSpy).toHaveBeenCalledTimes(1)
-    expect(sw.caches.stores.get("chronoledger-game-assets-v1")?.size).toBe(1)
+    expect(sw.caches.stores.get("gachanote-game-assets-v1")?.size).toBe(1)
 
     online = false
     const second = await sw.dispatch(sw.request(assetPath))
@@ -337,7 +337,7 @@ describe("service worker 공개 game-assets 이미지 캐시 (R109)", () => {
   it("500개 상한을 초과하면 가장 오래된 항목부터 삭제한다", async () => {
     const fetchSpy = vi.fn(async (req: Request) => new Response(req.url, { status: 200 }))
     const sw = loadWorker(fetchSpy)
-    const cache = await sw.caches.open("chronoledger-game-assets-v1")
+    const cache = await sw.caches.open("gachanote-game-assets-v1")
     for (let i = 0; i < 500; i += 1) {
       const hex = i.toString(16).padStart(64, "0")
       await cache.put(
@@ -349,25 +349,25 @@ describe("service worker 공개 game-assets 이미지 캐시 (R109)", () => {
     const newestPath = `/storage/v1/object/public/game-assets/games/${"f".repeat(64)}.webp`
     await sw.dispatch(sw.request(newestPath))
 
-    const store = sw.caches.stores.get("chronoledger-game-assets-v1")!
+    const store = sw.caches.stores.get("gachanote-game-assets-v1")!
     expect(store.size).toBe(500)
     expect(store.has(`${ORIGIN}/storage/v1/object/public/game-assets/games/${"0".repeat(64)}.webp`)).toBe(false)
     expect(store.has(`${ORIGIN}${newestPath}`)).toBe(true)
   })
 
-  it("activate 시 구 캐시는 정리하되 chronoledger-game-assets-v1은 보존하고 CLEAR_CACHES에서는 삭제한다", async () => {
+  it("activate 시 구 캐시는 정리하되 gachanote-game-assets-v1은 보존하고 CLEAR_CACHES에서는 삭제한다", async () => {
     const sw = loadWorker(async () => new Response("ok", { status: 200 }))
-    await sw.caches.open("chronoledger-shell-v7")
-    await sw.caches.open("chronoledger-game-assets-v1")
-    await sw.caches.open("chronoledger-data-v1")
+    await sw.caches.open("gachanote-shell-v7")
+    await sw.caches.open("gachanote-game-assets-v1")
+    await sw.caches.open("gachanote-data-v1")
 
     let activateDone: Promise<unknown> | undefined
     sw.listeners.activate({ waitUntil: (p: Promise<unknown>) => void (activateDone = p) })
     await activateDone
 
-    expect(sw.caches.stores.has("chronoledger-shell-v7")).toBe(false)
-    expect(sw.caches.stores.has("chronoledger-game-assets-v1")).toBe(true)
-    expect(sw.caches.stores.has("chronoledger-data-v1")).toBe(true)
+    expect(sw.caches.stores.has("gachanote-shell-v7")).toBe(false)
+    expect(sw.caches.stores.has("gachanote-game-assets-v1")).toBe(true)
+    expect(sw.caches.stores.has("gachanote-data-v1")).toBe(true)
 
     let clearDone: Promise<unknown> | undefined
     sw.listeners.message({ data: { type: "CLEAR_CACHES" }, waitUntil: (p: Promise<unknown>) => void (clearDone = p) })
@@ -385,6 +385,6 @@ describe("service worker 공개 game-assets 이미지 캐시 (R109)", () => {
       await sw.dispatch(new Request(`https://evil.example/storage/v1/object/public/game-assets/games/${"a".repeat(64)}.webp`)),
     ).toBeUndefined()
     expect(fetchSpy).not.toHaveBeenCalled()
-    expect(sw.caches.stores.get("chronoledger-game-assets-v1")?.size ?? 0).toBe(0)
+    expect(sw.caches.stores.get("gachanote-game-assets-v1")?.size ?? 0).toBe(0)
   })
 })

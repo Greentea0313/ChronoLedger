@@ -10,16 +10,16 @@ export interface TauriNotificationCandidate {
 }
 
 export const GALAXY_ATTENDANCE_NOTIFICATION_KIND = "GALAXY_STORE_ATTENDANCE"
-export const TAURI_OS_NOTIFICATIONS_ENABLED_KEY = "chronoledger:tauri-os-notifications-enabled"
-export const TAURI_CLOSE_TO_TRAY_KEY = "chronoledger:tauri-close-to-tray"
-export const TAURI_POLL_NOTIFICATIONS_EVENT = "chronoledger://poll-notifications"
+export const TAURI_OS_NOTIFICATIONS_ENABLED_KEY = "gachanote:tauri-os-notifications-enabled"
+export const TAURI_CLOSE_TO_TRAY_KEY = "gachanote:tauri-close-to-tray"
+export const TAURI_POLL_NOTIFICATIONS_EVENT = "gachanote://poll-notifications"
 
 export type TauriPermissionStatus = "granted" | "denied" | "prompt" | "not_tauri"
 export type TauriTestNotificationResult = "ok" | "permission_denied" | "not_tauri" | "error"
 
-const SEEN_IDS_KEY_PREFIX = "chronoledger:tauri-notified-ids:"
+const SEEN_IDS_KEY_PREFIX = "gachanote:tauri-notified-ids:"
 const MAX_STORED_IDS = 100
-const DEFAULT_NOTIFICATION_TITLE = "ChronoLedger"
+const DEFAULT_NOTIFICATION_TITLE = "가챠노트"
 const pendingByUser = new Map<string, Promise<number>>()
 
 function getStorage(): Storage | null {
@@ -112,7 +112,7 @@ export async function sendTestTauriNotification(): Promise<TauriTestNotification
     const granted = await ensurePermission()
     if (!granted) return "permission_denied"
     sendNotification({
-      title: "ChronoLedger 테스트 알림",
+      title: "가챠노트 테스트 알림",
       body: "데스크톱 OS 알림이 정상적으로 동작합니다.",
     })
     return "ok"

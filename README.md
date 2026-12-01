@@ -1,10 +1,12 @@
-# ⏱️ ChronoLedger (크로노레저)
+# 📒 가챠노트 (GachaNote)
+
+> 제품 이름은 **가챠노트(GachaNote)**이고, 저장소·폴더·스킬 이름에 쓰이는 개발 코드명은 `ChronoLedger`입니다.
 
 <div align="center">
 
 <p><strong>게임 일정과 소비를 한눈에, 스마트하게 관리하는 서브컬처 게이머를 위한 일정 연동 가계부</strong></p>
 
-[![Deployment](https://img.shields.io/badge/Deploy-Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://chronoledger.pages.dev/)
+[![Deployment](https://img.shields.io/badge/Deploy-Cloudflare_Pages-F38020?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://gachanote.pages.dev/)
 [![Next.js](https://img.shields.io/badge/Next.js_14-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
@@ -13,7 +15,7 @@
 [![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-[🌐 서비스 바로가기 (Web & PWA)](https://chronoledger.pages.dev/)
+[🌐 서비스 바로가기 (Web & PWA)](https://gachanote.pages.dev/)
 
 </div>
 
@@ -35,7 +37,7 @@
 
 <a id="프로젝트-소개"></a>
 
-**ChronoLedger(크로노레저)**는 여러 가챠/서브컬처 게임을 동시에 즐기는 게이머들이 겪는 **일정 분산**과 **비계획적 과금** 문제를 해결하기 위해 탄생한 차세대 **게임 일정 연동 스마트 가계부 & 스토어 포인트 관리 웹앱**입니다.
+**가챠노트(GachaNote)**는 여러 가챠/서브컬처 게임을 동시에 즐기는 게이머들이 겪는 **일정 분산**과 **비계획적 과금** 문제를 해결하기 위해 탄생한 차세대 **게임 일정 연동 스마트 가계부 & 스토어 포인트 관리 웹앱**입니다.
 
 > **"게임 일정과 소비를 한눈에, 스마트하게 관리하는 서브컬처 게이머를 위한 일정 연동 가계부"**
 
@@ -103,7 +105,7 @@
 
 <a id="시스템-아키텍처-및-보안"></a>
 
-ChronoLedger는 단순한 가계부 UI에 머무르지 않고, **금융 서비스 수준의 원장 무결성과 엄격한 데이터 프라이버시**를 보장합니다.
+가챠노트는 단순한 가계부 UI에 머무르지 않고, **금융 서비스 수준의 원장 무결성과 엄격한 데이터 프라이버시**를 보장합니다.
 
 ```mermaid
 flowchart TD
@@ -211,7 +213,7 @@ Cloudflare Pages 등에 바로 업로드할 수 있는 정적 HTML/CSS/JS 파일
 
 <a id="테스트-및-품질-보증"></a>
 
-ChronoLedger는 비즈니스 로직(금융 계산, 네이버페이 올림 충전, 스토어 포인트 적립, 지출 동기화)과 UI 상호작용의 신뢰성을 위해 엄격한 테스트 슈트를 구축했습니다.
+가챠노트는 비즈니스 로직(금융 계산, 네이버페이 올림 충전, 스토어 포인트 적립, 지출 동기화)과 UI 상호작용의 신뢰성을 위해 엄격한 테스트 슈트를 구축했습니다.
 
 ```bash
 # 전체 단위 및 통합 테스트 실행 (단일 패스)
@@ -264,5 +266,5 @@ npm run test
 
 <div align="center">
   <sub>Crafted with passion for subculture gamers around the world.</sub><br>
-  <sub>© 2026 ChronoLedger Team. All rights reserved.</sub>
+  <sub>© 2026 GachaNote Team. All rights reserved.</sub>
 </div>

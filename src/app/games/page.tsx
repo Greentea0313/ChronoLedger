@@ -3,8 +3,8 @@ import Link from "next/link"
 import { getKstToday } from "@/lib/dashboard-date"
 import { getPublicCatalog, getSiteUrl, groupSchedulesByScope } from "@/lib/public-catalog"
 
-const TITLE = "게임 일정·픽업 정보 | ChronoLedger"
-const DESCRIPTION = "ChronoLedger가 모은 게임별 공식 버전·픽업 일정을 한곳에서 확인하세요."
+const TITLE = "게임 일정·픽업 정보 | 가챠노트"
+const DESCRIPTION = "가챠노트가 모은 게임별 공식 버전·픽업 일정을 한곳에서 확인하세요."
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = getSiteUrl()
@@ -46,7 +46,7 @@ export default async function PublicGamesPage() {
       </ul>
       <p className="text-sm text-content-secondary">
         <Link href="/auth" className="text-info underline-offset-4 hover:underline">
-          ChronoLedger에서 과금·일정 관리하기
+          가챠노트에서 과금·일정 관리하기
         </Link>
       </p>
     </main>

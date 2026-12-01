@@ -185,7 +185,7 @@ export default function DashboardPage() {
     setViewMonth({ year: parsed.getFullYear(), month: parsed.getMonth() + 1 })
   }, [])
 
-  const quickStartStorageKey = `chronoledger:quick-start-dismissed:${user?.id ?? "guest"}`
+  const quickStartStorageKey = `gachanote:quick-start-dismissed:${user?.id ?? "guest"}`
 
   useEffect(() => {
     try {

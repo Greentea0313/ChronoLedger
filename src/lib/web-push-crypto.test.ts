@@ -57,7 +57,7 @@ describe("web-push-crypto (RFC 8292 VAPID & RFC 8291 aes128gcm)", () => {
     const now = 1_800_000_000
     const result = await createVapidAuthorizationHeader({
       endpoint: "https://fcm.googleapis.com/fcm/send/example-token",
-      subject: "mailto:ops@chronoledger.example",
+      subject: "mailto:ops@gachanote.example",
       publicKey: vapid.publicKey,
       privateKey: vapid.privateKey,
       expirationSeconds: 3600,
@@ -75,7 +75,7 @@ describe("web-push-crypto (RFC 8292 VAPID & RFC 8291 aes128gcm)", () => {
     expect(claims).toEqual({
       aud: "https://fcm.googleapis.com",
       exp: now + 3600,
-      sub: "mailto:ops@chronoledger.example",
+      sub: "mailto:ops@gachanote.example",
     })
 
     const isValid = await crypto.subtle.verify(
@@ -92,7 +92,7 @@ describe("web-push-crypto (RFC 8292 VAPID & RFC 8291 aes128gcm)", () => {
     await expect(
       createVapidAuthorizationHeader({
         endpoint: "http://insecure.example/push",
-        subject: "mailto:ops@chronoledger.example",
+        subject: "mailto:ops@gachanote.example",
         publicKey: vapid.publicKey,
         privateKey: vapid.privateKey,
       }),
@@ -120,7 +120,7 @@ describe("web-push-crypto (RFC 8292 VAPID & RFC 8291 aes128gcm)", () => {
       link_path: "https://evil.example",
     })
     expect(built).toEqual({
-      title: "ChronoLedger 알림",
+      title: "가챠노트 알림",
       body: "내일 결제 예정인 지출이 있습니다.",
       link_path: "/dashboard",
     })
@@ -206,7 +206,7 @@ describe("send-notifications Edge Function worker", () => {
           serviceRoleKey: "service-role-secret",
           vapidPublicKey: vapid.publicKey,
           vapidPrivateKey: vapid.privateKey,
-          vapidSubject: "mailto:ops@chronoledger.example",
+          vapidSubject: "mailto:ops@gachanote.example",
           webhookSecret: "hook-secret",
         },
         fetchImpl: fetchMock as unknown as typeof fetch,
@@ -229,7 +229,7 @@ describe("send-notifications Edge Function worker", () => {
           serviceRoleKey: "service-role-secret",
           vapidPublicKey: vapid.publicKey,
           vapidPrivateKey: vapid.privateKey,
-          vapidSubject: "mailto:ops@chronoledger.example",
+          vapidSubject: "mailto:ops@gachanote.example",
           webhookSecret: "hook-secret",
         },
       },
@@ -319,7 +319,7 @@ describe("send-notifications Edge Function worker", () => {
             serviceRoleKey: "service-role-secret",
             vapidPublicKey: vapid.publicKey,
             vapidPrivateKey: vapid.privateKey,
-            vapidSubject: "mailto:ops@chronoledger.example",
+            vapidSubject: "mailto:ops@gachanote.example",
             webhookSecret: "hook-secret",
           },
           fetchImpl: fetchMock as unknown as typeof fetch,
@@ -410,7 +410,7 @@ describe("send-notifications Edge Function worker", () => {
           serviceRoleKey: "service-role-secret",
           vapidPublicKey: vapid.publicKey,
           vapidPrivateKey: vapid.privateKey,
-          vapidSubject: "mailto:ops@chronoledger.example",
+          vapidSubject: "mailto:ops@gachanote.example",
           webhookSecret: "hook-secret",
         },
         fetchImpl: fetchMock as unknown as typeof fetch,
@@ -537,7 +537,7 @@ describe("send-notifications Edge Function worker", () => {
           serviceRoleKey: "service-role-secret",
           vapidPublicKey: vapid.publicKey,
           vapidPrivateKey: vapid.privateKey,
-          vapidSubject: "mailto:ops@chronoledger.example",
+          vapidSubject: "mailto:ops@gachanote.example",
           webhookSecret: "hook-secret",
         },
         fetchImpl: fetchMock as unknown as typeof fetch,

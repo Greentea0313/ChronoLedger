@@ -38,7 +38,7 @@ type FavoriteDragProps = ButtonHTMLAttributes<HTMLButtonElement>
 
 type RosterAvatarSize = "sm" | "md" | "lg"
 
-const ROSTER_AVATAR_SIZE_KEY = "chronoledger:roster-avatar-size"
+const ROSTER_AVATAR_SIZE_KEY = "gachanote:roster-avatar-size"
 
 const ROSTER_SIZE_OPTIONS: Record<
   RosterAvatarSize,

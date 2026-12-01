@@ -292,7 +292,7 @@ describe("logout push cleanup integration (dashboard, admin, account deletion)",
 
   it("R119 (119B-5): syncs close-to-tray preference on DashboardLayout mount only in Tauri", async () => {
     invoke.mockResolvedValue(undefined)
-    window.localStorage.setItem("chronoledger:tauri-close-to-tray", "false")
+    window.localStorage.setItem("gachanote:tauri-close-to-tray", "false")
     useAuth.mockReturnValue({
       user: { id: "u1" },
       isLoading: false,

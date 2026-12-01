@@ -64,14 +64,14 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
   })
 
   it("matches valid web and desktop OAuth callback URLs only", () => {
-    expect(isOAuthCallbackUrl("chronoledger://auth/callback?code=abc")).toBe(true)
-    expect(isOAuthCallbackUrl("chronoledger://auth/callback/?code=abc")).toBe(true)
-    expect(isOAuthCallbackUrl("chronoledger:///auth/callback?code=abc")).toBe(true)
-    expect(isOAuthCallbackUrl("https://chronoledger.example/auth/callback?code=abc")).toBe(true)
+    expect(isOAuthCallbackUrl("gachanote://auth/callback?code=abc")).toBe(true)
+    expect(isOAuthCallbackUrl("gachanote://auth/callback/?code=abc")).toBe(true)
+    expect(isOAuthCallbackUrl("gachanote:///auth/callback?code=abc")).toBe(true)
+    expect(isOAuthCallbackUrl("https://gachanote.example/auth/callback?code=abc")).toBe(true)
     expect(isOAuthCallbackUrl("http://localhost:3000/auth/callback/?code=abc")).toBe(true)
 
-    expect(isOAuthCallbackUrl("chronoledger://other/path?code=abc")).toBe(false)
-    expect(isOAuthCallbackUrl("https://chronoledger.example/dashboard")).toBe(false)
+    expect(isOAuthCallbackUrl("gachanote://other/path?code=abc")).toBe(false)
+    expect(isOAuthCallbackUrl("https://gachanote.example/dashboard")).toBe(false)
     expect(isOAuthCallbackUrl("javascript:alert(1)")).toBe(false)
     expect(isOAuthCallbackUrl("not-a-url")).toBe(false)
   })
@@ -137,8 +137,8 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
     exchangeCodeForSession.mockResolvedValue({ error: null })
 
     const [first, second] = await Promise.all([
-      completeOAuthCallbackUrl("chronoledger://auth/callback?code=dup-code-1"),
-      completeOAuthCallbackUrl("chronoledger://auth/callback?code=dup-code-1"),
+      completeOAuthCallbackUrl("gachanote://auth/callback?code=dup-code-1"),
+      completeOAuthCallbackUrl("gachanote://auth/callback?code=dup-code-1"),
     ])
     expect(first).toEqual({ status: "success" })
     expect(second).toEqual({ status: "success" })
@@ -147,14 +147,14 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
 
     // Implicit hash tokens must never be accepted or passed to setSession
     const hashOnly = await completeOAuthCallbackUrl(
-      "chronoledger://auth/callback#access_token=secret&refresh_token=secret2",
+      "gachanote://auth/callback#access_token=secret&refresh_token=secret2",
     )
     expect(hashOnly.status).toBe("error")
     expect(setSession).not.toHaveBeenCalled()
 
     // Access denied maps to friendly cancellation message
     const cancelled = await completeOAuthCallbackUrl(
-      "chronoledger://auth/callback?error=access_denied&error_description=User+cancelled",
+      "gachanote://auth/callback?error=access_denied&error_description=User+cancelled",
     )
     expect(cancelled).toEqual({
       status: "error",
@@ -172,7 +172,7 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
       openUrlHandler = cb
       return unlisten
     })
-    getCurrent.mockResolvedValue(["chronoledger://auth/callback?code=cold-start-code"])
+    getCurrent.mockResolvedValue(["gachanote://auth/callback?code=cold-start-code"])
 
     const onSuccess = vi.fn()
     const onError = vi.fn()
@@ -183,7 +183,7 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1)
 
     // Receiving the same code via onOpenUrl shares cached promise (no 2nd exchangeCodeForSession)
-    openUrlHandler?.(["chronoledger://auth/callback?code=cold-start-code"])
+    openUrlHandler?.(["gachanote://auth/callback?code=cold-start-code"])
     await Promise.resolve()
     await Promise.resolve()
     expect(exchangeCodeForSession).toHaveBeenCalledTimes(1)
@@ -192,7 +192,7 @@ describe("auth-adapter & tauri-auth (T1~T3)", () => {
     const eventSpy = vi.fn()
     window.addEventListener(OAUTH_CALLBACK_ERROR_EVENT, eventSpy)
     try {
-      openUrlHandler?.(["chronoledger://auth/callback?error=access_denied"])
+      openUrlHandler?.(["gachanote://auth/callback?error=access_denied"])
       await Promise.resolve()
       await Promise.resolve()
       expect(eventSpy).toHaveBeenCalledTimes(1)

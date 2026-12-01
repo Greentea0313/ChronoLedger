@@ -1,7 +1,7 @@
 // Per-user "my games" display order and onboarding dismissal, kept in localStorage (no DB migration needed).
 
-const ORDER_KEY_PREFIX = "chronoledger:game-order:"
-const ONBOARDING_KEY_PREFIX = "chronoledger:game-onboarding-dismissed:"
+const ORDER_KEY_PREFIX = "gachanote:game-order:"
+const ONBOARDING_KEY_PREFIX = "gachanote:game-onboarding-dismissed:"
 
 function getStorage(): Storage | null {
   try {

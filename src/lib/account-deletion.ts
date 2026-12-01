@@ -9,7 +9,7 @@ export type AccountDeletionStatus =
   | "MANUAL_REVIEW"
   | "COMPLETED"
 
-export const ACCOUNT_DELETION_STATUS_TOKEN_KEY = "chronoledger.accountDeletionStatusToken"
+export const ACCOUNT_DELETION_STATUS_TOKEN_KEY = "gachanote.accountDeletionStatusToken"
 
 const validStatuses: AccountDeletionStatus[] = [
   "PENDING",
