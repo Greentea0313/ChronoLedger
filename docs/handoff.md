@@ -15,8 +15,14 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | ⏳ 명세 작성 대기 |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 확정 명세로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §3·§4 근거로 Run `r127-usage-simulation-bot` 등록·격리 워크트리 생성·Step별 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+
+#### 📝 `R127` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 작성 완료(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
+- **확정 결정(`U1`~`U6`)**: ① 원장 무오염 왕복(Auth 로그인 + 대시보드·지출 등 5종 조회 + `personal_memos`·`user_favorite_schedules` 생성·수정·즉시 물리 삭제; 모든 `SECURITY DEFINER` RPC 및 `expenses` 쓰기 금지) ② 봇 전용 별도 테스트 계정 신설 및 `notification_settings` 전체 `false` 격리(홍보용 `R123` 계정과 분리) ③ 시작일 기준 30일 운영(`DEFAULT_SIMULATION_UNTIL = "2026-12-31"` + `SIMULATION_UNTIL` 변수로 무코드 연장·조기 skip 종료) ④ 하루 1회 예약 실행(`'17 5 * * *'` UTC = 14:17 KST + 최대 3분 랜덤 지터) 및 `workflow_dispatch` 지원(`pull_request` 트리거 및 `service_role` 키 금지, 관리자 계정 오연결 차단, `::add-mask::` 적용) ⑤ 경량 Node 스크립트 + GitHub 기본 실패 알림 + Discord/Slack 인커밍 웹훅(`SIMULATION_ALERT_WEBHOOK_URL`, 허용 호스트 화이트리스트) ⑥ 병행 세션의 테스트 커밋(`39313fe`·`7bd16ba`) diff 직접 검토 완료(단위 테스트 격리·제한 시간 보정으로 별도 리뷰 단계 불필요).
+- **권장 Run 구성**: `r127-usage-simulation-bot`(🐳 불필요) — Step 1 Maker `Gemini 4 Hydrogen (Medium)` → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)` → Step 3 사용자 전용 계정·Repository Secrets 등록 및 수동 1회 실행 확인.
 
 #### 📝 요구사항 접수 기록 (2026-12-01, Claude Sonnet `Medium`)
 
