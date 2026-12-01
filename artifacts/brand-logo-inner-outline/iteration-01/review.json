@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "brand-logo-inner-outline",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "static-review",
+  "base_sha": "ea166e3bfee70b4ea44e856cd771d58ab3006ba2",
+  "target_sha": "6819472c8a2637e8f87332a0cd42d1d0f992573e",
+  "status": "findings",
+  "created_at": "2026-12-01T04:28:05Z",
+  "findings": [
+    {
+      "id": "R126-REV-001",
+      "severity": "P4",
+      "file": "src/components/layout/brand-logo.test.tsx",
+      "line": 6,
+      "evidence": "The BrandLogo test only asserts that the SVG is exposed once as role=img named 가챠노트 (line 7). Neither brand-logo.test.tsx, topbar.test.tsx nor auth/page.test.tsx asserts the accessible names of the wrappers the logo now sits in (Topbar home link, auth/callback page heading). A throwaway dom-accessibility-api check run during this review gave the exact name 가챠노트 for both an h2 and an anchor wrapping BrandLogo, but nothing in the suite would catch a regression such as the inner <text> elements leaking into the name.",
+      "impact": "Acceptance criterion 3 (link and heading names preserved after replacing plain text with the SVG) is verified only by manual review; a future markup change could silently change the name read by assistive technology. The browser pane accessibility tree also lists the four inner <text> nodes under the img and showed the heading name repeated, which the standard accname computation did not reproduce, so real screen reader behaviour stays unverified.",
+      "recommendation": "Optional: add a test that renders <h2><BrandLogo /></h2> and <a><BrandLogo /></a> and asserts getByRole('heading', { name: '가챠노트' }) and getByRole('link', { name: '가챠노트' }); optionally mark the inner <text> elements aria-hidden=\"true\" as defence in depth."
+    }
+  ]
+}

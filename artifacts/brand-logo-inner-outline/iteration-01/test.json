@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "brand-logo-inner-outline",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "dynamic-test",
+  "base_sha": "ea166e3bfee70b4ea44e856cd771d58ab3006ba2",
+  "target_sha": "6819472c8a2637e8f87332a0cd42d1d0f992573e",
+  "status": "passed",
+  "created_at": "2026-12-01T04:20:00Z",
+  "finished_at": "2026-12-01T04:28:05Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Lint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full suite (96 files, 1265 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Static export build with inject-csp (29 HTML files, real anon env)",
+      "command": "npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Built CSS contains stroke-primary and fill-primary utilities",
+      "command": "grep out/_next/static/css",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local static serve /auth.html: single role=img named 가챠노트, logo renders without clipping at 24px and 28px in dark and light",
+      "command": "browser pane check at http://localhost:4174/auth.html with 5x zoomed clones",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Accessible name of h2 and a wrapping BrandLogo equals 가챠노트 (throwaway dom-accessibility-api test, removed)",
+      "command": "npx vitest run src/components/layout/zz-tmp-a11y.test.tsx",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Deployed new site: logo shown in dark and light themes (user confirmed 2026-12-01)",
+      "command": "user verification on the deployed site",
+      "status": "passed",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}
