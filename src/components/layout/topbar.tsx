@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth-context"
 import { downloadProfileAvatar, PROFILE_AVATAR_CHANGED_EVENT } from "@/lib/storage-upload"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { NotificationBell } from "@/components/layout/notification-bell"
+import { BrandLogo } from "@/components/layout/brand-logo"
 
 export const TOPBAR_NAV_ITEMS = [
   { href: "/dashboard", label: "홈" },
@@ -101,8 +102,8 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
       <div className="mx-auto flex min-h-16 w-full max-w-content flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 md:px-6 lg:px-8">
-        <Link href="/dashboard" className="mr-2 text-2xl font-black tracking-tight text-primary md:mr-4">
-          가챠노트
+        <Link href="/dashboard" className="mr-2 inline-flex items-center text-2xl md:mr-4">
+          <BrandLogo />
         </Link>
 
         <nav aria-label="주요 메뉴" className="order-3 flex w-full gap-1 md:order-none md:w-auto">

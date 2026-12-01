@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { BrandLogo } from "@/components/layout/brand-logo"
 import { OAUTH_CALLBACK_ERROR_EVENT, startGoogleOAuth } from "@/lib/auth-adapter"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
@@ -109,7 +110,9 @@ export default function AuthPage() {
     <div data-theme="dark" className="flex min-h-screen items-center justify-center bg-app p-4 text-content md:p-6">
       <Card className="w-full max-w-md shadow-modal">
         <CardHeader className="space-y-1 pb-2 pt-8">
-          <CardTitle className="text-center text-[28px] font-bold text-primary">가챠노트</CardTitle>
+          <CardTitle className="text-center text-[28px]">
+            <BrandLogo />
+          </CardTitle>
           <p className="text-center text-sm text-content-muted">게임 일정과 지출을 한 곳에서 관리하세요.</p>
         </CardHeader>
         <CardContent className="space-y-6 pb-8">
