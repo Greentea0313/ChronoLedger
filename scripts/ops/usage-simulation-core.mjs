@@ -5,6 +5,11 @@ export const DEFAULT_SIMULATION_SITE_URL = "https://gacha-note.pages.dev"
 export const SIM_MEMO_PREFIX = "[SIM-BOT]"
 export const SIM_MEMO_INITIAL = "[SIM-BOT] ping"
 export const SIM_MEMO_UPDATED = "[SIM-BOT] updated"
+export const SIM_EXPENSE_TITLE = "[SIM-BOT] payment-check"
+export const SIM_EXPENSE_MEMO = "[SIM-BOT] roundtrip"
+export const SIM_EXPENSE_CATEGORY = "기타"
+export const SIM_EXPENSE_PRICE = 1000
+export const SIM_EXPENSE_EARNED_POINTS = 10
 export const MAX_JITTER_MS = 180_000
 export const WEB_CHECK_TIMEOUT_MS = 10_000
 export const WEBHOOK_TIMEOUT_MS = 5_000
@@ -213,6 +218,8 @@ export async function runUsageSimulation(deps) {
   let userId = null
   let createdMemoId = null
   let createdFavoriteScheduleId = null
+  let createdExpenseId = null
+  let createdExpenseState = null
 
   try {
     // 1. Period guard
@@ -283,14 +290,33 @@ export async function runUsageSimulation(deps) {
     assertNoDbError(muteRes, "MUTE_NOTIFICATIONS_FAILED")
     log("step=mute_notifications status=ok")
 
-    // 6. Pre-cleanup leftover bot memos
+    // 6. Pre-cleanup leftover bot data
     currentStep = "pre_cleanup"
-    const preCleanRes = await supabase
+    const preCleanMemoRes = await supabase
       .from("personal_memos")
       .delete()
       .eq("user_id", userId)
       .like("content", `${SIM_MEMO_PREFIX}%`)
-    assertNoDbError(preCleanRes, "PRE_CLEANUP_FAILED")
+    assertNoDbError(preCleanMemoRes, "PRE_CLEANUP_FAILED")
+
+    const preCleanExpensesRes = await supabase
+      .from("expenses")
+      .select("id, status")
+      .eq("user_id", userId)
+      .eq("title", SIM_EXPENSE_TITLE)
+      .eq("memo", SIM_EXPENSE_MEMO)
+      .in("status", ["PLANNED", "CONFIRMED"])
+      .limit(20)
+    assertNoDbError(preCleanExpensesRes, "PRE_CLEANUP_EXPENSES_FAILED")
+    for (const expense of preCleanExpensesRes.data ?? []) {
+      if (expense.status === "CONFIRMED") {
+        const refundRes = await supabase.rpc("refund_expense_payment", { p_expense_id: expense.id })
+        assertNoDbError(refundRes, "PRE_CLEANUP_REFUND_FAILED")
+      } else if (expense.status === "PLANNED") {
+        const cancelRes = await supabase.rpc("cancel_planned_expense", { p_expense_id: expense.id })
+        assertNoDbError(cancelRes, "PRE_CLEANUP_CANCEL_FAILED")
+      }
+    }
     log("step=pre_cleanup status=ok")
 
     // 7. Read dashboard & expense paths (5 reads)
@@ -415,6 +441,149 @@ export async function runUsageSimulation(deps) {
       }
     }
     log("step=favorite_roundtrip status=ok")
+
+    // 10. Payment/refund ledger round-trip, scoped to the bot's exact marker pair.
+    currentStep = "payment_roundtrip"
+    const financeRes = await supabase
+      .from("user_finances")
+      .select("total_asset, default_budget")
+      .eq("user_id", userId)
+      .maybeSingle()
+    assertNoDbError(financeRes, "PAYMENT_FINANCE_READ_FAILED")
+    let assetBefore = 0
+    if (financeRes.data === null) {
+      const initializeRes = await supabase.rpc("set_user_finance_settings", {
+        p_total_asset: 0,
+        p_default_budget: 0,
+      })
+      assertNoDbError(initializeRes, "PAYMENT_FINANCE_INIT_FAILED")
+    } else {
+      assetBefore = Number(financeRes.data.total_asset)
+      if (!Number.isSafeInteger(assetBefore)) throw new Error("PAYMENT_ASSET_NOT_SAFE_INTEGER")
+    }
+
+    const walletRes = await supabase
+      .from("store_wallets")
+      .select("current_balance")
+      .eq("user_id", userId)
+      .eq("platform", "GOOGLE_PLAY")
+      .maybeSingle()
+    assertNoDbError(walletRes, "PAYMENT_POINTS_READ_FAILED")
+    const pointsBefore = Number(walletRes.data?.current_balance ?? 0)
+    if (!Number.isSafeInteger(pointsBefore)) throw new Error("PAYMENT_POINTS_NOT_SAFE_INTEGER")
+
+    const expenseInsert = await supabase
+      .from("expenses")
+      .insert({
+        user_id: userId,
+        title: SIM_EXPENSE_TITLE,
+        category: SIM_EXPENSE_CATEGORY,
+        status: "PLANNED",
+        target_date: kstToday,
+        original_price: SIM_EXPENSE_PRICE,
+        discount_amount: 0,
+        point_discount_amount: 0,
+        used_points: 0,
+        earned_points: 0,
+        final_amount: SIM_EXPENSE_PRICE,
+        payment_method: "WALLET",
+        deduct_from_asset: true,
+        memo: SIM_EXPENSE_MEMO,
+      })
+      .select("id, status")
+      .single()
+    assertNoDbError(expenseInsert, "PAYMENT_EXPENSE_INSERT_FAILED")
+    createdExpenseId = expenseInsert.data?.id ?? null
+    createdExpenseState = "PLANNED"
+    if (!createdExpenseId) throw new Error("PAYMENT_EXPENSE_INSERT_NO_ID")
+
+    const paymentRes = await supabase.rpc("process_expense_payment", {
+      p_expense_id: createdExpenseId,
+      p_original_price: SIM_EXPENSE_PRICE,
+      p_discount_amount: 0,
+      p_point_discount_amount: 0,
+      p_used_points: 0,
+      p_point_platform: "GOOGLE_PLAY",
+      p_payment_method: "WALLET",
+      p_deduct_asset: true,
+      p_payment_date: kstToday,
+      p_custom_earned_points: SIM_EXPENSE_EARNED_POINTS,
+      p_memo: SIM_EXPENSE_MEMO,
+    })
+    assertNoDbError(paymentRes, "PAYMENT_CONFIRM_FAILED")
+    createdExpenseState = "CONFIRMED"
+
+    const [confirmedExpenseRes, confirmedFinanceRes, confirmedWalletRes] = await Promise.all([
+      supabase
+        .from("expenses")
+        .select("status, final_amount, earned_points, point_platform, deduct_from_asset")
+        .eq("id", createdExpenseId)
+        .eq("user_id", userId)
+        .single(),
+      supabase.from("user_finances").select("total_asset").eq("user_id", userId).single(),
+      supabase
+        .from("store_wallets")
+        .select("current_balance")
+        .eq("user_id", userId)
+        .eq("platform", "GOOGLE_PLAY")
+        .single(),
+    ])
+    assertNoDbError(confirmedExpenseRes, "PAYMENT_CONFIRM_EXPENSE_READ_FAILED")
+    assertNoDbError(confirmedFinanceRes, "PAYMENT_CONFIRM_ASSET_READ_FAILED")
+    assertNoDbError(confirmedWalletRes, "PAYMENT_CONFIRM_POINTS_READ_FAILED")
+    if (
+      confirmedExpenseRes.data?.status !== "CONFIRMED" ||
+      Number(confirmedExpenseRes.data?.final_amount) !== SIM_EXPENSE_PRICE ||
+      Number(confirmedExpenseRes.data?.earned_points) !== SIM_EXPENSE_EARNED_POINTS ||
+      confirmedExpenseRes.data?.point_platform !== "GOOGLE_PLAY" ||
+      confirmedExpenseRes.data?.deduct_from_asset !== true
+    ) {
+      throw new Error("PAYMENT_CONFIRM_VERIFY_MISMATCH")
+    }
+    if (Number(confirmedFinanceRes.data?.total_asset) !== assetBefore - SIM_EXPENSE_PRICE) {
+      throw new Error("PAYMENT_ASSET_DEDUCT_MISMATCH")
+    }
+    if (Number(confirmedWalletRes.data?.current_balance) !== pointsBefore + SIM_EXPENSE_EARNED_POINTS) {
+      throw new Error("PAYMENT_POINTS_EARN_MISMATCH")
+    }
+
+    const refundRes = await supabase.rpc("refund_expense_payment", { p_expense_id: createdExpenseId })
+    assertNoDbError(refundRes, "PAYMENT_REFUND_FAILED")
+    createdExpenseState = "CANCELLED"
+
+    const [refundedExpenseRes, refundedFinanceRes, refundedWalletRes] = await Promise.all([
+      supabase
+        .from("expenses")
+        .select("status, cancellation_kind")
+        .eq("id", createdExpenseId)
+        .eq("user_id", userId)
+        .single(),
+      supabase.from("user_finances").select("total_asset").eq("user_id", userId).single(),
+      supabase
+        .from("store_wallets")
+        .select("current_balance")
+        .eq("user_id", userId)
+        .eq("platform", "GOOGLE_PLAY")
+        .single(),
+    ])
+    assertNoDbError(refundedExpenseRes, "PAYMENT_REFUND_EXPENSE_READ_FAILED")
+    assertNoDbError(refundedFinanceRes, "PAYMENT_REFUND_ASSET_READ_FAILED")
+    assertNoDbError(refundedWalletRes, "PAYMENT_REFUND_POINTS_READ_FAILED")
+    if (
+      refundedExpenseRes.data?.status !== "CANCELLED" ||
+      refundedExpenseRes.data?.cancellation_kind !== "PAYMENT_REFUND"
+    ) {
+      throw new Error("REFUND_STATUS_VERIFY_MISMATCH")
+    }
+    if (Number(refundedFinanceRes.data?.total_asset) !== assetBefore) {
+      throw new Error("REFUND_ASSET_RESTORE_MISMATCH")
+    }
+    if (Number(refundedWalletRes.data?.current_balance) !== pointsBefore) {
+      throw new Error("REFUND_POINTS_RECLAIM_MISMATCH")
+    }
+    createdExpenseId = null
+    createdExpenseState = null
+    log("step=payment_roundtrip status=ok")
     return { status: "ok", kstToday }
   } catch (err) {
     setOutput("failed_step", currentStep)
@@ -448,6 +617,24 @@ export async function runUsageSimulation(deps) {
             .eq("schedule_id", createdFavoriteScheduleId)
         } catch {
           // Best-effort favorite cleanup
+        }
+      }
+      if (createdExpenseId) {
+        try {
+          const expenseRes = await supabase
+            .from("expenses")
+            .select("status")
+            .eq("id", createdExpenseId)
+            .eq("user_id", userId)
+            .maybeSingle()
+          const expenseState = expenseRes?.error ? createdExpenseState : expenseRes.data?.status ?? createdExpenseState
+          if (expenseState === "CONFIRMED") {
+            await supabase.rpc("refund_expense_payment", { p_expense_id: createdExpenseId })
+          } else if (expenseState === "PLANNED") {
+            await supabase.rpc("cancel_planned_expense", { p_expense_id: createdExpenseId })
+          }
+        } catch {
+          // Best-effort payment cleanup; pre_cleanup retries the marked row next run.
         }
       }
       try {
