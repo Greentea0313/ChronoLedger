@@ -3,6 +3,12 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-01 이관 (`R124` 완료)
+
+- [x] R124. [완료 · 구현 `main` `b8e3eca`(결정 `ed2c846`) · 독립 리뷰 Gemini 4 Neon `740da7c`·P4 보완 `fde294e` · 사용자 확인 2026-12-01] 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제 — 공유 아이콘 캐시 Blob URL을 화면이 해제하지 않도록 수정(`topbar.tsx`·`profile-avatar-card.tsx`)
+  - [x] 독립 리뷰: Gemini 4 Neon (`High`) — 차단 0건, P4 2건은 `fde294e`로 반영(2026-12-01)
+  - [x] 사용자 확인: 배포 후 관리자 페이지 진입 → 설정 화면 아바타 정상 표시(2026-12-01)
+
 ### 2026-12-01 이관 (`R125` 완료)
 
 - [x] R125. [Run `r125-gachanote-rename` 완료 · `main` 병합 `3395b91` · Step 3 전환 완료(사용자, 2026-12-01)] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gacha-note.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)

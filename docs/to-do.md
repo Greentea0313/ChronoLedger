@@ -78,11 +78,8 @@
 - [x] R120. [Run `r120-alerts-feedback-limit-and-sw` 완료 · `main` 병합 `0ab7a50` · Step 4 운영 DB·배포·모바일 실기기 확인 완료(사용자, 2026-11-30) · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2
   - [ ] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가
   - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정, 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘
-- [ ] R124. [리뷰 과제 `avatar-blob-url-ownership` 등록 2026-12-01 · 구현 `main` `b8e3eca`(결정 `ed2c846`) · 리뷰 `▶ READY`] 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제 — 공유 아이콘 캐시 Blob URL을 화면이 해제하지 않도록 수정(`topbar.tsx`·`profile-avatar-card.tsx`)
-  - [ ] 독립 리뷰: Gemini 4 Neon (`High`) *(Fallback: GPT Codex / Claude Sonnet `Medium`)* — `docs/handoff.md` 리뷰 과제 절
-  - [ ] 사용자 확인: 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시
-- [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 리뷰 `▶ READY`] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
-  - [ ] 독립 리뷰: Claude Sonnet (`Medium`) *(Fallback: GPT Codex)* — `docs/handoff.md` 리뷰 과제 절
+- [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 독립 리뷰 완료(Claude Sonnet, 차단 0건) · 사용자 로고 확인 대기] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
+  - [x] 독립 리뷰: Claude Sonnet (`Medium`) — 차단 0건, P4 `R126-REV-001`(접근성 이름 테스트)은 테스트 보강으로 반영됨(2026-12-01)
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
 - [ ] R123. [CSV 생성 완료(2026-12-01, 123건·R115 파서 검증 통과) · **남음(사용자)**: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입 확인] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 같은 명세 §5
 - [x] R127. [Run `r127-usage-simulation-bot` 완료 · `main` 병합 `817f2e7` · 수동 실행 #1 녹색(사용자, 2026-12-01) · 열린 후속 2건 · DB 변경 없음] GitHub Actions 예약(일 1회)·수동 실행 경량 Node 실사용 시뮬레이션 테스트 봇(전용 계정 로그인, 알림 OFF 격리, 30일 자동 skip 종료, 대시보드·지출 조회 및 메모·관심일정 생성·즉시 물리 삭제 왕복, RPC 금지, Discord/Slack 웹훅 실패 알림) — [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md)

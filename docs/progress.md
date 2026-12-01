@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-12-01 (`R124` 마감 — 사용자 확인 반영, Claude Opus `High`)**: 사용자가 배포 후 관리자 페이지를 거쳐 설정 화면으로 돌아와도 아바타가 정상 표시됨을 확인해 `R124`를 완료 처리하고 `to-do-archive.md`로 옮김. `R126` 항목의 리뷰 상태(Sonnet 리뷰 완료)도 실제에 맞게 갱신, 로고 표시 사용자 확인만 남음.
 - **2026-12-01 (`R127` 마감 — 사용자 수동 실행 확인, Claude Opus `High` 문서 마감)**: 사용자가 봇 전용 계정·Secrets를 등록하고 `Usage Simulation Bot` #1을 수동 실행해 25초 만에 녹색 통과(모든 단계 `status=ok`). 로그에 민감값 없음(`***` 치환도 없음 — 출력 자체가 없어서 정상). Run을 직전 완료 Run으로 마감하고 `R127` 상세·`R126` 리뷰 기록을 `handoff-archive.md`로 옮김. 열린 후속: 웹훅 알림 도착 확인(사용자), `R127-REV-002`(P4). 활성 Run 없음.
 - **2026-12-01 (직접 요청 — `R127-REV-001` 보완, Claude Opus `High`, 역할 확인: 범위 안(워크플로 조건 한 줄, 설계 결정 없음))**: `usage-simulation.yml` 실패 알림 단계 조건을 `if: failure()`로 단순화(같은 단계 `env:` 참조 제거, 웹훅 주소가 비면 스크립트가 건너뜀). 회귀 테스트 2건 추가, 봇 테스트 9개·Vitest 1,278개·tsc·lint·YAML 파싱 통과. 리뷰어 본인이 고친 한 줄 수정이라 별도 리뷰 행은 만들지 않음.
 - **2026-12-01 (`r127-usage-simulation-bot` Step 2 — Claude Opus `High`)**: 리뷰 `findings`(차단 0건, P3 1·P4 1), 산출물 `01a6c70`, `main` 병합 `817f2e7`(미push). 병합 후 `main` tsc·lint·Vitest 1,276개·build·`check-public-pages` 통과. 다음: 사용자 Step 3(봇 계정·Secrets·수동 실행).
