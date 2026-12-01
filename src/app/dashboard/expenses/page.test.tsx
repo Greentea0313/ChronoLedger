@@ -28,6 +28,14 @@ vi.mock("recharts", async () => {
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
       <div data-testid="responsive-container">{children}</div>
     ),
+    // 크기 0인 jsdom에서는 LineChart가 자식을 그리지 않으므로, 누적 차트의 선 순서·범례 정렬 설정만 확인할 수 있게 단순화한다.
+    LineChart: ({ children }: { children: React.ReactNode }) => <div data-testid="line-chart">{children}</div>,
+    Line: (props: { dataKey?: string; name?: string }) => (
+      <span data-testid="line-series" data-key={props.dataKey}>{props.name}</span>
+    ),
+    Legend: (props: { itemSorter?: unknown }) => (
+      <span data-testid="legend-sorter">{props.itemSorter === null ? "none" : String(props.itemSorter)}</span>
+    ),
   }
 })
 
@@ -966,6 +974,23 @@ describe("ExpensesPage", () => {
 
       fireEvent.change(select, { target: { value: "2026-09" } })
       expect(screen.getByRole("img", { name: "9월 일별 누적 확정 지출 차트" })).toBeTruthy()
+    })
+
+    it("일별 누적 차트 범례는 '이전 달 → 선택한 달' 순서이고 Recharts 이름순 정렬을 끈다 (9월↔10월 뒤집힘 방지)", async () => {
+      useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+      from.mockReturnValue(createExpenseQueryBuilder(accordionExpenses))
+
+      render(<ExpensesPage />)
+      expect(await screen.findByText("일별 누적 확정 지출")).toBeTruthy()
+
+      const seriesNames = () => screen.getAllByTestId("line-series").map((node) => `${node.getAttribute("data-key")}:${node.textContent}`)
+      // 이번 달 10월 선택: 이전 달 9월이 먼저. 이름 문자열 정렬("10월" < "9월")이 켜져 있으면 뒤집힌다.
+      expect(seriesNames()).toEqual(["previous:9월", "current:10월"])
+      expect(screen.getByTestId("legend-sorter").textContent).toBe("none")
+
+      fireEvent.change(document.getElementById("cumulative-month-select") as HTMLSelectElement, { target: { value: "2026-09" } })
+      expect(seriesNames()).toEqual(["previous:8월", "current:9월"])
+      expect(screen.getByTestId("legend-sorter").textContent).toBe("none")
     })
 
     it("아코디언 항목 클릭 시 ExpenseDetailModal이 열린다", async () => {

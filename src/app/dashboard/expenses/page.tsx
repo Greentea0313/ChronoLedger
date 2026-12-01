@@ -1453,16 +1453,8 @@ export default function ExpensesPage() {
                           labelFormatter={(label) => `${label}일`}
                           formatter={(value: unknown) => `${Number(value).toLocaleString()} 원`}
                         />
-                        <Legend wrapperStyle={{ fontSize: 12 }} />
-                        <Line
-                          type="monotone"
-                          dataKey="current"
-                          name={`${Number(cumulativeMonthKey.slice(5))}월`}
-                          stroke="#6366F1"
-                          strokeWidth={2}
-                          dot={false}
-                          connectNulls={false}
-                        />
+                        {/* 범례 순서는 "이전 달 → 선택한 달"이다. Recharts 기본 정렬(itemSorter="value")은 이름 문자열 순이라 "10월"이 "9월"보다 앞서 순서가 뒤집히므로 끄고, 아래 Line 선언 순서를 그대로 쓴다. */}
+                        <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
                         <Line
                           type="monotone"
                           dataKey="previous"
@@ -1470,6 +1462,15 @@ export default function ExpensesPage() {
                           stroke="rgb(var(--text-secondary))"
                           strokeWidth={2}
                           strokeDasharray="5 4"
+                          dot={false}
+                          connectNulls={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="current"
+                          name={`${Number(cumulativeMonthKey.slice(5))}월`}
+                          stroke="#6366F1"
+                          strokeWidth={2}
                           dot={false}
                           connectNulls={false}
                         />
