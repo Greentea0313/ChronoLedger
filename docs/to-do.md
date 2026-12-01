@@ -83,7 +83,8 @@
   - [ ] 사용자 확인: 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시
 - [ ] R125. [Run `r125-gachanote-rename` · Step 1~2 완료, `main` 병합 `3395b91` · Step 3 사용자 전환 대기] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gacha-note.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)
   - [x] 사용자: 새 Cloudflare Pages 프로젝트 `gacha-note` 생성·환경 변수·push 배포(2026-12-01, `gachanote`는 선점돼 주소 변경)
-  - [ ] 사용자 확인: 명세 §4 Step 3 전환 절차 2~8(새 Pages 프로젝트·Supabase·Edge Function·푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리)
+  - [x] 옛 Cloudflare Pages 프로젝트 `chronoledger` 삭제(2026-12-01, `cf` CLI로 Git 연결 해제 → 배포 207개 삭제 → 프로젝트 삭제, Claude Opus 실행·사용자 승인)
+  - [ ] 사용자 확인: 명세 §4 Step 3 전환 절차 2~7, 8의 나머지(Supabase 옛 Redirect URL·옛 Search Console 속성 정리)(새 Pages 프로젝트·Supabase·Edge Function·푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리)
 - [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 리뷰 `▶ READY`] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
   - [ ] 독립 리뷰: Claude Sonnet (`Medium`) *(Fallback: GPT Codex)* — `docs/handoff.md` 리뷰 과제 절
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
