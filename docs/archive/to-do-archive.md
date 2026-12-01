@@ -3,6 +3,12 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-01 이관 (`R128` 완료)
+
+- [x] R128. [**완료(2026-12-01)** · Run `r128-simulation-payment-roundtrip` Step 1~3 완료 · `main` 병합 `75750fa` · P4 후속 `5848c68` · 수동 실행 `payment_roundtrip status=ok`] R128. [Run `r128-simulation-payment-roundtrip` · Step 1~2 완료 · `main` 병합 `75750fa`(2026-12-01, 리뷰 P4 2건 비차단) · Step 3 사용자 대기 · DB 변경 없음] 실사용 시뮬레이션 봇 결제 확정·환불 원장 왕복 확장(`PLANNED` 생성 → 내 지갑 자산 차감·구글플레이 포인트 적립 `CONFIRMED` → 즉시 환불 `CANCELLED` 및 잔액 `before === after` 검증, `R123` 공유 계정 기존 재무·지출 비침해 격리, `pre_cleanup`·`finally` 이중 자동 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 반영) — [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md)
+  - [x] 사용자 확인 완료(2026-12-01, 모든 단계 `status=ok`): `main` push 후 workflow 수동 실행 1회 녹색(`step=payment_roundtrip status=ok`)·테스트 계정 총자산·포인트 변동 0원/0P(`128-8`)
+  - [x] 후속(P4): `R128-REV-001` `finally` 정리 RPC 오류 로그, `R128-REV-002` 화이트리스트 테스트의 비리터럴 `.rpc(` 호출 탐지 보강 완료(`5848c68`, 2026-12-01). Step 2 리뷰 clean(Claude Opus, 2026-12-01).
+
 ### 2026-12-01 이관 (`R124` 완료)
 
 - [x] R124. [완료 · 구현 `main` `b8e3eca`(결정 `ed2c846`) · 독립 리뷰 Gemini 4 Neon `740da7c`·P4 보완 `fde294e` · 사용자 확인 2026-12-01] 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제 — 공유 아이콘 캐시 Blob URL을 화면이 해제하지 않도록 수정(`topbar.tsx`·`profile-avatar-card.tsx`)

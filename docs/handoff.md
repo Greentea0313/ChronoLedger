@@ -14,66 +14,7 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 🧩 Run: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 확장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-01 등록)*
-
-- **워크트리·브랜치**: `.worktrees/r128-simulation-payment-roundtrip`, `collab/r128-simulation-payment-roundtrip` *(매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)*
-- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2~§4(`128-1`~`128-8`). `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 수정 불필요·금지함.
-- **리뷰 범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Step 1 Target `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` ↔ Step 2 Target SHA*(완료 시 기록)*.
-- **DB 변경**: 없음(🐳 Docker 불필요).
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 4b9dcb19c033d4d58292ac60a0131deccebb9d7c)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | **`✅ DONE (SHA: 37225e8aacf6ca6f8a4897d9893bd11ab37717b4, main 병합 75750fa)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
-| **3** | **`▶ READY`** | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회(`step=payment_roundtrip status=ok` 로그 및 테스트 계정 총자산·포인트 잔액 변동 0원/0P 확인, `128-8`) | 추가 Secret 등록 불필요, Step 2 병합 후 안내함 |
-
-#### 📝 `r128-simulation-payment-roundtrip` Step 1 완료 기록 (GPT Codex)
-
-- **Target SHA**: `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`임. 워크트리 `.worktrees/r128-simulation-payment-roundtrip`, 브랜치 `collab/r128-simulation-payment-roundtrip`; 원격 `origin`에 push하고 추적 설정함.
-- **변경 파일**: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`임.
-- **구현·판단**: 기존 `user_finances` 값을 보존하고 행이 없을 때만 `(0,0)`으로 초기화함. 봇 표식이 모두 일치하는 지출만 선행 복구 대상으로 삼고, `PLANNED` 생성→결제 확정(-1,000원·+10P)→환불의 계정 잔액 불변식을 검증함. 중단 시 현재 상태에 따라 자동 환불·취소하며 4종 RPC 외 직접 호출은 허용하지 않음. 실행 진입점 실패 로그도 `sanitizeReason`으로 정화함.
-- **검증**: `npx tsc --noEmit`, `npm run lint`, `npm run test -- --run`(97파일·1,284건), `npm run build`, `git diff --check` 통과함. 빌드는 로컬 공개 환경설정을 사용했으며 실제 workflow 수동 실행은 하지 않음.
-- **남은 작업**: Step 2 독립 리뷰·재검증·`main` 병합 후 사용자의 workflow 수동 실행 확인임.
-
-#### 📝 `r128-simulation-payment-roundtrip` Step 2 완료 기록 (Claude Opus `High` Reviewer)
-
-- **범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Target `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`. 이 PC에 워크트리가 없어 `origin/collab/r128-simulation-payment-roundtrip`에서 복원함. 산출물 커밋 `37225e8aacf6ca6f8a4897d9893bd11ab37717b4`(`run.json` `target_sha` 기입), `main` 병합 `75750fa`(`--no-ff`, 병합 후 `scripts/ops`가 Target과 동일). 원격: push 안 함.
-- **정적 리뷰**: P1~P3 없음, 비차단 P4 2건. 공유 계정 보존(재무 행 있으면 `set_user_finance_settings` 미호출, 지갑 설정 RPC 미호출), 제목·메모·상태 4중 조건 복구, 결제·환불 후 잔액 단언, `finally`의 실제 상태 재조회 후 환불/취소, RPC 4종 화이트리스트(코드 내 `.rpc(` 7곳 모두 리터럴·허용 이름), `p_memo` 보존(`coalesce(p_memo, memo)`)으로 다음 실행 복구 조건 유지, 최상위 `catch` 정화(`R127-REV-002`) 확인함.
-  - `R128-REV-001`(P4): `finally`의 환불·취소 RPC가 `{ error }`를 확인하지 않아 정리 실패가 로그에 남지 않음(다음 실행 `pre_cleanup`이 복구함).
-  - `R128-REV-002`(P4): 화이트리스트 테스트가 리터럴 RPC 이름만 수집해 이후 변수 이름 호출을 놓칠 수 있음.
-- **검증 (실제 실행)**: Target과 병합 커밋 각각 `tsc`·`lint`·Vitest 97파일 1,284개(시뮬레이션 테스트 15개)·`next build` 34/34·CSP 29개 통과, `src`·`sql`·`src-tauri`·`.github` 변경 0건. 병합 커밋은 `main` 작업 트리의 다른 세션 미커밋 변경을 피하려고 임시 워크트리에서 검증 후 삭제함. 빌드는 `R116` 공개 페이지가 빌드 때 Supabase를 조회해 로컬 `.env.local` 공개 값으로 실행함(더미 URL은 실패). 실제 `workflow_dispatch` 실행은 Step 3 사용자 범위.
-
-> **다음 단계**: **사용자** Step 3 — `main` push 후 GitHub `Actions → Usage Simulation Bot → Run workflow` 1회 실행해 `step=payment_roundtrip status=ok`와 테스트 계정 총자산·포인트 변동 0원/0P 확인.
-
-#### 🧩 Run: `r128-p4-followups` *(`R128` 리뷰 P4 2건 후속, `main` 직접 Run)* · **Orchestrator**: Claude Opus `High` *(2026-12-01 등록, 사용자 지시)*
-
-- **작업 위치**: `main` 직접 *(사유: 주 작업 트리에 다른 세션의 커밋 전 변경 `src/components/calendar/*`·`docs/progress.md`가 있어 `New-CollaborationRun.ps1`이 거부함 — 사용자가 `main` 등록을 선택, 2026-12-01)*. `run.json` 없음. Maker는 허용 파일만 스테이징·커밋하고 다른 변경은 건드리지 않음.
-- **리뷰 범위**: Base `a0fa679db94414cd787782765eb378fac7c5e41f` ↔ Target *(Step 1 완료 시 기록)*.
-- **근거**: [`artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json`](../artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json) `R128-REV-001`·`002`, 명세 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2.4·§2.5. DB 변경 없음(🐳 불필요).
-- **수용 기준**: ① `finally`의 `refund_expense_payment`·`cancel_planned_expense` 결과에 `error`가 있으면 던지지 않고 `step=payment_cleanup status=failed reason=<sanitizeReason 결과>` 경고를 남김(원래 예외·`signOut` 흐름 불변) ② 정리 성공 시 기존처럼 조용히 진행 ③ 허용 RPC 테스트가 코드 안 `.rpc(` 개수와 이름을 직접 쓴 호출 개수가 같은지 확인해 변수 이름 호출을 실패로 잡음 ④ 두 동작 각각 Vitest 추가 ⑤ `tsc`·`lint`·Vitest·`next build` 통과, `src`·`sql`·`src-tauri`·`.github` 변경 0건.
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 5848c68acd197e59ab0c03e31d5bee3e297130c5)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `Maker`: 수용 기준 ①~⑤ 구현·커밋(`main`), Target SHA를 이 블록과 행에 기록 | 허용: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md`(자기 항목만) |
-| **2** | **`✅ DONE (리뷰 clean, 2026-12-01)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
-| **3** | **`▶ READY`** | **사용자** | `main` push(다음 workflow 실행부터 반영, 별도 확인 불필요) | Step 2 후 |
-
-- **Target SHA (Step 1)**: `5848c68acd197e59ab0c03e31d5bee3e297130c5`임.
-
-#### 📝 `r128-p4-followups` Step 1 완료 기록 (2026-12-01, GPT Codex Maker)
-
-- **Target SHA**: `5848c68acd197e59ab0c03e31d5bee3e297130c5`임. main 직접 Run이며 원격 push 안 함.
-- **변경 파일**: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts` 두 파일만 커밋함. 다른 세션의 calendar UI 및 `docs/progress.md` 변경은 보존함.
-- **구현**: `finally` 보상 환불·취소 RPC의 반환 `{ error }`와 예외를 감지해 `step=payment_cleanup status=failed reason=...` 정화 경고를 남김. 경고 처리 중 원래 실패·`signOut` 흐름을 덮지 않음. RPC 호출 개수와 리터럴 RPC명 일치 테스트를 추가해 동적 이름 호출을 차단함.
-- **검증**: tsc·lint·전체 Vitest 97파일 1,288건·build 34/34와 CSP 29개·diff check 통과함. 최초 일반 권한 build는 `.next` 쓰기 `EPERM`; 권한 허용 재실행은 통과함. 최종 코드 다듬기 후 tsc·lint·대상 Vitest 18건·diff check 재통과함.
-- **남은 작업**: Step 2 `Claude Opus High` 정적 리뷰·검증, Step 3 사용자 `main` push 후 workflow 수동 실행임.
-
-#### 📝 `r128-p4-followups` Step 2 리뷰 기록 (2026-12-01, Claude Opus `High` Reviewer — `main` Run이라 산출물 파일 대신 이 블록에 기록)
-
-- **범위**: Base `a0fa679db94414cd787782765eb378fac7c5e41f` ↔ Target `5848c68acd197e59ab0c03e31d5bee3e297130c5`. Target 이후 `src`·`sql`·`scripts` 변경 없음(범위 확인 통과). 범위 안의 `03174e4`(다른 세션의 달력 수정, Claude Sonnet)는 이 Run 허용 파일 밖이라 리뷰 대상에서 제외함.
-- **결과**: `clean`(지적 없음). ① `finally`의 환불·취소 RPC 결과 `error`를 `sanitizeReason(…, secretsToMask)`로 가린 `step=payment_cleanup status=failed` 경고로 남기고 던지지 않음, `catch`도 같은 경고를 남김. 원래 예외·`signOut` 흐름 불변 ② 성공 시 경고 없음 ③ 화이트리스트 테스트가 `.rpc(` 호출 수와 리터럴 이름 수가 같은지 확인함 ④ 환불 실패·취소 실패·성공 3가지 Vitest 추가 ⑤ 변경은 허용 파일 2개뿐.
-- **검증 (실제 실행, `main` `d93ff49` — 스크립트는 Target과 동일)**: `tsc`·`lint`·Vitest 97파일 1,288개·`next build` 34/34·CSP 29개 통과(빌드는 로컬 `.env.local` 공개 값). 변이: 오류 확인을 끄면 새 테스트 2건 FAIL, 이름을 변수로 넘긴 `.rpc(` 호출을 추가하면 화이트리스트 테스트 FAIL 확인 후 복원함.
-- **남음**: Step 3 사용자 `main` push(R128 Step 3 workflow 수동 실행과 함께 해도 됨).
+- **현재 활성 Run 없음** *(직전 `R128`·`r128-p4-followups` 마감 2026-12-01. 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md) 「`R128` 상세 기록」 절)*
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
@@ -97,22 +38,22 @@
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
-### 🗂️ 직전 완료 Run 기록: `r127-usage-simulation-bot` *(`R127` 실사용 시뮬레이션 테스트 봇)*
+### 🗂️ 직전 완료 Run 기록: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 + `r128-p4-followups`)*
 
-- **Run ID**: `r127-usage-simulation-bot` **(완료, `main` 병합 `817f2e7`, Step 3 수동 실행 확인 2026-12-01)** · **Orchestrator·Maker**: Gemini 4 Hydrogen `Medium` · **Reviewer**: Claude Opus `High`
-- **Worktree 경로**: `.worktrees/r127-usage-simulation-bot` (브랜치 `collab/r127-usage-simulation-bot`, 매니페스트 `artifacts/r127-usage-simulation-bot/run.json`, 미삭제·원격 미push)
-- **Base / Target**: `838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb` ↔ `2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd` *(Step 2 산출물 `01a6c70`, `main` 병합 `817f2e7`, 후속 수정 `7c58eb3`)*
-- **명세**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **Run ID**: `r128-simulation-payment-roundtrip` **(완료, `main` 병합 `75750fa`, Step 3 수동 실행 확인 2026-12-01)** · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **Maker**: GPT Codex · **Reviewer**: Claude Opus `High`
+- **Worktree 경로**: `.worktrees/r128-simulation-payment-roundtrip` (브랜치 `collab/r128-simulation-payment-roundtrip`, 매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)
+- **Base / Target**: `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` *(산출물 `37225e8`, `main` 병합 `75750fa`)*
+- **후속 Run**: `r128-p4-followups`(`main` 직접) — Base `a0fa679` ↔ Target `5848c68`(GPT Codex), 리뷰 clean(Claude Opus), `R128-REV-001·002` 해소.
+- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md). Step 기록 상세는 `docs/archive/handoff-archive.md`로 옮김.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 2d8da72)`** | **Gemini 4 Hydrogen (`Medium`)** | 시뮬레이션 스크립트·워크플로·테스트 | `handoff-archive.md` 참조 |
-| **2** | **`✅ DONE (main 병합 817f2e7)`** | **Claude Opus (`High`)** | 리뷰(P3·P4 각 1건)·재검증·병합, P3는 `7c58eb3`로 보완 | `handoff-archive.md` 참조 |
-| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | 봇 전용 계정·Secrets 등록, `workflow_dispatch` 수동 실행 #1 녹색(25초) | Run 종료 |
+| **1** | **`✅ DONE (SHA: 4b9dcb19c033d4d58292ac60a0131deccebb9d7c)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`✅ DONE (SHA: 37225e8aacf6ca6f8a4897d9893bd11ab37717b4, main 병합 75750fa)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
+| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회 | 모든 단계 `status=ok`(`step=payment_roundtrip status=ok` 포함). 잔액 전후 일치는 봇이 단언하고 통과함 |
 
-#### 📝 `r127-usage-simulation-bot` 핵심 요약 (2026-12-01)
+#### 📝 `r128-simulation-payment-roundtrip` 핵심 요약 (2026-12-01)
 
-- **동작**: 매일 14:17 KST(최대 3분 지연)에 봇 전용 일반 계정으로 웹 응답 2건·로그인·알림 끄기·선행 정리·대시보드 읽기 5종·메모와 관심 일정 생성·삭제를 수행. 결제·원장·RPC 무접근. 기본 운영 기간 2026-12-31.
-- **수동 실행 #1 로그**: 모든 단계 `status=ok`, `games=14 schedules=50 user_games=14 expenses=0 unread=0`. 민감값은 출력되지 않아 `***` 치환도 없음(정상). 봇 계정은 사용자 확인상 전용 계정임(알림 끄기 단계가 실제 사용자 알림에 영향 없음).
-- **열린 후속**: 웹훅 등록 시 강제 실패로 알림 도착 확인(사용자), `R127-REV-002`(P4, 실패 로그 정화).
-
+- **동작**: 시뮬레이션 봇이 `[SIM-BOT] payment-check` 예정 지출(1,000원)을 만들고 내 지갑 결제(총자산 -1,000원·구글플레이 +10P)로 확정한 뒤 즉시 환불해 총자산·포인트가 실행 전과 같은지 단언함. 공유 계정의 기존 재무·지갑 설정·다른 지출은 건드리지 않음. 중단 시 `finally`와 다음 실행 `pre_cleanup`이 봇 표식 지출만 복구하고, `finally` 정리 실패는 경고 로그로 남김.
+- **수동 실행 로그 (사용자, 2026-12-01)**: `web_check` 2건 200, `auth_sign_in`·`mute_notifications`·`pre_cleanup`·`memo_roundtrip`·`favorite_roundtrip`·`payment_roundtrip` 모두 `status=ok`, `read_dashboard games=14 schedules=50 user_games=14 expenses=0 unread=0`.
+- **열린 후속**: 없음(`R127`의 웹훅 강제 실패 알림 확인은 `R127` 항목에 남음).

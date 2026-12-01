@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-12-01 (`R128` 마감 — 사용자 수동 실행 확인 / 문서 마감 — Claude Opus `High`)**: workflow 수동 실행에서 `payment_roundtrip` 포함 모든 단계 `status=ok`. `R128`·`r128-p4-followups` Step 3 완료, `R128`을 직전 완료 Run으로 올리고 `R127` 기록과 `R128` 상세 기록을 `handoff-archive.md`로, to-do `R128`을 `to-do-archive.md`로 이관함. 활성 Run 없음.
 - **2026-12-01 (`r128-p4-followups` Step 2 리뷰 — Claude Opus `High`)**: Target `5848c68` 리뷰 `clean`. Vitest 1,288개·`next build` 34/34 통과, 변이 2종 FAIL 확인. 범위 안 다른 세션 커밋 `03174e4`(달력)는 대상 제외. 중복 머리말 1건 정리. 다음: 사용자 Step 3 `main` push.
 - **2026-12-01 (`r128-p4-followups` Step 1 완료 — GPT Codex Maker)**: Target `5848c68acd197e59ab0c03e31d5bee3e297130c5`. payment cleanup 환불·취소 RPC 오류를 정화 로그로 남기고 RPC 화이트리스트 테스트를 강화함. tsc·lint·Vitest 97파일 1,288건·build 34/34/CSP 29개 통과, 후속 대상 테스트 18개 재통과함. 다음: Step 2 `Claude Opus High` Reviewer.
 - **2026-12-01 (`r128-p4-followups` Run 등록 — Claude Opus `High` Orchestrator, 직접 지시, 역할 확인: 범위 안)**: `R128-REV-001·002`(P4) 후속을 `main` 직접 Run으로 등록함(다른 세션의 커밋 전 변경으로 워크트리 스크립트 거부, 사용자 선택). Base `a0fa679`. Step 1 GPT Codex Maker `▶ READY`, Step 2 Claude Opus Reviewer.

@@ -9,7 +9,7 @@
 
 - **운영 봇**: 일일 실사용 시뮬레이션 봇이 `[SIM-BOT] payment-check` 예정 지출(1,000원)을 만들고 내 지갑 결제(총자산 -1,000원·구글플레이 +10P)로 확정한 뒤 즉시 환불해 총자산·포인트가 실행 전과 같은지 확인함. 공유 테스트 계정의 기존 재무 설정·지갑 설정·다른 지출은 건드리지 않음. 중단 시 `finally`와 다음 실행 `pre_cleanup`이 봇 표식 지출만 환불·취소함.
 - **로그 정화**: 실행 진입점의 최종 오류 로그도 `sanitizeReason`으로 URL·UUID·비밀값을 가림(`R127-REV-002`).
-- **확인 필요**: `main` push 후 workflow 수동 실행 1회(`step=payment_roundtrip status=ok`, 잔액 변동 0원/0P).
+- **확인**: `main` push 후 workflow 수동 실행 1회에서 `step=payment_roundtrip status=ok` 포함 모든 단계 통과(사용자, 2026-12-01).
 
 ## 2026-12-01 (`R127` 실사용 시뮬레이션 봇 — `main` 병합 `817f2e7`)
 
