@@ -33,7 +33,7 @@
   - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
 - **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
 
-> **다음 단계**: **사용자** `R116` Step 3 — Cloudflare Pages 환경 변수 `NEXT_PUBLIC_SITE_URL`(운영 도메인, 예: `https://<도메인>`) 설정 → `main` push 배포 → `curl https://<도메인>/games/<게임 id>` 응답 HTML에 게임명이 있는지 확인(빈 SPA 셸이면 `_redirects` 수정 필요) → Google Search Console에 `/sitemap.xml` 제출(116-8). `avatar-blob-url-ownership` Step 2(배포 후 관리자 진입 → 설정 아바타 확인)도 같은 배포로 함께 확인 가능함.
+> **다음 단계**: **사용자** `R116` Step 3 마무리 — Google Search Console에 `https://chronoledger.pages.dev/sitemap.xml` 제출. 끝나면 `"인수인계 문서를 확인해"`로 알려 주면 Run을 마감함. `avatar-blob-url-ownership` Step 2(관리자 진입 → 설정 아바타 확인)도 이번 배포로 확인 가능함.
 
 #### 🧩 Run: `r116-public-game-pages` *(`R116` 공개 게임별 일정 페이지·SEO — Step 1 재개)*
 
@@ -46,7 +46,7 @@
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 8aa65dbe29f46c3a19695891cfe2259256a8fab3)`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | `Maker (R116 공개 페이지·메타데이터·sitemap)` | 명세 §6 전부(`src/lib/public-catalog.ts`·P4 범위 함수·`src/app/games/**`(목록·`[gameId]`, `generateStaticParams`·`dynamicParams = false`)·열람 시 최신화 클라이언트 컴포넌트·`generateMetadata`·`src/app/sitemap.ts`·`src/app/robots.ts`·`/auth` 링크·`public/_redirects` 점검·빌드 산출물 검사 스크립트·테스트)·인수 기준 116-1~116-7. 기존 `/auth`·`/dashboard/**`·`/admin`·데스크톱 빌드 영향 금지. `service role` 키 참조 금지. 허용 파일: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/**`, `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/auth/page.tsx`(링크 1건), `public/_redirects`(필요 시), `scripts/inject-csp.mjs`(필요 시), 빌드 산출물 검사 스크립트, 루트 `docs/handoff.md`, `docs/progress.md` | ✅ 아래 Step 1 완료 기록 |
 | **2** | **`✅ DONE (SHA: 0243b2b, main 병합 7be4ae1)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | `Reviewer` | Step 1 완료 후 착수. 공개 범위(개인 데이터 비노출)·CSP·정적 export 경계·빌드 실패 처리 정적 리뷰(`review.json`)·`test.json`(`tsc`·`lint`·Vitest·`next build`·`out/games/*.html` 검사)·`main` 병합·문서 마감 | `▶ 착수 가능` |
-| **3** | **`▶ READY`** | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 완료 후 안내함 |
+| **3** | **`🔄 IN_PROGRESS (배포·HTML·sitemap 확인 완료, Search Console 제출 남음)`** | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포·`curl`로 생성 HTML 확인·Search Console sitemap 제출(116-8) | Step 2 완료 후 안내함 |
 
 #### 📝 `r116-public-game-pages` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
 
@@ -62,6 +62,12 @@
 - **리뷰 결과 `findings`(차단 0건, P4 1건)**: `R116-REV-001` — `NEXT_PUBLIC_SITE_URL`이 없으면 `metadataBase`가 없어 상대 경로 기본 OG 이미지가 `http://localhost:3000/icons/icon-512.png`로 출력됨(`/games`와 `game-assets` 아이콘이 없는 게임 1개). 변수를 설정하면 정상. 공개 범위(anon 키만·`is_official`·`APPROVED`·캐릭터 이름만), 서비스 역할 키 미사용, P9 빌드 실패·CI 전용 옵트아웃 경계, robots·sitemap 확인. `ci.yml` 수정은 허용 파일 밖이나 사용자 결정 A로 기록돼 있어 지적하지 않음.
 - **검증**: `tsc`·lint·Vitest 95파일/1,263개, 실제 읽기 전용 anon 환경 `next build`(게임 페이지 14개·CSP 29개 HTML)·`check-public-pages` OK(SITE_URL 있음·없음 두 경우), 가짜 주소+옵트아웃 빌드 성공(자리표시 1개)·옵트아웃 없음 빌드 실패(`ENOTFOUND`) 재현. 병합 후 `main`에서 같은 검사 재통과. 브라우저 CSP 확인은 Step 1 Maker 결과에 의존(재실행 안 함).
 - **남음**: 사용자 Step 3(116-8). `R116-REV-001`은 `docs/to-do.md` `R116` 하위 항목으로 등록함.
+
+#### 📝 `r116-public-game-pages` Step 3 진행 기록 (2026-12-01, 사용자 배포 + Claude Opus 확인)
+
+- **사용자**: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 `view-source:`로 게임 페이지 HTML에 게임명(`명일방주 픽업·버전 일정`)이 들어 있음을 확인함 → P11(빈 SPA 셸 아님) 충족, `_redirects` 수정 불필요.
+- **배포본 확인 (Claude Opus, `https://chronoledger.pages.dev`)**: 게임 페이지 canonical이 운영 주소, `og:image`는 `game-assets` 공개 URL, 목록 페이지 `og:image`는 `https://chronoledger.pages.dev/icons/icon-512.png`(`R116-REV-001`의 `localhost` 현상 없음), CSP 메타 있음, `robots.txt` 200(앱 경로 Disallow·Sitemap 줄), `sitemap.xml` 200·`application/xml`·주소 15개.
+- **남음**: Google Search Console에 `https://chronoledger.pages.dev/sitemap.xml` 제출(사용자). 제출하면 Run을 마감함. 4주 뒤 색인 수 확인은 운영 지표(P13)로 Run 조건 아님.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
