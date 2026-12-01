@@ -70,6 +70,7 @@ Supabase
 - `docs/Netlify_Web_Architecture_Proposal.md`: 이전 Netlify 플랫폼 제약 검토 문서. Netlify 배포 방식 폐기 및 Cloudflare Pages 단일 호스팅 확정으로 폐기됨.
 - `artifacts/`: run manifest, 반복별 정적 리뷰/테스트 JSON, 민감정보를 제거한 종료 보고서 및 JSON Schema.
 - `scripts/collaboration/`: 깨끗한 저장소 상태를 확인하고 실행 전용 Git worktree를 만드는 스크립트, collaboration artifact JSON Schema 검증기 및 승인된 단일 run/SHA의 Gemini Reviewer 초안을 만드는 제한 PoC.
+- `scripts/generate_dummy_expenses.py`: 홍보·시연용 9~11월 더미 지출 CSV(R113 자체 형식, R115 가져오기 호환)를 고정 시드로 생성함(R123). 개인 데이터를 쓰지 않으며 결과는 테스트 계정 `CSV 가져오기`로만 삽입함.
 - `.worktrees/`: run별 격리 작업 트리 위치이며 Git에서 제외한다. Orchestrator가 먼저 `New-CollaborationRun.ps1`로 `.worktrees/<run_id>`를 생성한 뒤 루트 `docs/handoff.md` 큐에 대상 경로를 기록하며, 자동 강제 초기화는 사용하지 않는다.
 
 ## 4. Storage 및 캐시
