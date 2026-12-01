@@ -55,8 +55,8 @@
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 5848c68acd197e59ab0c03e31d5bee3e297130c5)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `Maker`: 수용 기준 ①~⑤ 구현·커밋(`main`), Target SHA를 이 블록과 행에 기록 | 허용: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md`(자기 항목만) |
-| **2** | `▶ READY` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
-| **3** | `⏳ WAITING` | **사용자** | `main` push(다음 workflow 실행부터 반영, 별도 확인 불필요) | Step 2 후 |
+| **2** | **`✅ DONE (리뷰 clean, 2026-12-01)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
+| **3** | **`▶ READY`** | **사용자** | `main` push(다음 workflow 실행부터 반영, 별도 확인 불필요) | Step 2 후 |
 
 - **Target SHA (Step 1)**: `5848c68acd197e59ab0c03e31d5bee3e297130c5`임.
 
@@ -67,6 +67,13 @@
 - **구현**: `finally` 보상 환불·취소 RPC의 반환 `{ error }`와 예외를 감지해 `step=payment_cleanup status=failed reason=...` 정화 경고를 남김. 경고 처리 중 원래 실패·`signOut` 흐름을 덮지 않음. RPC 호출 개수와 리터럴 RPC명 일치 테스트를 추가해 동적 이름 호출을 차단함.
 - **검증**: tsc·lint·전체 Vitest 97파일 1,288건·build 34/34와 CSP 29개·diff check 통과함. 최초 일반 권한 build는 `.next` 쓰기 `EPERM`; 권한 허용 재실행은 통과함. 최종 코드 다듬기 후 tsc·lint·대상 Vitest 18건·diff check 재통과함.
 - **남은 작업**: Step 2 `Claude Opus High` 정적 리뷰·검증, Step 3 사용자 `main` push 후 workflow 수동 실행임.
+
+#### 📝 `r128-p4-followups` Step 2 리뷰 기록 (2026-12-01, Claude Opus `High` Reviewer — `main` Run이라 산출물 파일 대신 이 블록에 기록)
+
+- **범위**: Base `a0fa679db94414cd787782765eb378fac7c5e41f` ↔ Target `5848c68acd197e59ab0c03e31d5bee3e297130c5`. Target 이후 `src`·`sql`·`scripts` 변경 없음(범위 확인 통과). 범위 안의 `03174e4`(다른 세션의 달력 수정, Claude Sonnet)는 이 Run 허용 파일 밖이라 리뷰 대상에서 제외함.
+- **결과**: `clean`(지적 없음). ① `finally`의 환불·취소 RPC 결과 `error`를 `sanitizeReason(…, secretsToMask)`로 가린 `step=payment_cleanup status=failed` 경고로 남기고 던지지 않음, `catch`도 같은 경고를 남김. 원래 예외·`signOut` 흐름 불변 ② 성공 시 경고 없음 ③ 화이트리스트 테스트가 `.rpc(` 호출 수와 리터럴 이름 수가 같은지 확인함 ④ 환불 실패·취소 실패·성공 3가지 Vitest 추가 ⑤ 변경은 허용 파일 2개뿐.
+- **검증 (실제 실행, `main` `d93ff49` — 스크립트는 Target과 동일)**: `tsc`·`lint`·Vitest 97파일 1,288개·`next build` 34/34·CSP 29개 통과(빌드는 로컬 `.env.local` 공개 값). 변이: 오류 확인을 끄면 새 테스트 2건 FAIL, 이름을 변수로 넘긴 `.rpc(` 호출을 추가하면 화이트리스트 테스트 FAIL 확인 후 복원함.
+- **남음**: Step 3 사용자 `main` push(R128 Step 3 workflow 수동 실행과 함께 해도 됨).
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
