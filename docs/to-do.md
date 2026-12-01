@@ -81,7 +81,8 @@
 - [ ] R124. [리뷰 과제 `avatar-blob-url-ownership` 등록 2026-12-01 · 구현 `main` `b8e3eca`(결정 `ed2c846`) · 리뷰 `▶ READY`] 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제 — 공유 아이콘 캐시 Blob URL을 화면이 해제하지 않도록 수정(`topbar.tsx`·`profile-avatar-card.tsx`)
   - [ ] 독립 리뷰: Gemini 4 Neon (`High`) *(Fallback: GPT Codex / Claude Sonnet `Medium`)* — `docs/handoff.md` 리뷰 과제 절
   - [ ] 사용자 확인: 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시
-- [ ] R125. [Run `r125-gachanote-rename` 등록 2026-12-01 · Base `8145932` · Step 1 `▶ READY`] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gachanote.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)
+- [ ] R125. [Run `r125-gachanote-rename` · Step 1~2 완료, `main` 병합 `3395b91` · Step 3 사용자 전환 대기] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gachanote.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)
+  - [ ] 사용자 확인: 명세 §4 Step 3 전환 절차 1~8(새 Pages 프로젝트·Supabase·Edge Function·푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리)
 - [ ] R123. [⏸️ 보류 · 후순위(사용자 예시 CSV 제공 대기)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 사용자가 직접 예시 CSV를 제공할 때 생성 및 `[CSV 가져오기]` 삽입 안내 — 같은 명세 §5
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
