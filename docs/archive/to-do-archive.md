@@ -3,6 +3,13 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-01 이관 (`R125` 완료)
+
+- [x] R125. [Run `r125-gachanote-rename` 완료 · `main` 병합 `3395b91` · Step 3 전환 완료(사용자, 2026-12-01)] 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote): 화면 이름·웹 주소 `gacha-note.pages.dev`·데스크톱 ID·딥링크·저장 키까지 변경, 개발 코드명은 유지 — [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md)
+  - [x] 사용자: 새 Cloudflare Pages 프로젝트 `gacha-note` 생성·환경 변수·push 배포(2026-12-01, `gachanote`는 선점돼 주소 변경)
+  - [x] 옛 Cloudflare Pages 프로젝트 `chronoledger` 삭제(2026-12-01, `cf` CLI로 Git 연결 해제 → 배포 207개 삭제 → 프로젝트 삭제, Claude Opus 실행·사용자 승인)
+  - [x] 사용자 확인: 명세 §4 Step 3 전환 절차 2~8(Supabase·Edge Function 재배포·푸시 구독 정리·새 주소 확인·데스크톱 0.5.0 재설치·Search Console·옛 설정 정리, 2026-12-01)
+
 ### 2026-12-01 이관 (`R122` 완료)
 
 - [x] R122. [Run `r122-personal-gif-uploads` 완료 · `main` 병합 `dac4af6` · P4 보완 `058abfe` · Step 4 운영 적용·실기기 확인 완료(사용자, 2026-12-01) · 🐳] 개인 이미지 4종(프로필 아바타·커스텀 게임/캐릭터 아이콘·캘린더 로컬 배경) 애니메이션 GIF 원본 업로드 허용(최대 2MB, `user-icons` 버킷/DB 경로 확장, 공용 카탈로그는 정적 WebP 유지) — 같은 명세 §4

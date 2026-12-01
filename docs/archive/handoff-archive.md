@@ -7,6 +7,43 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 완료 Run 기록: `r125-gachanote-rename` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
+
+#### 📝 `r125-gachanote-rename` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **SHA**: `b49d43d16381c2b350c3703a2991a87558163b27`(워크트리 `.worktrees/r125-gachanote-rename`, 미push). 48개 파일(`src/**` 앱 코드·테스트 약 40, `public/manifest.json`·`sw.js`, `src-tauri/tauri.conf.json`·`src/lib.rs`, `supabase/functions/send-notifications/index.ts`, `scripts/check-public-pages.mjs`, `desktop-release.yml`, `README.md` 소개 부분). DB·RLS·RPC·결제 변경 없음(125-5).
+- **구현**: 명세 §2 값 그대로 — 화면 이름 `가챠노트`, `productName` `GachaNote`, `identifier` `com.gachanote.app`, 딥링크 `gachanote://auth/callback`, Tauri 이벤트 `gachanote://poll-notifications`, 저장 키 `gachanote:…`·`gachanoteMobileDrawer`·`gachanote_calendar_bg`, 서비스 워커 캐시 `gachanote-shell-v10`·`-data-v1`·`-game-assets-v1`(옛 캐시는 활성화 때 자동 정리됨), 내보내기 `gachanote-backup`·`gachanote-expenses`·`gachanote-incomes`, 릴리스 이름 `GachaNote Desktop`. 저장 키 이전 코드는 만들지 않음(명세대로 초기화 감수).
+- **유지한 예외**: `tauri.conf.json`의 업데이트 주소(`github.com/Greentea0313/ChronoLedger/releases/...`), README의 `git clone`·저장소 이름, 스킬·`docs/` 과거 기록·`sql/**`. README에 개발 코드명 안내 1줄 추가. `git grep -i` 잔존은 이 항목뿐임(125-1).
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 95파일/1263개, 실제 anon 환경 `next build` 성공 후 `check-public-pages` OK(공개 페이지 14개, 제목 `… | 가챠노트`·canonical `gacha-note.pages.dev`), `cargo check` 통과(2분 15초), 딥링크·`identifier`·이벤트 이름 일치를 `git grep`으로 확인(125-2·125-3). **미검증**: 데스크톱 실제 로그인 복귀(딥링크)·트레이·알림, 새 Pages 주소·Supabase Redirect URLs는 사용자 Step 3.
+- **주의**: `identifier` 변경으로 옛 설치본은 자동 업데이트가 안 됨(명세 §4 Step 3-6). 원격 브랜치: push 안 함.
+
+#### 📝 `r125-gachanote-rename` Step 2 리뷰·병합 기록 (2026-12-01, Claude Opus `High`)
+
+- **범위**: Base `8145932` ↔ Target `b49d43d`. 산출물 `artifacts/r125-gachanote-rename/iteration-01/review.json`·`test.json`·`run.json` `target_sha`, 워크트리 커밋 `a830e34`, 두 JSON 스키마 검증 통과. `main` 병합 `3395b91`(충돌 없음). 원격 push 안 함.
+- **리뷰 결과 `clean`**: 이전 이름 잔존은 명세 §1 예외(README 저장소 주소·코드명 안내, 업데이트 주소)뿐(125-1). 딥링크 스킴(`tauri.conf.json`)·`auth-adapter.ts` 콜백 URL·프로토콜 검사·Rust/TS 알림 이벤트 이름·`identifier`·`productName`·캐시·저장 키가 명세 §2와 일치(125-2·125-3). Rust는 설정의 스킴을 등록하므로 하드코딩 누락 없음. `sql/` 변경 없음(125-5).
+- **검증**: `tsc`·lint·Vitest 95파일/1,263개, `NEXT_PUBLIC_SITE_URL=https://gacha-note.pages.dev`로 실제 anon 환경 build(제목 `… | 가챠노트`, canonical 새 주소, CSP 29개)·`check-public-pages` OK, `cargo check` 통과(증분). 병합 후 `main`에서 같은 검사 재통과. 데스크톱 실제 로그인 복귀·트레이·알림은 사용자 Step 3.
+
+### 🗂️ 완료 Run 기록: `r116-public-game-pages` 요약 *(2026-12-01 이관, 상세는 아래 「상세 기록」 절)*
+
+- **Run ID**: `r116-public-game-pages` **(완료, `main` 병합 `7be4ae1`, Step 3 배포 확인·sitemap 제출 2026-12-01)** · **Maker**: Claude Sonnet `Medium` · **Reviewer**: Claude Opus `High`
+- **Worktree 경로**: `.worktrees/r116-public-game-pages` (브랜치 `collab/r116-public-game-pages`, 매니페스트 `artifacts/r116-public-game-pages/run.json`, 미삭제·원격 미push)
+- **Base / Target**: `fde294e049f05c74fdd36a62b3cd9d6068919f4d` ↔ `8aa65dbe29f46c3a19695891cfe2259256a8fab3` *(Step 2 산출물 `0243b2b`, `main` 병합 `7be4ae1`)*
+- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(P1~P13, 116-1~116-8). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **DB 변경**: 없음. 운영 환경 변수 `NEXT_PUBLIC_SITE_URL=https://chronoledger.pages.dev` 설정(사용자). Search Console 소유 확인 파일 `public/google54fb4e9ae6e3d010.html`(`58370e6`).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 8aa65db)`** | **Claude Sonnet (`Medium`)** | 공개 페이지·범위 함수·최신화 컴포넌트·메타데이터·sitemap·robots·`/auth` 링크·산출물 검사 스크립트, CI 전용 빈 카탈로그 옵트아웃 | `handoff-archive.md` 참조 |
+| **2** | **`✅ DONE (main 병합 7be4ae1)`** | **Claude Opus (`High`)** | 리뷰(P4 1건 `R116-REV-001`)·재검증·병합 | `handoff-archive.md` 참조 |
+| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포, 게임 페이지 HTML·canonical·robots·sitemap 확인, Search Console sitemap 제출 | Run 종료. 제출 직후 상태 "가져올 수 없음"은 Google 처리 대기로 봄(사이트 쪽 `200`·`application/xml`·XML 정상 확인) |
+
+#### 📝 `r116-public-game-pages` 핵심 요약 (2026-12-01)
+
+- **구현**: 로그인 없이 보는 `/games`·`/games/<id>`를 빌드 시점에 anon 키 공개 데이터로 생성, 열람 시 최신 공식 일정으로 보완, canonical·OG·`robots.txt`·`sitemap.xml`. 조회 실패는 빌드 실패, CI만 빈 카탈로그 허용.
+- **검증**: `tsc`·lint·Vitest 1,263개·build·`check-public-pages`, 배포본 HTML·canonical·sitemap(15개) 확인 완료.
+- **후속**: `R116-REV-001`(P4, SITE_URL 없을 때 OG 이미지 `localhost`) — 운영에는 변수가 있어 영향 없음. Search Console 처리 상태 확인(사용자). 4주 뒤 색인 수는 운영 지표(P13).
+
+
 ### 🗂️ 완료 Run 기록: `r116-public-game-pages` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
 
 #### 📝 `r116-public-game-pages` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)

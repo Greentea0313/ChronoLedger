@@ -33,35 +33,6 @@
   - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
 - **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
 
-#### 🧩 Run: `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))* · **Orchestrator**: Claude Opus `High` *(2026-12-01 등록, 사용자 직접 요청)*
-
-- **워크트리·브랜치**: `.worktrees/r125-gachanote-rename`, `collab/r125-gachanote-rename` *(매니페스트 `artifacts/r125-gachanote-rename/run.json`, 커밋 `87e4c85`)*
-- **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md) §1(바꾸지 않는 것)·§2(이름 규칙 표)·§3(변경 대상)·§4(인수 기준 125-1~125-5, 사용자 전환 절차)·§5(모델 배정). 결정 커밋 `8145932`.
-- **리뷰 범위**: Base `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ Step 1 Target `b49d43d16381c2b350c3703a2991a87558163b27`.
-- **DB 변경**: 없음. 🐳 Docker 불필요. Rust 변경 있음(`src-tauri/src/lib.rs`, `tauri.conf.json`) → `cargo check` 필요. 결제·RLS·RPC 변경 금지.
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: b49d43d16381c2b350c3703a2991a87558163b27)`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | Maker: 명세 §2·§3대로 이름·식별자 변경, 관련 테스트 갱신, `tsc`·lint·Vitest·`npm run build`·`check-public-pages`(실제 anon 환경)·`cargo check` 실행 후 커밋 | 인수 기준 125-1~125-5. 허용 파일: 명세 §3 목록과 관련 `*.test.*`, `README.md`(제품 소개 부분), 루트 `docs/handoff.md`·`docs/progress.md`. §1 예외(스킬·`docs/` 과거 기록·`sql/**`·저장소 이름·업데이트 주소)는 건드리지 않음 |
-| **2** | **`✅ DONE (SHA: a830e34, main 병합 3395b91)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | Reviewer: Base↔Target 정적 리뷰(`review.json`)·`test.json`(위 검사 재실행, `git grep -i` 잔존 문자열 확인)·`main` 병합·문서 마감 | Maker와 다른 모델. 딥링크·업데이트 설정 누락 중점 확인 |
-| **3** | **`🔄 IN_PROGRESS (새 Pages 프로젝트 gacha-note 배포 완료, 나머지 절차 남음)`** | **사용자** | 명세 §4 Step 3 전환 절차 1~8(새 Pages 프로젝트·Supabase Redirect URLs·Edge Function 재배포·옛 푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리) | Step 2 병합 후 안내함 |
-
-> **다음 단계**: **사용자** `R125` Step 3 — 명세 [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md) §4 Step 3의 1~8(새 Cloudflare Pages 프로젝트 `gacha-note`·환경 변수, Supabase Site URL·Redirect URLs, `send-notifications` 재배포, 옛 푸시 구독 정리, 새 주소 로그인·PWA·푸시·공개 페이지 확인, 데스크톱 옛 앱 제거 후 새 릴리스 설치·로그인 복귀 확인, Search Console 새 속성·sitemap, 옛 Pages 프로젝트·Search Console 속성 정리). 별도로 남은 사용자 확인: `avatar-blob-url-ownership` Step 2, `R116` sitemap 상태.
-
-#### 📝 `r125-gachanote-rename` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
-
-- **SHA**: `b49d43d16381c2b350c3703a2991a87558163b27`(워크트리 `.worktrees/r125-gachanote-rename`, 미push). 48개 파일(`src/**` 앱 코드·테스트 약 40, `public/manifest.json`·`sw.js`, `src-tauri/tauri.conf.json`·`src/lib.rs`, `supabase/functions/send-notifications/index.ts`, `scripts/check-public-pages.mjs`, `desktop-release.yml`, `README.md` 소개 부분). DB·RLS·RPC·결제 변경 없음(125-5).
-- **구현**: 명세 §2 값 그대로 — 화면 이름 `가챠노트`, `productName` `GachaNote`, `identifier` `com.gachanote.app`, 딥링크 `gachanote://auth/callback`, Tauri 이벤트 `gachanote://poll-notifications`, 저장 키 `gachanote:…`·`gachanoteMobileDrawer`·`gachanote_calendar_bg`, 서비스 워커 캐시 `gachanote-shell-v10`·`-data-v1`·`-game-assets-v1`(옛 캐시는 활성화 때 자동 정리됨), 내보내기 `gachanote-backup`·`gachanote-expenses`·`gachanote-incomes`, 릴리스 이름 `GachaNote Desktop`. 저장 키 이전 코드는 만들지 않음(명세대로 초기화 감수).
-- **유지한 예외**: `tauri.conf.json`의 업데이트 주소(`github.com/Greentea0313/ChronoLedger/releases/...`), README의 `git clone`·저장소 이름, 스킬·`docs/` 과거 기록·`sql/**`. README에 개발 코드명 안내 1줄 추가. `git grep -i` 잔존은 이 항목뿐임(125-1).
-- **검증(실행함)**: `tsc` 0, lint 0, Vitest 95파일/1263개, 실제 anon 환경 `next build` 성공 후 `check-public-pages` OK(공개 페이지 14개, 제목 `… | 가챠노트`·canonical `gacha-note.pages.dev`), `cargo check` 통과(2분 15초), 딥링크·`identifier`·이벤트 이름 일치를 `git grep`으로 확인(125-2·125-3). **미검증**: 데스크톱 실제 로그인 복귀(딥링크)·트레이·알림, 새 Pages 주소·Supabase Redirect URLs는 사용자 Step 3.
-- **주의**: `identifier` 변경으로 옛 설치본은 자동 업데이트가 안 됨(명세 §4 Step 3-6). 원격 브랜치: push 안 함.
-
-#### 📝 `r125-gachanote-rename` Step 2 리뷰·병합 기록 (2026-12-01, Claude Opus `High`)
-
-- **범위**: Base `8145932` ↔ Target `b49d43d`. 산출물 `artifacts/r125-gachanote-rename/iteration-01/review.json`·`test.json`·`run.json` `target_sha`, 워크트리 커밋 `a830e34`, 두 JSON 스키마 검증 통과. `main` 병합 `3395b91`(충돌 없음). 원격 push 안 함.
-- **리뷰 결과 `clean`**: 이전 이름 잔존은 명세 §1 예외(README 저장소 주소·코드명 안내, 업데이트 주소)뿐(125-1). 딥링크 스킴(`tauri.conf.json`)·`auth-adapter.ts` 콜백 URL·프로토콜 검사·Rust/TS 알림 이벤트 이름·`identifier`·`productName`·캐시·저장 키가 명세 §2와 일치(125-2·125-3). Rust는 설정의 스킴을 등록하므로 하드코딩 누락 없음. `sql/` 변경 없음(125-5).
-- **검증**: `tsc`·lint·Vitest 95파일/1,263개, `NEXT_PUBLIC_SITE_URL=https://gacha-note.pages.dev`로 실제 anon 환경 build(제목 `… | 가챠노트`, canonical 새 주소, CSP 29개)·`check-public-pages` OK, `cargo check` 통과(증분). 병합 후 `main`에서 같은 검사 재통과. 데스크톱 실제 로그인 복귀·트레이·알림은 사용자 Step 3.
-
 #### 🧩 리뷰 과제: `brand-logo-inner-outline` *(`R126` 가챠노트 로고 안쪽 외곽선 A안 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
 
 - **배경**: 사용자 직접 요청으로 Opus가 로고 시안을 만들고 A안(인라인 하이라이트)을 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함.
@@ -97,23 +68,22 @@
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
-### 🗂️ 직전 완료 Run 기록: `r116-public-game-pages` *(`R116` 공개 게임별 일정 페이지·robots·sitemap)*
+### 🗂️ 직전 완료 Run 기록: `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))*
 
-- **Run ID**: `r116-public-game-pages` **(완료, `main` 병합 `7be4ae1`, Step 3 배포 확인·sitemap 제출 2026-12-01)** · **Maker**: Claude Sonnet `Medium` · **Reviewer**: Claude Opus `High`
-- **Worktree 경로**: `.worktrees/r116-public-game-pages` (브랜치 `collab/r116-public-game-pages`, 매니페스트 `artifacts/r116-public-game-pages/run.json`, 미삭제·원격 미push)
-- **Base / Target**: `fde294e049f05c74fdd36a62b3cd9d6068919f4d` ↔ `8aa65dbe29f46c3a19695891cfe2259256a8fab3` *(Step 2 산출물 `0243b2b`, `main` 병합 `7be4ae1`)*
-- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(P1~P13, 116-1~116-8). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
-- **DB 변경**: 없음. 운영 환경 변수 `NEXT_PUBLIC_SITE_URL=https://chronoledger.pages.dev` 설정(사용자). Search Console 소유 확인 파일 `public/google54fb4e9ae6e3d010.html`(`58370e6`).
+- **Run ID**: `r125-gachanote-rename` **(완료, `main` 병합 `3395b91`, Step 3 전환 완료 2026-12-01)** · **Orchestrator·Reviewer**: Claude Opus `High` · **Maker**: Claude Sonnet `Medium`
+- **Worktree 경로**: `.worktrees/r125-gachanote-rename` (브랜치 `collab/r125-gachanote-rename`, 매니페스트 `artifacts/r125-gachanote-rename/run.json`, 미삭제·원격 미push)
+- **Base / Target**: `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ `b49d43d16381c2b350c3703a2991a87558163b27` *(Step 2 산출물 `a830e34`, `main` 병합 `3395b91`)*
+- **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **운영 결과**: 웹 주소 `https://gacha-note.pages.dev`(`gachanote`는 선점돼 변경), 데스크톱 `desktop-v0.5.0`(`com.gachanote.app`, 버전 커밋 `4bbaa62`), 옛 Pages 프로젝트 `chronoledger` 삭제(배포 207개 정리 후), Supabase·Search Console 옛 설정 정리.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 8aa65db)`** | **Claude Sonnet (`Medium`)** | 공개 페이지·범위 함수·최신화 컴포넌트·메타데이터·sitemap·robots·`/auth` 링크·산출물 검사 스크립트, CI 전용 빈 카탈로그 옵트아웃 | `handoff-archive.md` 참조 |
-| **2** | **`✅ DONE (main 병합 7be4ae1)`** | **Claude Opus (`High`)** | 리뷰(P4 1건 `R116-REV-001`)·재검증·병합 | `handoff-archive.md` 참조 |
-| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | `NEXT_PUBLIC_SITE_URL` 설정·배포, 게임 페이지 HTML·canonical·robots·sitemap 확인, Search Console sitemap 제출 | Run 종료. 제출 직후 상태 "가져올 수 없음"은 Google 처리 대기로 봄(사이트 쪽 `200`·`application/xml`·XML 정상 확인) |
+| **1** | **`✅ DONE (SHA: b49d43d)`** | **Claude Sonnet (`Medium`)** | 이름·식별자 변경(48개 파일), 테스트·`cargo check` | `handoff-archive.md` 참조 |
+| **2** | **`✅ DONE (main 병합 3395b91)`** | **Claude Opus (`High`)** | 리뷰 `clean`·재검증·병합 | `handoff-archive.md` 참조 |
+| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** (+ Opus: 옛 프로젝트 삭제) | 새 Pages 프로젝트·Supabase·Edge Function 재배포·푸시 구독 정리·새 주소 확인·데스크톱 재설치·Search Console·옛 설정 정리 | Run 종료 |
 
-#### 📝 `r116-public-game-pages` 핵심 요약 (2026-12-01)
+#### 📝 `r125-gachanote-rename` 핵심 요약 (2026-12-01)
 
-- **구현**: 로그인 없이 보는 `/games`·`/games/<id>`를 빌드 시점에 anon 키 공개 데이터로 생성, 열람 시 최신 공식 일정으로 보완, canonical·OG·`robots.txt`·`sitemap.xml`. 조회 실패는 빌드 실패, CI만 빈 카탈로그 허용.
-- **검증**: `tsc`·lint·Vitest 1,263개·build·`check-public-pages`, 배포본 HTML·canonical·sitemap(15개) 확인 완료.
-- **후속**: `R116-REV-001`(P4, SITE_URL 없을 때 OG 이미지 `localhost`) — 운영에는 변수가 있어 영향 없음. Search Console 처리 상태 확인(사용자). 4주 뒤 색인 수는 운영 지표(P13).
+- **변경**: 화면 이름 `가챠노트`, 데스크톱 `GachaNote`·`com.gachanote.app`, 딥링크 `gachanote://`, 저장 키·캐시·내보내기 이름 `gachanote`. 개발 코드명 `ChronoLedger`와 업데이트 주소는 유지.
+- **전환 중 확인한 것**: 새 프로젝트 첫 배포는 환경 변수 누락으로 P9 빌드 실패(의도대로), 데스크톱 첫 릴리스는 버전 불일치로 워크플로 검사에서 막혀 0.5.0 커밋 후 재시도함. 배포 100개 초과 프로젝트는 대시보드에서 삭제되지 않아 `cf` CLI로 처리함.
 
