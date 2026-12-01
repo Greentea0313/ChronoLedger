@@ -8,6 +8,21 @@ describe("BrandLogo", () => {
     expect(screen.getByRole("img", { name: "가챠노트" })).toBeTruthy()
   })
 
+  it("keeps the accessible name 가챠노트 for the heading and link that wrap it (R126-REV-001)", () => {
+    render(
+      <>
+        <h2>
+          <BrandLogo />
+        </h2>
+        <a href="/dashboard">
+          <BrandLogo />
+        </a>
+      </>,
+    )
+    expect(screen.getByRole("heading", { name: "가챠노트" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "가챠노트" })).toBeTruthy()
+  })
+
   it("clips the inner-outline strokes to the glyph shape with a unique id per instance", () => {
     const { container } = render(
       <>

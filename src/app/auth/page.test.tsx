@@ -34,6 +34,12 @@ describe("AuthPage", () => {
 
   afterEach(() => cleanup())
 
+  it("names the card heading 가챠노트 once after the wordmark became an SVG (R126-REV-001)", () => {
+    render(<AuthPage />)
+    expect(screen.getByRole("heading", { name: "가챠노트" })).toBeTruthy()
+    expect(screen.getAllByRole("img", { name: "가챠노트" })).toHaveLength(1)
+  })
+
   it("submits email/password login and navigates on success", async () => {
     signInWithPassword.mockResolvedValue({ error: null })
     render(<AuthPage />)

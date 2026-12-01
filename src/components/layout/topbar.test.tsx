@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 const { authState, from, downloadProfileAvatar } = vi.hoisted(() => ({
@@ -84,5 +84,15 @@ describe("Topbar custom avatar", () => {
 
     expect(revoke).not.toHaveBeenCalled()
     revoke.mockRestore()
+  })
+})
+
+describe("Topbar brand logo (R126-REV-001)", () => {
+  it("keeps the home link named 가챠노트 after the wordmark became an SVG", () => {
+    authState.user = null
+    render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
+    const home = screen.getByRole("link", { name: "가챠노트" })
+    expect(home.getAttribute("href")).toBe("/dashboard")
+    expect(within(home).getAllByRole("img", { name: "가챠노트" })).toHaveLength(1)
   })
 })
