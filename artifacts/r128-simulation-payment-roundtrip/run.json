@@ -9,7 +9,7 @@
                                 "Step 3 (User): push main and run workflow_dispatch once to verify step=payment_roundtrip status=ok and 0 asset/point delta (128-8)"
                             ],
     "base_sha":  "ff34bfee07dce5b778a1aec801ec70119d434739",
-    "target_sha":  null,
+    "target_sha":  "4b9dcb19c033d4d58292ac60a0131deccebb9d7c",
     "branch":  "collab/r128-simulation-payment-roundtrip",
     "worktree_path":  ".worktrees/r128-simulation-payment-roundtrip",
     "max_iterations":  3,

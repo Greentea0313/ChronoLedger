@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "run_id": "r128-simulation-payment-roundtrip",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "ff34bfee07dce5b778a1aec801ec70119d434739",
+  "target_sha": "4b9dcb19c033d4d58292ac60a0131deccebb9d7c",
+  "status": "passed",
+  "created_at": "2026-12-01T15:30:00+09:00",
+  "finished_at": "2026-12-01T16:00:00+09:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (97 files / 1284 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Usage simulation tests (15)",
+      "command": "npx vitest run scripts/ops/usage-simulation.test.ts",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Production build + CSP injection (34 pages, 29 HTML)",
+      "command": "npm run build (local public Supabase env; dummy URL fails because R116 public pages query at build time)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Scope check (src, sql, src-tauri, .github unchanged)",
+      "command": "git diff --name-only Base Target -- src sql src-tauri .github",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "workflow_dispatch manual run (128-8)",
+      "command": "GitHub Actions Usage Simulation Bot",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

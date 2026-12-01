@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r128-simulation-payment-roundtrip",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "ff34bfee07dce5b778a1aec801ec70119d434739",
+  "target_sha": "4b9dcb19c033d4d58292ac60a0131deccebb9d7c",
+  "status": "findings",
+  "created_at": "2026-12-01T16:00:00+09:00",
+  "findings": [
+    {
+      "id": "R128-REV-001",
+      "severity": "P4",
+      "file": "scripts/ops/usage-simulation-core.mjs",
+      "line": 626,
+      "evidence": "The finally block awaits supabase.rpc('refund_expense_payment' | 'cancel_planned_expense') but ignores the returned { error }; supabase-js does not throw on RPC errors, so the surrounding try/catch never sees a failed refund or cancel.",
+      "impact": "If the best-effort refund/cancel fails, the run reports only the original failure; the leftover [SIM-BOT] row is silently left until the next run's pre_cleanup (which does assert). No ledger corruption, but the alert does not say cleanup also failed.",
+      "recommendation": "Check the result's error and log a sanitized warning such as step=payment_cleanup status=failed (without throwing), so the failure webhook/log shows a pending repair."
+    },
+    {
+      "id": "R128-REV-002",
+      "severity": "P4",
+      "file": "scripts/ops/usage-simulation.test.ts",
+      "line": 273,
+      "evidence": "The 128-5 whitelist test collects RPC names only from literal calls matching /\\.rpc\\([\"']([^\"']+)[\"']/; a future call with a variable or template name (.rpc(name)) would not be captured.",
+      "impact": "The invariant currently holds (all 7 .rpc( calls in the core are literal and within the 4 allowed names), but the guard could miss a later regression.",
+      "recommendation": "Also assert that the number of '.rpc(' occurrences equals the number of literal matches, failing on any non-literal RPC call."
+    }
+  ]
+}
