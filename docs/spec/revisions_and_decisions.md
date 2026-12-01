@@ -1100,5 +1100,5 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 ## 2026-12-01 결정 갱신 (제품 이름 변경)
 
-- 제품 이름을 **가챠노트(GachaNote)**로 바꿈. 화면 이름·웹 주소(`https://gachanote.pages.dev`)·앱 내부 식별자(데스크톱 `com.gachanote.app`, 딥링크 `gachanote://`, 저장 키 `gachanote:`)까지 변경함(사용자 결정, 현재 사용자 본인뿐·검색 노출 없음).
+- 제품 이름을 **가챠노트(GachaNote)**로 바꿈. 화면 이름·웹 주소(`https://gacha-note.pages.dev`)·앱 내부 식별자(데스크톱 `com.gachanote.app`, 딥링크 `gachanote://`, 저장 키 `gachanote:`)까지 변경함(사용자 결정, 현재 사용자 본인뿐·검색 노출 없음).
 - 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록·`pg_cron` 작업 이름)는 유지함. 상세 범위·단계는 [`docs/r125-gachanote-rename-spec.md`](../r125-gachanote-rename-spec.md).

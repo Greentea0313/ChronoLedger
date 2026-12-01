@@ -8,7 +8,7 @@
 | :--- | :--- |
 | 새 이름 | **가챠노트** (영문 **GachaNote**, 주소·식별자용 소문자 **`gachanote`**) |
 | 변경 범위 | 보이는 이름·웹 주소에 더해 **앱 내부 식별자까지 전부 변경**(데스크톱 앱 ID, 로그인 딥링크, 브라우저 저장 키 등) |
-| 웹 주소 | 새 Cloudflare Pages 프로젝트로 **`https://gachanote.pages.dev`** |
+| 웹 주소 | 새 Cloudflare Pages 프로젝트 `gacha-note`로 **`https://gacha-note.pages.dev`** *(원안 `gachanote.pages.dev`는 선점돼 2026-12-01 변경)* |
 | 근거 | 현재 사용자는 본인뿐이고 검색 노출도 없어, 기존 데이터·설치본 초기화 비용을 감수할 수 있음 |
 
 ## 1. 바꾸지 않는 것 (의도된 예외)
@@ -63,13 +63,13 @@
 
 ### Step 3 (사용자, 병합 후) — 외부 설정과 전환
 
-1. **Cloudflare Pages**: 새 프로젝트 `gachanote` 생성(같은 GitHub 저장소·`main`, 빌드 명령 `npm run build`, 출력 `out`). 환경 변수 복사: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, 그리고 `NEXT_PUBLIC_SITE_URL=https://gachanote.pages.dev`. 이름이 이미 쓰여 다른 주소가 배정되면 그 주소를 쓰고 알려 줄 것.
-2. **Supabase Auth**: Site URL을 `https://gachanote.pages.dev`로, Redirect URLs에 `https://gachanote.pages.dev/auth/callback`과 `gachanote://auth/callback` 추가(이전 주소는 전환 확인 뒤 삭제).
+1. **Cloudflare Pages**: 새 프로젝트 `gacha-note` 생성(`gachanote`는 다른 사용자가 선점해 `gachanote-p8e`가 배정되므로 2026-12-01 `gacha-note`로 다시 만듦)(같은 GitHub 저장소·`main`, 빌드 명령 `npm run build`, 출력 `out`). 환경 변수 복사: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, 그리고 `NEXT_PUBLIC_SITE_URL=https://gacha-note.pages.dev`. 이름이 이미 쓰여 다른 주소가 배정되면 그 주소를 쓰고 알려 줄 것.
+2. **Supabase Auth**: Site URL을 `https://gacha-note.pages.dev`로, Redirect URLs에 `https://gacha-note.pages.dev/auth/callback`과 `gachanote://auth/callback` 추가(이전 주소는 전환 확인 뒤 삭제).
 3. **Edge Function**: `send-notifications` 재배포.
 4. **푸시 알림 정리**: 옛 주소(`chronoledger.pages.dev`)에서 먼저 푸시 알림을 끄거나, 전환 뒤 `push_subscriptions`의 옛 구독을 지움. 그대로 두면 옛 주소 서비스 워커로 알림이 가서 옛 사이트가 열림.
 5. **전환 확인**: 새 주소에서 로그인(이메일·Google), PWA 설치, 푸시 알림 켜기·수신, 공개 페이지(`/games`) 확인.
 6. **데스크톱**: 옛 앱 제거 → 새 버전 태그로 릴리스 → 새 설치본 설치 → Google 로그인 복귀(딥링크)·트레이·알림 확인. `identifier`가 바뀌어 옛 설치본은 자동 업데이트로 넘어오지 않음.
-7. **Search Console**: `https://gachanote.pages.dev` 속성 추가(같은 Google 계정이면 기존 확인 파일 `public/google54fb4e9ae6e3d010.html`로 확인 가능) → `sitemap.xml` 제출.
+7. **Search Console**: `https://gacha-note.pages.dev` 속성 추가(같은 Google 계정이면 기존 확인 파일 `public/google54fb4e9ae6e3d010.html`로 확인 가능) → `sitemap.xml` 제출.
 8. **옛 프로젝트 정리**: 전환이 끝나면 Cloudflare의 옛 `chronoledger` Pages 프로젝트를 삭제하거나 배포를 멈춤(같은 저장소를 계속 빌드하므로).
 
 ## 5. 모델 배정 권고 (Run 등록 시)

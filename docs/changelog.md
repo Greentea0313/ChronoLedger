@@ -5,7 +5,7 @@
 - **이름**: 웹·PWA·데스크톱 창·트레이·알림·공개 페이지 제목을 `가챠노트`로 바꿈. 데스크톱 설치 파일 이름은 `GachaNote`.
 - **식별자**: 데스크톱 앱 ID `com.gachanote.app`, 로그인 딥링크 `gachanote://auth/callback`, 브라우저 저장 키·캐시·내보내기 파일 이름을 `gachanote`로 변경. 기존 브라우저 설정과 데스크톱 설치본은 한 번 초기화·재설치가 필요함.
 - **유지**: 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록)와 데스크톱 업데이트 주소.
-- **적용**: 새 Cloudflare Pages 프로젝트 `gachanote`, Supabase Redirect URLs, `send-notifications` 재배포 등 사용자 전환 필요(`docs/r125-gachanote-rename-spec.md` §4).
+- **적용**: 새 Cloudflare Pages 프로젝트 `gacha-note`, Supabase Redirect URLs, `send-notifications` 재배포 등 사용자 전환 필요(`docs/r125-gachanote-rename-spec.md` §4).
 
 ## 2026-12-01 (Search Console 소유 확인 파일 — `main` `58370e6`)
 
