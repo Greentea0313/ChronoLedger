@@ -84,6 +84,15 @@ describe("ProfileAvatarCard", () => {
     expect(screen.getByTestId("image-source-dialog")).toBeTruthy()
   })
 
+  it("does not revoke the shared cached avatar URL when it unmounts", async () => {
+    download.mockResolvedValue("blob:shared-avatar")
+    const { unmount } = render(<ProfileAvatarCard />)
+    await screen.findByRole("button", { name: "직접 올린 사진 삭제" })
+    unmount()
+
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  })
+
   it("removes an existing custom photo", async () => {
     download.mockResolvedValue("blob:existing")
     remove.mockResolvedValue(undefined)

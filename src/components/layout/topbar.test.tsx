@@ -1,12 +1,16 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-const { authState, from } = vi.hoisted(() => ({ authState: { user: null as { id: string } | null }, from: vi.fn() }))
+const { authState, from, downloadProfileAvatar } = vi.hoisted(() => ({
+  authState: { user: null as { id: string } | null },
+  from: vi.fn(),
+  downloadProfileAvatar: vi.fn(),
+}))
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: authState.user, role: null, nickname: null }) }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc: vi.fn() } }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/dashboard" }))
 vi.mock("@/lib/storage-upload", () => ({
-  downloadProfileAvatar: vi.fn(),
+  downloadProfileAvatar,
   PROFILE_AVATAR_CHANGED_EVENT: "cl-profile-avatar-changed",
 }))
 
@@ -58,5 +62,27 @@ describe("Topbar notification bell (R84)", () => {
     from.mockReturnValue(builder)
     renderTopbar()
     expect(screen.getByRole("button", { name: "알림" })).toBeTruthy()
+  })
+})
+
+describe("Topbar custom avatar", () => {
+  it("never revokes the shared cached avatar URL on reload or unmount", async () => {
+    authState.user = { id: "user-1" }
+    const builder = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn().mockResolvedValue({ data: [], error: null }) }
+    builder.select.mockReturnValue(builder)
+    builder.eq.mockReturnValue(builder)
+    builder.order.mockReturnValue(builder)
+    from.mockReturnValue(builder)
+    downloadProfileAvatar.mockResolvedValue("blob:shared-avatar")
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined)
+
+    const { unmount } = render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
+    await waitFor(() => expect(downloadProfileAvatar).toHaveBeenCalledWith("user-1"))
+    window.dispatchEvent(new Event("cl-profile-avatar-changed"))
+    await waitFor(() => expect(downloadProfileAvatar).toHaveBeenCalledTimes(2))
+    unmount()
+
+    expect(revoke).not.toHaveBeenCalled()
+    revoke.mockRestore()
   })
 })

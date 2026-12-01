@@ -19,24 +19,19 @@ export function ProfileAvatarCard() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null)
 
+  // The downloaded URL belongs to the shared user-icons cache (Topbar shows the same one), so it is never revoked here.
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    let url: string | null = null
     downloadProfileAvatar(userId)
       .then((next) => {
-        if (cancelled) {
-          if (next) URL.revokeObjectURL(next)
-          return
-        }
-        url = next
+        if (cancelled) return
         setPreviewUrl(next)
         setHasCustom(next !== null)
       })
       .catch(() => undefined)
     return () => {
       cancelled = true
-      if (url) URL.revokeObjectURL(url)
     }
   }, [userId])
 

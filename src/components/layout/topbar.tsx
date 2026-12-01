@@ -53,10 +53,10 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
   const isGuest = !user
   const displayName = nickname || name
 
+  // The avatar Blob URL is owned by the shared user-icons cache (other screens get the same URL), so it is never revoked here.
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    let currentUrl: string | null = null
 
     const load = async () => {
       let nextUrl: string | null = null
@@ -65,12 +65,7 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
       } catch {
         nextUrl = null
       }
-      if (cancelled) {
-        if (nextUrl) URL.revokeObjectURL(nextUrl)
-        return
-      }
-      if (currentUrl) URL.revokeObjectURL(currentUrl)
-      currentUrl = nextUrl
+      if (cancelled) return
       setAvatarFailed(false)
       setCustomAvatarUrl(nextUrl)
     }
@@ -81,7 +76,6 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
     return () => {
       cancelled = true
       window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, handleChanged)
-      if (currentUrl) URL.revokeObjectURL(currentUrl)
     }
   }, [userId])
 
