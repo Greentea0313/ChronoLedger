@@ -37,16 +37,24 @@
 
 - **워크트리·브랜치**: `.worktrees/r125-gachanote-rename`, `collab/r125-gachanote-rename` *(매니페스트 `artifacts/r125-gachanote-rename/run.json`, 커밋 `87e4c85`)*
 - **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md) §1(바꾸지 않는 것)·§2(이름 규칙 표)·§3(변경 대상)·§4(인수 기준 125-1~125-5, 사용자 전환 절차)·§5(모델 배정). 결정 커밋 `8145932`.
-- **리뷰 범위**: Base `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ Step 1 Target *(완료 시 기록)*.
+- **리뷰 범위**: Base `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ Step 1 Target `b49d43d16381c2b350c3703a2991a87558163b27`.
 - **DB 변경**: 없음. 🐳 Docker 불필요. Rust 변경 있음(`src-tauri/src/lib.rs`, `tauri.conf.json`) → `cargo check` 필요. 결제·RLS·RPC 변경 금지.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | Maker: 명세 §2·§3대로 이름·식별자 변경, 관련 테스트 갱신, `tsc`·lint·Vitest·`npm run build`·`check-public-pages`(실제 anon 환경)·`cargo check` 실행 후 커밋 | 인수 기준 125-1~125-5. 허용 파일: 명세 §3 목록과 관련 `*.test.*`, `README.md`(제품 소개 부분), 루트 `docs/handoff.md`·`docs/progress.md`. §1 예외(스킬·`docs/` 과거 기록·`sql/**`·저장소 이름·업데이트 주소)는 건드리지 않음 |
-| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | Reviewer: Base↔Target 정적 리뷰(`review.json`)·`test.json`(위 검사 재실행, `git grep -i` 잔존 문자열 확인)·`main` 병합·문서 마감 | Maker와 다른 모델. 딥링크·업데이트 설정 누락 중점 확인 |
+| **1** | **`✅ DONE (SHA: b49d43d16381c2b350c3703a2991a87558163b27)`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | Maker: 명세 §2·§3대로 이름·식별자 변경, 관련 테스트 갱신, `tsc`·lint·Vitest·`npm run build`·`check-public-pages`(실제 anon 환경)·`cargo check` 실행 후 커밋 | 인수 기준 125-1~125-5. 허용 파일: 명세 §3 목록과 관련 `*.test.*`, `README.md`(제품 소개 부분), 루트 `docs/handoff.md`·`docs/progress.md`. §1 예외(스킬·`docs/` 과거 기록·`sql/**`·저장소 이름·업데이트 주소)는 건드리지 않음 |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | Reviewer: Base↔Target 정적 리뷰(`review.json`)·`test.json`(위 검사 재실행, `git grep -i` 잔존 문자열 확인)·`main` 병합·문서 마감 | Maker와 다른 모델. 딥링크·업데이트 설정 누락 중점 확인 |
 | **3** | `⏳ WAITING` | **사용자** | 명세 §4 Step 3 전환 절차 1~8(새 Pages 프로젝트·Supabase Redirect URLs·Edge Function 재배포·옛 푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리) | Step 2 병합 후 안내함 |
 
-> **다음 단계**: **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)*으로 전환해 `"인수인계 문서를 확인해"`를 입력하면 `R125` Step 1을 진행함. 별도로 남은 사용자 확인: `avatar-blob-url-ownership` Step 2(관리자 진입 → 설정 아바타), `R116` Search Console sitemap 상태(하루쯤 뒤).
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)*으로 전환해 `"인수인계 문서를 확인해"`를 입력하면 `R125` Step 2 리뷰를 진행함. 별도로 남은 사용자 확인: `avatar-blob-url-ownership` Step 2(관리자 진입 → 설정 아바타), `R116` Search Console sitemap 상태(하루쯤 뒤).
+
+#### 📝 `r125-gachanote-rename` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **SHA**: `b49d43d16381c2b350c3703a2991a87558163b27`(워크트리 `.worktrees/r125-gachanote-rename`, 미push). 48개 파일(`src/**` 앱 코드·테스트 약 40, `public/manifest.json`·`sw.js`, `src-tauri/tauri.conf.json`·`src/lib.rs`, `supabase/functions/send-notifications/index.ts`, `scripts/check-public-pages.mjs`, `desktop-release.yml`, `README.md` 소개 부분). DB·RLS·RPC·결제 변경 없음(125-5).
+- **구현**: 명세 §2 값 그대로 — 화면 이름 `가챠노트`, `productName` `GachaNote`, `identifier` `com.gachanote.app`, 딥링크 `gachanote://auth/callback`, Tauri 이벤트 `gachanote://poll-notifications`, 저장 키 `gachanote:…`·`gachanoteMobileDrawer`·`gachanote_calendar_bg`, 서비스 워커 캐시 `gachanote-shell-v10`·`-data-v1`·`-game-assets-v1`(옛 캐시는 활성화 때 자동 정리됨), 내보내기 `gachanote-backup`·`gachanote-expenses`·`gachanote-incomes`, 릴리스 이름 `GachaNote Desktop`. 저장 키 이전 코드는 만들지 않음(명세대로 초기화 감수).
+- **유지한 예외**: `tauri.conf.json`의 업데이트 주소(`github.com/Greentea0313/ChronoLedger/releases/...`), README의 `git clone`·저장소 이름, 스킬·`docs/` 과거 기록·`sql/**`. README에 개발 코드명 안내 1줄 추가. `git grep -i` 잔존은 이 항목뿐임(125-1).
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 95파일/1263개, 실제 anon 환경 `next build` 성공 후 `check-public-pages` OK(공개 페이지 14개, 제목 `… | 가챠노트`·canonical `gachanote.pages.dev`), `cargo check` 통과(2분 15초), 딥링크·`identifier`·이벤트 이름 일치를 `git grep`으로 확인(125-2·125-3). **미검증**: 데스크톱 실제 로그인 복귀(딥링크)·트레이·알림, 새 Pages 주소·Supabase Redirect URLs는 사용자 Step 3.
+- **주의**: `identifier` 변경으로 옛 설치본은 자동 업데이트가 안 됨(명세 §4 Step 3-6). 원격 브랜치: push 안 함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
