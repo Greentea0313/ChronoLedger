@@ -43,7 +43,7 @@
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: b49d43d16381c2b350c3703a2991a87558163b27)`** | **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* | Maker: 명세 §2·§3대로 이름·식별자 변경, 관련 테스트 갱신, `tsc`·lint·Vitest·`npm run build`·`check-public-pages`(실제 anon 환경)·`cargo check` 실행 후 커밋 | 인수 기준 125-1~125-5. 허용 파일: 명세 §3 목록과 관련 `*.test.*`, `README.md`(제품 소개 부분), 루트 `docs/handoff.md`·`docs/progress.md`. §1 예외(스킬·`docs/` 과거 기록·`sql/**`·저장소 이름·업데이트 주소)는 건드리지 않음 |
-| **2** | **`🔄 IN_PROGRESS (산출물 커밋 a830e34, 병합 전)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | Reviewer: Base↔Target 정적 리뷰(`review.json`)·`test.json`(위 검사 재실행, `git grep -i` 잔존 문자열 확인)·`main` 병합·문서 마감 | Maker와 다른 모델. 딥링크·업데이트 설정 누락 중점 확인 |
+| **2** | **`🔄 IN_PROGRESS (main 병합 3395b91, 재검증·문서 마감 남음)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)* | Reviewer: Base↔Target 정적 리뷰(`review.json`)·`test.json`(위 검사 재실행, `git grep -i` 잔존 문자열 확인)·`main` 병합·문서 마감 | Maker와 다른 모델. 딥링크·업데이트 설정 누락 중점 확인 |
 | **3** | `⏳ WAITING` | **사용자** | 명세 §4 Step 3 전환 절차 1~8(새 Pages 프로젝트·Supabase Redirect URLs·Edge Function 재배포·옛 푸시 구독 정리·데스크톱 재설치·Search Console·옛 프로젝트 정리) | Step 2 병합 후 안내함 |
 
 > **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback: GPT Codex)*으로 전환해 `"인수인계 문서를 확인해"`를 입력하면 `R125` Step 2 리뷰를 진행함. 별도로 남은 사용자 확인: `avatar-blob-url-ownership` Step 2(관리자 진입 → 설정 아바타), `R116` Search Console sitemap 상태(하루쯤 뒤).
