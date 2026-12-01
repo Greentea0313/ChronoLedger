@@ -1091,3 +1091,9 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 예정 지출은 할인을 저장하지 않음. 예정 지출 등록·수정 시 쿠폰·할인·사용 포인트·최종 실결제액은 입력할 수 없고, 저장 금액은 정가(`discount_amount = 0`, `final_amount = original_price`)임. 할인·포인트는 결제 확정 때만 입력함(사용자 결정, 2026-12-01).
 - 근거: 자동 확정(`R107-C` D8)은 정가로 결제하므로 예정 단계 할인은 확정 때 사라지고, 결제 화면의 포인트 입력은 할인(원) 칸을 포인트 할인액으로 해석해 미리 채운 할인과 충돌함. 예정 단계에서 할인을 받지 않으면 두 문제가 함께 없어짐.
 - 새 지출 화면에서 할인·쿠폰·포인트를 입력한 채 `[예정 지출로 등록]`을 누르면 저장하지 않고 안내함. 예정 지출 수정 화면은 해당 칸을 비활성화함.
+
+## 2026-12-01 결정 갱신 (개인 아이콘 Blob URL 소유권)
+
+- 비공개 `user-icons` 이미지의 Blob URL은 `src/lib/storage-upload.ts`의 `userIconCache`가 소유함. 같은 URL을 여러 화면에 함께 돌려주므로 호출하는 화면(`topbar.tsx`, `profile-avatar-card.tsx` 등)은 받은 URL을 `URL.revokeObjectURL`로 해제하지 않음.
+- 해제는 캐시만 함: 같은 슬롯을 다시 올릴 때(이전 URL), 삭제할 때, 로그아웃의 `clearUserIconCache()` 때임. 화면이 직접 `URL.createObjectURL`로 만든 URL은 그 화면이 계속 해제함.
+- 근거: 관리자 화면 진입처럼 Topbar가 따로 다시 마운트될 때 화면이 공유 URL을 해제해, 이후 설정 화면의 아바타가 해제된 URL을 받아 깨짐(2026-12-01 Sonnet 원인 조사).
