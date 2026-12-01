@@ -45,6 +45,19 @@
 
 > **다음 단계**: **사용자** Step 3 — `main` push 후 GitHub `Actions → Usage Simulation Bot → Run workflow` 1회 실행해 `step=payment_roundtrip status=ok`와 테스트 계정 총자산·포인트 변동 0원/0P 확인.
 
+#### 🧩 Run: `r128-p4-followups` *(`R128` 리뷰 P4 2건 후속, `main` 직접 Run)* · **Orchestrator**: Claude Opus `High` *(2026-12-01 등록, 사용자 지시)*
+
+- **작업 위치**: `main` 직접 *(사유: 주 작업 트리에 다른 세션의 커밋 전 변경 `src/components/calendar/*`·`docs/progress.md`가 있어 `New-CollaborationRun.ps1`이 거부함 — 사용자가 `main` 등록을 선택, 2026-12-01)*. `run.json` 없음. Maker는 허용 파일만 스테이징·커밋하고 다른 변경은 건드리지 않음.
+- **리뷰 범위**: Base `a0fa679db94414cd787782765eb378fac7c5e41f` ↔ Target *(Step 1 완료 시 기록)*.
+- **근거**: [`artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json`](../artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json) `R128-REV-001`·`002`, 명세 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2.4·§2.5. DB 변경 없음(🐳 불필요).
+- **수용 기준**: ① `finally`의 `refund_expense_payment`·`cancel_planned_expense` 결과에 `error`가 있으면 던지지 않고 `step=payment_cleanup status=failed reason=<sanitizeReason 결과>` 경고를 남김(원래 예외·`signOut` 흐름 불변) ② 정리 성공 시 기존처럼 조용히 진행 ③ 허용 RPC 테스트가 코드 안 `.rpc(` 개수와 이름을 직접 쓴 호출 개수가 같은지 확인해 변수 이름 호출을 실패로 잡음 ④ 두 동작 각각 Vitest 추가 ⑤ `tsc`·`lint`·Vitest·`next build` 통과, `src`·`sql`·`src-tauri`·`.github` 변경 0건.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `Maker`: 수용 기준 ①~⑤ 구현·커밋(`main`), Target SHA를 이 블록과 행에 기록 | 허용: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md`(자기 항목만) |
+| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
+| **3** | `⏳ WAITING` | **사용자** | `main` push(다음 workflow 실행부터 반영, 별도 확인 불필요) | Step 2 후 |
+
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
 - **현재 기록된 중단 체크포인트 없음** *(작업 도중 `⚠️ HANDOVER_NEEDED` 발생 시 이 영역에 완료 내역·남은 작업·가정·검증 상태를 기록함)*
