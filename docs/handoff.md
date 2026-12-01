@@ -18,16 +18,24 @@
 
 - **워크트리·브랜치**: `.worktrees/r128-simulation-payment-roundtrip`, `collab/r128-simulation-payment-roundtrip` *(매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)*
 - **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2~§4(`128-1`~`128-8`). `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 수정 불필요·금지함.
-- **리뷰 범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Target SHA*(Step 1 완료 시 기록)*.
+- **리뷰 범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Step 1 Target `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` ↔ Step 2 Target SHA*(완료 시 기록)*.
 - **DB 변경**: 없음(🐳 Docker 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
+| **1** | **`✅ DONE (SHA: 4b9dcb19c033d4d58292ac60a0131deccebb9d7c)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
 | **3** | `⏳ WAITING` | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회(`step=payment_roundtrip status=ok` 로그 및 테스트 계정 총자산·포인트 잔액 변동 0원/0P 확인, `128-8`) | 추가 Secret 등록 불필요, Step 2 병합 후 안내함 |
 
-> **다음 단계**: **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R128` Step 1 구현을 진행함.
+#### 📝 `r128-simulation-payment-roundtrip` Step 1 완료 기록 (GPT Codex)
+
+- **Target SHA**: `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`임. 워크트리 `.worktrees/r128-simulation-payment-roundtrip`, 브랜치 `collab/r128-simulation-payment-roundtrip`; 원격 push 안 함.
+- **변경 파일**: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`임.
+- **구현·판단**: 기존 `user_finances` 값을 보존하고 행이 없을 때만 `(0,0)`으로 초기화함. 봇 표식이 모두 일치하는 지출만 선행 복구 대상으로 삼고, `PLANNED` 생성→결제 확정(-1,000원·+10P)→환불의 계정 잔액 불변식을 검증함. 중단 시 현재 상태에 따라 자동 환불·취소하며 4종 RPC 외 직접 호출은 허용하지 않음. 실행 진입점 실패 로그도 `sanitizeReason`으로 정화함.
+- **검증**: `npx tsc --noEmit`, `npm run lint`, `npm run test -- --run`(97파일·1,284건), `npm run build`, `git diff --check` 통과함. 빌드는 로컬 공개 환경설정을 사용했으며 실제 workflow 수동 실행은 하지 않음.
+- **남은 작업**: Step 2 독립 리뷰·재검증·`main` 병합 후 사용자의 workflow 수동 실행 확인임.
+
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* 에 `"인수인계 문서를 확인해"`를 입력해 `R128` Step 2 리뷰를 진행함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
