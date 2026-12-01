@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "r116-public-game-pages",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "fde294e049f05c74fdd36a62b3cd9d6068919f4d",
+  "target_sha": "8aa65dbe29f46c3a19695891cfe2259256a8fab3",
+  "status": "passed",
+  "created_at": "2026-12-01T05:30:00Z",
+  "finished_at": "2026-12-01T06:00:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (95 files, 1263 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Build with real read-only anon env, no NEXT_PUBLIC_SITE_URL (14 game pages, CSP injected into 29 HTML files)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Public page output check without site URL (titles/h1 in HTML, CSP meta, no service role string, robots without Sitemap line)", "command": "node scripts/check-public-pages.mjs", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Build and output check with NEXT_PUBLIC_SITE_URL (canonical, sitemap.xml 15 urls, robots Sitemap line)", "command": "NEXT_PUBLIC_SITE_URL=https://example.pages.dev npm run build && node scripts/check-public-pages.mjs", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "CI opt-out: placeholder Supabase URL with PUBLIC_CATALOG_ALLOW_EMPTY=1 builds with the empty-catalog placeholder page", "command": "PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build (placeholder env)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "P9: placeholder Supabase URL without opt-out fails the build (ENOTFOUND)", "command": "npm run build (placeholder env, expected failure)", "status": "passed", "exit_code": 1, "log_path": null },
+    { "name": "Browser CSP check on statically served pages", "command": "manual static serve (done by Maker in step 1, not repeated)", "status": "skipped", "exit_code": null, "log_path": null },
+    { "name": "Deployed Cloudflare Pages HTML via curl, Search Console (116-8)", "command": "user step 3 after deploy", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}
