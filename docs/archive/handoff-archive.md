@@ -75,6 +75,44 @@
   - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
 - **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
 
+### 🗂️ 완료 Run 기록: `r127-usage-simulation-bot` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
+
+#### 📝 `r127-usage-simulation-bot` Step 1 완료 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
+
+- **Target SHA**: `2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd` (`collab/r127-usage-simulation-bot`, 원격 브랜치: **push 안 함**, `run.json` 미수정)
+- **변경 파일 (4개)**: `.github/workflows/usage-simulation.yml`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts` (`src/**`·`sql/**`·`src-tauri/**` 변경 0건).
+- **구현 요약**: `schedule` `'17 5 * * *'` + `workflow_dispatch`(`force_run`) 전용 워크플로(`contents: read`, `npm ci --ignore-scripts`), KST `untilDate` 가드(기본 `2026-12-31`), `schedule` 지터(`0~180s`), 배포 웹(`/`, `/games`) HTTP 200 점검, 전용 계정 로그인 + 관리자 차단 가드(`B4`), `notification_settings` 전체 `false`, 5종 읽기 + `personal_memos`·`user_favorite_schedules` 생성/수정/즉시 삭제 왕복, `finally` 정리·`signOut`, Discord/Slack 허용 호스트 웹훅(`--notify-failure`), `::add-mask::` 및 사유 정화.
+- **검증 (실제 실행, 워크트리)**: `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(97파일 1,276건 PASS, 신규 `usage-simulation.test.ts` 7건 포함), `npm run build`(21/21 정적 페이지 + CSP 16 HTML, CI 플레이스홀더 환경변수), `git diff --check` 모두 통과함.
+- **남음**: Step 2 **Claude Opus (`High` — 도구에서 High 선택)** 정적 리뷰·검증·`main` 병합 → Step 3 사용자 계정/Secrets 등록 및 수동 1회 실행 확인(`127-8`).
+
+#### 📝 `r127-usage-simulation-bot` Step 2 리뷰·병합 기록 (2026-12-01, Claude Opus `High`)
+
+- **범위**: Base `838cdd2` ↔ Target `2d8da72`. 산출물 `artifacts/r127-usage-simulation-bot/iteration-01/review.json`·`test.json`·`run.json` `target_sha`, 워크트리 커밋 `01a6c70`, 스키마 검증 통과. `main` 병합 `817f2e7`(충돌 없음). 원격 push 안 함.
+- **리뷰 결과 `findings`(차단 0건)**: 트리거는 `schedule`·`workflow_dispatch`뿐, `permissions: contents: read`, `.rpc(`·service role·회계/요청 테이블 쓰기 없음(`expenses`는 읽기만), 관리자 차단·`finally` 정리·`signOut`, 웹훅 허용 목록(Discord·Slack 경로 고정) 확인. 비차단: `R127-REV-001`(P3, 실패 알림 단계 `if:`가 같은 단계 `env:`의 웹훅 값을 참조 — GitHub 문서상 보장이 없어 알림이 안 갈 위험, `if: failure()`로 단순화 권장), `R127-REV-002`(P4, 실패 로그가 `err.message`를 정화 없이 출력).
+- **검증**: `tsc`·lint·Vitest 97파일/1,276개(봇 테스트 7개)·CI 방식 build(CSP 16개) 통과. 병합 후 `main`에서 tsc·lint·Vitest·실제 환경 build·`check-public-pages` 재통과.
+
+### 🗂️ 완료 리뷰 과제 기록: `brand-logo-inner-outline` *(`R126` 가챠노트 로고 안쪽 외곽선 A안 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)* *(2026-12-01 이관)*
+
+- **배경**: 사용자 직접 요청으로 Opus가 로고 시안을 만들고 A안(인라인 하이라이트)을 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함.
+- **리뷰 범위**: Base `ea166e3`(결정 커밋: `docs/spec/revisions_and_decisions.md` 「가챠노트 로고 안쪽 외곽선」, 시안 `docs/design-previews/gachanote-logo-*.html`) ↔ Target `6819472`(구현). 변경 파일: 신규 `src/components/layout/brand-logo.tsx`·`.test.tsx`, `src/components/layout/topbar.tsx`, `src/app/auth/page.tsx`, `src/app/auth/callback/page.tsx`.
+- **확인 기준**: ① 규격(글자 크기 100 기준 가장자리 2.5 안쪽에 두께 2 흰색 0.9 선, 선은 글자 모양으로 잘림)과 구현 일치 ② `clipPath` id가 화면에 여러 개 있어도 겹치지 않음 ③ 로고가 `role="img"`·이름 `가챠노트`로 한 번만 읽힘, 링크·제목의 접근성 이름 유지 ④ 다크·라이트 테마와 24px·28px에서 잘림·여백 이상 없음(정적 서버 화면 확인 권장) ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
+- **산출물**: `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json`(값은 이 절 기준, 매니페스트 없음). `main` 직접 수정이라 병합 없음, 리뷰어는 `src/**`를 고치지 않음.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: acf873147164c779f2312ba458fb629cc552f89f)`** | **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | 차단 0건, P4 1건 |
+
+
+#### 📝 `brand-logo-inner-outline` Step 1 리뷰 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **범위·산출물**: Base `ea166e3bfee70b4ea44e856cd771d58ab3006ba2` ↔ Target `6819472c8a2637e8f87332a0cd42d1d0f992573e`(Target이 HEAD 조상, `git diff 6819472 HEAD -- src sql` 빈 diff 확인). 산출물 `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json` 스키마 검증 후 커밋 `acf8731`(`src/**` 미수정, 원격 push 안 함).
+- **판정 (`findings`, 차단 0건 · P4 1건)**: 기준 ① 규격 일치(흰 선 폭 9가 글자 모양으로 잘려 안쪽 4.5까지 보이고 불투명 선 폭 5가 안쪽 2.5를 덮어 2.5~4.5 구간의 두께 2 선만 남음) ② `useId` 기반 `clipPath` id가 인스턴스마다 고유(테스트 포함) ③ `role="img"` 이름 `가챠노트`, `dom-accessibility-api` 표준 계산에서 제목·링크 이름 모두 `가챠노트` ④ 실제 빌드를 정적 서버로 열어 24px·28px, 다크·라이트를 5배 확대해 확인(잘림·여백 이상 없음) ⑤ 검증 통과.
+- **P4 `R126-REV-001`(선택)**: 제목·링크 접근성 이름을 확인하는 테스트가 없음(`brand-logo.test.tsx:6`) → `getByRole('heading'|'link', { name: '가챠노트' })` 테스트 추가, 내부 `<text>`에 `aria-hidden` 병기 권장. 브라우저 패널 트리는 내부 `<text>` 4개를 따로 보여 제목 이름이 4번 반복돼 보였으나 표준 계산에서는 재현되지 않아 실제 스크린리더 동작은 미검증임.
+- **참고(비차단)**: 규격이 글자 크기 100 기준이라 상단바 24px(1배 화면)에서는 안쪽 선 두께가 약 0.5px로 흐리게 보임(2배 이상 화면에서는 1px). 설계 결정에 따른 값임.
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 96파일/1265개, `npm run build`(실제 anon 환경, CSP 29 HTML), 빌드 CSS에 `stroke-primary`·`fill-primary` 생성 확인. 사용자가 새 사이트에서 다크·라이트 로고 표시를 확인함. `main` 직접 수정이라 병합 없음.
+- **후속**: `R126-REV-001`은 사용자 요청으로 같은 날 테스트만 추가해 해결함(`brand-logo.test.tsx`·`topbar.test.tsx`·`auth/page.test.tsx`, 로고 이름을 바꾸는 변이를 4건이 잡음 확인). 구현 코드 변경 없음, `aria-hidden` 병기는 하지 않음.
+
+
 ### 🗂️ 완료 Run 기록: `r125-gachanote-rename` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
 
 #### 📝 `r125-gachanote-rename` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
