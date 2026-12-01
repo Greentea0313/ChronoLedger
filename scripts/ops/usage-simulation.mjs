@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs"
 import { createClient } from "@supabase/supabase-js"
-import { emitMasks, runUsageSimulation, sendFailureWebhook } from "./usage-simulation-core.mjs"
+import { emitMasks, runUsageSimulation, sanitizeReason, sendFailureWebhook } from "./usage-simulation-core.mjs"
 
 function setGitHubOutput(name, value) {
   const outPath = process.env.GITHUB_OUTPUT
@@ -35,7 +35,12 @@ async function main() {
       setOutput: setGitHubOutput,
     })
   } catch (err) {
-    console.error(`Usage simulation failed: ${err instanceof Error ? err.message : "UNKNOWN_ERROR"}`)
+    const reason = sanitizeReason(err, [
+      process.env.SIMULATION_BOT_EMAIL,
+      process.env.SIMULATION_BOT_PASSWORD,
+      process.env.SIMULATION_ALERT_WEBHOOK_URL,
+    ])
+    console.error(`Usage simulation failed: ${reason}`)
     process.exitCode = 1
   }
 }

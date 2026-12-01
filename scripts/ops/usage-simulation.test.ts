@@ -18,6 +18,11 @@ function createMockSupabase(options?: {
   dbRole?: string
   failOnMemoUpdate?: boolean
   schedules?: Array<{ id: string }>
+  finance?: { total_asset: number | string; default_budget: number | string } | null
+  wallet?: { current_balance: number | string } | null
+  staleExpenses?: Array<{ id: string; status: string; title?: string; memo?: string; [key: string]: unknown }>
+  failOnRpc?: string
+  failOnConfirmedExpenseRead?: boolean
 }) {
   const ops: string[] = []
   const signOut = vi.fn(async () => {
@@ -43,14 +48,54 @@ function createMockSupabase(options?: {
 
   const memoState = { inserted: false, updated: false, deleted: false }
   const favState = { inserted: false, deleted: false }
+  const ledgerState = {
+    finance: options?.finance === undefined ? { total_asset: 5000, default_budget: 8000 } : options.finance,
+    wallet: options?.wallet === undefined ? { current_balance: 25 } : options.wallet,
+    expense: null as null | Record<string, unknown>,
+    staleExpenses: options?.staleExpenses ?? [],
+  }
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown> = {}) => {
+    ops.push(`rpc:${name}`)
+    if (options?.failOnRpc === name) return { error: { code: "RPC_FAILED" } }
+    if (name === "set_user_finance_settings") {
+      ledgerState.finance = {
+        total_asset: Number(args.p_total_asset),
+        default_budget: Number(args.p_default_budget),
+      }
+    } else if (name === "process_expense_payment") {
+      if (ledgerState.expense) {
+        ledgerState.expense.status = "CONFIRMED"
+        ledgerState.expense.earned_points = Number(args.p_custom_earned_points)
+        ledgerState.expense.point_platform = args.p_point_platform
+      }
+      if (ledgerState.finance) ledgerState.finance.total_asset = Number(ledgerState.finance.total_asset) - 1000
+      if (!ledgerState.wallet) ledgerState.wallet = { current_balance: 0 }
+      ledgerState.wallet.current_balance = Number(ledgerState.wallet.current_balance) + 10
+    } else if (name === "refund_expense_payment") {
+      const expense = [ledgerState.expense, ...ledgerState.staleExpenses].find((row) => row?.id === args.p_expense_id)
+      if (expense) {
+        expense.status = "CANCELLED"
+        expense.cancellation_kind = "PAYMENT_REFUND"
+      }
+      if (ledgerState.finance) ledgerState.finance.total_asset = Number(ledgerState.finance.total_asset) + 1000
+      if (ledgerState.wallet) ledgerState.wallet.current_balance = Number(ledgerState.wallet.current_balance) - 10
+    } else if (name === "cancel_planned_expense") {
+      const expense = [ledgerState.expense, ...ledgerState.staleExpenses].find((row) => row?.id === args.p_expense_id)
+      if (expense) expense.status = "CANCELLED"
+    }
+    return { error: null }
+  })
 
   const makeTableBuilder = (table: string) => {
     let op = ""
     let isHead = false
+    const filters = new Map<string, unknown>()
+    const inFilters = new Map<string, unknown[]>()
     const builder: Record<string, unknown> = {
-      select: (_cols?: string, opts?: { head?: boolean }) => {
+      select: (cols?: string, opts?: { head?: boolean }) => {
         if (!op) op = "select"
         isHead = Boolean(opts?.head)
+        void cols
         return builder
       },
       insert: (payload: unknown) => {
@@ -58,7 +103,9 @@ function createMockSupabase(options?: {
         ops.push(`${table}.insert`)
         if (table === "personal_memos") memoState.inserted = true
         if (table === "user_favorite_schedules") favState.inserted = true
-        void payload
+        if (table === "expenses") {
+          ledgerState.expense = { ...(payload as Record<string, unknown>), id: "expense-1", status: "PLANNED" }
+        }
         return builder
       },
       update: () => {
@@ -81,7 +128,16 @@ function createMockSupabase(options?: {
         if (table === "user_favorite_schedules") favState.deleted = true
         return builder
       },
-      eq: () => builder,
+      eq: (column: string, value: unknown) => {
+        filters.set(column, value)
+        if (table === "expenses") ops.push(`expenses.eq:${column}:${String(value)}`)
+        return builder
+      },
+      in: (column: string, values: unknown[]) => {
+        inFilters.set(column, values)
+        if (table === "expenses") ops.push(`expenses.in:${column}:${values.join(",")}`)
+        return builder
+      },
       gte: () => builder,
       lte: () => builder,
       is: () => builder,
@@ -94,6 +150,15 @@ function createMockSupabase(options?: {
         if (table === "personal_memos" && op === "select") {
           return { data: { id: "memo-1", content: "[SIM-BOT] updated" }, error: null }
         }
+        if (table === "expenses" && op === "insert") return { data: ledgerState.expense, error: null }
+        if (table === "expenses" && op === "select") {
+          if (options?.failOnConfirmedExpenseRead && ledgerState.expense?.status === "CONFIRMED") {
+            return { data: null, error: { code: "READ_FAILED" } }
+          }
+          return { data: ledgerState.expense, error: null }
+        }
+        if (table === "user_finances") return { data: ledgerState.finance, error: null }
+        if (table === "store_wallets") return { data: ledgerState.wallet, error: null }
         return { data: null, error: null }
       },
       maybeSingle: async () => {
@@ -117,6 +182,14 @@ function createMockSupabase(options?: {
           ops.push("user_favorite_schedules.verify_deleted")
           return { data: null, error: null }
         }
+        if (table === "user_finances") return { data: ledgerState.finance, error: null }
+        if (table === "store_wallets") return { data: ledgerState.wallet, error: null }
+        if (table === "expenses") {
+          const row = ledgerState.expense?.id === filters.get("id")
+            ? ledgerState.expense
+            : ledgerState.staleExpenses.find((expense) => expense.id === filters.get("id"))
+          return { data: row ? { status: row.status } : null, error: null }
+        }
         return { data: null, error: null }
       },
       then: (resolve: (val: unknown) => void) => {
@@ -126,12 +199,27 @@ function createMockSupabase(options?: {
         }
         if (op === "select") {
           ops.push(`${table}.select`)
+          if (table === "expenses" && inFilters.has("status")) {
+            const allowedStatuses = inFilters.get("status")
+            const markedExpenses = ledgerState.staleExpenses.filter(
+              (expense) =>
+                expense.title === "[SIM-BOT] payment-check" &&
+                expense.memo === "[SIM-BOT] roundtrip" &&
+                allowedStatuses?.includes(expense.status),
+            )
+            resolve({ data: markedExpenses, error: null })
+            return
+          }
           if (table === "game_schedules") {
             resolve({ data: options?.schedules ?? [{ id: "sched-1" }], error: null })
             return
           }
           if (isHead) {
             resolve({ count: 0, error: null })
+            return
+          }
+          if (table === "expenses" && filters.has("id")) {
+            resolve({ data: ledgerState.expense, error: null })
             return
           }
           resolve({ data: [], error: null })
@@ -146,9 +234,10 @@ function createMockSupabase(options?: {
   const client = {
     auth: { signInWithPassword, signOut },
     from: (table: string) => makeTableBuilder(table),
+    rpc,
   }
 
-  return { client, ops, signOut, signInWithPassword }
+  return { client, ops, signOut, signInWithPassword, ledgerState, rpc }
 }
 
 describe("R127 usage-simulation workflow & security invariants", () => {
@@ -176,14 +265,24 @@ describe("R127 usage-simulation workflow & security invariants", () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it("simulation scripts contain no .rpc(), service_role, or ledger/request writes (127-5)", () => {
+  it("simulation scripts use only the four permitted RPCs and avoid direct ledger writes (128-5)", () => {
     const core = readFileSync(join(process.cwd(), "scripts/ops/usage-simulation-core.mjs"), "utf8")
     const entry = readFileSync(join(process.cwd(), "scripts/ops/usage-simulation.mjs"), "utf8")
     const combined = `${core}\n${entry}`
-    expect(combined).not.toContain(".rpc(")
+    const compact = combined.replace(/\s+/g, "")
+    const rpcNames = Array.from(combined.matchAll(/\.rpc\(["']([^"']+)["']/g), (match) => match[1])
+    expect(new Set(rpcNames)).toEqual(
+      new Set([
+        "set_user_finance_settings",
+        "process_expense_payment",
+        "refund_expense_payment",
+        "cancel_planned_expense",
+      ]),
+    )
     expect(combined).not.toMatch(/service_role/i)
+    expect(compact).not.toMatch(/from\(["']expenses["']\)\.(update|upsert|delete)/i)
+    expect(compact).toMatch(/from\("expenses"\)\.insert\(\{user_id:userId,title:SIM_EXPENSE_TITLE,category:SIM_EXPENSE_CATEGORY,status:"PLANNED"/)
     for (const table of [
-      "expenses",
       "incomes",
       "store_wallets",
       "store_point_transactions",
@@ -194,7 +293,7 @@ describe("R127 usage-simulation workflow & security invariants", () => {
       "character_requests",
     ]) {
       const writePattern = new RegExp(`from\\(["']${table}["']\\)\\.(insert|update|upsert|delete)`, "i")
-      expect(combined).not.toMatch(writePattern)
+      expect(compact).not.toMatch(writePattern)
     }
   })
 
@@ -321,6 +420,168 @@ describe("R127 usage-simulation workflow & security invariants", () => {
     expect(outputs.failed_step).toBe("memo_roundtrip")
     expect(mock.ops.filter((op) => op === "personal_memos.delete").length).toBeGreaterThanOrEqual(2)
     expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("preserves existing finance settings and completes payment/refund with unchanged balances (128-1, 128-2)", async () => {
+    const mock = createMockSupabase({ finance: { total_asset: 25000, default_budget: 45000 }, wallet: { current_balance: 70 } })
+    const logs: string[] = []
+    const result = await runUsageSimulation({
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+        SIMULATION_BOT_EMAIL: "bot@example.com",
+        SIMULATION_BOT_PASSWORD: "pw",
+        SIMULATION_UNTIL: "2026-12-31",
+      },
+      createSupabaseClient: () => mock.client,
+      fetchImpl: async () => ({ ok: true, status: 200 }),
+      nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+      log: (line: string) => logs.push(line),
+    })
+
+    expect(result.status).toBe("ok")
+    expect(mock.rpc.mock.calls.map(([name]) => name)).toEqual([
+      "process_expense_payment",
+      "refund_expense_payment",
+    ])
+    expect(mock.rpc.mock.calls[0]?.[1]).toMatchObject({
+      p_expense_id: "expense-1",
+      p_original_price: 1000,
+      p_custom_earned_points: 10,
+      p_point_platform: "GOOGLE_PLAY",
+      p_memo: "[SIM-BOT] roundtrip",
+    })
+    expect(mock.ledgerState.finance).toEqual({ total_asset: 25000, default_budget: 45000 })
+    expect(mock.ledgerState.wallet).toEqual({ current_balance: 70 })
+    expect(mock.ledgerState.expense).toMatchObject({
+      title: "[SIM-BOT] payment-check",
+      memo: "[SIM-BOT] roundtrip",
+      status: "CANCELLED",
+      cancellation_kind: "PAYMENT_REFUND",
+    })
+    expect(logs).toContain("step=payment_roundtrip status=ok")
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("initializes finance only when the row is missing (128-1)", async () => {
+    const mock = createMockSupabase({ finance: null, wallet: null })
+    await runUsageSimulation({
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+        SIMULATION_BOT_EMAIL: "bot@example.com",
+        SIMULATION_BOT_PASSWORD: "pw",
+        SIMULATION_UNTIL: "2026-12-31",
+      },
+      createSupabaseClient: () => mock.client,
+      fetchImpl: async () => ({ ok: true, status: 200 }),
+      nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+      log: () => {},
+    })
+
+    expect(mock.rpc.mock.calls.filter(([name]) => name === "set_user_finance_settings")).toHaveLength(1)
+    expect(mock.rpc.mock.calls.find(([name]) => name === "set_user_finance_settings")?.[1]).toEqual({
+      p_total_asset: 0,
+      p_default_budget: 0,
+    })
+    expect(mock.ledgerState.finance).toEqual({ total_asset: 0, default_budget: 0 })
+    expect(mock.ledgerState.wallet).toEqual({ current_balance: 0 })
+  })
+
+  it("pre-cleans only matching bot title and memo rows, refunding confirmed and cancelling planned (128-3)", async () => {
+    const mock = createMockSupabase({
+      staleExpenses: [
+        { id: "old-confirmed", status: "CONFIRMED", title: "[SIM-BOT] payment-check", memo: "[SIM-BOT] roundtrip" },
+        { id: "old-planned", status: "PLANNED", title: "[SIM-BOT] payment-check", memo: "[SIM-BOT] roundtrip" },
+        { id: "promo-row", status: "CONFIRMED", title: "R123 promo", memo: "[SIM-BOT] roundtrip" },
+        { id: "manual-row", status: "PLANNED", title: "[SIM-BOT] payment-check", memo: "manual" },
+      ],
+    })
+    await runUsageSimulation({
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+        SIMULATION_BOT_EMAIL: "bot@example.com",
+        SIMULATION_BOT_PASSWORD: "pw",
+        SIMULATION_UNTIL: "2026-12-31",
+      },
+      createSupabaseClient: () => mock.client,
+      fetchImpl: async () => ({ ok: true, status: 200 }),
+      nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+      log: () => {},
+    })
+
+    expect(mock.rpc.mock.calls.slice(0, 2).map(([name, args]) => [name, args?.p_expense_id])).toEqual([
+      ["refund_expense_payment", "old-confirmed"],
+      ["cancel_planned_expense", "old-planned"],
+    ])
+    expect(mock.ops).toContain("expenses.eq:title:[SIM-BOT] payment-check")
+    expect(mock.ops).toContain("expenses.eq:memo:[SIM-BOT] roundtrip")
+    expect(mock.ops).toContain("expenses.in:status:PLANNED,CONFIRMED")
+    expect(mock.rpc.mock.calls.some(([, args]) => args?.p_expense_id === "promo-row")).toBe(false)
+    expect(mock.rpc.mock.calls.some(([, args]) => args?.p_expense_id === "manual-row")).toBe(false)
+  })
+
+  it("finally refunds a confirmed expense if verification fails after payment (128-4)", async () => {
+    const mock = createMockSupabase({ failOnConfirmedExpenseRead: true })
+    await expect(
+      runUsageSimulation({
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+          SIMULATION_BOT_EMAIL: "bot@example.com",
+          SIMULATION_BOT_PASSWORD: "pw",
+          SIMULATION_UNTIL: "2026-12-31",
+        },
+        createSupabaseClient: () => mock.client,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+        nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+        log: () => {},
+      }),
+    ).rejects.toThrow("PAYMENT_CONFIRM_EXPENSE_READ_FAILED")
+
+    expect(mock.rpc.mock.calls.map(([name]) => name)).toEqual([
+      "process_expense_payment",
+      "refund_expense_payment",
+    ])
+    expect(mock.ledgerState.finance?.total_asset).toBe(5000)
+    expect(mock.ledgerState.wallet?.current_balance).toBe(25)
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("finally cancels an unconfirmed planned expense if payment RPC fails (128-4)", async () => {
+    const mock = createMockSupabase({ failOnRpc: "process_expense_payment" })
+    await expect(
+      runUsageSimulation({
+        env: {
+          NEXT_PUBLIC_SUPABASE_URL: "https://proj.supabase.co",
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+          SIMULATION_BOT_EMAIL: "bot@example.com",
+          SIMULATION_BOT_PASSWORD: "pw",
+          SIMULATION_UNTIL: "2026-12-31",
+        },
+        createSupabaseClient: () => mock.client,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+        nowImpl: () => new Date("2026-12-01T14:00:00+09:00"),
+        log: () => {},
+      }),
+    ).rejects.toThrow("PAYMENT_CONFIRM_FAILED")
+
+    expect(mock.rpc.mock.calls.map(([name]) => name)).toEqual([
+      "process_expense_payment",
+      "cancel_planned_expense",
+    ])
+    expect(mock.ledgerState.expense?.status).toBe("CANCELLED")
+    expect(mock.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it("sanitizes the top-level failure logger (128-6)", () => {
+    const entry = readFileSync(join(process.cwd(), "scripts/ops/usage-simulation.mjs"), "utf8")
+    expect(entry).toMatch(/sanitizeReason\(err,\s*\[/)
+    expect(entry).not.toMatch(/err instanceof Error \? err\.message/)
+    expect(sanitizeReason(new Error("https://secret.invalid/account/12345678-1234-1234-1234-123456789abc"))).toBe(
+      "[URL]",
+    )
   })
 
   it("validates Discord/Slack webhook allowlist, payloads, and masking (127-6)", async () => {
