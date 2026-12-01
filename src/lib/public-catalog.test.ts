@@ -115,6 +115,8 @@ describe("public-catalog 조회 (116-2)", () => {
     vi.stubGlobal("fetch", fetchMock)
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co/")
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key")
+    // ci.yml이 작업 전체에 PUBLIC_CATALOG_ALLOW_EMPTY=1을 켜 두므로, 옵트아웃 "꺼짐"을 가정하는 테스트가 CI에서 깨지지 않게 비운다.
+    vi.stubEnv("PUBLIC_CATALOG_ALLOW_EMPTY", "")
   })
 
   afterEach(() => {
