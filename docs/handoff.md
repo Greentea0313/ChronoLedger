@@ -18,16 +18,24 @@
 
 - **워크트리·브랜치**: `.worktrees/r127-usage-simulation-bot`, `collab/r127-usage-simulation-bot` *(매니페스트 `artifacts/r127-usage-simulation-bot/run.json`)*
 - **명세**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §2~§5(`127-1`~`127-8`). `src/**`·`sql/**`·`src-tauri/**` 변경 금지함.
-- **리뷰 범위**: Base `838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb` ↔ Target SHA*(Step 1 완료 시 기록)*.
+- **리뷰 범위**: Base `838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb` ↔ Target `2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd`.
 - **DB 변경**: 없음(🐳 Docker 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `scripts/ops/usage-simulation.mjs`(필요 시 `usage-simulation-core.mjs`)·`.test.ts`, `.github/workflows/usage-simulation.yml` 구현(`schedule` `'17 5 * * *'`·`workflow_dispatch`만, `pull_request`·`service_role`·`.rpc(` 금지, KST `untilDate` 가드, 비관리자 검사, `notification_settings` 전체 `false`, 5종 조회+메모·관심일정 생성·즉시 삭제 왕복, `finally` 정리·`signOut`, Discord/Slack 허용 호스트 웹훅, `::add-mask::`), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`127-1`~`127-7`). 허용 파일: 신규 `scripts/ops/usage-simulation*.mjs`·`scripts/ops/usage-simulation.test.ts`, 신규 `.github/workflows/usage-simulation.yml`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex / Gemini 4 Neon `High — 도구에서 High 선택`)* | Reviewer: 워크플로 트리거·권한·Secrets 노출 방지(`::add-mask::`)·웹훅 SSRF 화이트리스트·원장/RPC 무접근·`finally` 정리 정적 리뷰(`review.json`)·표준 검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**` 변경 0건 확인. 허용: `artifacts/r127-usage-simulation-bot/**`, 루트 운영 문서 |
+| **1** | **`✅ DONE (SHA: 2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `scripts/ops/usage-simulation.mjs`(필요 시 `usage-simulation-core.mjs`)·`.test.ts`, `.github/workflows/usage-simulation.yml` 구현(`schedule` `'17 5 * * *'`·`workflow_dispatch`만, `pull_request`·`service_role`·`.rpc(` 금지, KST `untilDate` 가드, 비관리자 검사, `notification_settings` 전체 `false`, 5종 조회+메모·관심일정 생성·즉시 삭제 왕복, `finally` 정리·`signOut`, Discord/Slack 허용 호스트 웹훅, `::add-mask::`), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`127-1`~`127-7`). 허용 파일: 신규 `scripts/ops/usage-simulation*.mjs`·`scripts/ops/usage-simulation.test.ts`, 신규 `.github/workflows/usage-simulation.yml`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex / Gemini 4 Neon `High — 도구에서 High 선택`)* | Reviewer: 워크플로 트리거·권한·Secrets 노출 방지(`::add-mask::`)·웹훅 SSRF 화이트리스트·원장/RPC 무접근·`finally` 정리 정적 리뷰(`review.json`)·표준 검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**` 변경 0건 확인. 허용: `artifacts/r127-usage-simulation-bot/**`, 루트 운영 문서 |
 | **3** | `⏳ WAITING` | **사용자** | 전용 테스트 계정 생성, Repository Secrets(`SIMULATION_BOT_EMAIL`·`SIMULATION_BOT_PASSWORD`·`SIMULATION_ALERT_WEBHOOK_URL`) 등록, `main` push 후 `workflow_dispatch` 1회 수동 실행·`[SIM-BOT]` 잔여 0건 확인(`127-8`) | 명세 §5 체크리스트, Step 2 병합 후 안내함 |
 
-> **다음 단계**: **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R127` Step 1 구현을 진행함.
+> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex / Gemini 4 Neon `High — 도구에서 High 선택`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R127` Step 2 정적 리뷰·표준 검증·`main` 병합을 진행함.
+
+#### 📝 `r127-usage-simulation-bot` Step 1 완료 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
+
+- **Target SHA**: `2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd` (`collab/r127-usage-simulation-bot`, 원격 브랜치: **push 안 함**, `run.json` 미수정)
+- **변경 파일 (4개)**: `.github/workflows/usage-simulation.yml`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts` (`src/**`·`sql/**`·`src-tauri/**` 변경 0건).
+- **구현 요약**: `schedule` `'17 5 * * *'` + `workflow_dispatch`(`force_run`) 전용 워크플로(`contents: read`, `npm ci --ignore-scripts`), KST `untilDate` 가드(기본 `2026-12-31`), `schedule` 지터(`0~180s`), 배포 웹(`/`, `/games`) HTTP 200 점검, 전용 계정 로그인 + 관리자 차단 가드(`B4`), `notification_settings` 전체 `false`, 5종 읽기 + `personal_memos`·`user_favorite_schedules` 생성/수정/즉시 삭제 왕복, `finally` 정리·`signOut`, Discord/Slack 허용 호스트 웹훅(`--notify-failure`), `::add-mask::` 및 사유 정화.
+- **검증 (실제 실행, 워크트리)**: `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(97파일 1,276건 PASS, 신규 `usage-simulation.test.ts` 7건 포함), `npm run build`(21/21 정적 페이지 + CSP 16 HTML, CI 플레이스홀더 환경변수), `git diff --check` 모두 통과함.
+- **남음**: Step 2 **Claude Opus (`High` — 도구에서 High 선택)** 정적 리뷰·검증·`main` 병합 → Step 3 사용자 계정/Secrets 등록 및 수동 1회 실행 확인(`127-8`).
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
