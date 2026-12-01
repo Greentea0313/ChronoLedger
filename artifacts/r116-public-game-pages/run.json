@@ -9,7 +9,7 @@
                                 "Step 3 (user): set NEXT_PUBLIC_SITE_URL, deploy, curl generated HTML, submit sitemap to Search Console (116-8)"
                             ],
     "base_sha":  "fde294e049f05c74fdd36a62b3cd9d6068919f4d",
-    "target_sha":  null,
+    "target_sha":  "8aa65dbe29f46c3a19695891cfe2259256a8fab3",
     "branch":  "collab/r116-public-game-pages",
     "worktree_path":  ".worktrees/r116-public-game-pages",
     "max_iterations":  3,

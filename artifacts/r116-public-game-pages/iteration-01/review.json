@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "r116-public-game-pages",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "fde294e049f05c74fdd36a62b3cd9d6068919f4d",
+  "target_sha": "8aa65dbe29f46c3a19695891cfe2259256a8fab3",
+  "status": "findings",
+  "created_at": "2026-12-01T06:00:00Z",
+  "findings": [
+    {
+      "id": "R116-REV-001",
+      "severity": "P4",
+      "file": "src/lib/public-catalog.ts",
+      "line": 211,
+      "evidence": "resolveOgImage falls back to the relative path /icons/icon-512.png, and /games always uses it. Without NEXT_PUBLIC_SITE_URL there is no metadataBase, so Next 14 resolves it against http://localhost:3000. Built out/games.html and the one game page without a game-assets icon contain og:image=http://localhost:3000/icons/icon-512.png.",
+      "impact": "If the site is deployed before NEXT_PUBLIC_SITE_URL is set (Step 3 order), link previews for those pages point at localhost. With the variable set the URL is correct.",
+      "recommendation": "When getSiteUrl() is null, omit the relative fallback image (keep only absolute game-assets URLs), matching P7's rule of skipping site-dependent metadata."
+    }
+  ]
+}
