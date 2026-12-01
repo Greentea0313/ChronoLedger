@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r116-public-game-pages",
+    "created_at":  "2026-12-01T00:54:39.2710309+00:00",
+    "objective":  "R116: public per-game schedule pages (static, build-time server components), metadata/SEO, sitemap and robots, with no personal data exposure.",
+    "acceptance_criteria":  [
+                                "Step 1: docs/r113-r116-data-budget-public-spec.md section 6 (116-1..116-7): public-catalog lib with anon key only, /games list and /games/[gameId] with generateStaticParams and dynamicParams=false, client-side refresh on view, generateMetadata, sitemap.ts, robots.ts, /auth link, _redirects check, build output check script, no service role key, no impact on /auth /dashboard /admin or desktop build",
+                                "Step 2: static review of public scope (only public games, is_official schedules, pickup character names), CSP, static export boundary, build-failure handling; test.json with tsc/lint/Vitest/next build and out/games/*.html check; merge to main",
+                                "Step 3 (user): set NEXT_PUBLIC_SITE_URL, deploy, curl generated HTML, submit sitemap to Search Console (116-8)"
+                            ],
+    "base_sha":  "fde294e049f05c74fdd36a62b3cd9d6068919f4d",
+    "target_sha":  null,
+    "branch":  "collab/r116-public-game-pages",
+    "worktree_path":  ".worktrees/r116-public-game-pages",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
