@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -221,6 +222,12 @@ export default function AuthPage() {
               {message}
             </p>
           )}
+
+          <p className="text-center text-sm">
+            <Link href="/games" className="text-info underline-offset-4 hover:underline">
+              게임 일정 둘러보기
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

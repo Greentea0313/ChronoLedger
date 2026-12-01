@@ -1,0 +1,69 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { getKstToday } from "@/lib/dashboard-date"
+import { getPublicCatalog, getSiteUrl, groupSchedulesByScope, resolveOgImage } from "@/lib/public-catalog"
+import { PublicGameSchedules } from "./public-game-schedules"
+
+// P1: 빌드 시점에 전체 게임 페이지를 만들고, 이후 추가된 게임은 다음 배포 때 생긴다.
+export const dynamicParams = false
+
+interface PageProps {
+  params: { gameId: string }
+}
+
+export async function generateStaticParams() {
+  const { games } = await getPublicCatalog()
+  return games.map((game) => ({ gameId: game.id }))
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const catalog = await getPublicCatalog()
+  const game = catalog.games.find((item) => item.id === params.gameId)
+  if (!game) return { title: "게임을 찾을 수 없음 | ChronoLedger" }
+  const groups = groupSchedulesByScope(catalog.schedulesByGame.get(game.id) ?? [], getKstToday())
+  const title = `${game.name} 픽업·버전 일정 | ChronoLedger`
+  const description = `${game.name}의 진행 중 일정 ${groups.ongoing.length}건, 예정 일정 ${groups.upcoming.length}건을 한눈에 확인하세요.`
+  const site = getSiteUrl()
+  return {
+    title,
+    description,
+    ...(site ? { metadataBase: new URL(site), alternates: { canonical: `${site}/games/${game.id}` } } : {}),
+    openGraph: { title, description, type: "website", images: [resolveOgImage(game.default_icon_url)] },
+  }
+}
+
+export default async function PublicGamePage({ params }: PageProps) {
+  const catalog = await getPublicCatalog()
+  const game = catalog.games.find((item) => item.id === params.gameId)
+  if (!game) notFound()
+  const schedules = catalog.schedulesByGame.get(game.id) ?? []
+  const characterNames: Record<string, string> = {}
+  schedules.forEach((schedule) => {
+    ;(schedule.pickup_character_ids ?? []).forEach((id) => {
+      const name = catalog.characterNames.get(id)
+      if (name) characterNames[id] = name
+    })
+  })
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-content">
+      <nav aria-label="경로" className="text-sm text-content-secondary">
+        <Link href="/games" className="underline-offset-4 hover:underline">
+          게임 일정
+        </Link>
+      </nav>
+      <header>
+        <h1 className="text-2xl font-bold text-primary">{game.name} 픽업·버전 일정</h1>
+        <p className="mt-1 text-sm text-content-secondary">공식 일정만 보여 줍니다.</p>
+      </header>
+      <PublicGameSchedules
+        gameId={game.id}
+        gameName={game.name}
+        initialSchedules={schedules}
+        initialCharacterNames={characterNames}
+        initialToday={getKstToday()}
+      />
+    </main>
+  )
+}
