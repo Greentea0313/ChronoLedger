@@ -76,8 +76,9 @@ export function CalendarGameFilter({
     }
   }
 
+  // 모바일(<sm)은 버튼이 아닌 헤더 버튼 묶음(relative) 기준으로 왼쪽 정렬해 배경 설정 팝오버와 위치를 맞춤
   return (
-    <div ref={menuRef} className="relative inline-block text-left">
+    <div ref={menuRef} className="sm:relative inline-block text-left">
       <Button
         type="button"
         variant="outline"
@@ -97,7 +98,7 @@ export function CalendarGameFilter({
         <div
           role="dialog"
           aria-label="게임 필터 목록"
-          className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-2rem)] sm:w-64 rounded-lg border border-line bg-surface p-2 shadow-modal z-50 animate-fade-in"
+          className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-2 shadow-modal z-50 animate-fade-in"
         >
           {/* 상단 퀵 컨트롤 바 */}
           <div className="flex items-center justify-between pb-2 mb-1 border-b border-line px-1">

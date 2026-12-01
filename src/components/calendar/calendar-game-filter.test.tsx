@@ -9,6 +9,27 @@ describe("CalendarGameFilter - 캘린더 복수 선택 게임 필터", () => {
     { id: "game-3", name: "명조: 워더링 웨이브", iconUrl: null },
   ]
 
+  it("모바일에서 필터 패널이 화면 왼쪽으로 잘리지 않도록 배경 설정 패널과 같이 왼쪽 정렬한다", () => {
+    render(
+      <CalendarGameFilter
+        games={[{ id: "game-1", name: "원신" }]}
+        selectedGameIds={["game-1"]}
+        onChangeSelectedGameIds={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "게임 필터 선택" }))
+    const panel = screen.getByRole("dialog", { name: "게임 필터 목록" })
+
+    expect(panel.className).toContain("left-0")
+    expect(panel.className).toContain("sm:left-auto")
+    expect(panel.className).toContain("sm:right-0")
+    expect(panel.className).not.toMatch(/(^|\s)right-0(\s|$)/)
+    expect(panel.className).toContain("max-w-[calc(100vw-2rem)]")
+    // 모바일에서는 버튼이 아닌 헤더 버튼 묶음이 기준 위치가 되도록 버튼 래퍼는 sm 이상에서만 relative
+    expect(panel.parentElement?.className).toContain("sm:relative")
+    expect(panel.parentElement?.className).not.toMatch(/(^|\s)relative(\s|$)/)
+  })
+
   it("구독 게임이 없으면 아무것도 렌더링하지 않는다", () => {
     const { container } = render(
       <CalendarGameFilter

@@ -109,7 +109,7 @@ export function DesktopCalendar({
       <div className="relative z-10">
         <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[22px] font-bold text-content">{`${year}년 ${month}월`}</h2>
-          <div className="flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5">
             {bgCustomizer}
             {gameFilter}
             <button
