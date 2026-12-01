@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r128-simulation-payment-roundtrip",
+    "created_at":  "2026-12-01T05:55:07.9663852+00:00",
+    "objective":  "R128: extend usage-simulation bot with full payment/refund ledger roundtrip (PLANNED -\u003e CONFIRMED -1000/+10P -\u003e CANCELLED before===after, shared account isolation, double recovery, 4-RPC whitelist, R127-REV-002).",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, GPT Codex): docs/r128-simulation-payment-roundtrip-spec.md section 2-3 and 128-1..128-7: usage-simulation-core.mjs, usage-simulation.mjs, usage-simulation.test.ts (preserve existing user_finances or init 0/0, PLANNED -\u003e process_expense_payment -1000/+10P -\u003e refund_expense_payment before===after, pre_cleanup/finally double recovery for [SIM-BOT] payment-check/roundtrip only, 4-RPC whitelist, R127-REV-002 sanitizeReason on top-level error), tsc/lint/Vitest/next build with 0 src/sql/.github edits",
+                                "Step 2 (Reviewer, Claude Opus High): static review of shared-account asset isolation, before===after assertions, pre_cleanup/finally recovery, 4-RPC whitelist, R127-REV-002 (review.json), test.json (tsc, lint, Vitest, next build), merge to main and docs closeout",
+                                "Step 3 (User): push main and run workflow_dispatch once to verify step=payment_roundtrip status=ok and 0 asset/point delta (128-8)"
+                            ],
+    "base_sha":  "ff34bfee07dce5b778a1aec801ec70119d434739",
+    "target_sha":  null,
+    "branch":  "collab/r128-simulation-payment-roundtrip",
+    "worktree_path":  ".worktrees/r128-simulation-payment-roundtrip",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
