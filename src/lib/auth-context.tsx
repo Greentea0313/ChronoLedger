@@ -6,6 +6,7 @@ import type { User, Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase/client'
 import { setupDeepLink } from '@/lib/tauri-auth'
 import { clearUserGameOrderStorage } from '@/lib/game-order-storage'
+import { clearUserIconCache } from '@/lib/storage-upload'
 import {
   ACCOUNT_DELETION_STATUS_TOKEN_KEY,
   fetchAccountDeletionStatus,
@@ -90,8 +91,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     let lastUserId: string | null = null
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       authEventReceived = true
-      // Drop the signed-out user's local game order/onboarding keys so they do not linger on a shared device.
-      if (event === "SIGNED_OUT" && lastUserId) clearUserGameOrderStorage(lastUserId)
+      // Drop the signed-out user's local game order/onboarding keys and cached icon Blob URLs.
+      if (event === "SIGNED_OUT") {
+        if (lastUserId) clearUserGameOrderStorage(lastUserId)
+        clearUserIconCache()
+      }
       lastUserId = nextSession?.user?.id ?? null
       setSession(nextSession)
       setUser((prevUser) => {
@@ -121,6 +125,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         console.error("세션 에러:", error)
         if (!authEventReceived) {
           if (lastUserId) clearUserGameOrderStorage(lastUserId)
+          clearUserIconCache()
           lastUserId = null
           setSession(null)
           setUser(null)

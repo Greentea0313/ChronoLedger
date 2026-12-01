@@ -30,7 +30,7 @@
 - **리뷰 범위·산출물**: Base `ed2c84653f331053e6fbe1ec90fac1b3d27ebe3a` ↔ Target `b8e3eca32177f0f7e6879f5f64b5801011e75600` (`git merge-base --is-ancestor` 확인 및 `git diff b8e3eca HEAD -- src sql` 빈 diff 확인), 산출물 `artifacts/avatar-blob-url-ownership/iteration-01/review.json`·`test.json` 스키마 검증 후 커밋 `740da7c`(원격 push 안 함, `src/**` 미수정).
 - **판정 (`findings`, 차단 0건 · P4 2건)**:
   - 확인 기준 ①~⑤ 충족 확인(`downloadUserIcon`·`downloadProfileAvatar`·`getCustomCharacterIconUrl` 호출부 전체 `revokeObjectURL` 제거, `storage-upload.ts` 캐시 교체·삭제·`clearUserIconCache` 단독 해제, 화면 직접 `createObjectURL` 해제 유지, `ed2c846` 대비 회귀 테스트 2건 실패 조건 정적 대조 완료).
-  - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완).
+  - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
 - **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
 
 > **다음 단계**: **Claude Sonnet (`Medium`)** *(Fallback: GitHub Copilot)* 에 `"인수인계 문서를 확인해"`를 입력해 `R116` (`r116-public-game-pages`) Step 1 구현을 재개함. (`avatar-blob-url-ownership` Step 2 사용자 실화면 확인은 배포 후 병행함)

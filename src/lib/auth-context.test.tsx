@@ -2,13 +2,14 @@ import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AuthProvider, useAuth } from "./auth-context"
 
-const { getSession, onAuthStateChange, maybeSingle, unsubscribe, setupDeepLink, replace } = vi.hoisted(() => ({
+const { getSession, onAuthStateChange, maybeSingle, unsubscribe, setupDeepLink, replace, clearUserIconCache } = vi.hoisted(() => ({
   getSession: vi.fn(),
   onAuthStateChange: vi.fn(),
   maybeSingle: vi.fn(),
   unsubscribe: vi.fn(),
   setupDeepLink: vi.fn(),
   replace: vi.fn(),
+  clearUserIconCache: vi.fn(),
 }))
 
 vi.mock("next/navigation", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/lib/supabase/client", () => ({
 }))
 
 vi.mock("@/lib/tauri-auth", () => ({ setupDeepLink }))
+vi.mock("@/lib/storage-upload", () => ({ clearUserIconCache }))
 
 function AuthState() {
   const { user, session, isLoading, accountDeletionStatus } = useAuth()
@@ -51,6 +53,7 @@ describe("AuthProvider", () => {
     setupDeepLink.mockReset().mockResolvedValue(vi.fn())
     unsubscribe.mockReset()
     replace.mockReset()
+    clearUserIconCache.mockReset()
     window.localStorage.clear()
   })
 
@@ -114,6 +117,7 @@ describe("AuthProvider", () => {
     expect(window.localStorage.getItem('chronoledger:game-order:user-2')).toBeNull()
     expect(window.localStorage.getItem('chronoledger:game-onboarding-dismissed:user-2')).toBeNull()
     expect(window.localStorage.getItem('chronoledger:game-order:other')).toBe('["g2"]')
+    expect(clearUserIconCache).toHaveBeenCalledTimes(1)
   })
 
   it("wires deep-link success/error navigation and unsubscribes deep-link listener on unmount", async () => {
@@ -151,6 +155,7 @@ describe("AuthProvider", () => {
       expect(screen.getByTestId("session").textContent).toBe("no-session")
       expect(screen.getByTestId("loading").textContent).toBe("false")
       expect(screen.getByTestId("status-loading").textContent).toBe("false")
+      expect(clearUserIconCache).toHaveBeenCalledTimes(1)
     } finally {
       errorSpy.mockRestore()
     }

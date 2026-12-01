@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
@@ -18,6 +18,17 @@ export function ProfileAvatarCard() {
   const [isBusy, setIsBusy] = useState(false)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null)
+  // Tracks only a locally created fallback Blob URL (never a shared cache URL from downloadProfileAvatar).
+  const localPreviewUrlRef = useRef<string | null>(null)
+
+  const clearLocalPreviewUrl = () => {
+    if (localPreviewUrlRef.current) {
+      URL.revokeObjectURL(localPreviewUrlRef.current)
+      localPreviewUrlRef.current = null
+    }
+  }
+
+  useEffect(() => () => clearLocalPreviewUrl(), [])
 
   // The downloaded URL belongs to the shared user-icons cache (Topbar shows the same one), so it is never revoked here.
   useEffect(() => {
@@ -26,6 +37,7 @@ export function ProfileAvatarCard() {
     downloadProfileAvatar(userId)
       .then((next) => {
         if (cancelled) return
+        clearLocalPreviewUrl()
         setPreviewUrl(next)
         setHasCustom(next !== null)
       })
@@ -35,14 +47,22 @@ export function ProfileAvatarCard() {
     }
   }, [userId])
 
-  // R81: the blob is already a 256x256 WebP from the shared image dialog; returns the dialog error text (null = saved).
+  // R81/R122: the blob is either 256x256 WebP or GIF from the shared image dialog; returns error text (null = saved).
   const handleRegister = async (blob: Blob): Promise<string | null> => {
     if (!userId) return "로그인이 필요합니다."
     setIsBusy(true)
     setMessage(null)
     try {
       await uploadProfileAvatar(userId, blob)
-      setPreviewUrl(URL.createObjectURL(blob))
+      clearLocalPreviewUrl()
+      const cachedUrl = await downloadProfileAvatar(userId).catch(() => null)
+      if (cachedUrl) {
+        setPreviewUrl(cachedUrl)
+      } else {
+        const localUrl = URL.createObjectURL(blob)
+        localPreviewUrlRef.current = localUrl
+        setPreviewUrl(localUrl)
+      }
       setHasCustom(true)
       setMessage({ kind: "success", text: "프로필 사진을 변경했습니다." })
       return null
@@ -59,6 +79,7 @@ export function ProfileAvatarCard() {
     setMessage(null)
     try {
       await deleteProfileAvatar(userId)
+      clearLocalPreviewUrl()
       setPreviewUrl(null)
       setHasCustom(false)
       setMessage({ kind: "success", text: "직접 올린 사진을 삭제했습니다. 기본 프로필 사진이 표시됩니다." })

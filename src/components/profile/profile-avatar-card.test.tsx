@@ -93,6 +93,58 @@ describe("ProfileAvatarCard", () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled()
   })
 
+  it("reuses the shared cached avatar URL after upload without creating or revoking an extra local URL (R124-REV-001)", async () => {
+    const blob = new Blob(["x"], { type: "image/webp" })
+    preparePersonalImageBlob.mockResolvedValueOnce({ blob, contentType: "image/webp", ext: "webp" })
+    upload.mockResolvedValueOnce("user-1/profile.webp")
+    download.mockResolvedValueOnce(null).mockResolvedValueOnce("blob:cached-after-upload")
+
+    const createObjectUrlSpy = vi.fn(() => "blob:dialog-preview")
+    URL.createObjectURL = createObjectUrlSpy
+
+    const { unmount } = render(<ProfileAvatarCard />)
+    fireEvent.click(screen.getByRole("button", { name: "사진 선택" }))
+    fireEvent.change(await screen.findByLabelText("이미지 파일"), {
+      target: { files: [new File(["x"], "me.png", { type: "image/png" })] },
+    })
+    await screen.findByAltText("미리보기")
+    createObjectUrlSpy.mockClear()
+    vi.mocked(URL.revokeObjectURL).mockClear()
+
+    fireEvent.click(screen.getByRole("button", { name: "등록" }))
+
+    const img = await screen.findByAltText("현재 프로필 사진")
+    expect(img.getAttribute("src")).toBe("blob:cached-after-upload")
+    expect(createObjectUrlSpy).not.toHaveBeenCalled()
+
+    unmount()
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:cached-after-upload")
+  })
+
+  it("revokes a locally created fallback preview URL when upload falls back and the card unmounts (R124-REV-001)", async () => {
+    const blob = new Blob(["x"], { type: "image/webp" })
+    preparePersonalImageBlob.mockResolvedValueOnce({ blob, contentType: "image/webp", ext: "webp" })
+    upload.mockResolvedValueOnce("user-1/profile.webp")
+    download.mockResolvedValue(null)
+
+    let counter = 0
+    URL.createObjectURL = vi.fn(() => `blob:local-${++counter}`)
+
+    const { unmount } = render(<ProfileAvatarCard />)
+    fireEvent.click(screen.getByRole("button", { name: "사진 선택" }))
+    fireEvent.change(await screen.findByLabelText("이미지 파일"), {
+      target: { files: [new File(["x"], "me.png", { type: "image/png" })] },
+    })
+    await screen.findByAltText("미리보기")
+    fireEvent.click(screen.getByRole("button", { name: "등록" }))
+
+    const img = await screen.findByAltText("현재 프로필 사진")
+    expect(img.getAttribute("src")).toBe("blob:local-2")
+
+    unmount()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:local-2")
+  })
+
   it("removes an existing custom photo", async () => {
     download.mockResolvedValue("blob:existing")
     remove.mockResolvedValue(undefined)
