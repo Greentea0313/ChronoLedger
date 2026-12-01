@@ -7,6 +7,51 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 완료 Run 기록: `r116-public-game-pages` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
+
+#### 📝 `r116-public-game-pages` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **SHA**: `8aa65dbe29f46c3a19695891cfe2259256a8fab3`(워크트리 `.worktrees/r116-public-game-pages`, 미push). Base `fde294e049f05c74fdd36a62b3cd9d6068919f4d`. 최초 등록 워크트리·브랜치가 로컬·원격에 없어 같은 Run ID로 **현재 `main` 기준 재생성**함(명세 §6의 Base 최신화 점검 겸함). 변경 11개: 신규 `src/lib/public-catalog.ts`·`.test.ts`, `src/app/games/page.tsx`, `src/app/games/[gameId]/page.tsx`·`public-game-schedules.tsx`·`.test.tsx`, `src/app/sitemap.ts`·`robots.ts`·`sitemap.test.ts`, `scripts/check-public-pages.mjs`, 수정 `src/app/auth/page.tsx`(링크 1건).
+- **구현**: 빌드 시점 서버 컴포넌트가 anon 키 `fetch`로 공개 데이터만 조회(P2·P3), 범위 함수(P4), 열람 시 최신화 클라이언트 컴포넌트(P5), `generateMetadata`·OG(P6), `NEXT_PUBLIC_SITE_URL` 유무 처리(P7), sitemap·robots(P8), 조회 실패 시 빌드 실패(P9), `/auth` 링크·공개 페이지 안내 링크(P10). `public/_redirects`·`inject-csp.mjs`는 수정하지 않음(CSP는 새 HTML에도 자동 주입됨, P11은 배포 뒤 확인).
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 95파일/1260개(신규 35개), `git diff --check` 통과. 실제 Supabase 환경 변수(`.env.local`, 읽기 전용 anon)로 `next build` 성공(공개 페이지 14개 생성) 후 `node scripts/check-public-pages.mjs` OK(SITE_URL 있음·없음 두 경우). 정적 서버로 연 게임 페이지가 JS 없이 게임명·일정을 담고 콘솔에 CSP 위반 메시지 없음. 116-1~116-7 대응. **미검증**: 116-8(배포 뒤 Cloudflare Pages `_redirects` 우선순위·`curl`·Search Console)은 사용자 Step 3.
+- **✅ CI 빌드 충돌 해결(사용자 결정 A, 2026-12-01)**: `ci.yml`이 가짜 Supabase 주소로 빌드해 P9와 충돌하던 문제를 **CI 전용 옵트아웃**으로 해결함. `PUBLIC_CATALOG_ALLOW_EMPTY=1`(`ci.yml` job env에만 설정)이면 조회 실패 때 빈 카탈로그로 진행하고, 빈 `generateStaticParams()`가 export에서 거부되므로 자리표시 경로 `/games/empty-catalog` 1개를 만듦. 변수가 없으면(운영·릴리스) P9대로 실패함. **확인함**: 가짜 주소+옵트아웃 → 빌드 성공, 가짜 주소·옵트아웃 없음 → 빌드 실패(`ENOTFOUND`), 실제 환경 → 14개 생성·`check-public-pages` OK. Vitest 95파일/1263개(신규 3). 데스크톱 릴리스 워크플로(`desktop-release.yml`)에는 이 변수를 넣지 않음. 후속 커밋 `8aa65dbe29f46c3a19695891cfe2259256a8fab3`가 Step 1의 새 Target임(`ca2e26a`는 그 부모).
+- **참고**: 로컬 빌드 검증용 `.env.local`은 워크트리에 복사해 사용했고 git 제외 파일임(커밋 안 됨). 원격 브랜치: push 안 함.
+
+#### 📝 `r116-public-game-pages` Step 2 리뷰·병합 기록 (2026-12-01, Claude Opus `High`)
+
+- **범위**: Base `fde294e` ↔ Target `8aa65db`(Step 1 + CI 옵트아웃). 산출물 `artifacts/r116-public-game-pages/iteration-01/review.json`·`test.json`·`run.json` `target_sha`, 워크트리 커밋 `0243b2b`, 두 JSON 스키마 검증 통과. `main` 병합 `7be4ae1`(충돌 없음). 원격 push 안 함.
+- **리뷰 결과 `findings`(차단 0건, P4 1건)**: `R116-REV-001` — `NEXT_PUBLIC_SITE_URL`이 없으면 `metadataBase`가 없어 상대 경로 기본 OG 이미지가 `http://localhost:3000/icons/icon-512.png`로 출력됨(`/games`와 `game-assets` 아이콘이 없는 게임 1개). 변수를 설정하면 정상. 공개 범위(anon 키만·`is_official`·`APPROVED`·캐릭터 이름만), 서비스 역할 키 미사용, P9 빌드 실패·CI 전용 옵트아웃 경계, robots·sitemap 확인. `ci.yml` 수정은 허용 파일 밖이나 사용자 결정 A로 기록돼 있어 지적하지 않음.
+- **검증**: `tsc`·lint·Vitest 95파일/1,263개, 실제 읽기 전용 anon 환경 `next build`(게임 페이지 14개·CSP 29개 HTML)·`check-public-pages` OK(SITE_URL 있음·없음 두 경우), 가짜 주소+옵트아웃 빌드 성공(자리표시 1개)·옵트아웃 없음 빌드 실패(`ENOTFOUND`) 재현. 병합 후 `main`에서 같은 검사 재통과. 브라우저 CSP 확인은 Step 1 Maker 결과에 의존(재실행 안 함).
+- **남음**: 사용자 Step 3(116-8). `R116-REV-001`은 `docs/to-do.md` `R116` 하위 항목으로 등록함.
+
+#### 📝 `r116-public-game-pages` Step 3 진행 기록 (2026-12-01, 사용자 배포 + Claude Opus 확인)
+
+- **사용자**: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 `view-source:`로 게임 페이지 HTML에 게임명(`명일방주 픽업·버전 일정`)이 들어 있음을 확인함 → P11(빈 SPA 셸 아님) 충족, `_redirects` 수정 불필요.
+- **배포본 확인 (Claude Opus, `https://chronoledger.pages.dev`)**: 게임 페이지 canonical이 운영 주소, `og:image`는 `game-assets` 공개 URL, 목록 페이지 `og:image`는 `https://chronoledger.pages.dev/icons/icon-512.png`(`R116-REV-001`의 `localhost` 현상 없음), CSP 메타 있음, `robots.txt` 200(앱 경로 Disallow·Sitemap 줄), `sitemap.xml` 200·`application/xml`·주소 15개.
+- **완료 (2026-12-01)**: 소유 확인 파일 배포(`58370e6`) 후 사용자가 Search Console에 `sitemap.xml`을 제출해 Run 마감함. 제출 직후 상태는 "가져올 수 없음"이었으나 Googlebot 사용자 에이전트로 받은 sitemap은 `200`·`application/xml`·XML 정상·주소 15개라 Google 처리 대기로 판단함. 4주 뒤 색인 수 확인은 운영 지표(P13).
+
+### 🗂️ 완료 Run 기록: `r122-personal-gif-uploads` 요약 *(2026-12-01 이관, 상세는 아래 「상세 기록」 절)*
+
+- **Run ID**: `r122-personal-gif-uploads` **(완료, `main` 병합 `dac4af6`, Step 4 사용자 확인 2026-12-01)** · **Orchestrator**: Gemini 4 Hydrogen `Medium`
+- **Worktree 경로**: `.worktrees/r122-personal-gif-uploads` (브랜치 `collab/r122-personal-gif-uploads`, 매니페스트 `artifacts/r122-personal-gif-uploads/run.json`, 미삭제·원격 미push)
+- **Base / Target**: `336d9f8459f4d2bc18cafd04274465ef789d0919` ↔ `5e66648fbcae9bf0267c03ee818920243dbed101` *(Step 3 산출물 `4a31cff`, `main` 병합 `dac4af6`, P4 보완 `058abfe`)*
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §4(`122-1`~`122-8`). Step 1~4 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **DB 변경**: 있음(`MIGRATION_R122_PERSONAL_GIF_ICONS.sql`). 운영 적용·배포 후 개인 이미지 4종 GIF 확인 완료(사용자, 2026-12-01).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 73c2b7e)`** | **GPT Codex** | 🐳 `user-icons` 버킷 2 MiB·WebP/GIF, 경로 정규식·`..` 차단 RLS, `custom_icon_path` `.gif` CHECK | `handoff-archive.md` 참조 |
+| **2** | **`✅ DONE (SHA: 5e66648)`** | **Gemini 4 Neon (`High`)** | GIF 검증·원본 보존, 반대 확장자 정리, 개인 이미지 4종 `allowGif` | `handoff-archive.md` 참조 |
+| **3** | **`✅ DONE (main 병합 dac4af6)`** | **Claude Opus (`High`)** | 🐳 통합 리뷰(P4 3건)·로컬 DB 2경로·병합 | P4 3건은 `058abfe`로 보완 |
+| **4** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | 운영 적용·배포, 프로필·게임·캐릭터 아이콘·캘린더 배경 GIF 업로드·유지 확인(`122-8`) | Run 종료 |
+
+#### 📝 `r122-personal-gif-uploads` 핵심 요약 (2026-12-01)
+
+- **구현**: 개인 이미지 4종(프로필 아바타·구독 게임 아이콘·보유 캐릭터 아이콘·캘린더 배경)에 GIF(2 MiB·4096px 이하) 원본 업로드, 공용 카탈로그·분류 아이콘·제보는 정적 WebP 유지.
+- **검증**: 🐳 로컬 DB 2경로 `TESTS.sql` PASS, `tsc`·lint·Vitest·`next build` 통과, 사용자 실기기 확인 완료.
+- **후속**: 관리자 진입 후 아바타가 깨지는 문제는 `R124`(`b8e3eca`)로 고쳐 독립 리뷰 대기 중.
+
+
 ### 🗂️ 완료 Run 기록: `r122-personal-gif-uploads` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
 
 #### 📝 `r122-personal-gif-uploads` Step 1 완료 기록 (GPT Codex)
