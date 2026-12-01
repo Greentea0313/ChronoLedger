@@ -1102,3 +1102,9 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 - 제품 이름을 **가챠노트(GachaNote)**로 바꿈. 화면 이름·웹 주소(`https://gacha-note.pages.dev`)·앱 내부 식별자(데스크톱 `com.gachanote.app`, 딥링크 `gachanote://`, 저장 키 `gachanote:`)까지 변경함(사용자 결정, 현재 사용자 본인뿐·검색 노출 없음).
 - 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록·`pg_cron` 작업 이름)는 유지함. 상세 범위·단계는 [`docs/r125-gachanote-rename-spec.md`](../r125-gachanote-rename-spec.md).
+
+## 2026-12-01 결정 갱신 (가챠노트 로고 안쪽 외곽선)
+
+- 상단바·로그인 화면의 로고(`가챠노트`, A2Z 굵기 900, `primary` 색)에 안쪽 외곽선 **A안(인라인 하이라이트)**을 적용함(사용자 선택). 시안 비교: [`docs/design-previews/gachanote-logo-inner-outline.html`](../design-previews/gachanote-logo-inner-outline.html), 바리에이션: [`gachanote-logo-inline-variations.html`](../design-previews/gachanote-logo-inline-variations.html).
+- 규격(글자 크기 100 기준): 가장자리에서 2.5만큼 띄운 위치에 두께 2의 흰색(불투명도 0.9) 선. 선은 글자 모양으로 잘라 안쪽에만 그려 로고 크기·자간은 그대로임.
+- 텍스트 로고를 SVG 로고 컴포넌트 하나로 바꿔 상단바·로그인·로그인 콜백 화면이 함께 씀. 문장 속 서비스 이름(공개 페이지 안내 문구 등)은 일반 텍스트로 둠.

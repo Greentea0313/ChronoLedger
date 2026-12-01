@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>가챠노트 로고 안쪽 외곽선 시안</title>
+<style>
+  @font-face { font-family: "A2Z"; font-weight: 900; src: url("../../public/fonts/a2z/에이투지체-9Black.woff2") format("woff2"); }
+  @font-face { font-family: "A2Z"; font-weight: 500; src: url("../../public/fonts/a2z/에이투지체-5Medium.woff2") format("woff2"); }
+  :root { --dark-bg: #171a21; --light-bg: #ffffff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: "A2Z", system-ui, sans-serif; font-weight: 500; background: #0f1116; color: #d8dbe6; }
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  p.lead { margin: 0 0 20px; font-size: 13px; color: #9aa0b4; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { border-radius: 12px; border: 1px solid #2a2f3d; overflow: hidden; }
+  .card h2 { margin: 0; padding: 10px 14px; font-size: 14px; background: #1d212b; }
+  .card h2 small { color: #9aa0b4; font-weight: 500; margin-left: 6px; }
+  .pane { padding: 18px 16px; }
+  .pane.dark { background: var(--dark-bg); }
+  .pane.light { background: var(--light-bg); }
+  .big { display: block; width: 100%; height: auto; }
+  .sizes { display: flex; gap: 20px; align-items: center; margin-top: 12px; }
+  .sizes svg { height: 28px; width: auto; }
+  .sizes svg.s24 { height: 24px; }
+  .sizes span { font-size: 11px; color: #8b91a6; }
+  .pane.light .sizes span { color: #6b7185; }
+</style>
+</head>
+<body>
+<h1>가챠노트 로고 — 안쪽 외곽선 시안</h1>
+<p class="lead">실제 로고와 같은 A2Z 굵기 900·브랜드 색을 사용함. 위는 크게, 아래 줄은 실제 크기(로그인 제목 28px, 상단바 24px)임. 선 두께는 글자 크기에 비례(0.04em 안팎)하게 잡아 작은 크기에서도 1px 안팎으로 보이게 함.</p>
+<div class="grid" id="grid"></div>
+
+<script>
+// Each variant draws the same text several times. Strokes are clipped to the glyph shape,
+// so only the inner half of each stroke is visible (an inside outline that never grows the logo).
+const TEXT = "가챠노트";
+const W = 440, H = 120, X = 220, Y = 98, FS = 100;
+const THEMES = {
+  dark:  { primary: "#7c8cff", deep: "#4f5bd6", light: "#e9ecff", hi: "#b4bdff", bg: "#171a21" },
+  light: { primary: "#5365d4", deep: "#2f3d9e", light: "#ffffff", hi: "#8d9bf0", bg: "#ffffff" },
+};
+const VARIANTS = [
+  { id: "orig", title: "원본", note: "현재 로고", layers: (t) => [fill(t.primary)] },
+  { id: "a", title: "A. 인라인 하이라이트", note: "안쪽에 틈을 두고 밝은 선 한 줄",
+    layers: (t) => [fill(t.primary), inner(t.light, 9, 0.9), inner(t.primary, 5)] },
+  { id: "b", title: "B. 진한 안쪽 테두리", note: "가장자리를 짙은 남색으로 감싸 입체감",
+    layers: (t) => [fill(t.primary), inner(t.deep, 8)] },
+  { id: "c", title: "C. 그라데이션 + 얇은 광택선", note: "위가 밝은 그라데이션에 가장자리 밝은 선",
+    layers: (t, id) => [fill(`url(#g-${id})`), inner(t.deep, 7), inner(t.hi, 3.5, 0.9)] , gradient: true },
+];
+function fill(color) { return { kind: "fill", color }; }
+function inner(color, width, opacity = 1) { return { kind: "inner", color, width, opacity }; }
+
+function textEl(attrs) {
+  return `<text x="${X}" y="${Y}" text-anchor="middle" font-family="A2Z" font-weight="900" font-size="${FS}" letter-spacing="-2" ${attrs}>${TEXT}</text>`;
+}
+function svg(variant, theme, cls) {
+  const t = THEMES[theme];
+  const id = `${variant.id}-${theme}-${cls}`;
+  const grad = variant.gradient
+    ? `<linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.hi}"/><stop offset="0.55" stop-color="${t.primary}"/><stop offset="1" stop-color="${t.deep}"/></linearGradient>`
+    : "";
+  const body = variant.layers(t, id).map((layer) => layer.kind === "fill"
+    ? textEl(`fill="${layer.color}"`)
+    : `<g clip-path="url(#c-${id})">${textEl(`fill="none" stroke="${layer.color}" stroke-opacity="${layer.opacity}" stroke-width="${layer.width}" stroke-linejoin="miter"`)}</g>`).join("");
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${variant.title}"><defs><clipPath id="c-${id}">${textEl("")}</clipPath>${grad}</defs>${body}</svg>`;
+}
+function pane(variant, theme) {
+  return `<div class="pane ${theme}">${svg(variant, theme, "big")}<div class="sizes">${svg(variant, theme, "s28")}<span>28px</span>${svg(variant, theme, "s24")}<span>24px</span></div></div>`;
+}
+document.fonts.load('900 100px "A2Z"', TEXT).then(() => {
+  document.getElementById("grid").innerHTML = VARIANTS.map((v) =>
+    `<section class="card"><h2>${v.title}<small>${v.note}</small></h2>${pane(v, "dark")}${pane(v, "light")}</section>`).join("");
+  document.body.dataset.ready = "1";
+});
+</script>
+</body>
+</html>
