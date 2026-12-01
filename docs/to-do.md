@@ -85,7 +85,10 @@
   - [ ] 독립 리뷰: Claude Sonnet (`Medium`) *(Fallback: GPT Codex)* — `docs/handoff.md` 리뷰 과제 절
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
 - [ ] R123. [CSV 생성 완료(2026-12-01, 123건·R115 파서 검증 통과) · **남음(사용자)**: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입 확인] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 같은 명세 §5
-- [ ] R127. [Run `r127-usage-simulation-bot` 등록 2026-12-01 · Base `838cdd2` · Step 1 `▶ READY` · DB 변경 없음] GitHub Actions 예약(일 1회)·수동 실행 경량 Node 실사용 시뮬레이션 테스트 봇(전용 계정 로그인, 알림 OFF 격리, 30일 자동 skip 종료, 대시보드·지출 조회 및 메모·관심일정 생성·즉시 물리 삭제 왕복, RPC 금지, Discord/Slack 웹훅 실패 알림) — [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md)
+- [ ] R127. [Run `r127-usage-simulation-bot` · Step 1~2 완료, `main` 병합 `817f2e7` · Step 3 사용자 설정 대기 · DB 변경 없음] GitHub Actions 예약(일 1회)·수동 실행 경량 Node 실사용 시뮬레이션 테스트 봇(전용 계정 로그인, 알림 OFF 격리, 30일 자동 skip 종료, 대시보드·지출 조회 및 메모·관심일정 생성·즉시 물리 삭제 왕복, RPC 금지, Discord/Slack 웹훅 실패 알림) — [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md)
+  - [ ] 사용자 확인: 봇 계정·Secrets 등록, 수동 실행 1회 녹색·`[SIM-BOT]` 잔여 0건(`127-8`)
+  - [ ] `R127-REV-001` (P3) 실패 알림 단계 조건을 `if: failure()`로 단순화(또는 웹훅 값을 job `env`로 이동) 후 강제 실패로 알림 확인
+  - [ ] `R127-REV-002` (P4) 실패 로그 출력에 `sanitizeReason` 적용
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
