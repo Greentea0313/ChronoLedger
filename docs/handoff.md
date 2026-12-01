@@ -26,7 +26,7 @@
 | **1** | **`✅ DONE (SHA: 73c2b7e3e752b4196674ca61396e2b1891f9a603)`** | **GPT Codex** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | 🐳 SQL·Storage: `user-icons` 버킷(`2MiB`, `image/webp`·`image/gif`) 멱등 선언, 경로 traversal/정규식 RLS 가드, `user_characters`/`user_games` `custom_icon_path` `.gif` 허용 CHECK, `SCHEMA.sql`·`README.md`·`TESTS.sql` 동기화, 로컬 DB 2경로 각 마이그레이션 2회·전체 테스트 PASS | 명세 §4.1(4)(`122-1`~`122-3`). 허용 파일: `sql/migrations/MIGRATION_R122_PERSONAL_GIF_ICONS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`(필요 시), 루트 `docs/handoff.md`·`docs/progress.md` |
 | **2** | **`✅ DONE (SHA: 5e66648fbcae9bf0267c03ee818920243dbed101)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet `Medium` / Claude Opus `High`)* | 클라이언트: `preparePersonalImageBlob`(GIF 매직바이트·2MB·4096px 검증, `wsrv.nl` `output=gif&n=-1`), `isLowResolutionFile` GIF 제외, `storage-upload` `.gif`/`.webp` 처리 및 반대 확장자 정리, 개인 이미지 4종(프로필·게임/캐릭터 커스텀·캘린더 배경) `allowGif` 활성화(공용 카탈로그·제보·관리자 `allowGif=false` 유지), Vitest·`tsc`·`lint`·`build` | 명세 §4.1(1~3)(`122-4`~`122-7`). 19개 파일 커밋 완료(미병합·미push; 캐릭터 아이콘 다이얼로그 위치 `src/components/character/character-roster.tsx` 포함) |
 | **3** | **`✅ DONE (SHA: 4a31cff87b2576d5f9c38ba495b5aff91f72ec9b, main 병합 dac4af6)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High`)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`)·`test.json`(🐳 로컬 DB 2경로·`TESTS.sql`·`tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `user-icons` RLS 경로 traversal 차단·공용 `game-assets` 정적 WebP 불변·CSP(`sw.js` `user-icons` 비개입) 확인. 허용: `artifacts/r122-personal-gif-uploads/**`, 루트 운영 문서 |
-| **4** | **`▶ READY`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리·웹 배포 후 프로필 아바타·구독 게임·캐릭터·캘린더 배경에 움직이는 GIF 업로드·새로고침 유지 확인(`122-8`) | Step 3 병합 후 안내함 |
+| **4** | **`🔄 IN_PROGRESS (개인 아이콘 3종 확인 완료, 캘린더 배경 확인 남음)`** | **사용자** | 운영 DB 마이그레이션 적용·확인 쿼리·웹 배포 후 프로필 아바타·구독 게임·캐릭터·캘린더 배경에 움직이는 GIF 업로드·새로고침 유지 확인(`122-8`) | Step 3 병합 후 안내함 |
 
 #### 📝 `r122-personal-gif-uploads` Step 1 완료 기록 (GPT Codex)
 
@@ -56,6 +56,12 @@
 - **병합 후 `main` 재검증**: `tsc`·lint·Vitest 90파일/1,218개·`npm run build`(CSP 14개 HTML) 통과.
 - **보존 커밋**: 직전 Gemini 4 Neon이 남긴 미커밋 Step 2 기록(`docs/handoff.md`·`progress.md`)을 내용 그대로 `823ac3e`로 커밋함.
 - **남음**: Step 4(사용자). 비차단 지적 3건은 `docs/to-do.md` `R122` 하위 항목으로 등록함.
+
+#### 📝 `r122-personal-gif-uploads` Step 4 진행 기록 (2026-12-01, 사용자 확인)
+
+- **확인 완료**: 운영 적용·배포 후 프로필 아바타·구독 게임 아이콘·보유 캐릭터 아이콘의 움직이는 GIF 업로드·표시를 사용자가 확인함.
+- **남음**: 캘린더 배경 GIF 업로드·새로고침 유지 확인(`122-8` 나머지). 확인되면 Run을 마감하고 `R116` Step 1을 `▶ READY`로 전환함.
+- **관련 수정**: 관리자 페이지 진입 후 프로필 사진이 깨지는 문제(공유 캐시 Blob URL을 Topbar가 해제)를 `main` `b8e3eca`로 고침(결정 `ed2c846`). 독립 리뷰 대기(GPT Codex 또는 Claude Sonnet `Medium`).
 
 > **다음 단계**: **사용자** Step 4 — 운영 DB에 `MIGRATION_R122_PERSONAL_GIF_ICONS.sql` 적용(기존 비정상 `custom_icon_path` 행이 있으면 마이그레이션이 중단되므로 오류 시 알려 줄 것)·`sql/README.md` 확인 쿼리, `main` push 배포, 프로필 아바타·구독 게임·캐릭터·캘린더 배경에 움직이는 GIF 업로드·새로고침 유지 확인(`122-8`). 완료 후 `R116` Step 1(**Claude Sonnet `Medium`**)을 `"인수인계 문서를 확인해"`로 재개함.
 

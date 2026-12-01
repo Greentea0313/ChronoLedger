@@ -209,3 +209,8 @@
    - 증상: 모바일 상단 알림을 탭하면 알림만 사라지고 백그라운드 PWA/브라우저 창이 열리지 않음(`R120-D`, 2026-11-30).
    - 원인: `windowClient.navigate(url)` 네트워크 대기가 먼저 실행되는 동안 일시적 사용자 활성화(transient user activation)가 만료되어 뒤이은 `client.focus()`가 거부되거나, 동결·비제어(`includeUncontrolled: true`) 창에서 `focus()` 실패 시 `clients.openWindow(url)` 폴백이 호출되지 않음.
    - 방어책: 매칭 클라이언트에 대해 `client.focus()`를 먼저 호출해 포그라운드 전환을 확보한 뒤 `navigate()`를 수행하고, `focus()`가 예외/거부/`null`을 반환하면 즉시 `self.clients.openWindow(targetUrl)`로 폴백함.
+
+56. **공유 캐시 Blob URL을 화면에서 해제해 다른 화면 이미지가 깨짐**
+   - 증상: 관리자 페이지에 들어갔다 오면 설정의 프로필 사진(GIF 포함)이 깨진 이미지로 보임.
+   - 원인: `storage-upload.ts`의 `userIconCache`는 같은 Blob URL을 여러 화면에 돌려주는데, `topbar.tsx`가 다시 마운트·재조회할 때 그 URL을 `URL.revokeObjectURL`로 해제함. `dashboard/layout`과 `admin/layout`이 Topbar를 따로 마운트해 관리자 진입 때 해제가 일어남.
+   - 방어책: 캐시에서 받은 URL은 화면이 해제하지 않음. 해제는 캐시만 함(교체·삭제·로그아웃 `clearUserIconCache()`). 화면이 직접 `createObjectURL`로 만든 URL만 그 화면이 해제함(결정 2026-12-01, `revisions_and_decisions.md`).
