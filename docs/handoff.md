@@ -11,6 +11,23 @@
 
 - **현재 알림 없음**
 
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | 명세 확정 대기 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 Run·격리 워크트리·Step별 모델 배정(`GPT Codex` / `Gemini 4 Neon` / `Claude Opus`)을 등록함 | `⏳ Step 1 완료 대기` |
+
+#### 📝 요구사항 접수 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
+
+1. **요청 이해**: 기존 실사용 시뮬레이션 봇(`R127`, 현재 `personal_memos`·`user_favorite_schedules` 왕복만 수행)에 **결제 확정 및 환불 왕복**을 추가하고 싶음.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 금전·원장·포인트·`expenses` 금액/상태 전이 및 `SECURITY DEFINER` RPC(`process_expense_payment`, `refund_expense_payment`) 경계 설계, ② 기존 승인 명세 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`(모든 `SECURITY DEFINER` RPC 호출 및 `expenses` 쓰기 금지) 개정 및 열린 제품 결정 포함.
+3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **계정 분리 vs 더미 계정 공유**: `expenses`는 물리 삭제가 금지되어 환불 후에도 `CANCELLED` 행과 포인트 원장 이력이 남을 수 있음 — 홍보용 더미 CSV 계정과 분리해 전용 봇 계정을 쓸지 여부.
+   - **결제 수단 및 자산·포인트 영향**: `WALLET`(`deduct_from_asset = false`)으로 총자산 변동을 막을지, 또는 `deduct_from_asset = true` / 스토어 포인트 적립·환불 회수까지 검증할지.
+   - **결제 대상 지출 및 정리 규칙**: 봇이 매 실행마다 `PLANNED` 1건을 생성 → `process_expense_payment` → `refund_expense_payment`로 `CANCELLED` 마감할지(이때 `127-5` 정적 불변식 개정 필요), 월간 리포트/예산 집계에 미치는 영향은 없는지.
+   - **결제 후 환불 실패 시 복구**: 중간 실패 시 `finally` 환불 재시도 및 실패 알림 정책.
+4. **관련 문서·코드**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, `sql/SCHEMA.sql` (`process_expense_payment`, `refund_expense_payment`, `expenses` RLS).
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
