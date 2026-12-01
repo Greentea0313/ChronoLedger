@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "run_id": "avatar-blob-url-ownership",
+  "iteration": 1,
+  "agent": "Gemini 4 Neon (High)",
+  "role": "dynamic-test",
+  "base_sha": "ed2c84653f331053e6fbe1ec90fac1b3d27ebe3a",
+  "target_sha": "b8e3eca32177f0f7e6879f5f64b5801011e75600",
+  "status": "passed",
+  "created_at": "2026-12-01T00:43:34Z",
+  "finished_at": "2026-12-01T00:46:18Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Lint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Targeted avatar and storage regression tests (3 files, 32 tests)",
+      "command": "npx vitest run src/components/layout/topbar.test.tsx src/components/profile/profile-avatar-card.test.tsx src/lib/storage-upload.test.ts",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full suite (92 files, 1231 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Static export build with inject-csp (17 pages, 14 HTML CSP)",
+      "command": "npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Post-deploy admin -> settings avatar check (Step 2)",
+      "command": "user verification after web deploy",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}
