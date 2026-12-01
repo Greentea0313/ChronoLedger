@@ -15,8 +15,14 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | 명세 확정 대기 |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 Run·격리 워크트리·Step별 모델 배정(`GPT Codex` / `Gemini 4 Neon` / `Claude Opus`)을 등록함 | `⏳ Step 1 완료 대기` |
+| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §3·§4 근거로 Run `r128-simulation-payment-roundtrip` 등록·격리 워크트리 생성·Step별 모델 배정(`Step 1 GPT Codex` → `Step 2 Claude Opus High`, `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+
+#### 📝 `R128` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 및 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 상단 개정 포인터 추가(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
+- **확정 결정(`U1`~`U4`)**: ① 전체 원장 왕복(`PLANNED` 생성 → `process_expense_payment` 내 지갑 자산 차감 `-1,000원`·구글플레이 포인트 `+10P` 적립·`CONFIRMED` 단언 → 즉시 `refund_expense_payment`로 `CANCELLED`/`PAYMENT_REFUND` 및 총자산·포인트 전후 일치 `before === after` 단언) ② `R123` 홍보용 더미 데이터 공유 계정 보호(`user_finances` 기존 행 존재 시 `set_user_finance_settings` 미호출로 기존 자산·예산 무손상 보존, `title = "[SIM-BOT] payment-check"` + `memo = "[SIM-BOT] roundtrip"` 이중 일치 행만 복구 대상으로 격리) ③ `pre_cleanup` 및 `finally` 이중 자동 복구(`CONFIRMED` 자동 환불·`PLANNED` 자동 취소) ④ 허용 4종 RPC 화이트리스트(`set_user_finance_settings`·`process_expense_payment`·`refund_expense_payment`·`cancel_planned_expense`) 불변식 개정 및 `R127-REV-002` 실패 콘솔 로그 정화 동시 반영.
+- **권장 Run 구성**: `r128-simulation-payment-roundtrip`(DB 변경 없음·🐳 불필요) — Step 1 Maker `GPT Codex`(Fallback: `Gemini 4 Neon High` / `Claude Opus High`) → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)`(Fallback: `Gemini 4 Carbon High`) → Step 3 사용자 수동 실행 1회 확인.
 
 #### 📝 요구사항 접수 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
 

@@ -1,6 +1,7 @@
 # R127 운영 실사용 시뮬레이션 테스트 봇(GitHub Actions 예약 워크플로) 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-01. `📐 SPEC_NEEDED`(운영 Supabase 실사용 시뮬레이션 테스트 봇) 산출물임. 명세·보안 경계·인수 기준·모델 배정 권고만 담으며 `src/**`·`scripts/**`·`.github/**` 구현 파일은 수정하지 않음. Run 등록·격리 워크트리 생성·모델 배정은 Orchestrator가 이 문서를 근거로 수행함.
+> **개정 주석 (2026-12-01, `R128`)**: 결제 확정·환불 원장 왕복 확장 및 공유 테스트 계정(`R123`) 운용 결정에 따라 아래 §1 `U1`·`U2`, §2.6 `B6`, §3 `127-5`의 RPC·`expenses` 접근 경계는 후속 명세 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §1~§3의 허용 4종 RPC 화이트리스트 규격으로 대체됨(그 외 스케줄·보안·마스킹·웹훅 규격은 그대로 유효함).
 > 참조 문서: [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (2026-12-01)」, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.github/workflows/desktop-release.yml`](../.github/workflows/desktop-release.yml), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`docs/known-pitfalls.md`](known-pitfalls.md) 47번.
 
 ## 0. 범위 및 목표
