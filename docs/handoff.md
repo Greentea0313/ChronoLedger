@@ -13,38 +13,7 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 🧩 리뷰 과제: `avatar-blob-url-ownership` *(`R124` 아바타 공유 Blob URL 해제 수정 독립 리뷰 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
-
-- **배경**: 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제(공유 캐시 Blob URL을 `topbar.tsx`가 해제)를 Opus가 직접 요청으로 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함(브라우저 수명 주기 → Opus·Neon 소관).
-- **리뷰 범위**: Base `ed2c846`(결정 커밋) ↔ Target `b8e3eca`(구현 커밋). 변경 파일: `src/components/layout/topbar.tsx`·`.test.tsx`, `src/components/profile/profile-avatar-card.tsx`·`.test.tsx`. 결정: `docs/spec/revisions_and_decisions.md` 「2026-12-01 결정 갱신 (개인 아이콘 Blob URL 소유권)」, `docs/known-pitfalls.md` 56번.
-- **확인 기준**: ① `downloadUserIcon`·`downloadProfileAvatar`·`getCustomCharacterIconUrl`로 받은 URL을 해제하는 호출부가 `src/**`에 남지 않음 ② `storage-upload.ts` 캐시는 교체·삭제·`clearUserIconCache()`에서만 해제함 ③ 화면이 직접 `createObjectURL`로 만든 URL 해제는 그대로임 ④ 회귀 테스트 2건이 수정 전 코드에서 실패함 ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
-- **산출물**: `artifacts/avatar-blob-url-ownership/iteration-01/review.json`·`test.json`(`run_id`·`base_sha`·`target_sha`는 이 절 값 사용, 매니페스트 없음). `main` 직접 수정이라 워크트리·병합 없음, 리뷰어는 `src/**`를 고치지 않음. P1~P2 발견 시 수정 행을 추가하고 `R116`은 대기 유지.
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 740da7ce431a2c154e545c07af877e87a703fb08)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex, Fallback 2: Claude Sonnet `Medium`)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | 확인 기준 ①~⑤ 통과, 차단 0건(비차단 P4 2건: `R124-REV-001`·`002`). `R116` Step 1 `▶ READY` 전환 |
-| **2** | `⏳ WAITING` | **사용자** | 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시 확인 | `R116` 진행을 막지 않음 |
-
-#### 📝 `avatar-blob-url-ownership` Step 1 리뷰 완료 기록 (Gemini 4 Neon `High`, 2026-12-01)
-
-- **리뷰 범위·산출물**: Base `ed2c84653f331053e6fbe1ec90fac1b3d27ebe3a` ↔ Target `b8e3eca32177f0f7e6879f5f64b5801011e75600` (`git merge-base --is-ancestor` 확인 및 `git diff b8e3eca HEAD -- src sql` 빈 diff 확인), 산출물 `artifacts/avatar-blob-url-ownership/iteration-01/review.json`·`test.json` 스키마 검증 후 커밋 `740da7c`(원격 push 안 함, `src/**` 미수정).
-- **판정 (`findings`, 차단 0건 · P4 2건)**:
-  - 확인 기준 ①~⑤ 충족 확인(`downloadUserIcon`·`downloadProfileAvatar`·`getCustomCharacterIconUrl` 호출부 전체 `revokeObjectURL` 제거, `storage-upload.ts` 캐시 교체·삭제·`clearUserIconCache` 단독 해제, 화면 직접 `createObjectURL` 해제 유지, `ed2c846` 대비 회귀 테스트 2건 실패 조건 정적 대조 완료).
-  - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
-- **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
-
-#### 🧩 리뷰 과제: `brand-logo-inner-outline` *(`R126` 가챠노트 로고 안쪽 외곽선 A안 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
-
-- **배경**: 사용자 직접 요청으로 Opus가 로고 시안을 만들고 A안(인라인 하이라이트)을 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함.
-- **리뷰 범위**: Base `ea166e3`(결정 커밋: `docs/spec/revisions_and_decisions.md` 「가챠노트 로고 안쪽 외곽선」, 시안 `docs/design-previews/gachanote-logo-*.html`) ↔ Target `6819472`(구현). 변경 파일: 신규 `src/components/layout/brand-logo.tsx`·`.test.tsx`, `src/components/layout/topbar.tsx`, `src/app/auth/page.tsx`, `src/app/auth/callback/page.tsx`.
-- **확인 기준**: ① 규격(글자 크기 100 기준 가장자리 2.5 안쪽에 두께 2 흰색 0.9 선, 선은 글자 모양으로 잘림)과 구현 일치 ② `clipPath` id가 화면에 여러 개 있어도 겹치지 않음 ③ 로고가 `role="img"`·이름 `가챠노트`로 한 번만 읽힘, 링크·제목의 접근성 이름 유지 ④ 다크·라이트 테마와 24px·28px에서 잘림·여백 이상 없음(정적 서버 화면 확인 권장) ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
-- **산출물**: `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json`(값은 이 절 기준, 매니페스트 없음). `main` 직접 수정이라 병합 없음, 리뷰어는 `src/**`를 고치지 않음.
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | UI 표시 변경이라 Sonnet 범위. 문제 시 수정 행 추가 |
-
-> **다음 단계**: **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)*으로 `"인수인계 문서를 확인해"`를 입력하면 `R126` 로고 리뷰를 진행함. `R125` Step 3 전환 절차(사용자)는 병행 가능.
+- **활성 Run**: 없음 *(`R124` 리뷰·`R125` 이름 변경·`R126` 로고 리뷰 모두 마감함. 새 Run은 사용자 지목 시 Orchestrator가 등록함)*
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
@@ -68,22 +37,24 @@
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
-### 🗂️ 직전 완료 Run 기록: `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))*
+### 🗂️ 직전 완료 리뷰 과제 기록: `brand-logo-inner-outline` *(`R126` 가챠노트 로고 안쪽 외곽선 A안 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
 
-- **Run ID**: `r125-gachanote-rename` **(완료, `main` 병합 `3395b91`, Step 3 전환 완료 2026-12-01)** · **Orchestrator·Reviewer**: Claude Opus `High` · **Maker**: Claude Sonnet `Medium`
-- **Worktree 경로**: `.worktrees/r125-gachanote-rename` (브랜치 `collab/r125-gachanote-rename`, 매니페스트 `artifacts/r125-gachanote-rename/run.json`, 미삭제·원격 미push)
-- **Base / Target**: `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ `b49d43d16381c2b350c3703a2991a87558163b27` *(Step 2 산출물 `a830e34`, `main` 병합 `3395b91`)*
-- **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
-- **운영 결과**: 웹 주소 `https://gacha-note.pages.dev`(`gachanote`는 선점돼 변경), 데스크톱 `desktop-v0.5.0`(`com.gachanote.app`, 버전 커밋 `4bbaa62`), 옛 Pages 프로젝트 `chronoledger` 삭제(배포 207개 정리 후), Supabase·Search Console 옛 설정 정리.
+- **배경**: 사용자 직접 요청으로 Opus가 로고 시안을 만들고 A안(인라인 하이라이트)을 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함.
+- **리뷰 범위**: Base `ea166e3`(결정 커밋: `docs/spec/revisions_and_decisions.md` 「가챠노트 로고 안쪽 외곽선」, 시안 `docs/design-previews/gachanote-logo-*.html`) ↔ Target `6819472`(구현). 변경 파일: 신규 `src/components/layout/brand-logo.tsx`·`.test.tsx`, `src/components/layout/topbar.tsx`, `src/app/auth/page.tsx`, `src/app/auth/callback/page.tsx`.
+- **확인 기준**: ① 규격(글자 크기 100 기준 가장자리 2.5 안쪽에 두께 2 흰색 0.9 선, 선은 글자 모양으로 잘림)과 구현 일치 ② `clipPath` id가 화면에 여러 개 있어도 겹치지 않음 ③ 로고가 `role="img"`·이름 `가챠노트`로 한 번만 읽힘, 링크·제목의 접근성 이름 유지 ④ 다크·라이트 테마와 24px·28px에서 잘림·여백 이상 없음(정적 서버 화면 확인 권장) ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
+- **산출물**: `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json`(값은 이 절 기준, 매니페스트 없음). `main` 직접 수정이라 병합 없음, 리뷰어는 `src/**`를 고치지 않음.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: b49d43d)`** | **Claude Sonnet (`Medium`)** | 이름·식별자 변경(48개 파일), 테스트·`cargo check` | `handoff-archive.md` 참조 |
-| **2** | **`✅ DONE (main 병합 3395b91)`** | **Claude Opus (`High`)** | 리뷰 `clean`·재검증·병합 | `handoff-archive.md` 참조 |
-| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** (+ Opus: 옛 프로젝트 삭제) | 새 Pages 프로젝트·Supabase·Edge Function 재배포·푸시 구독 정리·새 주소 확인·데스크톱 재설치·Search Console·옛 설정 정리 | Run 종료 |
+| **1** | **`✅ DONE (SHA: acf873147164c779f2312ba458fb629cc552f89f)`** | **Claude Sonnet (`Medium`)** *(Fallback: GPT Codex)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | 차단 0건, P4 1건 |
 
-#### 📝 `r125-gachanote-rename` 핵심 요약 (2026-12-01)
 
-- **변경**: 화면 이름 `가챠노트`, 데스크톱 `GachaNote`·`com.gachanote.app`, 딥링크 `gachanote://`, 저장 키·캐시·내보내기 이름 `gachanote`. 개발 코드명 `ChronoLedger`와 업데이트 주소는 유지.
-- **전환 중 확인한 것**: 새 프로젝트 첫 배포는 환경 변수 누락으로 P9 빌드 실패(의도대로), 데스크톱 첫 릴리스는 버전 불일치로 워크플로 검사에서 막혀 0.5.0 커밋 후 재시도함. 배포 100개 초과 프로젝트는 대시보드에서 삭제되지 않아 `cf` CLI로 처리함.
+#### 📝 `brand-logo-inner-outline` Step 1 리뷰 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
+
+- **범위·산출물**: Base `ea166e3bfee70b4ea44e856cd771d58ab3006ba2` ↔ Target `6819472c8a2637e8f87332a0cd42d1d0f992573e`(Target이 HEAD 조상, `git diff 6819472 HEAD -- src sql` 빈 diff 확인). 산출물 `artifacts/brand-logo-inner-outline/iteration-01/review.json`·`test.json` 스키마 검증 후 커밋 `acf8731`(`src/**` 미수정, 원격 push 안 함).
+- **판정 (`findings`, 차단 0건 · P4 1건)**: 기준 ① 규격 일치(흰 선 폭 9가 글자 모양으로 잘려 안쪽 4.5까지 보이고 불투명 선 폭 5가 안쪽 2.5를 덮어 2.5~4.5 구간의 두께 2 선만 남음) ② `useId` 기반 `clipPath` id가 인스턴스마다 고유(테스트 포함) ③ `role="img"` 이름 `가챠노트`, `dom-accessibility-api` 표준 계산에서 제목·링크 이름 모두 `가챠노트` ④ 실제 빌드를 정적 서버로 열어 24px·28px, 다크·라이트를 5배 확대해 확인(잘림·여백 이상 없음) ⑤ 검증 통과.
+- **P4 `R126-REV-001`(선택)**: 제목·링크 접근성 이름을 확인하는 테스트가 없음(`brand-logo.test.tsx:6`) → `getByRole('heading'|'link', { name: '가챠노트' })` 테스트 추가, 내부 `<text>`에 `aria-hidden` 병기 권장. 브라우저 패널 트리는 내부 `<text>` 4개를 따로 보여 제목 이름이 4번 반복돼 보였으나 표준 계산에서는 재현되지 않아 실제 스크린리더 동작은 미검증임.
+- **참고(비차단)**: 규격이 글자 크기 100 기준이라 상단바 24px(1배 화면)에서는 안쪽 선 두께가 약 0.5px로 흐리게 보임(2배 이상 화면에서는 1px). 설계 결정에 따른 값임.
+- **검증(실행함)**: `tsc` 0, lint 0, Vitest 96파일/1265개, `npm run build`(실제 anon 환경, CSP 29 HTML), 빌드 CSS에 `stroke-primary`·`fill-primary` 생성 확인. 사용자가 새 사이트에서 다크·라이트 로고 표시를 확인함. `main` 직접 수정이라 병합 없음.
+- **후속**: `R126-REV-001`은 선택(`docs/to-do.md` 반영은 사용자 지목 시).
 

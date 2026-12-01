@@ -7,6 +7,45 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 이전 Run 기록 (완료): `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))*
+
+- **Run ID**: `r125-gachanote-rename` **(완료, `main` 병합 `3395b91`, Step 3 전환 완료 2026-12-01)** · **Orchestrator·Reviewer**: Claude Opus `High` · **Maker**: Claude Sonnet `Medium`
+- **Worktree 경로**: `.worktrees/r125-gachanote-rename` (브랜치 `collab/r125-gachanote-rename`, 매니페스트 `artifacts/r125-gachanote-rename/run.json`, 미삭제·원격 미push)
+- **Base / Target**: `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ `b49d43d16381c2b350c3703a2991a87558163b27` *(Step 2 산출물 `a830e34`, `main` 병합 `3395b91`)*
+- **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **운영 결과**: 웹 주소 `https://gacha-note.pages.dev`(`gachanote`는 선점돼 변경), 데스크톱 `desktop-v0.5.0`(`com.gachanote.app`, 버전 커밋 `4bbaa62`), 옛 Pages 프로젝트 `chronoledger` 삭제(배포 207개 정리 후), Supabase·Search Console 옛 설정 정리.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: b49d43d)`** | **Claude Sonnet (`Medium`)** | 이름·식별자 변경(48개 파일), 테스트·`cargo check` | `handoff-archive.md` 참조 |
+| **2** | **`✅ DONE (main 병합 3395b91)`** | **Claude Opus (`High`)** | 리뷰 `clean`·재검증·병합 | `handoff-archive.md` 참조 |
+| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** (+ Opus: 옛 프로젝트 삭제) | 새 Pages 프로젝트·Supabase·Edge Function 재배포·푸시 구독 정리·새 주소 확인·데스크톱 재설치·Search Console·옛 설정 정리 | Run 종료 |
+
+#### 📝 `r125-gachanote-rename` 핵심 요약 (2026-12-01)
+
+- **변경**: 화면 이름 `가챠노트`, 데스크톱 `GachaNote`·`com.gachanote.app`, 딥링크 `gachanote://`, 저장 키·캐시·내보내기 이름 `gachanote`. 개발 코드명 `ChronoLedger`와 업데이트 주소는 유지.
+- **전환 중 확인한 것**: 새 프로젝트 첫 배포는 환경 변수 누락으로 P9 빌드 실패(의도대로), 데스크톱 첫 릴리스는 버전 불일치로 워크플로 검사에서 막혀 0.5.0 커밋 후 재시도함. 배포 100개 초과 프로젝트는 대시보드에서 삭제되지 않아 `cf` CLI로 처리함.
+
+### 🗂️ 이전 리뷰 과제 기록 (완료): `avatar-blob-url-ownership` *(`R124` 아바타 공유 Blob URL 해제 수정 독립 리뷰 · `main` 직접 수정)* · **등록**: Claude Opus `High` *(2026-12-01)*
+
+- **배경**: 관리자 페이지 진입 후 설정 화면 프로필 사진이 깨지던 문제(공유 캐시 Blob URL을 `topbar.tsx`가 해제)를 Opus가 직접 요청으로 결정·구현함. `.agents/rules/collaboration.md` §2.1-5에 따라 구현은 다른 모델이 리뷰함(브라우저 수명 주기 → Opus·Neon 소관).
+- **리뷰 범위**: Base `ed2c846`(결정 커밋) ↔ Target `b8e3eca`(구현 커밋). 변경 파일: `src/components/layout/topbar.tsx`·`.test.tsx`, `src/components/profile/profile-avatar-card.tsx`·`.test.tsx`. 결정: `docs/spec/revisions_and_decisions.md` 「2026-12-01 결정 갱신 (개인 아이콘 Blob URL 소유권)」, `docs/known-pitfalls.md` 56번.
+- **확인 기준**: ① `downloadUserIcon`·`downloadProfileAvatar`·`getCustomCharacterIconUrl`로 받은 URL을 해제하는 호출부가 `src/**`에 남지 않음 ② `storage-upload.ts` 캐시는 교체·삭제·`clearUserIconCache()`에서만 해제함 ③ 화면이 직접 `createObjectURL`로 만든 URL 해제는 그대로임 ④ 회귀 테스트 2건이 수정 전 코드에서 실패함 ⑤ `tsc`·lint·Vitest·`npm run build` 통과.
+- **산출물**: `artifacts/avatar-blob-url-ownership/iteration-01/review.json`·`test.json`(`run_id`·`base_sha`·`target_sha`는 이 절 값 사용, 매니페스트 없음). `main` 직접 수정이라 워크트리·병합 없음, 리뷰어는 `src/**`를 고치지 않음. P1~P2 발견 시 수정 행을 추가하고 `R116`은 대기 유지.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 740da7ce431a2c154e545c07af877e87a703fb08)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex, Fallback 2: Claude Sonnet `Medium`)* | Reviewer: 위 범위 정적 리뷰·재검증, 산출물 커밋, 루트 `docs/handoff.md`·`progress.md` 기록 | 확인 기준 ①~⑤ 통과, 차단 0건(비차단 P4 2건: `R124-REV-001`·`002`). `R116` Step 1 `▶ READY` 전환 |
+| **2** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | 배포 후 관리자 페이지 진입 → 설정 화면 아바타(GIF 포함) 정상 표시 확인 | 사용자가 정상 표시 확인함 |
+
+#### 📝 `avatar-blob-url-ownership` Step 1 리뷰 완료 기록 (Gemini 4 Neon `High`, 2026-12-01)
+
+- **리뷰 범위·산출물**: Base `ed2c84653f331053e6fbe1ec90fac1b3d27ebe3a` ↔ Target `b8e3eca32177f0f7e6879f5f64b5801011e75600` (`git merge-base --is-ancestor` 확인 및 `git diff b8e3eca HEAD -- src sql` 빈 diff 확인), 산출물 `artifacts/avatar-blob-url-ownership/iteration-01/review.json`·`test.json` 스키마 검증 후 커밋 `740da7c`(원격 push 안 함, `src/**` 미수정).
+- **판정 (`findings`, 차단 0건 · P4 2건)**:
+  - 확인 기준 ①~⑤ 충족 확인(`downloadUserIcon`·`downloadProfileAvatar`·`getCustomCharacterIconUrl` 호출부 전체 `revokeObjectURL` 제거, `storage-upload.ts` 캐시 교체·삭제·`clearUserIconCache` 단독 해제, 화면 직접 `createObjectURL` 해제 유지, `ed2c846` 대비 회귀 테스트 2건 실패 조건 정적 대조 완료).
+  - 비차단 후속 `P4`: `R124-REV-001`(`profile-avatar-card.tsx:45` 업로드 직후 `URL.createObjectURL(blob)` 직접 생성분 미해제 — `downloadProfileAvatar` 캐시 재사용 또는 로컬 URL만 추적 해제 권장), `R124-REV-002`(`auth-context.tsx:94` `SIGNED_OUT` 시 `clearUserIconCache()` 미호출 — 결정 문서 정합용 선택 보완) → **2026-12-01 사용자 직접 요청으로 Gemini 4 Neon `High`가 2건 모두 `main` 반영 완료함**(원격 미push).
+- **동적 검증 (전부 통과)**: `npx tsc --noEmit`, `npm run lint`(경고·오류 0), 대상 회귀 테스트 3파일 32건, 전체 `npx vitest run`(92파일 1,231건 PASS), `npm run build`(17/17 정적 페이지·CSP 14 HTML 주입). 미실행: 배포 후 관리자→설정 실화면 확인(Step 2 사용자 대상).
+
 ### 🗂️ 완료 Run 기록: `r125-gachanote-rename` 상세 기록 *(2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run)*
 
 #### 📝 `r125-gachanote-rename` Step 1 완료 기록 (Claude Sonnet `Medium`, 2026-12-01)
