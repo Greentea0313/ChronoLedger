@@ -24,8 +24,8 @@
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 4b9dcb19c033d4d58292ac60a0131deccebb9d7c)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | **`🔄 IN_PROGRESS (main 병합 75750fa, 재검증·문서 마감 남음)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
-| **3** | `⏳ WAITING` | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회(`step=payment_roundtrip status=ok` 로그 및 테스트 계정 총자산·포인트 잔액 변동 0원/0P 확인, `128-8`) | 추가 Secret 등록 불필요, Step 2 병합 후 안내함 |
+| **2** | **`✅ DONE (SHA: 37225e8aacf6ca6f8a4897d9893bd11ab37717b4, main 병합 75750fa)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
+| **3** | **`▶ READY`** | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회(`step=payment_roundtrip status=ok` 로그 및 테스트 계정 총자산·포인트 잔액 변동 0원/0P 확인, `128-8`) | 추가 Secret 등록 불필요, Step 2 병합 후 안내함 |
 
 #### 📝 `r128-simulation-payment-roundtrip` Step 1 완료 기록 (GPT Codex)
 
@@ -35,7 +35,15 @@
 - **검증**: `npx tsc --noEmit`, `npm run lint`, `npm run test -- --run`(97파일·1,284건), `npm run build`, `git diff --check` 통과함. 빌드는 로컬 공개 환경설정을 사용했으며 실제 workflow 수동 실행은 하지 않음.
 - **남은 작업**: Step 2 독립 리뷰·재검증·`main` 병합 후 사용자의 workflow 수동 실행 확인임.
 
-> **다음 단계**: **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* 에 `"인수인계 문서를 확인해"`를 입력해 `R128` Step 2 리뷰를 진행함.
+#### 📝 `r128-simulation-payment-roundtrip` Step 2 완료 기록 (Claude Opus `High` Reviewer)
+
+- **범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Target `4b9dcb19c033d4d58292ac60a0131deccebb9d7c`. 이 PC에 워크트리가 없어 `origin/collab/r128-simulation-payment-roundtrip`에서 복원함. 산출물 커밋 `37225e8aacf6ca6f8a4897d9893bd11ab37717b4`(`run.json` `target_sha` 기입), `main` 병합 `75750fa`(`--no-ff`, 병합 후 `scripts/ops`가 Target과 동일). 원격: push 안 함.
+- **정적 리뷰**: P1~P3 없음, 비차단 P4 2건. 공유 계정 보존(재무 행 있으면 `set_user_finance_settings` 미호출, 지갑 설정 RPC 미호출), 제목·메모·상태 4중 조건 복구, 결제·환불 후 잔액 단언, `finally`의 실제 상태 재조회 후 환불/취소, RPC 4종 화이트리스트(코드 내 `.rpc(` 7곳 모두 리터럴·허용 이름), `p_memo` 보존(`coalesce(p_memo, memo)`)으로 다음 실행 복구 조건 유지, 최상위 `catch` 정화(`R127-REV-002`) 확인함.
+  - `R128-REV-001`(P4): `finally`의 환불·취소 RPC가 `{ error }`를 확인하지 않아 정리 실패가 로그에 남지 않음(다음 실행 `pre_cleanup`이 복구함).
+  - `R128-REV-002`(P4): 화이트리스트 테스트가 리터럴 RPC 이름만 수집해 이후 변수 이름 호출을 놓칠 수 있음.
+- **검증 (실제 실행)**: Target과 병합 커밋 각각 `tsc`·`lint`·Vitest 97파일 1,284개(시뮬레이션 테스트 15개)·`next build` 34/34·CSP 29개 통과, `src`·`sql`·`src-tauri`·`.github` 변경 0건. 병합 커밋은 `main` 작업 트리의 다른 세션 미커밋 변경을 피하려고 임시 워크트리에서 검증 후 삭제함. 빌드는 `R116` 공개 페이지가 빌드 때 Supabase를 조회해 로컬 `.env.local` 공개 값으로 실행함(더미 URL은 실패). 실제 `workflow_dispatch` 실행은 Step 3 사용자 범위.
+
+> **다음 단계**: **사용자** Step 3 — `main` push 후 GitHub `Actions → Usage Simulation Bot → Run workflow` 1회 실행해 `step=payment_roundtrip status=ok`와 테스트 계정 총자산·포인트 변동 0원/0P 확인.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
