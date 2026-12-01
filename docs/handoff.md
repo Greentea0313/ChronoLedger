@@ -54,9 +54,19 @@
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `Maker`: 수용 기준 ①~⑤ 구현·커밋(`main`), Target SHA를 이 블록과 행에 기록 | 허용: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md`(자기 항목만) |
-| **2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
+| **1** | **`✅ DONE (SHA: 5848c68acd197e59ab0c03e31d5bee3e297130c5)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `Maker`: 수용 기준 ①~⑤ 구현·커밋(`main`), Target SHA를 이 블록과 행에 기록 | 허용: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md`(자기 항목만) |
+| **2** | `▶ READY` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | `Reviewer`: Base ↔ Target 정적 리뷰(`main` Run이라 `review.json`·`test.json` 대신 이 블록에 기록), `tsc`·`lint`·Vitest·`next build` | Step 1 완료 후 |
 | **3** | `⏳ WAITING` | **사용자** | `main` push(다음 workflow 실행부터 반영, 별도 확인 불필요) | Step 2 후 |
+
+- **Target SHA (Step 1)**: `5848c68acd197e59ab0c03e31d5bee3e297130c5`임.
+
+#### 📝 `r128-p4-followups` Step 1 완료 기록 (2026-12-01, GPT Codex Maker)
+
+- **Target SHA**: `5848c68acd197e59ab0c03e31d5bee3e297130c5`임. main 직접 Run이며 원격 push 안 함.
+- **변경 파일**: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts` 두 파일만 커밋함. 다른 세션의 calendar UI 및 `docs/progress.md` 변경은 보존함.
+- **구현**: `finally` 보상 환불·취소 RPC의 반환 `{ error }`와 예외를 감지해 `step=payment_cleanup status=failed reason=...` 정화 경고를 남김. 경고 처리 중 원래 실패·`signOut` 흐름을 덮지 않음. RPC 호출 개수와 리터럴 RPC명 일치 테스트를 추가해 동적 이름 호출을 차단함.
+- **검증**: tsc·lint·전체 Vitest 97파일 1,288건·build 34/34와 CSP 29개·diff check 통과함. 최초 일반 권한 build는 `.next` 쓰기 `EPERM`; 권한 허용 재실행은 통과함. 최종 코드 다듬기 후 tsc·lint·대상 Vitest 18건·diff check 재통과함.
+- **남은 작업**: Step 2 `Claude Opus High` 정적 리뷰·검증, Step 3 사용자 `main` push 후 workflow 수동 실행임.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
