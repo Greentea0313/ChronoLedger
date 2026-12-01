@@ -24,6 +24,9 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
       NEXT_TELEMETRY_DISABLED: 1
+      # R116: the public game pages are built from live Supabase data and fail the build when it is unreachable (production).
+      # CI uses the placeholders above, so it opts in to an empty catalog. Never set this in release/deploy builds.
+      PUBLIC_CATALOG_ALLOW_EMPTY: 1
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1

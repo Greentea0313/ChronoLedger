@@ -5,10 +5,13 @@ import {
   addMonthsToDateString,
   fetchPublicCharacterNames,
   fetchPublicGames,
+  EMPTY_CATALOG_PLACEHOLDER_ID,
   fetchPublicSchedules,
   getPublicCatalog,
+  getStaticGameIds,
   getSiteUrl,
   groupSchedulesByScope,
+  isEmptyCatalogAllowed,
   latestUpdatedAt,
   resetPublicCatalogCacheForTests,
   resolveOgImage,
@@ -170,6 +173,32 @@ describe("public-catalog 조회 (116-2)", () => {
   it("HTTP 오류는 던진다 (P9: 빌드 실패)", async () => {
     fetchMock.mockImplementation(() => Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve([]) }))
     await expect(fetchPublicSchedules()).rejects.toThrow("HTTP 401")
+  })
+
+  it("PUBLIC_CATALOG_ALLOW_EMPTY=1이면 조회 실패 때 빈 카탈로그로 계속 진행하고 경고한다 (CI 전용)", async () => {
+    vi.stubEnv("PUBLIC_CATALOG_ALLOW_EMPTY", "1")
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError("fetch failed")))
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const catalog = await getPublicCatalog()
+    expect(catalog.games).toEqual([])
+    expect(catalog.schedulesByGame.size).toBe(0)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("PUBLIC_CATALOG_ALLOW_EMPTY"))
+    warn.mockRestore()
+  })
+
+  it("옵트아웃은 정확히 1일 때만 켜지고 그 밖의 값에서는 네트워크 오류도 던진다", async () => {
+    vi.stubEnv("PUBLIC_CATALOG_ALLOW_EMPTY", "true")
+    expect(isEmptyCatalogAllowed()).toBe(false)
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError("fetch failed")))
+    await expect(getPublicCatalog()).rejects.toThrow("fetch failed")
+  })
+
+  it("정적 경로: 게임이 있으면 그 ID, 비었으면 옵트아웃일 때만 자리표시 경로 1개", () => {
+    expect(getStaticGameIds({ games: [{ id: "g1", name: "n", default_icon_url: null }] })).toEqual(["g1"])
+    expect(getStaticGameIds({ games: [] })).toEqual([])
+    vi.stubEnv("PUBLIC_CATALOG_ALLOW_EMPTY", "1")
+    expect(getStaticGameIds({ games: [] })).toEqual([EMPTY_CATALOG_PLACEHOLDER_ID])
+    expect(getStaticGameIds({ games: [{ id: "g1", name: "n", default_icon_url: null }] })).toEqual(["g1"])
   })
 
   it("환경 변수가 없으면 던진다", async () => {

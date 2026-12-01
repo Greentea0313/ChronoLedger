@@ -2,7 +2,15 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getKstToday } from "@/lib/dashboard-date"
-import { getPublicCatalog, getSiteUrl, groupSchedulesByScope, resolveOgImage } from "@/lib/public-catalog"
+import {
+  EMPTY_CATALOG_PLACEHOLDER_ID,
+  getPublicCatalog,
+  getSiteUrl,
+  getStaticGameIds,
+  groupSchedulesByScope,
+  isEmptyCatalogAllowed,
+  resolveOgImage,
+} from "@/lib/public-catalog"
 import { PublicGameSchedules } from "./public-game-schedules"
 
 // P1: 빌드 시점에 전체 게임 페이지를 만들고, 이후 추가된 게임은 다음 배포 때 생긴다.
@@ -14,7 +22,7 @@ interface PageProps {
 
 export async function generateStaticParams() {
   const { games } = await getPublicCatalog()
-  return games.map((game) => ({ gameId: game.id }))
+  return getStaticGameIds({ games }).map((gameId) => ({ gameId }))
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -36,7 +44,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PublicGamePage({ params }: PageProps) {
   const catalog = await getPublicCatalog()
   const game = catalog.games.find((item) => item.id === params.gameId)
-  if (!game) notFound()
+  if (!game) {
+    // CI 옵트아웃 빌드의 자리표시 경로만 빈 안내를 그린다. 그 밖의 없는 게임은 404다.
+    if (isEmptyCatalogAllowed() && params.gameId === EMPTY_CATALOG_PLACEHOLDER_ID) {
+      return <main className="mx-auto max-w-3xl px-4 py-8 text-content-secondary">공개 게임 데이터를 불러오지 못한 빌드입니다.</main>
+    }
+    notFound()
+  }
   const schedules = catalog.schedulesByGame.get(game.id) ?? []
   const characterNames: Record<string, string> = {}
   schedules.forEach((schedule) => {

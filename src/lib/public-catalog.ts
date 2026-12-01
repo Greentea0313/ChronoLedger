@@ -108,10 +108,35 @@ async function loadCatalog(): Promise<PublicCatalog> {
   return { games, schedulesByGame, characterNames }
 }
 
+/**
+ * CI 전용 옵트아웃: `PUBLIC_CATALOG_ALLOW_EMPTY=1`이면 조회 실패 때 빈 카탈로그로 계속 진행한다.
+ * CI는 가짜 Supabase 주소로 빌드하므로 필요하다. 운영·릴리스 빌드에는 이 변수를 두지 않아 P9(조회 실패 = 빌드 실패)가 그대로 적용된다.
+ */
+export function isEmptyCatalogAllowed(): boolean {
+  return process.env.PUBLIC_CATALOG_ALLOW_EMPTY === "1"
+}
+
+/** 옵트아웃 빌드에서 카탈로그가 비면 Next가 빈 `generateStaticParams()`를 "없음"으로 보므로 대신 쓰는 자리표시 경로. */
+export const EMPTY_CATALOG_PLACEHOLDER_ID = "empty-catalog"
+
+/** 정적 export가 만들 `gameId` 목록. 카탈로그가 비었고 옵트아웃이 켜져 있을 때만 자리표시 경로 1개를 돌려준다. */
+export function getStaticGameIds(catalog: Pick<PublicCatalog, "games">): string[] {
+  if (catalog.games.length > 0) return catalog.games.map((game) => game.id)
+  return isEmptyCatalogAllowed() ? [EMPTY_CATALOG_PLACEHOLDER_ID] : []
+}
+
 /** 한 번의 빌드 안에서 여러 페이지가 같은 결과를 쓰도록 첫 조회 결과를 재사용한다. */
 export function getPublicCatalog(): Promise<PublicCatalog> {
   if (!catalogPromise) {
     catalogPromise = loadCatalog().catch((cause: unknown) => {
+      if (isEmptyCatalogAllowed()) {
+        console.warn(
+          `[R116] public catalog fetch failed; continuing with an empty catalog because PUBLIC_CATALOG_ALLOW_EMPTY=1: ${
+            cause instanceof Error ? cause.message : String(cause)
+          }`,
+        )
+        return { games: [], schedulesByGame: new Map(), characterNames: new Map() }
+      }
       catalogPromise = null
       throw cause
     })
