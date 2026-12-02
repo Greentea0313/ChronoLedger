@@ -7,6 +7,26 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 완료 Run 기록: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 + `r128-p4-followups`)*
+
+- **Run ID**: `r128-simulation-payment-roundtrip` **(완료, `main` 병합 `75750fa`, Step 3 수동 실행 확인 2026-12-01)** · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **Maker**: GPT Codex · **Reviewer**: Claude Opus `High`
+- **Worktree 경로**: `.worktrees/r128-simulation-payment-roundtrip` (브랜치 `collab/r128-simulation-payment-roundtrip`, 매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)
+- **Base / Target**: `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` *(산출물 `37225e8`, `main` 병합 `75750fa`)*
+- **후속 Run**: `r128-p4-followups`(`main` 직접) — Base `a0fa679` ↔ Target `5848c68`(GPT Codex), 리뷰 clean(Claude Opus), `R128-REV-001·002` 해소.
+- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md). Step 기록 상세는 `docs/archive/handoff-archive.md`로 옮김.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 4b9dcb19c033d4d58292ac60a0131deccebb9d7c)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | `scripts/ops/usage-simulation-core.mjs`·`usage-simulation.mjs`·`usage-simulation.test.ts` 확장(`user_finances` 기존 행 보존/미존재 시 `(0,0)` 초기화, `PLANNED` → `process_expense_payment`(`-1000원`/`+10P`) → `refund_expense_payment`(`before === after`), `title="[SIM-BOT] payment-check"`+`memo="[SIM-BOT] roundtrip"` 격리 `pre_cleanup`/`finally` 이중 복구, 4종 RPC 화이트리스트, `R127-REV-002` `sanitizeReason` 로그 정화), Vitest·`tsc`·`lint`·`build` | 명세 §2~§3(`128-1`~`128-7`). 허용 파일: `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.mjs`, `scripts/ops/usage-simulation.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`✅ DONE (SHA: 37225e8aacf6ca6f8a4897d9893bd11ab37717b4, main 병합 75750fa)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer: 공유 계정 자산 비침해 경계, 전후 잔액 일치 단언, `pre_cleanup`/`finally` 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·Vitest·`next build`)·통과 시 `main` 병합·문서 마감 | `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 변경 0건 확인. 허용: `artifacts/r128-simulation-payment-roundtrip/**`, 루트 운영 문서 |
+| **3** | **`✅ DONE (2026-12-01, 사용자 확인)`** | **사용자** | `main` push 후 `workflow_dispatch` 수동 실행 1회 | 모든 단계 `status=ok`(`step=payment_roundtrip status=ok` 포함). 잔액 전후 일치는 봇이 단언하고 통과함 |
+
+#### 📝 `r128-simulation-payment-roundtrip` 핵심 요약 (2026-12-01)
+
+- **동작**: 시뮬레이션 봇이 `[SIM-BOT] payment-check` 예정 지출(1,000원)을 만들고 내 지갑 결제(총자산 -1,000원·구글플레이 +10P)로 확정한 뒤 즉시 환불해 총자산·포인트가 실행 전과 같은지 단언함. 공유 계정의 기존 재무·지갑 설정·다른 지출은 건드리지 않음. 중단 시 `finally`와 다음 실행 `pre_cleanup`이 봇 표식 지출만 복구하고, `finally` 정리 실패는 경고 로그로 남김.
+- **수동 실행 로그 (사용자, 2026-12-01)**: `web_check` 2건 200, `auth_sign_in`·`mute_notifications`·`pre_cleanup`·`memo_roundtrip`·`favorite_roundtrip`·`payment_roundtrip` 모두 `status=ok`, `read_dashboard games=14 schedules=50 user_games=14 expenses=0 unread=0`.
+- **열린 후속**: 없음(`R127`의 웹훅 강제 실패 알림 확인은 `R127` 항목에 남음).
+
 ### 📐 완료된 설계 이관 기록: `R130` 커스텀 UI 전면 통일 개편 (`SPEC_NEEDED`, 2026-12-02 이관)
 
 

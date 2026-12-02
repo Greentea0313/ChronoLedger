@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-12-02 (`R130-A` 공용 커스텀 UI 통일 1차 — `main` 병합 `06f9f5d`)
+
+- **공용 UI**: 브라우저·OS 기본 모양 대신 앱 테마를 따르는 `CustomSelect`·`DatePicker`·`TimePicker`·`Checkbox`·`Slider`·`FileUploadField`·`ConfirmDialog` 7종 추가. 모달 안에서 열어도 바깥 클릭·포커스·`Esc`·휠/터치 스크롤이 정상 동작함.
+- **적용 범위**: 지출·수입·구독·지갑·CSV 가져오기 모달, 캘린더 필터·배경 설정, 사이드바, 캐릭터·프리셋, 이미지 선택, 관리자 페이지·일정/게임 요청 모달의 네이티브 선택·체크박스·날짜·시각 입력을 교체함. 내 게임·지출 화면 잔여분은 `R130-B`에서 처리 예정.
+
 ## 2026-12-02 (`R129` 구독 게임 정렬 순서 DB 저장 — `main` 병합 `3f2441f`)
 
 - **DB**: `user_games.sort_order`(NULL 또는 1 이상)·정렬 인덱스와 본인 구독 게임 순서를 한 번에 저장하는 `SECURITY INVOKER` RPC `reorder_user_games(UUID[])` 추가(`MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, 운영 적용 필요).
