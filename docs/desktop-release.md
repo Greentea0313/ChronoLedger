@@ -24,7 +24,7 @@ Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 결
   git diff --name-only (git describe --tags --abbrev=0 --match "desktop-v*") HEAD -- src public src-tauri next.config.mjs tailwind.config.ts scripts/inject-csp.mjs package.json package-lock.json
   ```
 
-- **알림 규칙**: 릴리스가 필요한 변경을 커밋한 작업자는 최종 보고에 `🖥️ 데스크톱 릴리스 필요`를 적음. 이유(바뀐 영역), 현재 버전과 제안 버전, 이 문서 §2 절차를 함께 적음. 여러 커밋이 쌓여도 릴리스는 한 번이면 됨. 웹 push가 먼저이고, 태그는 버전을 올린 커밋에 붙임.
+- **알림 규칙**: 릴리스가 필요한 변경을 커밋한 작업자는 최종 보고에 `🖥️ 데스크톱 릴리스 필요`와 이유(바뀐 영역)만 적음. 버전·절차는 적지 않음 — 사용자가 루트의 `release.bat`(`scripts/release-desktop.ps1`)으로 릴리스함. 여러 커밋이 쌓여도 릴리스는 한 번이면 됨.
 
 ## 2. 새 버전 릴리스
 
