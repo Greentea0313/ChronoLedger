@@ -11,7 +11,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Vitest](https://img.shields.io/badge/Tests-1278_Passed-729B1B?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-1288_Passed-729B1B?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -174,7 +174,7 @@ flowchart TD
 | **Desktop** | **Tauri v2** | Windows 데스크톱 앱, 딥링크 로그인, OS 알림·트레이, GitHub Releases 자동 업데이트 |
 | **Client Storage**| **IndexedDB** | 최대 50MB 캐릭터 배경 일러스트 로컬 영구 보관 |
 | **Application** | **PWA (Service Worker)** | 모바일 홈 화면 설치 지원, 오프라인 네트워크 감지 방어 |
-| **Testing** | **Vitest & RTL** | 단위 및 컴포넌트 통합 테스트 (97개 파일 · 1,278개 전원 통과, 2026-12-02 기준) |
+| **Testing** | **Vitest & RTL** | 단위 및 컴포넌트 통합 테스트 (97개 파일 · 1,288개 전원 통과, 2026-12-02 기준) |
 
 ---
 
@@ -248,7 +248,7 @@ npm run test
 ### 테스트 현황
 
 - **테스트 러너**: Vitest 5 & React Testing Library
-- **통과 테스트 수**: **97개 테스트 파일 / 총 1,278개 테스트 100% 통과 (0 failed, 2026-12-02 기준)**
+- **통과 테스트 수**: **97개 테스트 파일 / 총 1,288개 테스트 100% 통과 (0 failed, 2026-12-02 기준)**
 - **주요 검증 영역**:
   - `payment-calculations`: 복합 포인트/할인 계산 및 네이버페이 올림 충전 로직
   - `desktop-calendar` & `mobile-drawer`: 반응형 글래스모피즘 렌더링 및 모바일 인터랙션
