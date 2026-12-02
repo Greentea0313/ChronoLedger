@@ -11,12 +11,21 @@
 
 - **현재 알림 없음**
 
-### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED` — `R129` 병행·후속 Run 후보)
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED` — `R130` 병행·후속 Run)
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | 명세 확정 대기 |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 `R129`와 파일이 겹치지 않는 병행 Run 또는 후속 Run을 등록함 | `⏳ Step 1 완료 대기` |
+| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 (`U1`~`U4`, `130A-1`~`7`·`130B-1`~`4`, `src/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3~§5 근거로 `R129`와 파일 충돌이 0건인 1차 병행 Run `r130a-custom-ui-foundation-and-modals` 격리 워크트리(`New-CollaborationRun.ps1`) 및 Step 1~4(`Gemini 4 Neon High` 프리미티브 → `Gemini 4 Hydrogen Medium` 모달·위젯 → `Claude Sonnet Medium` admin·건의 폼 → `Claude Opus High` 리뷰·병합)를 등록하고, 2차 `R130-B`(`games`·`expenses`, `R129`·`R130-A` 병합 후 착수)를 예약 요약표에 기재한 뒤 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R130-A` 병행 Run 등록 대기 |
+
+#### 📝 `R130` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
+
+- **확정 문서**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) (`R130-A` 비충돌 병행 Run + `R130-B` 후속 Run, DB·외부 패키지 변경 없음, 각 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정**:
+  - `U1` (2단계 병행·후속 분할): `R129`와 겹치는 파일이 `games/page.tsx`·`expenses/page.tsx` 단 2개뿐임을 실측해, 비충돌 공용 UI+14개 화면·모달(`R130-A`)을 먼저 병행 진행하고 `R129`·`R130-A` 병합 직후 나머지 2개 화면+전역 위젯 0건 회귀 테스트(`R130-B`)로 마감함.
+  - `U2` (`<select>` 42건): 열림 목록까지 가챠노트 커스텀 팝오버(`CustomSelect`)로 전면 교체해 OS 기본 `<option>` 메뉴를 제거함(빈 값 `""` 지원, 키보드 탐색, 기존 Vitest 호환 브리지 포함).
+  - `U3` (`date`·`time` 및 특수 입력·시스템 창): `DatePicker`(8건)·`TimePicker`(5건) 커스텀 달력·시각 팝오버+직접 타이핑 하이브리드 적용, `Checkbox`(19건)·`Slider`(2건)·`FileUploadField`(노출 2건)·`ConfirmDialog`(`alert`/`confirm` 8건) 전면 커스텀화, Radix `DialogContent` 내부 포털(`data-gachanote-floating-portal`) 외부 클릭·포커스·`Escape` 계층 분리 가드 명세.
+  - `U4` (색상 및 예외): Google 공식 로그인 버튼 흰 배경(`auth/page.tsx`)과 도메인 구분 배지(즐겨찾기 금색 별·1~3위 메달·`CONTENTS` 일정 유형 색)는 보존하고, 일반 수익 버튼(`emerald-600`)과 지갑 이력 상태 배지는 시맨틱 토큰(`success`·`info`)으로 통일함.
 
 #### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
 
@@ -42,7 +51,7 @@
 - **명세**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
 - **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3).
-- **병행·후속 Run**: UI 기본 CSS 통일 개편(`SPEC_NEEDED`)은 Carbon 명세 확정 후 파일 비충돌 범위 병행 또는 `R129` 후속 Run으로 연결함.
+- **병행·후속 Run**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 완료 — 비충돌 1차 `R130-A`는 병행 Run으로 진행하고, 겹치는 2개 화면(`games`·`expenses`) `R130-B`는 `R129`·`R130-A` `main` 병합 후 착수함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -51,7 +60,7 @@
 | **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | Step 3 병합 후 안내함 |
 
-> **다음 단계**: **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)* 로 `R129` Step 1 🐳 SQL 구현을 진행하고, 병행으로 **`Gemini 4 Carbon (High — 도구에서 High 선택)`** 에서 UI 기본 CSS 통일 개편 `SPEC_NEEDED` 명세를 확정할 수 있음.
+> **다음 단계**: ① **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 에서 위 `SPEC_NEEDED` 순서 2(`R130-A` 비충돌 병행 Run `r130a-custom-ui-foundation-and-modals` 등록)를 진행하고, ② 병행으로 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)* 에서 `R129` Step 1 🐳 SQL 구현을 진행할 수 있음.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
