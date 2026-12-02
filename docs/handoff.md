@@ -17,17 +17,33 @@
 
 - **워크트리·브랜치**: `.worktrees/r130a-custom-ui-foundation-and-modals`, `collab/r130a-custom-ui-foundation-and-modals` *(매니페스트 `artifacts/r130a-custom-ui-foundation-and-modals/run.json`)*
 - **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §2~§5(`130A-1`~`130A-7`). DB·외부 패키지 변경 없음(🐳 불필요).
-- **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 Target SHA ↔ Step 2 Target SHA ↔ Step 3 Target SHA*(완료 시 기록)*.
+- **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 `fb60345433af8dacca94cdf9de3b485eabf7003d` ↔ Step 2 `5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f` ↔ Step 3 Target SHA*(완료 시 기록)*.
 - **`R129` 비충돌 경계 (`130A-1`)**: `game-order-storage*.ts`, `game-onboarding-modal*.tsx`, `dashboard/games/page*.tsx`, `dashboard/page*.tsx`, `dashboard/characters/page*.tsx`, `dashboard/expenses/page*.tsx` 수정 금지(`R130-B`에서 처리).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 공용 UI 프리미티브·스타일 기반: `globals.css`(`color-scheme`·`.gachanote-slider`), `dialog.tsx`(`data-gachanote-floating-portal` 외부 클릭·포커스·`Escape` 가드), `custom-select.tsx`, `date-picker.tsx`, `time-picker.tsx`, `checkbox.tsx`, `slider.tsx`, `file-upload-field.tsx`, `confirm-dialog.tsx` + 단위 테스트 | 명세 §2·§3.1 Step 1(`130A-1`~`130A-2`). 허용 파일: `src/app/globals.css`, `src/components/ui/dialog.tsx`, 신규 `src/components/ui/{custom-select,date-picker,time-picker,checkbox,slider,file-upload-field,confirm-dialog}.tsx` 및 `src/components/ui/*.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 모달·위젯 13종 전환: `expense-modal`, `expense-detail-modal`, `expense-import-modal`, `income-modal`(시맨틱 `success`), `subscription-modal`, `store-wallet-widget`, `store-wallet-adjust-history-modal`(시맨틱 `success`/`info`), `calendar-bg-customizer`(`Slider`), `calendar-game-filter`, `hero-sidebar`, `character-roster`, `preset-board`, `image-source-dialog` + 관련 테스트 | 명세 §3.1 Step 2(`130A-3`~`130A-6`). `R129` 대상 6종 수정 금지 |
-| **3** | `⏳ WAITING` | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`, Fallback 2: GitHub Copilot)* | 대형 폼 2종 전환: `src/app/admin/page.tsx`·`.test.tsx` + `src/components/game/request-submission-modal.tsx`·`.test.tsx`(40건 컨트롤 일괄 교체), `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §3.1 Step 3(`130A-3`~`130A-7`) |
+| **1** | **`✅ DONE (SHA: fb60345433af8dacca94cdf9de3b485eabf7003d)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 공용 UI 프리미티브·스타일 기반: `globals.css`(`color-scheme`·`.gachanote-slider`), `dialog.tsx`(`data-gachanote-floating-portal` 외부 클릭·포커스·`Escape` 가드), `custom-select.tsx`, `date-picker.tsx`, `time-picker.tsx`, `checkbox.tsx`, `slider.tsx`, `file-upload-field.tsx`, `confirm-dialog.tsx` + 단위 테스트 | 명세 §2·§3.1 Step 1(`130A-1`~`130A-2`). 허용 파일: `src/app/globals.css`, `src/components/ui/dialog.tsx`, 신규 `src/components/ui/{custom-select,date-picker,time-picker,checkbox,slider,file-upload-field,confirm-dialog}.tsx` 및 `src/components/ui/*.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`✅ DONE (SHA: 5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 모달·위젯 13종 전환: `expense-modal`, `expense-detail-modal`, `expense-import-modal`, `income-modal`(시맨틱 `success`), `subscription-modal`, `store-wallet-widget`, `store-wallet-adjust-history-modal`(시맨틱 `success`/`info`), `calendar-bg-customizer`(`Slider`), `calendar-game-filter`, `hero-sidebar`, `character-roster`, `preset-board`, `image-source-dialog` + 관련 테스트 | 명세 §3.1 Step 2(`130A-3`~`130A-6`). `R129` 대상 6종 수정 금지 |
+| **3** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`, Fallback 2: GitHub Copilot)* | 대형 폼 2종 전환: `src/app/admin/page.tsx`·`.test.tsx` + `src/components/game/request-submission-modal.tsx`·`.test.tsx`(40건 컨트롤 일괄 교체), `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §3.1 Step 3(`130A-3`~`130A-7`) |
 | **4** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Gatekeeper: `R130-A` 통합 정적 리뷰(`review.json`), `R129` 파일 수정 0건 확인(`130A-1`), `tsc`·`lint`·Vitest·`next build`(`test.json`), `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130a-custom-ui-foundation-and-modals/**`, 루트 운영 문서 |
 
-> **`R130-A` 다음 단계**: **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus High` / `Claude Sonnet Medium`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R130-A` Step 1 공용 UI 프리미티브를 구현함(`R129` Step 1 `GPT Codex`와 병행 가능).
+> **`R130-A` 다음 단계**: **`Claude Sonnet (Medium)`** *(Fallback 1: `Gemini 4 Hydrogen Medium`, Fallback 2: `GitHub Copilot`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R130-A` Step 3 대형 폼 2종 전환을 진행함(`R129` Step 2 `Gemini 4 Hydrogen Medium`과 병행 가능).
+
+#### 📝 `r130a-custom-ui-foundation-and-modals` Step 1 완료 기록 (Gemini 4 Neon `High`, 2026-12-02)
+
+- **Target SHA**: `fb60345433af8dacca94cdf9de3b485eabf7003d` (브랜치 `collab/r130a-custom-ui-foundation-and-modals`, 원격 브랜치: push 안 함)
+- **변경 파일 (12개, `R129` 비충돌 경계 준수)**: `src/app/globals.css`, `src/components/ui/dialog.tsx`, 신규 `src/components/ui/{custom-select,date-picker,time-picker,checkbox,slider,file-upload-field,confirm-dialog}.tsx`, 신규 `src/components/ui/{custom-select,date-time-picker,form-primitives}.test.tsx` (`run.json`·`sql/**`·`package.json`·`R129` 대상 6종 무변경)
+- **구현 요약**: `globals.css`에 `color-scheme` 유지 + `.gachanote-slider` 트랙/썸 시맨틱 스타일 추가; `dialog.tsx` `DialogContent`에 `[data-gachanote-floating-portal]` 외부 클릭·포커스·`Escape` 가드 추가(호출자 핸들러 체이닝 유지); `CustomSelect`(`<option>`/`<optgroup>`·`options`·`value=""`·`z-[80]` 포털·키보드·네이티브 `change` 브리지), `DatePicker`(`type="text"` 윤년·`min`/`max`·KST `오늘`·`지우기`·6주 달력 포털), `TimePicker`(`type="text"` `HH:MM`·2열 시/분 포털·`00분`/`30분` 단축), `Checkbox`(실제 `<input type="checkbox">` 유지), `Slider`(`--slider-progress`), `FileUploadField`(`sr-only` `<input type="file">`·`inputKey` 리셋), `ConfirmDialog`(`confirm`/`alert`·`danger`·비동기 확인) 구현.
+- **검증 결과 (워크트리 기준)**: `git diff --check` 통과, `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `npx vitest run` 100개 파일 1,308개 테스트 전원 통과(신규 3개 파일 17개 테스트로 `130A-2` `Dialog` 포털 상호작용·`Escape` 분리 검증 포함), `npm run build` 정적 내보내기 34/34 및 `postbuild` CSP 주입 29개 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
+- **미검증**: 실제 브라우저·데스크톱 화면 시각 확인 및 다크/라이트 수동 렌더링 점검은 미수행(Step 2~3 적용 후 확인 필요).
+
+#### 📝 `r130a-custom-ui-foundation-and-modals` Step 2 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-02)
+
+- **Target SHA**: `5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f` (브랜치 `collab/r130a-custom-ui-foundation-and-modals`, 원격 브랜치: push 안 함)
+- **변경 파일 (18개, `R129` 비충돌 경계 준수)**: 모달·위젯 13종(`expense-detail-modal.tsx`, `expense-import-modal.tsx`, `income-modal.tsx`, `expense-modal.tsx`, `subscription-modal.tsx`, `store-wallet-widget.tsx`, `store-wallet-adjust-history-modal.tsx`, `calendar-bg-customizer.tsx`, `calendar-game-filter.tsx`, `hero-sidebar.tsx`, `character-roster.tsx`, `preset-board.tsx`, `image-source-dialog.tsx`) + 테스트 5종(`expense-import-modal.test.tsx`, `expense-modal.test.tsx`, `subscription-modal.test.tsx`, `app/dashboard/expenses/page.test.tsx`, `app/dashboard/characters/page.test.tsx`) (`R129` 대상 6종·`sql/**`·`package.json`·`run.json` 무변경)
+- **구현 요약**: `<select>`→`CustomSelect`, `type="date"`→`DatePicker`, `type="checkbox"`→`Checkbox`, `type="range"`→`Slider`, 노출 `<input type="file">`→`FileUploadField`, `preset-board` `confirm()`·`hero-sidebar` `alert()`→`ConfirmDialog`, `income-modal`·`store-wallet-adjust-history-modal` 원시 `emerald`/`blue`/`green` 클래스→시맨틱 `success`/`info` 토큰으로 전환함(`character-roster` 즐겨찾기 `amber-400` 및 `calendar-bg-customizer` 숨겨진 파일 input은 명세 `U4`·§3.1에 따라 유지).
+- **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `git diff --check` 통과, `npx vitest run` 100개 파일 1,308개 테스트 전원 통과, `npm run build` 정적 내보내기 34/34 및 `postbuild` CSP 주입 29개 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
+- **미검증**: 실제 브라우저·데스크톱 UI 수동 렌더링·키보드 탐색 점검은 미수행(Step 3~4 완료 후 확인 필요).
 
 
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
@@ -47,7 +63,7 @@
 
 > **R129 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)* 으로 `"인수인계 문서를 확인해"`를 입력해 Step 2 UI·Helper·Tests를 진행함.
 >
-> **병행 실행 안내**: ① `R129` Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)*, ② `R130-A` Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)* 각각 `"인수인계 문서를 확인해"`로 진행 가능함.
+> **병행 실행 안내**: ① `R129` Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)*, ② `R130-A` Step 3 **`Claude Sonnet (Medium)`** *(Fallback 1: `Gemini 4 Hydrogen Medium`, Fallback 2: `GitHub Copilot`)* 각각 `"인수인계 문서를 확인해"`로 진행 가능함.
 
 #### 📝 `r129-user-game-sort-order` Step 1 완료 기록
 
