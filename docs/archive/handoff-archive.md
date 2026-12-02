@@ -7,6 +7,34 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 📐 완료된 설계 이관 기록: `R129` 구독 게임 정렬 순서 DB 저장 (`SPEC_NEEDED`, 2026-12-02 이관)
+
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 아래 `요구사항 접수 기록`의 구독 게임 정렬 순서 DB 저장 스키마·RLS/RPC·기존 `localStorage` 이관·다른 화면 적용 범위 및 수용 기준을 명세함 | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) 확정 (`U1`~`U3`·`A1`, `129-1`~`129-9`, `src/**`·`sql/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §4·§5 근거로 `r129-user-game-sort-order`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·타입 🐳 → Step 2 `Gemini 4 Hydrogen Medium` 공용 헬퍼·4개 화면·온보딩·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 적용·데스크톱 릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | Run 등록 대기 |
+
+#### 📝 `R129` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
+
+- **확정 문서**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) (`R129`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정**:
+  - `U1` (적용 화면 4곳 통일): `/dashboard/games`(카드·이동), `/dashboard`(달력 필터 드롭다운·타일 아이콘), `/dashboard/characters`(구독 게임 가로 막대), `/dashboard/expenses`(게임별 월 예산 목록 — `budget-calculations.ts` 무변경).
+  - `U2` (1회 자동 이관·캐시 병행): 구독 게임 전원 `sort_order IS NULL`이고 `localStorage`에 유효 순서가 있을 때만 1회 `reorder_user_games`로 백그라운드 이관함. 1건이라도 `sort_order IS NOT NULL`이면 DB 순서로 로컬 캐시를 갱신함(로그아웃 시 로컬 정리 유지).
+  - `U3` (신규 구독·온보딩): 추가 구독(및 취소 후 재구독) 게임은 `sort_order IS NULL`로 기존 지정 목록 맨 뒤(미지정끼리 가나다순)에 배치함. 초기 온보딩(`GameOnboardingModal`) 일괄 구독은 선택 순서대로 `1..N` `sort_order`를 함께 `upsert`함(미적용 DB 폴백 재시도 포함).
+  - `A1` (DB/RPC): `public.user_games.sort_order INTEGER CHECK (sort_order IS NULL OR sort_order >= 1)`, 인덱스 `(user_id, sort_order NULLS LAST)`, `public.reorder_user_games(p_game_ids UUID[])` (`SECURITY INVOKER` + `FOR UPDATE` 직렬화 + 전체 구독 집합 일치 검증 `40001` + `WITH ORDINALITY` 원자적 일괄 갱신).
+
+#### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
+
+1. **요청 이해**: 현재 `localStorage`(`gachanote:game-order:<userId>`)에만 저장되어 로그아웃 시 초기화되고 기기 간 동기화가 안 되는 **내 구독 게임 정렬 순서**를 DB에 영구 저장하도록 Run으로 진행하고 싶음.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① `sql/SCHEMA.sql` · 마이그레이션 · `user_games` RLS/RPC 설계 포함, ② 승인된 문서로 확정할 수 없는 제품·설계 결정(RPC 방식, 기존 `localStorage` 이관, 타 화면 적용 여부) 포함.
+3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **DB 저장·갱신 방식**: `user_games.sort_order INTEGER NULL` 컬럼 추가 후 기존 `Manage own user_games` RLS로 갱신할지, 아니면 `reorder_user_games(p_game_ids UUID[])` `SECURITY DEFINER` RPC(참고: 기존 `reorder_favorite_characters`·`reorder_character_presets` 패턴)로 원자적 일괄 갱신할지.
+   - **기존 `localStorage` 이관 및 미적용 폴백**: DB에 `sort_order`가 아직 없는 기존 계정이 접속할 때 로컬 `gachanote:game-order:<userId>` 값을 1회 DB로 자동 이관할지, 그리고 `MIGRATION` 미적용 DB에서는 기존 `localStorage` 폴백을 유지할지.
+   - **적용 화면 범위**: `/dashboard/games`(내 구독 게임)만 적용할지, 캐릭터 페이지(`/dashboard/characters`)의 구독 게임 가로 목록이나 대시보드 필터 등 다른 게임 목록도 동일 `sort_order` 순서를 따를지.
+4. **관련 문서·코드**: `src/lib/game-order-storage.ts`, `src/app/dashboard/games/page.tsx` (`handleMoveGame`, `sortedUserGames`), `src/app/dashboard/characters/page.tsx`, `sql/SCHEMA.sql` (`user_games`, `reorder_favorite_characters`, `reorder_character_presets`).
+
+
 ### 🗂️ `R128` 상세 기록 (2026-12-01 이관, 요약은 `docs/handoff.md` 직전 완료 Run 또는 다음 이관 절)
 
 #### 🧩 Run: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 확장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-01 등록)*

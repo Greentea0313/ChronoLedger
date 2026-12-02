@@ -11,35 +11,47 @@
 
 - **현재 알림 없음**
 
-### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED` — `R129` 병행·후속 Run 후보)
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 아래 `요구사항 접수 기록`의 구독 게임 정렬 순서 DB 저장 스키마·RLS/RPC·기존 `localStorage` 이관·다른 화면 적용 범위 및 수용 기준을 명세함 | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) 확정 (`U1`~`U3`·`A1`, `129-1`~`129-9`, `src/**`·`sql/**` 미수정) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §4·§5 근거로 `r129-user-game-sort-order`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·타입 🐳 → Step 2 `Gemini 4 Hydrogen Medium` 공용 헬퍼·4개 화면·온보딩·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 적용·데스크톱 릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | Run 등록 대기 |
-
-#### 📝 `R129` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
-
-- **확정 문서**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) (`R129`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
-- **핵심 결정**:
-  - `U1` (적용 화면 4곳 통일): `/dashboard/games`(카드·이동), `/dashboard`(달력 필터 드롭다운·타일 아이콘), `/dashboard/characters`(구독 게임 가로 막대), `/dashboard/expenses`(게임별 월 예산 목록 — `budget-calculations.ts` 무변경).
-  - `U2` (1회 자동 이관·캐시 병행): 구독 게임 전원 `sort_order IS NULL`이고 `localStorage`에 유효 순서가 있을 때만 1회 `reorder_user_games`로 백그라운드 이관함. 1건이라도 `sort_order IS NOT NULL`이면 DB 순서로 로컬 캐시를 갱신함(로그아웃 시 로컬 정리 유지).
-  - `U3` (신규 구독·온보딩): 추가 구독(및 취소 후 재구독) 게임은 `sort_order IS NULL`로 기존 지정 목록 맨 뒤(미지정끼리 가나다순)에 배치함. 초기 온보딩(`GameOnboardingModal`) 일괄 구독은 선택 순서대로 `1..N` `sort_order`를 함께 `upsert`함(미적용 DB 폴백 재시도 포함).
-  - `A1` (DB/RPC): `public.user_games.sort_order INTEGER CHECK (sort_order IS NULL OR sort_order >= 1)`, 인덱스 `(user_id, sort_order NULLS LAST)`, `public.reorder_user_games(p_game_ids UUID[])` (`SECURITY INVOKER` + `FOR UPDATE` 직렬화 + 전체 구독 집합 일치 검증 `40001` + `WITH ORDINALITY` 원자적 일괄 갱신).
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | 명세 확정 대기 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 `R129`와 파일이 겹치지 않는 병행 Run 또는 후속 Run을 등록함 | `⏳ Step 1 완료 대기` |
 
 #### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
 
-1. **요청 이해**: 현재 `localStorage`(`gachanote:game-order:<userId>`)에만 저장되어 로그아웃 시 초기화되고 기기 간 동기화가 안 되는 **내 구독 게임 정렬 순서**를 DB에 영구 저장하도록 Run으로 진행하고 싶음.
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① `sql/SCHEMA.sql` · 마이그레이션 · `user_games` RLS/RPC 설계 포함, ② 승인된 문서로 확정할 수 없는 제품·설계 결정(RPC 방식, 기존 `localStorage` 이관, 타 화면 적용 여부) 포함.
-3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
-   - **DB 저장·갱신 방식**: `user_games.sort_order INTEGER NULL` 컬럼 추가 후 기존 `Manage own user_games` RLS로 갱신할지, 아니면 `reorder_user_games(p_game_ids UUID[])` `SECURITY DEFINER` RPC(참고: 기존 `reorder_favorite_characters`·`reorder_character_presets` 패턴)로 원자적 일괄 갱신할지.
-   - **기존 `localStorage` 이관 및 미적용 폴백**: DB에 `sort_order`가 아직 없는 기존 계정이 접속할 때 로컬 `gachanote:game-order:<userId>` 값을 1회 DB로 자동 이관할지, 그리고 `MIGRATION` 미적용 DB에서는 기존 `localStorage` 폴백을 유지할지.
-   - **적용 화면 범위**: `/dashboard/games`(내 구독 게임)만 적용할지, 캐릭터 페이지(`/dashboard/characters`)의 구독 게임 가로 목록이나 대시보드 필터 등 다른 게임 목록도 동일 `sort_order` 순서를 따를지.
-4. **관련 문서·코드**: `src/lib/game-order-storage.ts`, `src/app/dashboard/games/page.tsx` (`handleMoveGame`, `sortedUserGames`), `src/app/dashboard/characters/page.tsx`, `sql/SCHEMA.sql` (`user_games`, `reorder_favorite_characters`, `reorder_character_presets`).
+1. **요청 이해**: 현재 웹 브라우저·OS 기본 CSS 스타일을 쓰고 있는 UI 요소들을 가챠노트(ChronoLedger) 전체 디자인 토큰·커스텀 UI에 맞춰 통일 개편하되, 이미 등록된 Run(`R129`)의 병행·후속 Run으로 진행하고 싶음.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 3개 이상 모듈·10개 이상 화면(`admin`, `games`, `expenses`, `calendar`, `auth`, `ui/`)에 걸친 공용 UI 구조 개편, ② `R129`(`games/page.tsx`, `dashboard/page.tsx`, `expenses/page.tsx`, `characters/page.tsx`)와 수정 파일이 겹칠 수 있어 병행 가능 범위 또는 단계 분할·실행 순서 설계가 필요함.
+3. **현황 파악 결과 (테스트 제외 `src/` 전수 조사)**:
+   - 네이티브 `<select>` `42건` (`admin/page.tsx` 11, `request-submission-modal.tsx` 13, `expense-modal.tsx` 6, `subscription-modal.tsx` 3, `expenses/page.tsx` 2, `expense-import-modal.tsx` 2, `expense-detail-modal.tsx` 1, `income-modal.tsx` 1, `store-wallet-widget.tsx` 2, `hero-sidebar.tsx` 1) — 이미 `@/components/ui/select` 존재.
+   - 네이티브 `<input>` `37건`: `checkbox`, `date`, `time`, `file`(`calendar-bg-customizer`, `expense-import-modal`, `image-source-dialog`), `range`(`calendar-bg-customizer` 2건).
+   - 브라우저 기본 `alert()`/`confirm()` `8건`: `games/page.tsx` 5, `expenses/page.tsx` 1, `hero-sidebar.tsx` 1, `preset-board.tsx` 1.
+   - 전역 `globals.css` `color-scheme: dark/light` 미지정.
+   - 비시맨틱 원시 색상 `5건`: `auth/page.tsx` Google 버튼(`bg-white text-slate-900`), `expenses/page.tsx`, `store-wallet-adjust-history-modal.tsx`.
+4. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **단계·병행 분할**: `R129`와 파일이 안 겹치는 1차(`globals.css` `color-scheme` + `ui/` 공용 `Checkbox`/`Slider`/모달 + `auth`/`wallet`/`preset-board` 등)부터 병행 착수할지, 아니면 `R129` Step 3 병합 후 일괄/2단계로 진행할지.
+   - **`<select>` 및 `date`/`time` 교체 깊이**: `<select>`를 모두 Radix `Select`로 바꿀지(기존 `fireEvent.change` Vitest 대량 수정 동반) vs 커스텀 화살표+`color-scheme` 우선 적용할지, `date`/`time`은 CSS 토큰+피커 아이콘 스타일링에 그칠지 커스텀 피커를 둘지.
+   - **예외 유지**: `auth/page.tsx`의 Google 공식 로그인 버튼 흰 배경(`bg-white`)은 브랜드 가이드상 유지할지.
+5. **관련 파일**: `src/app/globals.css`, `src/components/ui/select.tsx`, `src/components/ui/dialog.tsx`, `src/app/admin/page.tsx`, `src/app/dashboard/games/page.tsx`, `src/app/dashboard/expenses/page.tsx`, `src/components/game/request-submission-modal.tsx`, `src/components/expense/*.tsx`, `src/components/calendar/*.tsx`, `src/components/character/preset-board.tsx`, `src/components/wallet/store-wallet-*.tsx`, `src/app/auth/page.tsx`.
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **현재 활성 Run 없음** *(직전 `R128`·`r128-p4-followups` 마감 2026-12-01. 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md) 「`R128` 상세 기록」 절)*
+#### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
+- **명세**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
+- **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3).
+- **병행·후속 Run**: UI 기본 CSS 통일 개편(`SPEC_NEEDED`)은 Carbon 명세 확정 후 파일 비충돌 범위 병행 또는 `R129` 후속 Run으로 연결함.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·Types: `user_games.sort_order` + 제약·인덱스, `SECURITY INVOKER` `reorder_user_games(UUID[])`(`FOR UPDATE`·집합 일치 `40001`·`WITH ORDINALITY`), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 동기화, 로컬 DB 2경로 각 2회 PASS | 명세 §2(`129-1`~`129-2`). 허용 파일: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | UI·Helper·Tests: `game-order-storage.ts` 공용 헬퍼(`resolveEffectiveGameOrder`·조건부 1회 이관·미적용 폴백) + `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses`·`GameOnboardingModal` 적용, Vitest·`tsc`·`lint`·`build` | 명세 §3(`129-3`~`129-9`). 허용 파일: `src/lib/game-order-storage*.ts`, `src/components/game/game-onboarding-modal*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
+| **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | Step 3 병합 후 안내함 |
+
+> **다음 단계**: **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)* 로 `R129` Step 1 🐳 SQL 구현을 진행하고, 병행으로 **`Gemini 4 Carbon (High — 도구에서 High 선택)`** 에서 UI 기본 CSS 통일 개편 `SPEC_NEEDED` 명세를 확정할 수 있음.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
