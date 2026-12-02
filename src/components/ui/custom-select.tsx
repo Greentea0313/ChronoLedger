@@ -116,6 +116,7 @@ function computeFloatingPosition(triggerEl: HTMLElement): FloatingPopoverPositio
     minHeight: 120,
     gap: POPOVER_GAP,
     margin: VIEWPORT_MARGIN,
+    placement: "bottom",
   })
 }
 

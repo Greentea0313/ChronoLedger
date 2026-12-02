@@ -41,18 +41,20 @@ export function computeFloatingPopoverPosition(
     minHeight?: number
     gap?: number
     margin?: number
+    placement?: "auto" | "bottom"
   },
 ): FloatingPopoverPosition {
   const gap = options.gap ?? 4
   const margin = options.margin ?? 8
   const minHeight = options.minHeight ?? 120
+  const placement = options.placement ?? "auto"
   const rect = anchorEl.getBoundingClientRect()
   const vw = window.innerWidth || 1024
   const vh = window.innerHeight || 768
 
   const spaceBelow = Math.max(0, vh - rect.bottom - margin - gap)
   const spaceAbove = Math.max(0, rect.top - margin - gap)
-  const openBelow = spaceBelow >= options.desiredHeight || spaceBelow >= spaceAbove
+  const openBelow = placement === "bottom" ? true : spaceBelow >= options.desiredHeight || spaceBelow >= spaceAbove
   const maxHeight = Math.min(options.desiredHeight, Math.max(minHeight, openBelow ? spaceBelow : spaceAbove))
 
   const maxWidth = Math.max(160, vw - margin * 2)
