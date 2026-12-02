@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
 import { Image as ImageIcon, RotateCcw, Upload } from "lucide-react"
 import {
   clampBgOpacity,
@@ -184,16 +185,15 @@ export function CalendarBgCustomizer({
                 {safeOpacity}% <span className="text-[10px] font-normal text-content-muted">(최대 90%)</span>
               </span>
             </div>
-            <input
+            <Slider
               id="calendar-bg-opacity-range"
-              type="range"
               min={MIN_BG_OPACITY}
               max={MAX_BG_OPACITY}
               step={5}
               value={safeOpacity}
               onChange={(e) => void onChangeOpacity(clampBgOpacity(Number(e.target.value)))}
               aria-label="배경 투명도 조절"
-              className="w-full h-3 py-1 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-primary"
+              className="w-full"
             />
             <div className="flex justify-between text-[10px] text-content-muted">
               <span>은은하게 (10%)</span>
@@ -211,16 +211,15 @@ export function CalendarBgCustomizer({
                 {safeTileOpacity}% <span className="text-[10px] font-normal text-content-muted">(0~90%)</span>
               </span>
             </div>
-            <input
+            <Slider
               id="calendar-tile-opacity-range"
-              type="range"
               min={MIN_TILE_OPACITY}
               max={MAX_TILE_OPACITY}
               step={5}
               value={safeTileOpacity}
               onChange={(e) => void onChangeTileOpacity?.(clampTileOpacity(Number(e.target.value)))}
               aria-label="날짜 타일 투명도 조절"
-              className="w-full h-3 py-1 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-primary"
+              className="w-full"
             />
             <div className="flex justify-between text-[10px] text-content-muted">
               <span>투명하게 (0%)</span>

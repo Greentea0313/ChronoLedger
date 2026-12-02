@@ -991,13 +991,15 @@ describe("CharactersPage", () => {
     })
 
     it("deletes a preset only after confirmation", async () => {
-      vi.spyOn(window, "confirm").mockReturnValue(false)
       await openPresets()
       await click(container.querySelector('button[aria-label="혼돈 파티 삭제"]'))
+      const cancelBtn = Array.from(document.body.querySelectorAll("button")).find((btn) => btn.textContent?.trim() === "취소") ?? null
+      await click(cancelBtn)
       expect(writes).toHaveLength(0)
 
-      vi.spyOn(window, "confirm").mockReturnValue(true)
       await click(container.querySelector('button[aria-label="혼돈 파티 삭제"]'))
+      const confirmBtn = Array.from(document.body.querySelectorAll("button")).find((btn) => btn.textContent?.trim() === "삭제") ?? null
+      await click(confirmBtn)
       const del = writes.find((item) => item.table === "user_character_presets" && item.op === "delete")
       expect(del?.filters).toEqual({ id: "p1", user_id: USER_ID })
       expect(presetCards()).toHaveLength(0)

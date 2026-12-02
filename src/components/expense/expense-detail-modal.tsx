@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { CustomSelect } from "@/components/ui/custom-select"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { supabase } from "@/lib/supabase/client"
@@ -196,27 +198,25 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="edit-expense-category" className="block text-xs text-content-secondary">카테고리</label>
-                  <select
+                  <CustomSelect
                     id="edit-expense-category"
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    className="h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="edit-expense-date" className="block text-xs text-content-secondary">결제일</label>
-                  <Input
+                  <DatePicker
                     id="edit-expense-date"
-                    type="date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="bg-surface-2 text-content border-line"
+                    inputClassName="bg-surface-2 text-content border-line"
                   />
                 </div>
                 <div className="space-y-1">

@@ -6,6 +6,7 @@ import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sort
 import { CSS } from "@dnd-kit/utilities"
 import { ImagePlus, Loader2, RotateCcw, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -241,14 +242,12 @@ function CharacterSettingsDialog({
                 />
                 <div className="flex flex-col gap-2">
                   <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-content md:min-h-8">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       role="switch"
                       aria-label={`${character.name} 보유`}
                       checked={isOwned}
                       disabled={isBusy}
                       onChange={() => onToggleOwned(character)}
-                      className="h-4 w-4 accent-primary"
                     />
                     보유
                   </label>

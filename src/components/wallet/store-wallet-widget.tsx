@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { History } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { CustomSelect } from "@/components/ui/custom-select"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
@@ -30,7 +31,6 @@ interface StoreWalletWidgetProps {
   onChanged?: () => void
 }
 
-const selectClassName = "h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 const GOOGLE_TIERS = Object.keys(GOOGLE_TIER_RATES) as GoogleTier[]
 const GALAXY_TIERS = Object.keys(GALAXY_TIER_RATES) as GalaxyTier[]
 
@@ -200,16 +200,15 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
             Google Play 등급
           </label>
           <div className="flex gap-2">
-            <select
+            <CustomSelect
               id="google-tier"
-              className={selectClassName}
               value={googleTier}
               onChange={(event) => setGoogleTier(event.target.value as GoogleTier)}
             >
               {GOOGLE_TIERS.map((tier) => (
                 <option key={tier} value={tier}>{`${tier} (${GOOGLE_TIER_RATES[tier].toFixed(2)}%)`}</option>
               ))}
-            </select>
+            </CustomSelect>
             <Button type="submit" disabled={isSaving || !isOnline} className="shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground">
               Google 등급 저장
             </Button>
@@ -222,9 +221,8 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
             Galaxy Store 등급
           </label>
           <div className="flex gap-2">
-            <select
+            <CustomSelect
               id="galaxy-tier"
-              className={selectClassName}
               value={galaxyTier}
               onChange={(event) => setGalaxyTier(event.target.value as GalaxyTier)}
             >
@@ -233,7 +231,7 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
                   {`${GALAXY_TIER_LABELS[tier]} (${GALAXY_TIER_RATES[tier].toFixed(1)}%)`}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <Button type="submit" disabled={isSaving || !isOnline} className="shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground">
               Galaxy 등급 저장
             </Button>
@@ -261,16 +259,15 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <label htmlFor="adjust-platform" className="block text-xs text-content-secondary">지갑</label>
-              <select
+              <CustomSelect
                 id="adjust-platform"
-                className={selectClassName}
                 value={adjustPlatform}
                 onChange={(event) => setAdjustPlatform(event.target.value as PointPlatform)}
               >
                 <option value="GOOGLE_PLAY">Google Play</option>
                 <option value="GALAXY_STORE">Galaxy Store</option>
                 <option value="NAVER_PAY">네이버페이</option>
-              </select>
+              </CustomSelect>
             </div>
             <div className="space-y-1">
               <label htmlFor="adjust-target" className="block text-xs text-content-secondary">

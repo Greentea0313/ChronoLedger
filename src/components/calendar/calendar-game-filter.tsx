@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { GameIcon } from "@/components/ui/game-icon"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { ChevronDown, Filter } from "lucide-react"
 
 export interface GameFilterOption {
@@ -135,11 +136,10 @@ export function CalendarGameFilter({
                   onClick={() => handleToggleGame(game.id)}
                   className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-surface-2 text-left transition-colors text-xs group"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={isChecked}
                     onChange={() => {}} // 부모 버튼 클릭으로 일괄 처리
-                    className="h-3.5 w-3.5 rounded border-line-control text-primary focus:ring-primary pointer-events-none"
+                    wrapperClassName="pointer-events-none"
                     aria-label={`${game.name} 선택`}
                   />
                   <div className="h-5 w-5 rounded overflow-hidden shrink-0 border border-line bg-surface-2 flex items-center justify-center">

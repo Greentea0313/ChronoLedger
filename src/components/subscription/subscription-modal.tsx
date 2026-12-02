@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { CustomSelect } from "@/components/ui/custom-select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
@@ -66,8 +67,6 @@ const CYCLE_TYPE_OPTIONS: { value: SubscriptionCycleType; label: string; desc: s
   },
 ]
 
-const selectClassName =
-  "h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 const labelClassName = "block text-xs text-content-secondary mb-1"
 const inputClassName = "bg-surface-2 text-content border-line-control"
 
@@ -323,9 +322,8 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
             <label htmlFor="sub-game" className={labelClassName}>
               연관 게임 {cycleType === "VERSION_PASS" ? "*" : "(선택 사항)"}
             </label>
-            <select
+            <CustomSelect
               id="sub-game"
-              className={selectClassName}
               value={gameId}
               onChange={(e) => handleGameChange(e.target.value)}
             >
@@ -335,7 +333,7 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
                   {g.name}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           {/* 3. 구독 제목 */}
@@ -359,9 +357,8 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
             <label htmlFor="sub-cycle-type" className={labelClassName}>
               결제 주기 유형 *
             </label>
-            <select
+            <CustomSelect
               id="sub-cycle-type"
-              className={selectClassName}
               value={cycleType}
               onChange={(e) => setCycleType(e.target.value as SubscriptionCycleType)}
             >
@@ -373,7 +370,7 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
                   </option>
                 )
               })}
-            </select>
+            </CustomSelect>
             <p className="text-[11px] text-content-muted mt-1">
               {CYCLE_TYPE_OPTIONS.find((o) => o.value === cycleType)?.desc}
             </p>
@@ -447,9 +444,8 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
               <label htmlFor="sub-payment-method" className={labelClassName}>
                 결제수단 *
               </label>
-              <select
+              <CustomSelect
                 id="sub-payment-method"
-                className={selectClassName}
                 value={paymentMethod}
                 onChange={(e) => {
                   const nextMethod = normalizePaymentMethod(e.target.value)
@@ -462,7 +458,7 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
                 <option value="WALLET">내 지갑</option>
                 <option value="GOOGLE_PLAY">Google Play</option>
                 <option value="GALAXY_STORE">Galaxy Store</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { FileUploadField } from "@/components/ui/file-upload-field"
 import { Input } from "@/components/ui/input"
 import { getClipboardImageFile } from "@/lib/image-resizer"
 import { extractClipboardImageUrl, resolveImageSource, type ImageSourceInput } from "@/lib/image-source"
@@ -198,9 +199,8 @@ function ImageSourceDialogBody<T>({
           }}
           placeholder="https://... 또는 이미지 붙여넣기"
         />
-        <Input
-          key={fileInputKey}
-          type="file"
+        <FileUploadField
+          inputKey={fileInputKey}
           accept={allowGif ? "image/png,image/jpeg,image/webp,image/gif,video/mp4" : "image/png,image/jpeg,image/webp"}
           aria-label="이미지 파일"
           onChange={(event) => {

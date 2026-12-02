@@ -39,17 +39,17 @@ const PLATFORM_LABELS: Record<PointPlatform, { label: string; unit: string; badg
   GOOGLE_PLAY: {
     label: "Google Play",
     unit: "P",
-    badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    badgeClass: "bg-success/10 text-success border-success/20",
   },
   GALAXY_STORE: {
     label: "Galaxy Store",
     unit: "P",
-    badgeClass: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+    badgeClass: "bg-info/10 text-info border-info/20",
   },
   NAVER_PAY: {
     label: "네이버페이",
     unit: "원",
-    badgeClass: "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20",
+    badgeClass: "bg-success/10 text-success border-success/20",
   },
 }
 

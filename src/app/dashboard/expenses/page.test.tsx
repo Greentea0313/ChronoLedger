@@ -698,7 +698,7 @@ describe("ExpensesPage", () => {
     render(<ExpensesPage />)
 
     fireEvent.click((await screen.findAllByRole("button", { name: "수정" }))[0])
-    await screen.findByRole("option", { name: "버전 1.1" })
+    await waitFor(() => expect(screen.getByLabelText("연결된 버전 일정").textContent).toContain("버전 1.1"))
     fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
 
     await waitFor(() => expect(expenseBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
