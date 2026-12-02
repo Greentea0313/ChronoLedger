@@ -398,14 +398,14 @@ isOneToOne: false
                   ]
                 },"user_games": {
                   Row: {
-                    "created_at": string | null,"custom_icon_path": string | null,"game_id": string,"id": string,"memo": string | null,"monthly_budget": number | null,"updated_at": string | null,"user_id": string
+                    "created_at": string | null,"custom_icon_path": string | null,"game_id": string,"id": string,"memo": string | null,"monthly_budget": number | null,"sort_order": number | null,"updated_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"custom_icon_path"?: string | null,"game_id": string,"id"?: string,"memo"?: string | null,"monthly_budget"?: number | null,"updated_at"?: string | null,"user_id": string
+                    "created_at"?: string | null,"custom_icon_path"?: string | null,"game_id": string,"id"?: string,"memo"?: string | null,"monthly_budget"?: number | null,"sort_order"?: number | null,"updated_at"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string | null,"custom_icon_path"?: string | null,"game_id"?: string,"id"?: string,"memo"?: string | null,"monthly_budget"?: number | null,"updated_at"?: string | null,"user_id"?: string
+                    "created_at"?: string | null,"custom_icon_path"?: string | null,"game_id"?: string,"id"?: string,"memo"?: string | null,"monthly_budget"?: number | null,"sort_order"?: number | null,"updated_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -586,6 +586,9 @@ isOneToOne: false
                            },
 "reorder_character_presets":
 { Args: { "p_game_id": string,"p_preset_ids": string[] }; Returns: undefined
+                           },
+"reorder_user_games":
+{ Args: { "p_game_ids": string[] }; Returns: undefined
                            },
 "request_account_deletion":
 { Args: { "p_confirmation_email": string }; Returns: string
