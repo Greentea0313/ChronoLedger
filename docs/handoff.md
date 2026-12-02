@@ -11,39 +11,24 @@
 
 - **현재 알림 없음**
 
-### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED` — `R130` 병행·후속 Run)
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 (`U1`~`U4`, `130A-1`~`7`·`130B-1`~`4`, `src/**` 미수정) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3~§5 근거로 `R129`와 파일 충돌이 0건인 1차 병행 Run `r130a-custom-ui-foundation-and-modals` 격리 워크트리(`New-CollaborationRun.ps1`) 및 Step 1~4(`Gemini 4 Neon High` 프리미티브 → `Gemini 4 Hydrogen Medium` 모달·위젯 → `Claude Sonnet Medium` admin·건의 폼 → `Claude Opus High` 리뷰·병합)를 등록하고, 2차 `R130-B`(`games`·`expenses`, `R129`·`R130-A` 병합 후 착수)를 예약 요약표에 기재한 뒤 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R130-A` 병행 Run 등록 대기 |
-
-#### 📝 `R130` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
-
-- **확정 문서**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) (`R130-A` 비충돌 병행 Run + `R130-B` 후속 Run, DB·외부 패키지 변경 없음, 각 병합 시 데스크톱 릴리스 대상)
-- **핵심 결정**:
-  - `U1` (2단계 병행·후속 분할): `R129`와 겹치는 파일이 `games/page.tsx`·`expenses/page.tsx` 단 2개뿐임을 실측해, 비충돌 공용 UI+14개 화면·모달(`R130-A`)을 먼저 병행 진행하고 `R129`·`R130-A` 병합 직후 나머지 2개 화면+전역 위젯 0건 회귀 테스트(`R130-B`)로 마감함.
-  - `U2` (`<select>` 42건): 열림 목록까지 가챠노트 커스텀 팝오버(`CustomSelect`)로 전면 교체해 OS 기본 `<option>` 메뉴를 제거함(빈 값 `""` 지원, 키보드 탐색, 기존 Vitest 호환 브리지 포함).
-  - `U3` (`date`·`time` 및 특수 입력·시스템 창): `DatePicker`(8건)·`TimePicker`(5건) 커스텀 달력·시각 팝오버+직접 타이핑 하이브리드 적용, `Checkbox`(19건)·`Slider`(2건)·`FileUploadField`(노출 2건)·`ConfirmDialog`(`alert`/`confirm` 8건) 전면 커스텀화, Radix `DialogContent` 내부 포털(`data-gachanote-floating-portal`) 외부 클릭·포커스·`Escape` 계층 분리 가드 명세.
-  - `U4` (색상 및 예외): Google 공식 로그인 버튼 흰 배경(`auth/page.tsx`)과 도메인 구분 배지(즐겨찾기 금색 별·1~3위 메달·`CONTENTS` 일정 유형 색)는 보존하고, 일반 수익 버튼(`emerald-600`)과 지갑 이력 상태 배지는 시맨틱 토큰(`success`·`info`)으로 통일함.
-
-#### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
-
-1. **요청 이해**: 현재 웹 브라우저·OS 기본 CSS 스타일을 쓰고 있는 UI 요소들을 가챠노트(ChronoLedger) 전체 디자인 토큰·커스텀 UI에 맞춰 통일 개편하되, 이미 등록된 Run(`R129`)의 병행·후속 Run으로 진행하고 싶음.
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 3개 이상 모듈·10개 이상 화면(`admin`, `games`, `expenses`, `calendar`, `auth`, `ui/`)에 걸친 공용 UI 구조 개편, ② `R129`(`games/page.tsx`, `dashboard/page.tsx`, `expenses/page.tsx`, `characters/page.tsx`)와 수정 파일이 겹칠 수 있어 병행 가능 범위 또는 단계 분할·실행 순서 설계가 필요함.
-3. **현황 파악 결과 (테스트 제외 `src/` 전수 조사)**:
-   - 네이티브 `<select>` `42건` (`admin/page.tsx` 11, `request-submission-modal.tsx` 13, `expense-modal.tsx` 6, `subscription-modal.tsx` 3, `expenses/page.tsx` 2, `expense-import-modal.tsx` 2, `expense-detail-modal.tsx` 1, `income-modal.tsx` 1, `store-wallet-widget.tsx` 2, `hero-sidebar.tsx` 1) — 이미 `@/components/ui/select` 존재.
-   - 네이티브 `<input>` `37건`: `checkbox`, `date`, `time`, `file`(`calendar-bg-customizer`, `expense-import-modal`, `image-source-dialog`), `range`(`calendar-bg-customizer` 2건).
-   - 브라우저 기본 `alert()`/`confirm()` `8건`: `games/page.tsx` 5, `expenses/page.tsx` 1, `hero-sidebar.tsx` 1, `preset-board.tsx` 1.
-   - 전역 `globals.css` `color-scheme: dark/light` 미지정.
-   - 비시맨틱 원시 색상 `5건`: `auth/page.tsx` Google 버튼(`bg-white text-slate-900`), `expenses/page.tsx`, `store-wallet-adjust-history-modal.tsx`.
-4. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
-   - **단계·병행 분할**: `R129`와 파일이 안 겹치는 1차(`globals.css` `color-scheme` + `ui/` 공용 `Checkbox`/`Slider`/모달 + `auth`/`wallet`/`preset-board` 등)부터 병행 착수할지, 아니면 `R129` Step 3 병합 후 일괄/2단계로 진행할지.
-   - **`<select>` 및 `date`/`time` 교체 깊이**: `<select>`를 모두 Radix `Select`로 바꿀지(기존 `fireEvent.change` Vitest 대량 수정 동반) vs 커스텀 화살표+`color-scheme` 우선 적용할지, `date`/`time`은 CSS 토큰+피커 아이콘 스타일링에 그칠지 커스텀 피커를 둘지.
-   - **예외 유지**: `auth/page.tsx`의 Google 공식 로그인 버튼 흰 배경(`bg-white`)은 브랜드 가이드상 유지할지.
-5. **관련 파일**: `src/app/globals.css`, `src/components/ui/select.tsx`, `src/components/ui/dialog.tsx`, `src/app/admin/page.tsx`, `src/app/dashboard/games/page.tsx`, `src/app/dashboard/expenses/page.tsx`, `src/components/game/request-submission-modal.tsx`, `src/components/expense/*.tsx`, `src/components/calendar/*.tsx`, `src/components/character/preset-board.tsx`, `src/components/wallet/store-wallet-*.tsx`, `src/app/auth/page.tsx`.
-
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
+
+#### 🧩 병행 Run: `r130a-custom-ui-foundation-and-modals` *(`R130-A` 공용 UI 프리미티브·모달·위젯·관리자 폼 통일 개편, `R129` 비충돌)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r130a-custom-ui-foundation-and-modals`, `collab/r130a-custom-ui-foundation-and-modals` *(매니페스트 `artifacts/r130a-custom-ui-foundation-and-modals/run.json`)*
+- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §2~§5(`130A-1`~`130A-7`). DB·외부 패키지 변경 없음(🐳 불필요).
+- **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 Target SHA ↔ Step 2 Target SHA ↔ Step 3 Target SHA*(완료 시 기록)*.
+- **`R129` 비충돌 경계 (`130A-1`)**: `game-order-storage*.ts`, `game-onboarding-modal*.tsx`, `dashboard/games/page*.tsx`, `dashboard/page*.tsx`, `dashboard/characters/page*.tsx`, `dashboard/expenses/page*.tsx` 수정 금지(`R130-B`에서 처리).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 공용 UI 프리미티브·스타일 기반: `globals.css`(`color-scheme`·`.gachanote-slider`), `dialog.tsx`(`data-gachanote-floating-portal` 외부 클릭·포커스·`Escape` 가드), `custom-select.tsx`, `date-picker.tsx`, `time-picker.tsx`, `checkbox.tsx`, `slider.tsx`, `file-upload-field.tsx`, `confirm-dialog.tsx` + 단위 테스트 | 명세 §2·§3.1 Step 1(`130A-1`~`130A-2`). 허용 파일: `src/app/globals.css`, `src/components/ui/dialog.tsx`, 신규 `src/components/ui/{custom-select,date-picker,time-picker,checkbox,slider,file-upload-field,confirm-dialog}.tsx` 및 `src/components/ui/*.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 모달·위젯 13종 전환: `expense-modal`, `expense-detail-modal`, `expense-import-modal`, `income-modal`(시맨틱 `success`), `subscription-modal`, `store-wallet-widget`, `store-wallet-adjust-history-modal`(시맨틱 `success`/`info`), `calendar-bg-customizer`(`Slider`), `calendar-game-filter`, `hero-sidebar`, `character-roster`, `preset-board`, `image-source-dialog` + 관련 테스트 | 명세 §3.1 Step 2(`130A-3`~`130A-6`). `R129` 대상 6종 수정 금지 |
+| **3** | `⏳ WAITING` | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`, Fallback 2: GitHub Copilot)* | 대형 폼 2종 전환: `src/app/admin/page.tsx`·`.test.tsx` + `src/components/game/request-submission-modal.tsx`·`.test.tsx`(40건 컨트롤 일괄 교체), `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §3.1 Step 3(`130A-3`~`130A-7`) |
+| **4** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Gatekeeper: `R130-A` 통합 정적 리뷰(`review.json`), `R129` 파일 수정 0건 확인(`130A-1`), `tsc`·`lint`·Vitest·`next build`(`test.json`), `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130a-custom-ui-foundation-and-modals/**`, 루트 운영 문서 |
+
+> **`R130-A` 다음 단계**: **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus High` / `Claude Sonnet Medium`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R130-A` Step 1 공용 UI 프리미티브를 구현함(`R129` Step 1 `GPT Codex`와 병행 가능).
+
 
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
 
@@ -60,7 +45,7 @@
 | **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | Step 3 병합 후 안내함 |
 
-> **다음 단계**: ① **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 에서 위 `SPEC_NEEDED` 순서 2(`R130-A` 비충돌 병행 Run `r130a-custom-ui-foundation-and-modals` 등록)를 진행하고, ② 병행으로 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)* 에서 `R129` Step 1 🐳 SQL 구현을 진행할 수 있음.
+> **병행 실행 안내**: ① `R129` Step 1 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)*, ② `R130-A` Step 1 **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus High` / `Claude Sonnet Medium`)* 각각 `"인수인계 문서를 확인해"`로 병행 진행 가능함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
@@ -72,6 +57,7 @@
 
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
+| `R130-B` | `⏳ 후속 대기 (R129·R130-A 병합 후)` | `games`·`expenses` 잔여 전환(`alert`/`confirm` 6·`select` 2·`checkbox` 1·수익 버튼) + `custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 회귀 가드 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§5.2 |
 | `R123` | **CSV 생성 완료 · 삽입은 사용자 수행** (2026-12-01) | 홍보용 9~11월 더미 지출 CSV 123건을 사용자 예시 CSV(R113 자체 형식)로 다운로드 폴더의 `gachanote-expenses-20261201.csv`에 덮어써 생성함(확정 행만, 새 ID, 개인 메모 없음, 파서 검증 통과). 남음: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입(실행 취소는 `가져오기 취소` 1클릭) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §5 |
 | `R96` | 완료 · 운영 배포 1~5단계 완료 | 운영 DB 마이그레이션·Edge Function·시크릿·`R96-REV-07` 웹훅 설정(`set_push_webhook_config`)·`NEXT_PUBLIC_VAPID_PUBLIC_KEY` 적용 완료, Windows Chrome·안드로이드 실기기 수신 확인(`SENT`, 2026-11-25). 안드로이드 상태 표시줄 흰 사각형은 투명 배지 `badge-96.png`로 `main` 직접 수정함(배포 후 재확인 필요) | `docs/archive/to-do-archive.md` R96, [`docs/push-notification-research.md`](push-notification-research.md) §11.5 |
 | `R107` | `R107-A·B` 운영 적용 완료 · **`R107-C` `main` 병합 (`9268bf0`)·운영 DB 적용 완료** | 정기·반복 지출 자동화: `R107-A`·`R107-B` 운영 적용 완료 → `R107-C` 자동 확정·원자 환불 롤백 `main` 병합 완료, 운영 `MIGRATION_R107C_AUTO_CONFIRM.sql` 적용·확인 쿼리 검증 완료(2026-11-26), 앱 배포·구독 모달 동작 1회 확인은 사용자 수행. 후속: `R107C-REV-001·002`(P4), `R107-A-CLEANUP`(1주 관찰 후) | [`docs/r107-recurring-expense-automation-spec.md`](r107-recurring-expense-automation-spec.md) §6, `docs/to-do.md` `R107` |

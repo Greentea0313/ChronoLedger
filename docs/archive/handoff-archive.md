@@ -7,6 +7,40 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 📐 완료된 설계 이관 기록: `R130` 커스텀 UI 전면 통일 개편 (`SPEC_NEEDED`, 2026-12-02 이관)
+
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 (`U1`~`U4`, `130A-1`~`7`·`130B-1`~`4`, `src/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3~§5 근거로 `R129`와 파일 충돌이 0건인 1차 병행 Run `r130a-custom-ui-foundation-and-modals` 격리 워크트리(`New-CollaborationRun.ps1`) 및 Step 1~4(`Gemini 4 Neon High` 프리미티브 → `Gemini 4 Hydrogen Medium` 모달·위젯 → `Claude Sonnet Medium` admin·건의 폼 → `Claude Opus High` 리뷰·병합)를 등록하고, 2차 `R130-B`(`games`·`expenses`, `R129`·`R130-A` 병합 후 착수)를 예약 요약표에 기재한 뒤 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R130-A` 병행 Run 등록 대기 |
+
+#### 📝 `R130` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
+
+- **확정 문서**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) (`R130-A` 비충돌 병행 Run + `R130-B` 후속 Run, DB·외부 패키지 변경 없음, 각 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정**:
+  - `U1` (2단계 병행·후속 분할): `R129`와 겹치는 파일이 `games/page.tsx`·`expenses/page.tsx` 단 2개뿐임을 실측해, 비충돌 공용 UI+14개 화면·모달(`R130-A`)을 먼저 병행 진행하고 `R129`·`R130-A` 병합 직후 나머지 2개 화면+전역 위젯 0건 회귀 테스트(`R130-B`)로 마감함.
+  - `U2` (`<select>` 42건): 열림 목록까지 가챠노트 커스텀 팝오버(`CustomSelect`)로 전면 교체해 OS 기본 `<option>` 메뉴를 제거함(빈 값 `""` 지원, 키보드 탐색, 기존 Vitest 호환 브리지 포함).
+  - `U3` (`date`·`time` 및 특수 입력·시스템 창): `DatePicker`(8건)·`TimePicker`(5건) 커스텀 달력·시각 팝오버+직접 타이핑 하이브리드 적용, `Checkbox`(19건)·`Slider`(2건)·`FileUploadField`(노출 2건)·`ConfirmDialog`(`alert`/`confirm` 8건) 전면 커스텀화, Radix `DialogContent` 내부 포털(`data-gachanote-floating-portal`) 외부 클릭·포커스·`Escape` 계층 분리 가드 명세.
+  - `U4` (색상 및 예외): Google 공식 로그인 버튼 흰 배경(`auth/page.tsx`)과 도메인 구분 배지(즐겨찾기 금색 별·1~3위 메달·`CONTENTS` 일정 유형 색)는 보존하고, 일반 수익 버튼(`emerald-600`)과 지갑 이력 상태 배지는 시맨틱 토큰(`success`·`info`)으로 통일함.
+
+#### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
+
+1. **요청 이해**: 현재 웹 브라우저·OS 기본 CSS 스타일을 쓰고 있는 UI 요소들을 가챠노트(ChronoLedger) 전체 디자인 토큰·커스텀 UI에 맞춰 통일 개편하되, 이미 등록된 Run(`R129`)의 병행·후속 Run으로 진행하고 싶음.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 3개 이상 모듈·10개 이상 화면(`admin`, `games`, `expenses`, `calendar`, `auth`, `ui/`)에 걸친 공용 UI 구조 개편, ② `R129`(`games/page.tsx`, `dashboard/page.tsx`, `expenses/page.tsx`, `characters/page.tsx`)와 수정 파일이 겹칠 수 있어 병행 가능 범위 또는 단계 분할·실행 순서 설계가 필요함.
+3. **현황 파악 결과 (테스트 제외 `src/` 전수 조사)**:
+   - 네이티브 `<select>` `42건` (`admin/page.tsx` 11, `request-submission-modal.tsx` 13, `expense-modal.tsx` 6, `subscription-modal.tsx` 3, `expenses/page.tsx` 2, `expense-import-modal.tsx` 2, `expense-detail-modal.tsx` 1, `income-modal.tsx` 1, `store-wallet-widget.tsx` 2, `hero-sidebar.tsx` 1) — 이미 `@/components/ui/select` 존재.
+   - 네이티브 `<input>` `37건`: `checkbox`, `date`, `time`, `file`(`calendar-bg-customizer`, `expense-import-modal`, `image-source-dialog`), `range`(`calendar-bg-customizer` 2건).
+   - 브라우저 기본 `alert()`/`confirm()` `8건`: `games/page.tsx` 5, `expenses/page.tsx` 1, `hero-sidebar.tsx` 1, `preset-board.tsx` 1.
+   - 전역 `globals.css` `color-scheme: dark/light` 미지정.
+   - 비시맨틱 원시 색상 `5건`: `auth/page.tsx` Google 버튼(`bg-white text-slate-900`), `expenses/page.tsx`, `store-wallet-adjust-history-modal.tsx`.
+4. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **단계·병행 분할**: `R129`와 파일이 안 겹치는 1차(`globals.css` `color-scheme` + `ui/` 공용 `Checkbox`/`Slider`/모달 + `auth`/`wallet`/`preset-board` 등)부터 병행 착수할지, 아니면 `R129` Step 3 병합 후 일괄/2단계로 진행할지.
+   - **`<select>` 및 `date`/`time` 교체 깊이**: `<select>`를 모두 Radix `Select`로 바꿀지(기존 `fireEvent.change` Vitest 대량 수정 동반) vs 커스텀 화살표+`color-scheme` 우선 적용할지, `date`/`time`은 CSS 토큰+피커 아이콘 스타일링에 그칠지 커스텀 피커를 둘지.
+   - **예외 유지**: `auth/page.tsx`의 Google 공식 로그인 버튼 흰 배경(`bg-white`)은 브랜드 가이드상 유지할지.
+5. **관련 파일**: `src/app/globals.css`, `src/components/ui/select.tsx`, `src/components/ui/dialog.tsx`, `src/app/admin/page.tsx`, `src/app/dashboard/games/page.tsx`, `src/app/dashboard/expenses/page.tsx`, `src/components/game/request-submission-modal.tsx`, `src/components/expense/*.tsx`, `src/components/calendar/*.tsx`, `src/components/character/preset-board.tsx`, `src/components/wallet/store-wallet-*.tsx`, `src/app/auth/page.tsx`.
+
+
 ### 📐 완료된 설계 이관 기록: `R129` 구독 게임 정렬 순서 DB 저장 (`SPEC_NEEDED`, 2026-12-02 이관)
 
 

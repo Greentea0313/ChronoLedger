@@ -97,7 +97,7 @@
   - [ ] Step 2 (`Gemini 4 Hydrogen Medium` Maker): `game-order-storage.ts` 공용 헬퍼, 4개 화면·온보딩 모달 동기화·폴백 및 Vitest 테스트 구현
   - [ ] Step 3 (`Claude Opus High` Reviewer 🐳): 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
   - [ ] Step 4 (사용자): 운영 DB 마이그레이션·확인 쿼리 적용, 웹 배포(`main` push), 데스크톱 설치본 릴리스(`release.bat`), 로그아웃·타 기기 순서 유지 확인
-- [ ] R130. [명세 확정 2026-12-02(Gemini 4 Carbon `High`) · `R130-A` 병행 Run 등록 대기(`Gemini 4 Hydrogen Medium` Orchestrator `▶ READY`) + `R130-B` 후속(`R129` 병합 후) · DB·패키지 변경 없음] 웹·OS 기본 CSS/네이티브 UI(`select` 42건, `checkbox` 19·`date` 8·`time` 5·`range` 2·노출 `file` 2건, `alert`/`confirm` 8건, 일반 버튼·상태 배지 원시 색상) 가챠노트 커스텀 디자인 전면 통일 개편 — [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md)
+- [ ] R130. [명세 확정 2026-12-02 · `R130-A` Run 등록 `▶ READY`(Base `d6f7c3d`, `R129` 병행) + `R130-B` 후속(`R129`·`R130-A` 병합 후) · DB·패키지 변경 없음] 웹·OS 기본 CSS/네이티브 UI(`select` 42건, `checkbox` 19·`date` 8·`time` 5·`range` 2·노출 `file` 2건, `alert`/`confirm` 8건, 일반 버튼·상태 배지 원시 색상) 가챠노트 커스텀 디자인 전면 통일 개편 — [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md)
   - [ ] `R130-A` (`r130a-custom-ui-foundation-and-modals`, `R129` 파일 비충돌 병행): Step 1 `Gemini 4 Neon High` 공용 UI 7종·`Dialog` 포털 가드 → Step 2 `Gemini 4 Hydrogen Medium` 모달·위젯 13종 → Step 3 `Claude Sonnet Medium` `admin`·`request-submission-modal` → Step 4 `Claude Opus High` 통합 리뷰·병합
   - [ ] `R130-B` (`r130b-games-expenses-ui-unification`, `R129`·`R130-A` `main` 병합 후): Step 1 `Gemini 4 Hydrogen Medium` `games`·`expenses` 잔여 전환 및 `custom-ui-audit.test.ts` 전역 0건 가드 → Step 2 `Claude Sonnet Medium` 리뷰·병합·마감
 
