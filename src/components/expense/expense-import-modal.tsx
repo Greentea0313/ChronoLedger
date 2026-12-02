@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { CustomSelect } from "@/components/ui/custom-select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { FileUploadField } from "@/components/ui/file-upload-field"
 import { supabase } from "@/lib/supabase/client"
 import { useAuth } from "@/lib/auth-context"
 import { useOnlineStatus } from "@/lib/use-online-status"
@@ -59,9 +62,6 @@ const UNAVAILABLE_MESSAGE = "서버 DB에 가져오기 기능(R115)이 아직 �
 function isMissingFeature(error: { code?: string } | null | undefined): boolean {
   return error?.code === "42703" || error?.code === "PGRST202" || error?.code === "42883"
 }
-
-const SELECT_CLASS =
-  "h-9 w-full rounded-md border border-line bg-surface-2 px-2.5 text-sm text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
 
 const MAPPING_FIELDS: { key: keyof ColumnMapping; label: string; required: boolean }[] = [
   { key: "date", label: "날짜", required: true },
@@ -300,17 +300,17 @@ export function ExpenseImportModal({ open, onOpenChange, existingExpenses, onCha
               <p className="text-sm text-content-secondary">
                 가챠노트에서 내보낸 지출 CSV는 바로 미리보기로 넘어가고, 그 밖의 CSV는 열을 직접 지정합니다. 2MB·1,000행 이하, UTF-8 또는 EUC-KR 파일을 지원합니다.
               </p>
-              <input
-                type="file"
+              <FileUploadField
                 accept=".csv,text/csv"
                 aria-label="CSV 파일 선택"
+                buttonLabel="CSV 파일 선택"
+                fileName={fileName || null}
                 disabled={isUnavailable}
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   event.target.value = ""
                   void handleFile(file)
                 }}
-                className="block w-full text-sm text-content-secondary file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground"
               />
             </div>
             {recentBatches.length > 0 && (
@@ -342,9 +342,9 @@ export function ExpenseImportModal({ open, onOpenChange, existingExpenses, onCha
                   <span>
                     {field.label} {field.required ? "(필수)" : "(선택)"}
                   </span>
-                  <select
+                  <CustomSelect
                     aria-label={`${field.label} 열`}
-                    className={SELECT_CLASS}
+                    size="sm"
                     value={String(mapping[field.key] ?? -1)}
                     onChange={(event) => {
                       const value = Number(event.target.value)
@@ -359,19 +359,19 @@ export function ExpenseImportModal({ open, onOpenChange, existingExpenses, onCha
                         {name || `${index + 1}번째 열`}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </label>
               ))}
               {mapping.category === null && (
                 <label className="space-y-1 text-xs text-content-secondary">
                   <span>기본 분류</span>
-                  <select aria-label="기본 분류" className={SELECT_CLASS} value={defaultCategory} onChange={(event) => setDefaultCategory(event.target.value)}>
+                  <CustomSelect aria-label="기본 분류" size="sm" value={defaultCategory} onChange={(event) => setDefaultCategory(event.target.value)}>
                     {IMPORT_CATEGORIES.map((category) => (
                       <option key={category} value={category}>
                         {category}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </label>
               )}
             </div>
@@ -401,9 +401,8 @@ export function ExpenseImportModal({ open, onOpenChange, existingExpenses, onCha
                 const excluded = candidate.excludeReason !== null
                 return (
                   <li key={candidate.rowNumber} className={`flex items-start gap-3 px-3 py-2 text-sm ${excluded ? "opacity-60" : ""}`}>
-                    <input
-                      type="checkbox"
-                      className="mt-1"
+                    <Checkbox
+                      wrapperClassName="mt-1"
                       aria-label={`${candidate.rowNumber}행 가져오기`}
                       checked={selected.has(index)}
                       disabled={excluded}

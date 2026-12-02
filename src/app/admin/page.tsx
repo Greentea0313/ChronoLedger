@@ -33,6 +33,10 @@ import {
   registerPickupOnlyCharacter,
 } from "@/lib/pickup-character-registration"
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
+import { CustomSelect } from "@/components/ui/custom-select"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-picker"
+import { TimePicker } from "@/components/ui/time-picker"
 import {
   SCHEDULE_TIME_PENDING_MESSAGE,
   composeScheduleAt,
@@ -1604,7 +1608,7 @@ export default function AdminPage() {
   const aiUpscaleControl =
     isAiUpscaleVisible && isAiUpscaleCandidate ? (
       <label className="flex items-center gap-2 text-xs text-content-secondary">
-        <input type="checkbox" checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
+        <Checkbox checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
         AI 고화질 업스케일 (PC 전용)
       </label>
     ) : null
@@ -1669,8 +1673,8 @@ export default function AdminPage() {
             <div className="flex items-center gap-3">
               <Filter className="h-4 w-4 text-content-secondary" />
               <span className="whitespace-nowrap text-sm font-medium">게임 필터:</span>
-              <select
-                className="bg-surface-2 border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              <CustomSelect
+                className="h-9 w-auto"
                 value={selectedGameFilter}
                 onChange={(e) => {
                   setSelectedGameFilter(e.target.value)
@@ -1687,7 +1691,7 @@ export default function AdminPage() {
                     </option>
                   )
                 })}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="flex items-center gap-2">
@@ -2095,8 +2099,8 @@ export default function AdminPage() {
 
         <TabsContent value="characters" className="space-y-6">
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center">
-            <select
-              className="h-9 rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content"
+            <CustomSelect
+              className="h-9 w-auto"
               value={activeCharacterGameId}
               onChange={(event) => {
                 setCharacterGameFilter(event.target.value)
@@ -2106,9 +2110,9 @@ export default function AdminPage() {
               aria-label="캐릭터 게임 필터"
             >
               {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
-            </select>
-            <select
-              className="h-9 rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content"
+            </CustomSelect>
+            <CustomSelect
+              className="h-9 w-auto"
               value={activeRarityFilter}
               onChange={(event) => {
                 setCharacterRarityFilter(event.target.value)
@@ -2120,9 +2124,9 @@ export default function AdminPage() {
               {getGameSchema(activeCharacterGameId).rarities.map((rarity) => (
                 <option key={rarity} value={rarity}>{rarity}</option>
               ))}
-            </select>
-            <select
-              className="h-9 rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content"
+            </CustomSelect>
+            <CustomSelect
+              className="h-9 w-auto"
               value={characterKindFilter}
               onChange={(event) => {
                 setCharacterKindFilter(event.target.value as "" | "roster" | "pickup")
@@ -2133,7 +2137,7 @@ export default function AdminPage() {
               <option value="">전체 구분</option>
               <option value="roster">정식 캐릭터</option>
               <option value="pickup">픽업 전용</option>
-            </select>
+            </CustomSelect>
             <Input
               value={characterSearchQuery}
               onChange={(event) => {
@@ -2364,8 +2368,8 @@ export default function AdminPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-content-secondary shrink-0" />
-              <select
-                className="bg-surface-2 border border-line rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary text-content"
+              <CustomSelect
+                size="sm" className="w-auto"
                 value={pastGameFilter}
                 onChange={(e) => {
                   setPastGameFilter(e.target.value)
@@ -2382,7 +2386,7 @@ export default function AdminPage() {
                     </option>
                   )
                 })}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="relative flex-1 sm:max-w-xs">
@@ -2555,9 +2559,8 @@ export default function AdminPage() {
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div>
               <label htmlFor="schedule-game-select" className="block text-sm font-medium mb-1">게임 선택 *</label>
-              <select
+              <CustomSelect
                 id="schedule-game-select"
-                className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 value={gameId}
                 onChange={(e) => {
                   setGameId(e.target.value)
@@ -2571,14 +2574,13 @@ export default function AdminPage() {
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
               <label htmlFor="schedule-type-select" className="block text-sm font-medium mb-1">일정 타입 *</label>
-              <select
+              <CustomSelect
                 id="schedule-type-select"
-                className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 value={scheduleType}
                 onChange={(e) => {
                   const nextType = e.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
@@ -2593,11 +2595,11 @@ export default function AdminPage() {
                 <option value="PICKUP">픽업 (PICKUP)</option>
                 <option value="CONTENTS">콘텐츠 (CONTENTS)</option>
                 <option value="BROADCAST">특별방송 (BROADCAST)</option>
-              </select>
+              </CustomSelect>
             </div>
             {scheduleType === "PICKUP" && (
               <label className="flex items-center gap-2 text-sm text-content">
-                <input type="checkbox" checked={isRerun} onChange={(event) => setIsRerun(event.target.checked)} />
+                <Checkbox checked={isRerun} onChange={(event) => setIsRerun(event.target.checked)} />
                 복각 일정
               </label>
             )}
@@ -2675,15 +2677,14 @@ export default function AdminPage() {
 
             <div>
               <label htmlFor="schedule-official-select" className="block text-sm font-medium mb-1">일정 분류 *</label>
-              <select
+              <CustomSelect
                 id="schedule-official-select"
-                className="w-full bg-surface-2 border border-line rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 value={isOfficial ? "official" : "unofficial"}
                 onChange={(event) => setIsOfficial(event.target.value === "official")}
               >
                 <option value="official">공식</option>
                 <option value="unofficial">비공식 (테스트 서버·유출 등)</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -2701,9 +2702,8 @@ export default function AdminPage() {
             </div>
 
             <div className="flex items-center gap-2 pt-1 pb-1">
-              <input
+              <Checkbox
                 id="schedule-is-single-date"
-                type="checkbox"
                 checked={isSingleDate}
                 onChange={(e) => {
                   const checked = e.target.checked
@@ -2712,7 +2712,6 @@ export default function AdminPage() {
                     setEndDate(startDate)
                   }
                 }}
-                className="h-4 w-4 rounded border-line text-primary focus:ring-primary"
               />
               <label htmlFor="schedule-is-single-date" className="text-sm font-medium text-content cursor-pointer">
                 단일 목표 일정 (하루만 진행)
@@ -2722,9 +2721,8 @@ export default function AdminPage() {
             {isSingleDate ? (
               <div>
                 <label htmlFor="schedule-start-date-input" className="block text-sm font-medium mb-1">목표일 *</label>
-                <Input
+                <DatePicker
                   id="schedule-start-date-input"
-                  type="date"
                   value={startDate}
                   onChange={(e) => {
                     setStartDate(e.target.value)
@@ -2737,9 +2735,8 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="schedule-start-date-input" className="block text-sm font-medium mb-1">시작일 *</label>
-                  <Input
+                  <DatePicker
                     id="schedule-start-date-input"
-                    type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     required
@@ -2747,9 +2744,8 @@ export default function AdminPage() {
                 </div>
                 <div>
                   <label htmlFor="schedule-end-date-input" className="block text-sm font-medium mb-1">종료일 *</label>
-                  <Input
+                  <DatePicker
                     id="schedule-end-date-input"
-                    type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     required
@@ -2762,10 +2758,8 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="schedule-start-time-input" className="block text-sm font-medium mb-1">시작 시각 (선택)</label>
-                  <Input
+                  <TimePicker
                     id="schedule-start-time-input"
-                    type="time"
-                    step={60}
                     value={startTime}
                     onChange={(e) => {
                       setStartTime(e.target.value)
@@ -2773,16 +2767,14 @@ export default function AdminPage() {
                     }}
                   />
                   <label className="mt-1 flex items-center gap-1.5 text-xs text-content-secondary">
-                    <input type="checkbox" checked={startEstimated} disabled={!startTime} onChange={(e) => setStartEstimated(e.target.checked)} />
+                    <Checkbox checked={startEstimated} disabled={!startTime} onChange={(e) => setStartEstimated(e.target.checked)} />
                     시작 시각 예상
                   </label>
                 </div>
                 <div>
                   <label htmlFor="schedule-end-time-input" className="block text-sm font-medium mb-1">종료 시각 (선택)</label>
-                  <Input
+                  <TimePicker
                     id="schedule-end-time-input"
-                    type="time"
-                    step={60}
                     value={endTime}
                     onChange={(e) => {
                       setEndTime(e.target.value)
@@ -2790,7 +2782,7 @@ export default function AdminPage() {
                     }}
                   />
                   <label className="mt-1 flex items-center gap-1.5 text-xs text-content-secondary">
-                    <input type="checkbox" checked={endEstimated} disabled={!endTime} onChange={(e) => setEndEstimated(e.target.checked)} />
+                    <Checkbox checked={endEstimated} disabled={!endTime} onChange={(e) => setEndEstimated(e.target.checked)} />
                     종료 시각 예상
                   </label>
                 </div>
@@ -2941,10 +2933,8 @@ export default function AdminPage() {
 
             <div className="w-full min-w-0">
               <label htmlFor="game-form-reset-time" className="block text-sm font-medium mb-1">서버 초기화 시각 (KST, 선택)</label>
-              <Input
+              <TimePicker
                 id="game-form-reset-time"
-                type="time"
-                step={60}
                 value={gameFormResetTime}
                 onChange={(e) => setGameFormResetTime(e.target.value)}
               />
@@ -3323,10 +3313,10 @@ export default function AdminPage() {
                 <form onSubmit={handleSaveCharacter} className="space-y-4">
                   <div>
                     <label htmlFor="character-form-game" className="mb-1 block text-sm font-medium">대상 게임</label>
-                    <select id="character-form-game" className="h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content" value={characterFormGameId} onChange={(event) => { setCharacterFormGameId(event.target.value); setCharacterFormRarity(""); setCharacterFormAttributes({}) }}>
+                    <CustomSelect id="character-form-game" value={characterFormGameId} onChange={(event) => { setCharacterFormGameId(event.target.value); setCharacterFormRarity(""); setCharacterFormAttributes({}) }}>
                       <option value="">게임을 선택하세요</option>
                       {games.map((game) => <option key={game.id} value={game.id}>{!editingCharacter && !isGameTemplateActive(game) ? `${game.name} (템플릿 없음)` : game.name}</option>)}
-                    </select>
+                    </CustomSelect>
                   </div>
                   {isGated && formGame ? (
                     <div className="space-y-3 rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning" data-testid="character-template-gate">
@@ -3355,7 +3345,7 @@ export default function AdminPage() {
                       <p>픽업 전용 캐릭터는 이름과 이미지만 수정할 수 있으며 보유 체크·프리셋에는 쓰이지 않음.</p>
                       {canPromote && (
                         <label className="flex items-center gap-2 text-sm text-content">
-                          <input type="checkbox" checked={characterFormPromote} onChange={(event) => setCharacterFormPromote(event.target.checked)} />
+                          <Checkbox checked={characterFormPromote} onChange={(event) => setCharacterFormPromote(event.target.checked)} />
                           정식 캐릭터로 승격 (등급·분류 입력)
                         </label>
                       )}
@@ -3363,18 +3353,18 @@ export default function AdminPage() {
                   )}
                   {showClassification && <div>
                     <label htmlFor="character-form-rarity" className="mb-1 block text-sm font-medium">{formSchema.rarities.length >= 1 ? "등급 *" : "등급"}</label>
-                    <select id="character-form-rarity" className="h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content" value={characterFormRarity} onChange={(event) => setCharacterFormRarity(event.target.value)}>
+                    <CustomSelect id="character-form-rarity" value={characterFormRarity} onChange={(event) => setCharacterFormRarity(event.target.value)}>
                       <option value="">{formSchema.rarities.length >= 1 ? "등급 선택" : "등급 없음"}</option>
                       {formSchema.rarities.map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
-                    </select>
+                    </CustomSelect>
                   </div>}
                   {showClassification && formSchema.axes.map((axis) => (
                     <div key={axis.key}>
                       <label htmlFor={`character-form-axis-${axis.key}`} className="mb-1 block text-sm font-medium">{`${axis.label} *`}</label>
-                      <select id={`character-form-axis-${axis.key}`} className="h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content" value={characterFormAttributes[axis.key] ?? ""} onChange={(event) => setCharacterFormAttributes((current) => ({ ...current, [axis.key]: event.target.value }))}>
+                      <CustomSelect id={`character-form-axis-${axis.key}`} value={characterFormAttributes[axis.key] ?? ""} onChange={(event) => setCharacterFormAttributes((current) => ({ ...current, [axis.key]: event.target.value }))}>
                         <option value="">{`${axis.label} 선택`}</option>
                         {axis.options.map((option) => <option key={option} value={option}>{option}</option>)}
-                      </select>
+                      </CustomSelect>
                     </div>
                   ))}
                   <div>

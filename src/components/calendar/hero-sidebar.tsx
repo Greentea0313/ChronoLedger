@@ -2,6 +2,9 @@ import { useState, useEffect } from "react"
 import { Progress } from "@/components/ui/progress"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { CustomSelect } from "@/components/ui/custom-select"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Pencil, Check, X, ChevronDown } from "lucide-react"
 import { insertTabOnKeyDown } from "@/lib/textarea-tab"
@@ -172,6 +175,7 @@ export function HeroSidebarContent({
   const currentMemoText = memoContent !== undefined ? memoContent : (memos[0] || "")
   const [memoInput, setMemoInput] = useState(currentMemoText)
   const [isSavingMemo, setIsSavingMemo] = useState(false)
+  const [memoError, setMemoError] = useState<string | null>(null)
 
   useEffect(() => {
     setMemoInput(memoContent !== undefined ? memoContent : (memos[0] || ""))
@@ -259,7 +263,7 @@ export function HeroSidebarContent({
       await onSaveMemo(memoInput)
       setIsEditingMemo(false)
     } catch (err) {
-      alert(err instanceof Error ? err.message : "메모 저장 중 오류가 발생했습니다.")
+      setMemoError(err instanceof Error ? err.message : "메모 저장 중 오류가 발생했습니다.")
     } finally {
       setIsSavingMemo(false)
     }
@@ -322,21 +326,21 @@ export function HeroSidebarContent({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <select
+            <CustomSelect
               aria-label="선택일 상세 항목 선택"
+              size="sm"
               value={selectedDetailTab}
               onChange={(e) => setSelectedDetailTab(e.target.value as "SCHEDULE" | "EXPENSE" | "MEMO")}
-              className="h-8 rounded-md border border-line-control bg-surface-2 px-2.5 text-xs text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="w-auto"
               data-vaul-no-drag
             >
               <option value="SCHEDULE">게임 일정</option>
               <option value="EXPENSE">지출 내역</option>
               <option value="MEMO">메모</option>
-            </select>
+            </CustomSelect>
             {selectedDetailTab === "SCHEDULE" && (
               <label className="flex items-center gap-1.5 text-xs text-content-secondary cursor-pointer" data-vaul-no-drag>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={showAllOngoing}
                   onChange={(e) => setShowAllOngoing(e.target.checked)}
                   data-vaul-no-drag
@@ -737,6 +741,16 @@ export function HeroSidebarContent({
         open={isIncomeModalOpen}
         onOpenChange={setIsIncomeModalOpen}
         onCompleted={onIncomeAdded}
+      />
+
+      <ConfirmDialog
+        open={memoError !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setMemoError(null)
+        }}
+        mode="alert"
+        title="메모 저장 실패"
+        description={memoError ?? ""}
       />
     </div>
   )

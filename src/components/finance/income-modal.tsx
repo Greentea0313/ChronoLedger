@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { CustomSelect } from "@/components/ui/custom-select"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   Dialog,
   DialogContent,
@@ -30,8 +32,6 @@ function isMissingFunctionError(error: { code?: string }): boolean {
 
 const INCOME_CATEGORIES = ["급여", "용돈", "상여금", "금융수익", "기타"] as const
 
-const selectClassName =
-  "h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 const labelClassName = "block text-xs text-content-secondary mb-1"
 const inputClassName = "bg-surface-2 text-content border-line-control"
 
@@ -152,9 +152,8 @@ export function IncomeModal({ open, onOpenChange, onCompleted }: IncomeModalProp
             <label htmlFor="income-category" className={labelClassName}>
               수익 유형
             </label>
-            <select
+            <CustomSelect
               id="income-category"
-              className={selectClassName}
               value={category}
               onChange={(e) => handleCategoryChange(e.target.value as (typeof INCOME_CATEGORIES)[number])}
             >
@@ -163,7 +162,7 @@ export function IncomeModal({ open, onOpenChange, onCompleted }: IncomeModalProp
                   {cat}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           {/* 2. 항목명 */}
@@ -206,10 +205,9 @@ export function IncomeModal({ open, onOpenChange, onCompleted }: IncomeModalProp
             <label htmlFor="income-date" className={labelClassName}>
               입금일
             </label>
-            <Input
+            <DatePicker
               id="income-date"
-              type="date"
-              className={inputClassName}
+              inputClassName={inputClassName}
               value={incomeDate}
               onChange={(e) => setIncomeDate(e.target.value)}
             />
@@ -250,7 +248,7 @@ export function IncomeModal({ open, onOpenChange, onCompleted }: IncomeModalProp
             <Button
               type="submit"
               disabled={isSubmitting || !isOnline || amountNum <= 0}
-              className="bg-emerald-600 hover:bg-emerald-500 text-primary-foreground font-medium"
+              className="bg-success hover:bg-success/90 text-primary-foreground font-medium"
             >
               {isSubmitting ? "반영 중..." : "수익 추가"}
             </Button>

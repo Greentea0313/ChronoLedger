@@ -33,6 +33,15 @@ function query(result: unknown) {
   return q
 }
 
+async function waitForGameLoaded(name = "원신") {
+  const trigger = screen.getByLabelText(/연관 게임/)
+  if (trigger.getAttribute("aria-expanded") !== "true") {
+    fireEvent.click(trigger)
+  }
+  await screen.findByRole("option", { name })
+  fireEvent.click(trigger)
+}
+
 describe("SubscriptionModal", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -98,18 +107,22 @@ describe("SubscriptionModal", () => {
   it("게임 선택 전에는 버전 패스형이 비활성화되고, 연관 게임 선택 시 활성화되며 카테고리가 '게임'으로 자동 반영된다", async () => {
     render(<SubscriptionModal open onOpenChange={vi.fn()} />)
 
-    await screen.findByRole("option", { name: "원신" })
+    await waitForGameLoaded()
 
     // 게임 선택 전: 버전 패스형은 비활성화 상태
-    const versionPassOption = screen.getByRole("option", { name: /게임 버전 패스형/ }) as HTMLOptionElement
-    expect(versionPassOption.disabled).toBe(true)
+    const cycleTrigger = screen.getByLabelText("결제 주기 유형 *")
+    fireEvent.click(cycleTrigger)
+    expect((screen.getByRole("option", { name: /게임 버전 패스형/ }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(cycleTrigger)
     expect((screen.getByLabelText("카테고리") as HTMLInputElement).value).toBe("정기 구독")
 
     // 연관 게임 선택: 원신(g1)
     fireEvent.change(screen.getByLabelText(/연관 게임/), { target: { value: "g1" } })
 
     // 게임 선택 후: 버전 패스형 활성화 및 카테고리가 '게임'으로 변경
-    expect(versionPassOption.disabled).toBe(false)
+    fireEvent.click(cycleTrigger)
+    expect((screen.getByRole("option", { name: /게임 버전 패스형/ }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(cycleTrigger)
     expect((screen.getByLabelText("카테고리") as HTMLInputElement).value).toBe("게임")
 
     fireEvent.change(screen.getByLabelText("결제 주기 유형 *"), { target: { value: "VERSION_PASS" } })
@@ -120,7 +133,7 @@ describe("SubscriptionModal", () => {
     const onCreated = vi.fn()
     render(<SubscriptionModal open onOpenChange={vi.fn()} onCreated={onCreated} />)
 
-    await screen.findByRole("option", { name: "원신" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText(/연관 게임/), { target: { value: "g1" } })
     fireEvent.change(screen.getByLabelText("결제 주기 유형 *"), { target: { value: "VERSION_PASS" } })
     fireEvent.change(screen.getByLabelText("구독 제목 *"), { target: { value: "진주 기행" } })
@@ -143,7 +156,7 @@ describe("SubscriptionModal", () => {
   it("버전 패스형 선택 상태에서 게임 선택을 해제하면 cycleType이 MONTHLY_DAY로 자동 복구된다", async () => {
     render(<SubscriptionModal open onOpenChange={vi.fn()} />)
 
-    await screen.findByRole("option", { name: "원신" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText(/연관 게임/), { target: { value: "g1" } })
     fireEvent.change(screen.getByLabelText("결제 주기 유형 *"), { target: { value: "VERSION_PASS" } })
     expect((screen.getByLabelText("결제 주기 유형 *") as HTMLSelectElement).value).toBe("VERSION_PASS")
@@ -215,7 +228,7 @@ describe("SubscriptionModal", () => {
   it("팝업이 열려있는 동안 부모 리렌더링이나 user 객체 갱신(Alt+Tab/창 포커스)이 발생해도 입력한 내용이 초기화되지 않는다", async () => {
     const { rerender } = render(<SubscriptionModal open onOpenChange={vi.fn()} />)
 
-    await screen.findByRole("option", { name: "원신" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText(/연관 게임/), { target: { value: "g1" } })
     fireEvent.change(screen.getByLabelText("결제 주기 유형 *"), { target: { value: "VERSION_PASS" } })
     fireEvent.change(screen.getByLabelText("구독 제목 *"), { target: { value: "임시 작성 중인 패스" } })

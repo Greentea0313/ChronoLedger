@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { CustomSelect } from "@/components/ui/custom-select"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
@@ -162,7 +165,6 @@ const PLATFORM_LABELS: Record<PaymentPlatform, string> = {
   OTHER: "기타 (스토어 외)",
 }
 const AVAILABLE_PAYMENT_METHODS: PaymentMethod[] = ["WALLET", "NAVER_PAY"]
-const selectClassName = "h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 const labelClassName = "block text-xs text-content-secondary"
 const inputClassName = "bg-surface-2 text-content border-line-control"
 
@@ -944,9 +946,8 @@ export function ExpenseModal({
             <>
               <div>
                 <label htmlFor="expense-category" className={labelClassName}>카테고리</label>
-                <select
+                <CustomSelect
                   id="expense-category"
-                  className={selectClassName}
                   value={category}
                   onChange={(event) => {
                     const newCat = event.target.value as (typeof CATEGORIES)[number]
@@ -965,41 +966,40 @@ export function ExpenseModal({
                   {CATEGORIES.map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               {isGameCategory && (
                 <>
                   <div>
                     <label htmlFor="expense-game" className={labelClassName}>게임</label>
-                    <select id="expense-game" className={selectClassName} value={gameId} onChange={(event) => setGameId(event.target.value)}>
+                    <CustomSelect id="expense-game" value={gameId} onChange={(event) => setGameId(event.target.value)}>
                       <option value="">게임 선택 안 함</option>
                       {games.map((game) => (
                         <option key={game.id} value={game.id}>{game.name}</option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   </div>
                   {gameId && (
                     <>
                       <div>
                         <label htmlFor="expense-schedule" className={labelClassName}>연결된 버전 일정</label>
-                        <select
+                        <CustomSelect
                           id="expense-schedule"
-                          className={`${selectClassName} opacity-60 cursor-not-allowed`}
+                          className="opacity-60 cursor-not-allowed"
                           value={matchingVersion?.id ?? ""}
                           disabled
                         >
                           <option value={matchingVersion?.id ?? ""}>
                             {matchingVersion ? matchingVersion.title : "해당 날짜에 진행 중인 버전 일정이 없습니다"}
                           </option>
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       {matchingVersion && (
                         <div className="pt-0.5">
                           <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               id="expense-version-pass-toggle"
                               checked={isVersionPass}
                               onChange={(e) => {
@@ -1085,9 +1085,8 @@ export function ExpenseModal({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="expense-platform" className={labelClassName}>결제 플랫폼</label>
-              <select
+              <CustomSelect
                 id="expense-platform"
-                className={selectClassName}
                 value={paymentPlatform}
                 onChange={(event) => {
                   const nextPlatform = event.target.value as PaymentPlatform
@@ -1101,13 +1100,12 @@ export function ExpenseModal({
                 {(Object.keys(PLATFORM_LABELS) as PaymentPlatform[]).map((p) => (
                   <option key={p} value={p}>{PLATFORM_LABELS[p]}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label htmlFor="expense-method" className={labelClassName}>결제수단</label>
-              <select
+              <CustomSelect
                 id="expense-method"
-                className={selectClassName}
                 value={paymentMethod}
                 onChange={(event) => {
                   const nextMethod = event.target.value as PaymentMethod
@@ -1117,7 +1115,7 @@ export function ExpenseModal({
                 {AVAILABLE_PAYMENT_METHODS.map((method) => (
                   <option key={method} value={method}>{METHOD_LABELS[method]}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -1131,7 +1129,7 @@ export function ExpenseModal({
                 ? "지출 예정일"
                 : "결제일 / 예정일"}
             </label>
-            <Input id="expense-date" type="date" value={paymentDate} min={isPlannedPayment ? getKstToday() : undefined} onChange={(event) => setPaymentDate(event.target.value)} className={inputClassName} />
+            <DatePicker id="expense-date" value={paymentDate} min={isPlannedPayment ? getKstToday() : undefined} onChange={(event) => setPaymentDate(event.target.value)} inputClassName={inputClassName} />
           </div>
 
           {/* 스토어 포인트 적립 및 이벤트 부스트/페이백 설정 */}
@@ -1150,8 +1148,7 @@ export function ExpenseModal({
               {paymentPlatform === "GOOGLE_PLAY" && (
                 <div className="space-y-1.5 pt-1 border-t border-primary/20">
                   <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="expense-google-boost-toggle"
                       checked={isGoogleBoostEnabled}
                       onChange={(e) => {
@@ -1198,8 +1195,7 @@ export function ExpenseModal({
               {paymentPlatform === "GALAXY_STORE" && (
                 <div className="space-y-1.5 pt-1 border-t border-primary/20">
                   <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="expense-galaxy-payback-toggle"
                       checked={isGalaxyPaybackEnabled}
                       onChange={(e) => {
@@ -1287,15 +1283,15 @@ export function ExpenseModal({
           {input.usedPoints > 0 && (
             <div>
               <label htmlFor="expense-point-platform" className={labelClassName}>포인트 사용 지갑</label>
-              <select
+              <CustomSelect
                 id="expense-point-platform"
-                className={`${selectClassName} opacity-60 cursor-not-allowed`}
+                className="opacity-60 cursor-not-allowed"
                 value={activePointPlatform ?? "GOOGLE_PLAY"}
                 disabled
               >
                 <option value="GOOGLE_PLAY">Google Play</option>
                 <option value="GALAXY_STORE">Galaxy Store</option>
-              </select>
+              </CustomSelect>
             </div>
           )}
 
@@ -1353,8 +1349,7 @@ export function ExpenseModal({
           )}
 
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={paymentMethod === "NAVER_PAY" ? false : deductAsset}
               disabled={paymentMethod === "NAVER_PAY"}
               onChange={(event) => setDeductAsset(event.target.checked)}

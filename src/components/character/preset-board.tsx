@@ -17,6 +17,7 @@ import {
 } from "@dnd-kit/core"
 import { SortableContext, rectSortingStrategy } from "@dnd-kit/sortable"
 import { Check, Loader2, Plus } from "lucide-react"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { cn } from "@/lib/utils"
 import {
   CHARACTER_SECTIONS,
@@ -173,6 +174,7 @@ export function PresetBoard({ gameId, presets, maxSlots, characters, schema, sta
   // The drag preview is portaled to <body>: a transformed ancestor (the page's animate-fade-in keeps
   // transform after the animation) would otherwise become the containing block of its position: fixed.
   const [portalReady, setPortalReady] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<BoardPreset | null>(null)
   useEffect(() => setPortalReady(true), [])
   // A click that ends a mouse drag must not also add/open anything.
   const lastDragEndRef = useRef(0)
@@ -233,8 +235,7 @@ export function PresetBoard({ gameId, presets, maxSlots, characters, schema, sta
   }
 
   const handleDelete = (preset: BoardPreset) => {
-    if (!confirm(`'${preset.title}' 프리셋을 삭제하시겠습니까?`)) return
-    board.deletePreset(preset.id)
+    setDeleteTarget(preset)
   }
 
   const describe = (id: UniqueIdentifier | null | undefined) => {
@@ -372,6 +373,21 @@ export function PresetBoard({ gameId, presets, maxSlots, characters, schema, sta
         customIconUrls={customIconUrls}
         onPick={(characterId) => pickerPreset && apply(addCharacter(pickerPreset, characterId, maxSlots))}
         onClose={() => setPickerPresetId(null)}
+      />
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setDeleteTarget(null)
+        }}
+        variant="danger"
+        title="프리셋 삭제"
+        description={deleteTarget ? `'${deleteTarget.title}' 프리셋을 삭제하시겠습니까?` : ""}
+        confirmLabel="삭제"
+        onConfirm={() => {
+          if (!deleteTarget) return
+          board.deletePreset(deleteTarget.id)
+          setDeleteTarget(null)
+        }}
       />
     </DndContext>
   )

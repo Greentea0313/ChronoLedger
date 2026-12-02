@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "run_id": "r130a-custom-ui-foundation-and-modals",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6",
+  "target_sha": "73e2d43faabb797a98f608eca16dc044faa509c4",
+  "status": "findings",
+  "created_at": "2026-12-02T03:50:30Z",
+  "findings": [
+    {
+      "id": "R130A-REV-001",
+      "severity": "P2",
+      "file": "src/components/ui/custom-select.tsx",
+      "line": 368,
+      "evidence": "CustomSelect (custom-select.tsx:368), DatePicker (date-picker.tsx:295) and TimePicker (time-picker.tsx:248) render their popovers with createPortal(..., document.body). Radix Dialog 1.2.0 wraps DialogOverlay in react-remove-scroll 2.7.2 with shards=[contentRef, ...branchNodes]; the overlay and DialogContent are siblings, so a portal that is a React child of DialogContent is neither inside the RemoveScroll React tree nor DOM-contained by a shard. SideEffect.shouldPrevent therefore takes the '!noIsolation' branch and calls preventDefault on wheel/touchmove events from the popover. Reviewer probe (temporary jsdom test, not committed): CustomSelect listbox inside an open Dialog with a scrollable list -> wheel defaultPrevented=true; same listbox without Dialog -> false; scrollable element inside DialogContent -> false. The existing tests never dispatch wheel/touch events, so the suite stays green.",
+      "impact": "Inside every Dialog-based form converted in this Run (expense-modal, expense-detail-modal, expense-import-modal, income-modal, subscription-modal, request-submission-modal, admin dialogs, character settings), CustomSelect lists longer than the 260px popover (about 7 options: game, target character, target schedule, rarity/axis lists) cannot be scrolled with the mouse wheel or touch. On mobile/PWA there is no keyboard fallback, so options beyond the visible window are unreachable. TimePicker hour/minute columns (h-40, 24 and 60 items) in request-submission-modal and admin dialogs have the same defect; only direct HH:MM typing remains. Desktop users can still drag the scrollbar or use arrow keys in CustomSelect. This is a functional regression versus native <select>/<input type=time>, whose OS menus were not subject to the scroll lock, and it is not covered by 130A-2.",
+      "recommendation": "Keep wheel/touchmove events raised inside a floating portal from reaching react-remove-scroll's document-level (bubble-phase, non-passive) listener, e.g. stop propagation on the popover root for wheel and touchmove (React onWheel/onTouchMove on the portal root, which React handles at the portal container document.body, or a native listener on the popover ref) in CustomSelect, DatePicker and TimePicker; a small shared helper in src/components/ui is acceptable. Do not change the popover's own internal scrolling or the outside-scroll reposition logic. Add a regression test that opens each popover inside an open Dialog, makes the list scrollable (scrollHeight > clientHeight, overflowY auto) and asserts that a dispatched cancelable WheelEvent and TouchEvent (touchstart+touchmove) inside the popover is not defaultPrevented, and verify the test fails without the fix. Manually confirm wheel and touch scrolling of a long list in request-submission-modal on desktop and on a mobile viewport if possible."
+    },
+    {
+      "id": "R130A-REV-002",
+      "severity": "P4",
+      "file": "src/app/dashboard/characters/page.test.tsx",
+      "line": 993,
+      "evidence": "130A-1 forbids changes to dashboard/characters/page*.tsx and dashboard/expenses/page*.tsx. Step 2 (5bcbb79) edited src/app/dashboard/characters/page.test.tsx:993-1002 (preset delete now clicks the ConfirmDialog buttons instead of spying window.confirm) and src/app/dashboard/expenses/page.test.tsx:701 (reads the CustomSelect trigger text instead of a native <option>). These test-only edits follow from the preset-board and expense-modal conversions. No non-test R129 source file, sql/** or package.json was changed. The R129 branch (7abceb0) does not touch either test file; a reviewer trial merge of collab/r129-user-game-sort-order into the R130-A target (scratch worktree, discarded) merged without conflicts and passed tsc and the full Vitest suite (100 files, 1317 tests).",
+      "impact": "Literal deviation from the 130A-1 boundary glob only; no merge conflict or behaviour risk with R129 was found. Whichever Run merges into main second must still rerun these two page test files against the merged tree.",
+      "recommendation": "Accept as a documented deviation (record it in the Run notes) rather than reverting, because the tests must follow the converted components. When R129 or R130-A merges second, rerun npx vitest run src/app/dashboard/characters/page.test.tsx src/app/dashboard/expenses/page.test.tsx on the merged main."
+    },
+    {
+      "id": "R130A-REV-003",
+      "severity": "P4",
+      "file": "src/components/calendar/hero-sidebar.tsx",
+      "line": 335,
+      "evidence": "hero-sidebar.tsx:329-335 passes data-vaul-no-drag to CustomSelect, but CustomSelect destructures a fixed prop list (custom-select.tsx:159-178) and does not forward unknown/data-* props to the trigger button, so the attribute is silently dropped (TypeScript accepts hyphenated JSX attributes). The neighbouring checkbox label and textarea keep the attribute.",
+      "impact": "In the mobile Vaul drawer (MobileDrawer -> HeroSidebarContent) a press-and-move that starts on the detail-tab select trigger can begin a drawer drag instead of being ignored like the other controls. Low impact because a tap still opens the select.",
+      "recommendation": "Either forward data-* attributes (or ...rest) from CustomSelect to the trigger button, or wrap the select in an element carrying data-vaul-no-drag. Same consideration applies to any future data-* attributes passed to DatePicker/TimePicker."
+    },
+    {
+      "id": "R130A-REV-004",
+      "severity": "P4",
+      "file": "src/components/ui/custom-select.tsx",
+      "line": 443,
+      "evidence": "While the listbox is open, focus intentionally stays on the role=combobox trigger (option onMouseDown preventDefault, keyboard handled by a document capture listener), but the trigger does not set aria-activedescendant to the active option and the option buttons have no id.",
+      "impact": "Screen-reader users do not hear which option ArrowUp/ArrowDown/Home/End highlights before pressing Enter. Sighted keyboard users are unaffected (bg-surface-2 highlight plus scrollIntoView).",
+      "recommendation": "Give each option a stable id derived from listboxId and index and set aria-activedescendant on the trigger while open. Optional; can be folded into the R130-B follow-up."
+    }
+  ]
+}

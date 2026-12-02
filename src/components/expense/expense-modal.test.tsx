@@ -28,6 +28,33 @@ function query(result: unknown) {
   return q
 }
 
+async function waitForGameLoaded(name = "Sample RPG") {
+  const trigger = screen.getByLabelText("게임")
+  if (trigger.getAttribute("aria-expanded") !== "true") {
+    fireEvent.click(trigger)
+  }
+  await screen.findByRole("option", { name })
+  fireEvent.click(trigger)
+}
+
+async function waitForVersionOption(name: string) {
+  await waitFor(() => {
+    const trigger = screen.getByLabelText("연결된 버전 일정") as HTMLButtonElement
+    if (trigger.disabled) {
+      expect(trigger.textContent).toContain(name)
+      return
+    }
+    if (trigger.getAttribute("aria-expanded") !== "true") {
+      fireEvent.click(trigger)
+    }
+    expect(screen.getByRole("option", { name })).toBeTruthy()
+  })
+  const trigger = screen.getByLabelText("연결된 버전 일정") as HTMLButtonElement
+  if (!trigger.disabled && trigger.getAttribute("aria-expanded") === "true") {
+    fireEvent.click(trigger)
+  }
+}
+
 function presetQuery() {
   const q = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), insert: presetInsert, delete: presetDelete }
   q.select.mockReturnValue(q)
@@ -97,9 +124,9 @@ describe("ExpenseModal", () => {
     const today = getKstToday()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} initialDate={today} />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await screen.findByRole("option", { name: "버전 1.0" })
+    await waitForVersionOption("버전 1.0")
     expect(screen.queryByRole("option", { name: "테스트 서버 버전" })).toBeNull()
     expect(screen.getByLabelText("연결된 버전 일정")).toHaveProperty("disabled", true)
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "119000" } })
@@ -135,7 +162,7 @@ describe("ExpenseModal", () => {
 
   it("blocks submit client-side when points exceed the wallet balance and does not call the server", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "테스트" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "20000" } })
     fireEvent.change(screen.getByLabelText("사용 포인트 (P)"), { target: { value: "15000" } })
@@ -150,7 +177,7 @@ describe("ExpenseModal", () => {
     rpc.mockResolvedValueOnce({ error: { message: "포인트 잔액이 부족합니다." } }).mockResolvedValueOnce({ error: null })
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "커피" } })
     fireEvent.change(screen.getByLabelText("카테고리"), { target: { value: "식비" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "4500" } })
@@ -166,7 +193,7 @@ describe("ExpenseModal", () => {
 
   it("hides game selection when category is changed from 게임 to another category", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     expect(screen.getByLabelText("게임")).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText("카테고리"), { target: { value: "식비" } })
@@ -175,7 +202,7 @@ describe("ExpenseModal", () => {
 
   it("결제일 기간에 진행 중인 버전 일정이 없으면 연결된 버전 일정이 disabled 상태로 안내 문구가 출력된다", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} initialDate="2026-01-01" />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
 
     await waitFor(() => {
@@ -204,41 +231,47 @@ describe("ExpenseModal", () => {
     })
 
     render(<ExpenseModal open onOpenChange={vi.fn()} initialDate={getKstToday()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
 
-    expect(await screen.findByRole("option", { name: "구버전 일정" })).toBeTruthy()
+    await waitForVersionOption("구버전 일정")
   })
 
   it("결제 플랫폼(스토어)과 실제 결제수단(내 지갑, 네이버페이)이 명확히 분리되어 제공된다", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     // 결제 플랫폼에는 스토어가 노출됨
     const platformSelect = screen.getByLabelText("결제 플랫폼")
-    expect(platformSelect.textContent).toContain("Google Play")
-    expect(platformSelect.textContent).toContain("Galaxy Store")
-    expect(platformSelect.textContent).toContain("기타 (스토어 외)")
+    fireEvent.click(platformSelect)
+    expect(screen.getByRole("option", { name: "Google Play" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "Galaxy Store" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "기타 (스토어 외)" })).toBeTruthy()
+    fireEvent.click(platformSelect)
 
     // 실제 결제수단에는 오직 '내 지갑'과 '네이버페이'만 제공되고 스토어는 결제수단에 포함되지 않음
     const methodSelect = screen.getByLabelText("결제수단")
-    expect(methodSelect.textContent).toContain("내 지갑")
-    expect(methodSelect.textContent).toContain("네이버페이")
-    expect(methodSelect.textContent).not.toContain("Google Play")
-    expect(methodSelect.textContent).not.toContain("Galaxy Store")
+    fireEvent.click(methodSelect)
+    expect(screen.getByRole("option", { name: "내 지갑" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "네이버페이" })).toBeTruthy()
+    expect(screen.queryByRole("option", { name: "Google Play" })).toBeNull()
+    expect(screen.queryByRole("option", { name: "Galaxy Store" })).toBeNull()
+    fireEvent.click(methodSelect)
 
     // 플랫폼을 변경해도 실제 결제수단은 항상 '내 지갑'과 '네이버페이' 유지
     fireEvent.change(platformSelect, { target: { value: "GALAXY_STORE" } })
-    expect(methodSelect.textContent).toContain("내 지갑")
-    expect(methodSelect.textContent).toContain("네이버페이")
-    expect(methodSelect.textContent).not.toContain("Galaxy Store")
+    fireEvent.click(methodSelect)
+    expect(screen.getByRole("option", { name: "내 지갑" })).toBeTruthy()
+    expect(screen.getByRole("option", { name: "네이버페이" })).toBeTruthy()
+    expect(screen.queryByRole("option", { name: "Galaxy Store" })).toBeNull()
+    fireEvent.click(methodSelect)
   })
 
   it("네이버페이 선택 시 잔액 부족 프리뷰(10,000원 단위 충전액)가 노출되고 [충전 후 결제] 원클릭 승인 버튼이 활성화된다", async () => {
     rpc.mockResolvedValue({ error: null })
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "월정액 패키지" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "15000" } })
@@ -276,7 +309,7 @@ describe("ExpenseModal", () => {
     rpc.mockResolvedValue({ error: null })
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "특별 패키지" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "50000" } })
@@ -302,7 +335,7 @@ describe("ExpenseModal", () => {
 
   it("네이버페이 선택 시에도 스토어 포인트 사용이 가능하며 차액에 대해 네이버페이 충전/결제가 계산된다", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "15000" } })
     fireEvent.change(screen.getByLabelText("사용 포인트 (P)"), { target: { value: "5000" } })
@@ -319,10 +352,10 @@ describe("ExpenseModal", () => {
   it("지출 모달에는 픽업 일정 연결 UI가 없고 pickup_schedule_id는 항상 null로 저장된다", async () => {
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await screen.findByRole("option", { name: "버전 1.0" })
+    await waitForVersionOption("버전 1.0")
     expect(screen.queryByLabelText("연결된 픽업 일정")).toBeNull()
 
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
@@ -341,7 +374,7 @@ describe("ExpenseModal", () => {
     setup()
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "패키지 구매" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "100000" } })
@@ -372,7 +405,7 @@ describe("ExpenseModal", () => {
     setup()
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "갤스 패키지" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "50000" } })
@@ -406,7 +439,7 @@ describe("ExpenseModal", () => {
     rpc.mockResolvedValue({ error: null })
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "월정액" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "5900" } })
@@ -489,7 +522,7 @@ describe("ExpenseModal", () => {
     setup()
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "할인 예정" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
@@ -585,9 +618,9 @@ describe("ExpenseModal", () => {
     const today = getKstToday()
     render(<ExpenseModal open onOpenChange={vi.fn()} initialDate={today} />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await screen.findByRole("option", { name: "버전 1.0" })
+    await waitForVersionOption("버전 1.0")
 
     const titleInput = screen.getByLabelText("항목명") as HTMLInputElement
     // 게임 선택 직후 일정 연동으로 자동 제안됨
@@ -612,9 +645,9 @@ describe("ExpenseModal", () => {
     const today = getKstToday()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} initialDate={today} />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await screen.findByRole("option", { name: "버전 1.0" })
+    await waitForVersionOption("버전 1.0")
 
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "55000" } })
 
@@ -646,7 +679,7 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       expect((screen.getByLabelText("카테고리") as HTMLSelectElement).value).toBe("게임")
       expect((screen.getByLabelText("게임") as HTMLSelectElement).value).toBe("g1")
       expect((screen.getByLabelText("항목명") as HTMLInputElement).value).toBe("버전 1.0")
@@ -677,7 +710,7 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "Sample RPG" })
+      await waitForGameLoaded()
       await waitFor(() => expect((screen.getByLabelText("항목명") as HTMLInputElement).value).toBe("신규 픽업"))
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "55000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
@@ -703,7 +736,7 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "Sample RPG" })
+      await waitForGameLoaded()
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "55000" } })
       fireEvent.change(screen.getByLabelText("결제일 / 예정일"), { target: { value: "2030-01-05" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
@@ -749,7 +782,7 @@ describe("ExpenseModal", () => {
       const onCompleted = vi.fn()
       render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={prefilledPickupRow} />)
 
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       expect((screen.getByLabelText(/버전 패스형/) as HTMLInputElement).checked).toBe(false)
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "33000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
@@ -769,7 +802,7 @@ describe("ExpenseModal", () => {
       const onCompleted = vi.fn()
       render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={prefilledPickupRow} />)
 
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       fireEvent.change(screen.getByLabelText("지출 예정일"), { target: { value: "2030-01-20" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
 
@@ -803,7 +836,7 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "버전 5.0" })
+      await waitForVersionOption("버전 5.0")
       expect((screen.getByLabelText(/버전 패스형/) as HTMLInputElement).checked).toBe(true)
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "27000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
@@ -834,7 +867,7 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "버전 1.1" })
+      await waitForVersionOption("버전 1.1")
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "11000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
 
@@ -860,7 +893,7 @@ describe("ExpenseModal", () => {
       const onCompleted = vi.fn()
       render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={boundaryVersionRow} />)
 
-      await screen.findByRole("option", { name: "버전 1.1" })
+      await waitForVersionOption("버전 1.1")
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "12000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
 
@@ -878,9 +911,9 @@ describe("ExpenseModal", () => {
       const onCompleted = vi.fn()
       render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={boundaryVersionRow} />)
 
-      await screen.findByRole("option", { name: "버전 1.1" })
+      await waitForVersionOption("버전 1.1")
       fireEvent.change(screen.getByLabelText("지출 예정일"), { target: { value: "2030-01-10" } })
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
 
       await waitFor(() => expect(onCompleted).toHaveBeenCalled())
@@ -899,9 +932,9 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       fireEvent.change(screen.getByLabelText("결제일 / 예정일"), { target: { value: "2030-01-15" } })
-      await screen.findByRole("option", { name: "버전 1.1" })
+      await waitForVersionOption("버전 1.1")
     })
 
     it("falls back to date matching when the date leaves the prefilled VERSION period", async () => {
@@ -916,9 +949,9 @@ describe("ExpenseModal", () => {
         />,
       )
 
-      await screen.findByRole("option", { name: "버전 1.1" })
+      await waitForVersionOption("버전 1.1")
       fireEvent.change(screen.getByLabelText("결제일 / 예정일"), { target: { value: "2030-01-10" } })
-      await screen.findByRole("option", { name: "버전 1.0" })
+      await waitForVersionOption("버전 1.0")
       fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "11000" } })
       fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
 
@@ -994,9 +1027,9 @@ describe("ExpenseModal", () => {
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} initialDate="2026-10-05" />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await screen.findByRole("option", { name: "버전 5.0" })
+    await waitForVersionOption("버전 5.0")
 
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "25000" } })
 
@@ -1027,7 +1060,7 @@ describe("ExpenseModal", () => {
     const today = getKstToday()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} initialDate={today} />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "100% 할인 패키지" } })
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "5000" } })
@@ -1053,7 +1086,7 @@ describe("ExpenseModal", () => {
     const today = getKstToday()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} initialDate={today} />)
 
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "갤스 결제" } })
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
@@ -1075,7 +1108,7 @@ describe("ExpenseModal", () => {
 
   it("결제 플랫폼 OTHER 선택 시 사용 포인트가 비활성화되고 0으로 초기화된다", async () => {
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
     fireEvent.change(screen.getByLabelText("사용 포인트 (P)"), { target: { value: "1000" } })
@@ -1116,7 +1149,7 @@ describe("ExpenseModal presets (R102)", () => {
   async function openWith(presets: unknown[]) {
     presetResult.current = { data: presets, error: null }
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
   }
 
   it("loads the user's presets in sort order for a new registration", async () => {
@@ -1280,7 +1313,7 @@ describe("ExpenseModal presets (R102)", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     presetResult.current = { data: [], error: { code, message: "missing" } }
     render(<ExpenseModal open onOpenChange={vi.fn()} />)
-    await screen.findByRole("option", { name: "Sample RPG" })
+    await waitForGameLoaded()
 
     await waitFor(() => expect(screen.queryByTestId("expense-presets")).toBeNull())
     expect(screen.getByLabelText("항목명")).toBeTruthy()

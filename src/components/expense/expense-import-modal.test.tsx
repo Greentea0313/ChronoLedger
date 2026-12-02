@@ -226,8 +226,8 @@ describe("ExpenseImportModal (R115)", () => {
     await chooseFile(csvFile(header, "generic.csv"))
 
     const selected = async (label: string) => {
-      const el = (await screen.findByLabelText(label)) as HTMLSelectElement
-      return el.options[el.selectedIndex]?.text
+      const el = await screen.findByLabelText(label)
+      return el.textContent?.trim()
     }
     expect(await selected("날짜 열")).toBe("결제일")
     expect(await selected("금액 열")).toBe("결제금액")

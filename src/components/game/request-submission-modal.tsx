@@ -26,6 +26,10 @@ import { isCharacterTemplateActive, normalizeClassificationSchema, type Classifi
 import { getKstToday } from "@/lib/dashboard-date"
 import { validateGameRequest, validateScheduleRequest } from "./request-validation"
 
+import { CustomSelect } from "@/components/ui/custom-select"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-picker"
+import { TimePicker } from "@/components/ui/time-picker"
 type Game = { id: string; name: string; classification_schema?: ClassificationSchema }
 
 const MAX_PICKUP_CHARACTERS = 8
@@ -87,7 +91,6 @@ type FeedbackRequest = {
 type RequestKind = "game" | "schedule" | "character" | "feedback"
 type RequestMode = "ADD" | "EDIT"
 
-const selectClassName = "h-10 w-full rounded-md border border-line-control bg-surface-2 px-3 text-sm text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 const statusLabels = { PENDING: "검토 대기", APPROVED: "승인", REJECTED: "반려" }
 const feedbackStatusLabels = { PENDING: "검토 대기", ANSWERED: "답변 완료", CLOSED: "종료" }
 const FEEDBACK_CATEGORIES: FeedbackCategory[] = ["기능 제안", "오류 신고", "기타"]
@@ -591,7 +594,7 @@ export function RequestSubmissionModal({
   const aiUpscaleControl =
     isAiUpscaleVisible && isAiUpscaleCandidate ? (
       <label className="flex items-center gap-2 text-xs text-content-secondary">
-        <input type="checkbox" checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
+        <Checkbox checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
         AI 고화질 업스케일 (PC 전용)
       </label>
     ) : null
@@ -619,7 +622,7 @@ export function RequestSubmissionModal({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="request-kind" className="text-sm font-medium text-content">요청 종류</label>
-                <select id="request-kind" className={selectClassName} value={requestKind} onChange={(event) => {
+                <CustomSelect id="request-kind" value={requestKind} onChange={(event) => {
                   setRequestKind(event.target.value as RequestKind)
                   setSubmitError(null)
                   setSuccessMessage(null)
@@ -628,7 +631,7 @@ export function RequestSubmissionModal({
                   <option value="schedule">일정 요청</option>
                   <option value="character">캐릭터 요청</option>
                   <option value="feedback">기타 건의</option>
-                </select>
+                </CustomSelect>
               </div>
               {requestKind === "game" ? (
                 <div className="space-y-2">
@@ -660,9 +663,9 @@ export function RequestSubmissionModal({
                   )}
                   <div className="space-y-2">
                     <label htmlFor="feedback-category" className="text-sm font-medium text-content">건의 분류</label>
-                    <select id="feedback-category" className={selectClassName} value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value as FeedbackCategory)}>
+                    <CustomSelect id="feedback-category" value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value as FeedbackCategory)}>
                       {FEEDBACK_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="feedback-title" className="text-sm font-medium text-content">건의 제목</label>
@@ -694,17 +697,17 @@ export function RequestSubmissionModal({
                 <>
                   <div className="space-y-2">
                     <label htmlFor="character-request-mode" className="text-sm font-medium text-content">요청 유형</label>
-                    <select id="character-request-mode" className={selectClassName} value={characterRequestMode} onChange={(event) => setCharacterRequestMode(event.target.value as "ADD" | "UPDATE")}>
+                    <CustomSelect id="character-request-mode" value={characterRequestMode} onChange={(event) => setCharacterRequestMode(event.target.value as "ADD" | "UPDATE")}>
                       <option value="ADD">신규 캐릭터 추가</option>
                       <option value="UPDATE">기존 캐릭터 수정</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="character-game" className="text-sm font-medium text-content">대상 게임</label>
-                    <select id="character-game" className={selectClassName} value={gameId} onChange={(event) => { setGameId(event.target.value); setTargetCharacterId(""); setCharacterRarity(""); setCharacterAttributes({}) }}>
+                    <CustomSelect id="character-game" value={gameId} onChange={(event) => { setGameId(event.target.value); setTargetCharacterId(""); setCharacterRarity(""); setCharacterAttributes({}) }}>
                       <option value="">게임을 선택하세요</option>
                       {characterGames.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
-                    </select>
+                    </CustomSelect>
                     {!catalogLoading && games.length > 0 && characterGames.length === 0 && (
                       <p className="text-xs text-content-secondary">관리자가 캐릭터 템플릿을 만든 게임이 아직 없어 캐릭터 요청을 할 수 없습니다.</p>
                     )}
@@ -712,10 +715,10 @@ export function RequestSubmissionModal({
                   {characterRequestMode === "UPDATE" && (
                     <div className="space-y-2">
                       <label htmlFor="target-character" className="text-sm font-medium text-content">{`수정할 ${characterLabel}`}</label>
-                      <select id="target-character" className={selectClassName} value={targetCharacterId} onChange={(event) => handleTargetCharacterChange(event.target.value)}>
+                      <CustomSelect id="target-character" value={targetCharacterId} onChange={(event) => handleTargetCharacterChange(event.target.value)}>
                         <option value="">{`${characterLabel}를 선택하세요`}</option>
                         {characters.filter((character) => character.game_id === gameId && !character.is_pickup_only).map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}
-                      </select>
+                      </CustomSelect>
                     </div>
                   )}
                   <div className="space-y-2">
@@ -724,18 +727,18 @@ export function RequestSubmissionModal({
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="character-rarity" className="text-sm font-medium text-content">{(characterSchema?.rarities.length ?? 0) >= 1 ? "등급 *" : "등급"}</label>
-                    <select id="character-rarity" className={selectClassName} value={characterRarity} onChange={(event) => setCharacterRarity(event.target.value)}>
+                    <CustomSelect id="character-rarity" value={characterRarity} onChange={(event) => setCharacterRarity(event.target.value)}>
                       <option value="">{(characterSchema?.rarities.length ?? 0) >= 1 ? "등급 선택" : "선택하지 않음"}</option>
                       {(characterSchema?.rarities ?? []).map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
-                    </select>
+                    </CustomSelect>
                   </div>
                   {(characterSchema?.axes ?? []).map((axis) => (
                     <div className="space-y-2" key={axis.key}>
                       <label htmlFor={`character-axis-${axis.key}`} className="text-sm font-medium text-content">{`${axis.label} *`}</label>
-                      <select id={`character-axis-${axis.key}`} className={selectClassName} value={characterAttributes[axis.key] ?? ""} onChange={(event) => { const { value } = event.target; setCharacterAttributes((current) => ({ ...current, [axis.key]: value })) }}>
+                      <CustomSelect id={`character-axis-${axis.key}`} value={characterAttributes[axis.key] ?? ""} onChange={(event) => { const { value } = event.target; setCharacterAttributes((current) => ({ ...current, [axis.key]: value })) }}>
                         <option value="">{`${axis.label} 선택`}</option>
                         {axis.options.map((option) => <option key={option} value={option}>{option}</option>)}
-                      </select>
+                      </CustomSelect>
                     </div>
                   ))}
                   <div className="space-y-2">
@@ -762,7 +765,7 @@ export function RequestSubmissionModal({
                 <>
                   <div className="space-y-2">
                     <label htmlFor="request-mode" className="text-sm font-medium text-content">요청 유형</label>
-                    <select id="request-mode" className={selectClassName} value={requestMode} onChange={(event) => {
+                    <CustomSelect id="request-mode" value={requestMode} onChange={(event) => {
                       const mode = event.target.value as RequestMode
                       setRequestMode(mode)
                       setTargetScheduleId("")
@@ -778,25 +781,24 @@ export function RequestSubmissionModal({
                     }}>
                       <option value="ADD">일정 추가</option>
                       <option value="EDIT">기존 일정 수정 제안</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="schedule-official" className="text-sm font-medium text-content">일정 분류</label>
-                    <select
+                    <CustomSelect
                       id="schedule-official"
-                      className={selectClassName}
                       value={isOfficial ? "official" : "unofficial"}
                       onChange={(event) => setIsOfficial(event.target.value === "official")}
                     >
                       <option value="official">공식</option>
                       <option value="unofficial">비공식 (테스트 서버·유출 등)</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   {catalogLoading && <p role="status" className="text-sm text-content-secondary">게임 및 일정을 불러오는 중입니다.</p>}
                   {catalogError && <p role="alert" className="text-sm text-danger">{catalogError}</p>}
                   <div className="space-y-2">
                     <label htmlFor="schedule-game" className="text-sm font-medium text-content">게임 선택</label>
-                    <select id="schedule-game" className={selectClassName} value={gameId} onChange={(event) => {
+                    <CustomSelect id="schedule-game" value={gameId} onChange={(event) => {
                       setGameId(event.target.value)
                       setTargetScheduleId("")
                       resetPickupState()
@@ -809,19 +811,19 @@ export function RequestSubmissionModal({
                     }}>
                       <option value="">게임을 선택하세요</option>
                       {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
-                    </select>
+                    </CustomSelect>
                   </div>
                   {requestMode === "EDIT" && (
                     <div className="space-y-2">
                       <label htmlFor="target-schedule" className="text-sm font-medium text-content">수정할 일정</label>
-                      <select id="target-schedule" className={selectClassName} value={targetScheduleId} onChange={(event) => setTargetScheduleId(event.target.value)}>
+                      <CustomSelect id="target-schedule" value={targetScheduleId} onChange={(event) => setTargetScheduleId(event.target.value)}>
                         <option value="">기존 일정을 선택하세요</option>
                         {schedulesForGame.map((schedule) => (
                           <option key={schedule.id} value={schedule.id}>
                             {schedule.title} ({schedule.start_date} ~ {schedule.end_date})
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                       {gameId && schedulesForGame.length === 0 && <p className="text-sm text-content-secondary">선택한 게임에 수정 가능한 일정이 없습니다.</p>}
                     </div>
                   )}
@@ -841,7 +843,7 @@ export function RequestSubmissionModal({
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="schedule-type" className="text-sm font-medium text-content">일정 종류</label>
-                    <select id="schedule-type" className={selectClassName} value={scheduleType} onChange={(event) => {
+                    <CustomSelect id="schedule-type" value={scheduleType} onChange={(event) => {
                       const nextType = event.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
                       setScheduleType(nextType)
                       if (nextType !== "PICKUP") {
@@ -853,11 +855,11 @@ export function RequestSubmissionModal({
                       <option value="PICKUP">PICKUP (픽업)</option>
                       <option value="CONTENTS">CONTENTS (콘텐츠)</option>
                       <option value="BROADCAST">BROADCAST (특별방송)</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   {scheduleType === "PICKUP" && (
                     <label className="flex items-center gap-2 text-sm text-content">
-                      <input type="checkbox" checked={isRerun} onChange={(event) => setIsRerun(event.target.checked)} />
+                      <Checkbox checked={isRerun} onChange={(event) => setIsRerun(event.target.checked)} />
                       복각 일정
                     </label>
                   )}
@@ -947,22 +949,20 @@ export function RequestSubmissionModal({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <label htmlFor="schedule-start-date" className="text-sm font-medium text-content">시작일</label>
-                      <Input
+                      <DatePicker
                         id="schedule-start-date"
-                        type="date"
                         value={startDate}
                         onChange={(event) => setStartDate(event.target.value)}
-                        className="border-line-control bg-surface-2 text-content"
+                        inputClassName="border-line-control bg-surface-2 text-content"
                       />
                     </div>
                     <div className="space-y-2">
                       <label htmlFor="schedule-end-date" className="text-sm font-medium text-content">종료일</label>
-                      <Input
+                      <DatePicker
                         id="schedule-end-date"
-                        type="date"
                         value={endDate}
                         onChange={(event) => setEndDate(event.target.value)}
-                        className="border-line-control bg-surface-2 text-content"
+                        inputClassName="border-line-control bg-surface-2 text-content"
                       />
                     </div>
                   </div>
@@ -970,37 +970,33 @@ export function RequestSubmissionModal({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="space-y-1">
                         <label htmlFor="schedule-start-time" className="text-sm font-medium text-content">시작 시각 (선택)</label>
-                        <Input
+                        <TimePicker
                           id="schedule-start-time"
-                          type="time"
-                          step={60}
                           value={startTime}
                           onChange={(event) => {
                             setStartTime(event.target.value)
                             if (!event.target.value) setStartEstimated(false)
                           }}
-                          className="border-line-control bg-surface-2 text-content"
+                          inputClassName="border-line-control bg-surface-2 text-content"
                         />
                         <label className="flex items-center gap-1.5 text-xs text-content-secondary">
-                          <input type="checkbox" checked={startEstimated} disabled={!startTime} onChange={(event) => setStartEstimated(event.target.checked)} />
+                          <Checkbox checked={startEstimated} disabled={!startTime} onChange={(event) => setStartEstimated(event.target.checked)} />
                           시작 시각 예상
                         </label>
                       </div>
                       <div className="space-y-1">
                         <label htmlFor="schedule-end-time" className="text-sm font-medium text-content">종료 시각 (선택)</label>
-                        <Input
+                        <TimePicker
                           id="schedule-end-time"
-                          type="time"
-                          step={60}
                           value={endTime}
                           onChange={(event) => {
                             setEndTime(event.target.value)
                             if (!event.target.value) setEndEstimated(false)
                           }}
-                          className="border-line-control bg-surface-2 text-content"
+                          inputClassName="border-line-control bg-surface-2 text-content"
                         />
                         <label className="flex items-center gap-1.5 text-xs text-content-secondary">
-                          <input type="checkbox" checked={endEstimated} disabled={!endTime} onChange={(event) => setEndEstimated(event.target.checked)} />
+                          <Checkbox checked={endEstimated} disabled={!endTime} onChange={(event) => setEndEstimated(event.target.checked)} />
                           종료 시각 예상
                         </label>
                       </div>
