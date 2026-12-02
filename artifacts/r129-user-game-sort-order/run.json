@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r129-user-game-sort-order",
+    "created_at":  "2026-12-02T02:34:40.6137117+00:00",
+    "objective":  "R129: persist user subscribed game sort order in DB (user_games.sort_order + reorder_user_games RPC) with conditional 1-time localStorage migration across 4 screens.",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, GPT Codex, Docker): docs/r129-user-game-sort-order-spec.md section 2 and 129-1..129-2: MIGRATION_R129_USER_GAME_SORT_ORDER.sql (user_games.sort_order + chk + index, SECURITY INVOKER reorder_user_games(UUID[]) with FOR UPDATE and set validation), SCHEMA.sql/README.md/TESTS.sql(R129-01)/database.types.ts sync, two local DB paths twice each",
+                                "Step 2 (Maker, Gemini 4 Hydrogen Medium): section 3 and 129-3..129-9: game-order-storage.ts helpers (resolveEffectiveGameOrder, 1-time conditional migration, unsupported fallback) + games/dashboard/characters/expenses + GameOnboardingModal + Vitest + tsc/lint/build",
+                                "Step 3 (Reviewer, Claude Opus High, Docker): integrated static review (review.json), local DB 2-path recheck + tsc/lint/Vitest/next build (test.json), merge to main, docs closeout and desktop release notice",
+                                "Step 4 (User): apply production migration + README check queries, git push main, release.bat desktop build, verify cross-device/logout persistence"
+                            ],
+    "base_sha":  "a719a490ddb6af3138369219b9dc75967399dd2a",
+    "target_sha":  "7abceb017aef595e636a63467d49fe1dcb4c7070",
+    "branch":  "collab/r129-user-game-sort-order",
+    "worktree_path":  ".worktrees/r129-user-game-sort-order",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}

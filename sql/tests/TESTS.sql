@@ -138,6 +138,8 @@
 --                                  feedback_requests 상태 혼합 3건 제한·4번째 거부·관리자 예외·KST 전날 기록 제외.
 --   R122-01 fixture / B            user-icons 비공개·2MiB·WebP/GIF, canonical 프로필/게임/캐릭터 경로만 INSERT/UPDATE,
 --                                  타 사용자·확장자 위장·경로 traversal 거부, 두 custom_icon_path CHECK의 GIF/WebP 허용.
+--   R129-01 DB fixture / C·D·E     sort_order CHECK·인덱스·SECURITY INVOKER/권한, 순서 일괄 갱신·updated_at,
+--                                  빈 배열·NULL/중복·집합 불일치·미인증·anon·타인 격리·탈퇴 대기 거부.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -7014,6 +7016,192 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R122 user-icons GIF/WebP bucket settings, canonical storage RLS paths, traversal rejection and personal icon CHECK constraints
+
+-- R129: persist and validate each user's subscribed game order.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_other UUID := gen_random_uuid();
+    v_pending UUID := gen_random_uuid();
+    v_g1 UUID := gen_random_uuid();
+    v_g2 UUID := gen_random_uuid();
+    v_g3 UUID := gen_random_uuid();
+    v_g4 UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_user, 'authenticated', 'authenticated', 'r129-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_other, 'authenticated', 'authenticated', 'r129-' || replace(v_other::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_pending, 'authenticated', 'authenticated', 'r129-' || replace(v_pending::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+
+    INSERT INTO public.games (id, name, default_icon_url) VALUES
+        (v_g1, 'R129 ' || replace(v_g1::text, '-', ''), 'https://example.invalid/r129.webp'),
+        (v_g2, 'R129 ' || replace(v_g2::text, '-', ''), 'https://example.invalid/r129.webp'),
+        (v_g3, 'R129 ' || replace(v_g3::text, '-', ''), 'https://example.invalid/r129.webp'),
+        (v_g4, 'R129 ' || replace(v_g4::text, '-', ''), 'https://example.invalid/r129.webp');
+    INSERT INTO public.user_games(user_id, game_id, sort_order, updated_at) VALUES
+        (v_user, v_g1, NULL, '2000-01-01 00:00:00+00'),
+        (v_user, v_g2, NULL, '2000-01-01 00:00:00+00'),
+        (v_user, v_g3, NULL, '2000-01-01 00:00:00+00'),
+        (v_other, v_g4, 7, '2000-01-01 00:00:00+00'),
+        (v_pending, v_g1, NULL, '2000-01-01 00:00:00+00');
+
+    PERFORM set_config('chronoledger.r129_user', v_user::text, true);
+    PERFORM set_config('chronoledger.r129_other', v_other::text, true);
+    PERFORM set_config('chronoledger.r129_pending', v_pending::text, true);
+    PERFORM set_config('chronoledger.r129_g1', v_g1::text, true);
+    PERFORM set_config('chronoledger.r129_g2', v_g2::text, true);
+    PERFORM set_config('chronoledger.r129_g3', v_g3::text, true);
+    PERFORM set_config('chronoledger.r129_g4', v_g4::text, true);
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.user_games'::regclass
+          AND conname = 'chk_user_games_sort_order' AND convalidated
+    ) OR NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'user_games'
+          AND indexname = 'idx_user_games_user_sort_order'
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R129 sort_order constraint or index missing';
+    END IF;
+    IF (SELECT prosecdef FROM pg_proc WHERE oid = 'public.reorder_user_games(uuid[])'::regprocedure)
+       OR has_function_privilege('anon', 'public.reorder_user_games(uuid[])', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.reorder_user_games(uuid[])', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R129 RPC SECURITY INVOKER or grants are wrong';
+    END IF;
+    BEGIN
+        UPDATE public.user_games SET sort_order = 0
+        WHERE user_id = current_setting('chronoledger.r129_user')::uuid
+          AND game_id = current_setting('chronoledger.r129_g1')::uuid;
+        RAISE EXCEPTION 'FAIL: R129 sort_order accepted zero';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        UPDATE public.user_games SET sort_order = -1
+        WHERE user_id = current_setting('chronoledger.r129_user')::uuid
+          AND game_id = current_setting('chronoledger.r129_g1')::uuid;
+        RAISE EXCEPTION 'FAIL: R129 sort_order accepted a negative value';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r129_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r129_user'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+SELECT public.reorder_user_games(ARRAY[
+    current_setting('chronoledger.r129_g3')::uuid,
+    current_setting('chronoledger.r129_g1')::uuid,
+    current_setting('chronoledger.r129_g2')::uuid
+]);
+
+DO $$
+BEGIN
+    IF (SELECT array_agg(sort_order ORDER BY sort_order) FROM public.user_games WHERE user_id = current_setting('chronoledger.r129_user')::uuid) IS DISTINCT FROM ARRAY[1,2,3]
+       OR (SELECT sort_order FROM public.user_games WHERE user_id = current_setting('chronoledger.r129_user')::uuid AND game_id = current_setting('chronoledger.r129_g3')::uuid) <> 1
+       OR (SELECT updated_at FROM public.user_games WHERE user_id = current_setting('chronoledger.r129_user')::uuid AND game_id = current_setting('chronoledger.r129_g1')::uuid) <> transaction_timestamp() THEN
+        RAISE EXCEPTION 'FAIL: R129 valid ordering or updated_at did not persist';
+    END IF;
+
+    BEGIN
+        PERFORM public.reorder_user_games(NULL::uuid[]);
+        RAISE EXCEPTION 'FAIL: R129 accepted a NULL array';
+    EXCEPTION WHEN SQLSTATE '22023' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[current_setting('chronoledger.r129_g1')::uuid, NULL]::uuid[]);
+        RAISE EXCEPTION 'FAIL: R129 accepted a NULL array item';
+    EXCEPTION WHEN SQLSTATE '22023' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[current_setting('chronoledger.r129_g1')::uuid, current_setting('chronoledger.r129_g1')::uuid, current_setting('chronoledger.r129_g2')::uuid]);
+        RAISE EXCEPTION 'FAIL: R129 accepted duplicate IDs';
+    EXCEPTION WHEN SQLSTATE '22023' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[current_setting('chronoledger.r129_g1')::uuid, current_setting('chronoledger.r129_g2')::uuid]);
+        RAISE EXCEPTION 'FAIL: R129 accepted an incomplete subscribed game set';
+    EXCEPTION WHEN SQLSTATE '40001' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[current_setting('chronoledger.r129_g1')::uuid, current_setting('chronoledger.r129_g2')::uuid, current_setting('chronoledger.r129_g3')::uuid, current_setting('chronoledger.r129_g4')::uuid]);
+        RAISE EXCEPTION 'FAIL: R129 accepted a game owned by another user';
+    EXCEPTION WHEN SQLSTATE '40001' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    IF (SELECT array_agg(sort_order ORDER BY sort_order) FROM public.user_games WHERE user_id = current_setting('chronoledger.r129_user')::uuid) IS DISTINCT FROM ARRAY[1,2,3] THEN
+        RAISE EXCEPTION 'FAIL: R129 invalid reorder input changed existing order';
+    END IF;
+END $$;
+RESET ROLE;
+
+DO $$
+DECLARE
+    v_count INTEGER;
+BEGIN
+    SELECT count(*) INTO v_count FROM public.user_games
+    WHERE user_id = current_setting('chronoledger.r129_other')::uuid AND sort_order = 7;
+    IF v_count <> 1 THEN RAISE EXCEPTION 'FAIL: R129 changed sort order for a different user'; END IF;
+END $$;
+
+DELETE FROM public.user_games WHERE user_id = current_setting('chronoledger.r129_other')::uuid;
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r129_other'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r129_other'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+SELECT public.reorder_user_games(ARRAY[]::uuid[]);
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[]::uuid[]);
+        RAISE EXCEPTION 'FAIL: R129 allowed an unauthenticated call';
+    EXCEPTION WHEN SQLSTATE '42501' THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r129_pending'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r129_pending'), 'role', 'authenticated')::text, true);
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status)
+VALUES (current_setting('chronoledger.r129_pending')::uuid, repeat('9', 64), 'PENDING');
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[current_setting('chronoledger.r129_g1')::uuid]);
+        RAISE EXCEPTION 'FAIL: R129 allowed reordering during pending account deletion';
+    EXCEPTION WHEN SQLSTATE '40001' OR insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.reorder_user_games(ARRAY[]::uuid[]);
+        RAISE EXCEPTION 'FAIL: R129 exposed RPC execution to anon';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R129 sort_order validation, atomic own-user ordering, empty arrays, access controls and pending-deletion isolation
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

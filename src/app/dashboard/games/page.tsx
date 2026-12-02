@@ -11,7 +11,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { GameSelectModal } from "@/components/game/game-select-modal"
 import { RequestSubmissionModal } from "@/components/game/request-submission-modal"
 import { GameOnboardingModal } from "@/components/game/game-onboarding-modal"
-import { isGameOnboardingDismissed, loadGameOrder, moveGameInOrder, saveGameOrder, sortByGameOrder } from "@/lib/game-order-storage"
+import {
+  isGameOnboardingDismissed,
+  isReorderRpcMissingError,
+  loadGameOrder,
+  migrateLocalGameOrderToDbIfNeeded,
+  moveGameInOrder,
+  resolveEffectiveGameOrder,
+  saveGameOrder,
+  sortByGameOrder,
+} from "@/lib/game-order-storage"
 import { deleteUserIcon, downloadUserIcon, uploadUserIcon } from "@/lib/storage-upload"
 import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
@@ -65,6 +74,7 @@ interface UserGameRow {
   custom_icon_path: string | null
   memo?: string | null
   monthly_budget?: number | null
+  sort_order?: number | null
   games: {
     id: string
     name: string
@@ -454,8 +464,12 @@ export default function GamesPage() {
       })
   }, [userId])
 
-  // 사용자가 지정한 순서(localStorage)를 우선하고, 지정되지 않은 게임은 가나다순으로 뒤에 배치
+  // 사용자가 지정한 순서(DB sort_order 우선 + localStorage 캐시)를 우선하고, 지정되지 않은 게임은 가나다순으로 뒤에 배치
   const [gameOrder, setGameOrder] = useState<string[]>([])
+  const isSortOrderSupportedRef = useRef(true)
+  const reorderInFlightRef = useRef(false)
+  const pendingReorderIdsRef = useRef<string[] | null>(null)
+  const rollbackOrderRef = useRef<string[] | null>(null)
   // null = not read yet (localStorage is only available on the client)
   const [onboardingDismissed, setOnboardingDismissed] = useState<boolean | null>(null)
   useEffect(() => {
@@ -469,9 +483,58 @@ export default function GamesPage() {
   )
 
   const handleMoveGame = (gameId: string, direction: "up" | "down") => {
-    const nextOrder = moveGameInOrder(sortedUserGames.map((g) => g.game_id), gameId, direction)
+    if (isOffline()) {
+      setScheduleError(OFFLINE_WRITE_MESSAGE)
+      return
+    }
+    const prevOrder = sortedUserGames.map((g) => g.game_id)
+    const nextOrder = moveGameInOrder(prevOrder, gameId, direction)
+    if (nextOrder.every((id, idx) => id === prevOrder[idx])) return
+
     setGameOrder(nextOrder)
     saveGameOrder(userId, nextOrder)
+
+    if (!userId || !isSortOrderSupportedRef.current) return
+
+    if (!reorderInFlightRef.current) {
+      rollbackOrderRef.current = prevOrder
+    }
+    pendingReorderIdsRef.current = nextOrder
+    if (reorderInFlightRef.current) return
+
+    reorderInFlightRef.current = true
+    void (async () => {
+      try {
+        while (pendingReorderIdsRef.current) {
+          const targetIds = pendingReorderIdsRef.current
+          pendingReorderIdsRef.current = null
+          let error: { code?: string; message?: string } | null = null
+          try {
+            const res = await supabase.rpc("reorder_user_games", { p_game_ids: targetIds })
+            error = res.error
+          } catch {
+            error = { message: "RPC call failed" }
+          }
+          if (error) {
+            if (isReorderRpcMissingError(error)) {
+              isSortOrderSupportedRef.current = false
+              pendingReorderIdsRef.current = null
+              break
+            }
+            const rollbackOrder = rollbackOrderRef.current ?? prevOrder
+            setGameOrder(rollbackOrder)
+            saveGameOrder(userId, rollbackOrder)
+            setScheduleError("게임 정렬 순서를 저장하지 못했습니다.")
+            pendingReorderIdsRef.current = null
+            break
+          }
+          rollbackOrderRef.current = targetIds
+        }
+      } finally {
+        reorderInFlightRef.current = false
+        rollbackOrderRef.current = null
+      }
+    })()
   }
 
   const totalGamePages = Math.max(1, Math.ceil(sortedUserGames.length / GAMES_PER_PAGE))
@@ -502,12 +565,26 @@ export default function GamesPage() {
     if (!hasLoadedInitialRef.current) {
       setIsLoading(true)
     }
-    const budgetResult = await supabase
+    const sortOrderResult = await supabase
       .from("user_games")
-      .select("id, game_id, custom_icon_path, memo, monthly_budget, games(id, name, default_icon_url)")
+      .select("id, game_id, custom_icon_path, memo, monthly_budget, sort_order, games(id, name, default_icon_url)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-    let data = budgetResult.data
+    let data = sortOrderResult.data as UserGameRow[] | null
+    let sortSupported = !sortOrderResult.error
+
+    const budgetResult = sortOrderResult.error
+      ? await supabase
+          .from("user_games")
+          .select("id, game_id, custom_icon_path, memo, monthly_budget, games(id, name, default_icon_url)")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+      : sortOrderResult
+    if (sortOrderResult.error) {
+      data = budgetResult.data as UserGameRow[] | null
+      sortSupported = false
+    }
+    isSortOrderSupportedRef.current = sortSupported
     setIsBudgetSupported(!budgetResult.error)
 
     // R114: monthly_budget 열이 없으면(42703) 예산 UI 없이 기존 열만 다시 조회한다.
@@ -532,6 +609,19 @@ export default function GamesPage() {
 
     const rows = (data as unknown as UserGameRow[]) || []
     setUserGames(rows)
+    const effective = resolveEffectiveGameOrder({
+      userId,
+      rows,
+      getName: (g) => g.games?.name || "",
+    })
+    if (effective.orderedIds.length > 0) {
+      setGameOrder(effective.orderedIds)
+    }
+    if (effective.shouldMigrateLocalToDb && effective.migrationIds) {
+      void migrateLocalGameOrderToDbIfNeeded(supabase, userId, effective.migrationIds, {
+        isSortOrderSupported: sortSupported,
+      })
+    }
     hasLoadedInitialRef.current = true
     setIsLoading(false)
 
@@ -652,6 +742,11 @@ export default function GamesPage() {
     try {
       const { error } = await supabase.from("user_games").delete().eq("id", userGameId)
       if (error) throw error
+      if (user) {
+        const filteredOrder = loadGameOrder(user.id).filter((id) => id !== gameId)
+        saveGameOrder(user.id, filteredOrder)
+        setGameOrder(filteredOrder)
+      }
       try {
         if (user) await deleteUserIcon(user.id, gameId)
       } catch {

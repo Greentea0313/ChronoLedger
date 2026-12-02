@@ -27,7 +27,14 @@ import {
   type WeeklyTypeFilter,
 } from "@/components/calendar/weekly-schedule-list"
 import { GameOnboardingModal } from "@/components/game/game-onboarding-modal"
-import { isGameOnboardingDismissed, loadGameOrder, sortByGameOrder } from "@/lib/game-order-storage"
+import {
+  isGameOnboardingDismissed,
+  isSortOrderColumnMissingError,
+  loadGameOrder,
+  migrateLocalGameOrderToDbIfNeeded,
+  resolveEffectiveGameOrder,
+  sortByGameOrder,
+} from "@/lib/game-order-storage"
 import { ExpenseModal, type ExpensePrefill } from "@/components/expense/expense-modal"
 import { ExpenseDetailModal } from "@/components/expense/expense-detail-modal"
 import { OverduePlannedModal, type OverduePlannedExpense } from "@/components/expense/overdue-planned-modal"
@@ -95,6 +102,7 @@ interface ExpenseRow {
 
 interface UserGameRow {
   game_id: string
+  sort_order?: number | null
   games: {
     name: string
     default_icon_url: string
@@ -380,6 +388,21 @@ export default function DashboardPage() {
           console.warn("구독 자동 생성 건너뜀 (비차단):", subErr)
         }
       }
+      const fetchUserGames = async () => {
+        const primary = await supabase
+          .from("user_games")
+          .select("game_id, sort_order, games(name, default_icon_url)")
+          .eq("user_id", user.id)
+        if (!primary.error || !isSortOrderColumnMissingError(primary.error)) {
+          return { result: primary, isSortOrderSupported: !primary.error }
+        }
+        const fallback = await supabase
+          .from("user_games")
+          .select("game_id, games(name, default_icon_url)")
+          .eq("user_id", user.id)
+        return { result: fallback, isSortOrderSupported: false }
+      }
+
       const [
         financeResult,
         budgetResult,
@@ -388,7 +411,7 @@ export default function DashboardPage() {
         memoResult,
         expenseResult,
         endDateResult,
-        userGameResult,
+        userGameFetch,
         overdueResult,
         allGamesResult,
         schedulePreference,
@@ -400,7 +423,7 @@ export default function DashboardPage() {
         supabase.from("personal_memos").select("id, memo_date, content").eq("user_id", user.id).gte("memo_date", startDate).lt("memo_date", endDateExclusive),
         supabase.from("expenses").select(EXPENSE_COLUMNS).eq("user_id", user.id).gte("target_date", startDate).lt("target_date", endDateExclusive),
         supabase.from("expenses").select(EXPENSE_COLUMNS).eq("user_id", user.id).eq("status", "PLANNED").gte("end_date", startDate).lt("end_date", endDateExclusive),
-        supabase.from("user_games").select("game_id, games(name, default_icon_url)").eq("user_id", user.id),
+        fetchUserGames(),
         supabase.from("expenses").select("id, title, final_amount, status, target_date, end_date, original_price, template_id, memo").eq("user_id", user.id).eq("status", "PLANNED"),
         supabase.from("games").select("id, name, default_icon_url"),
         // 설정 조회 실패가 대시보드 전체 로드를 막지 않도록 공식 일정만 표시로 폴백한다
@@ -409,6 +432,7 @@ export default function DashboardPage() {
           return null
         }),
       ])
+      const userGameResult = userGameFetch.result
 
       if (financeResult.error) console.error("financeResult", financeResult.error)
       if (budgetResult.error) console.error("budgetResult", budgetResult.error)
@@ -465,6 +489,19 @@ export default function DashboardPage() {
       const userGameRows = (userGameResult.data ?? []) as unknown as UserGameRow[]
       const allGameRows = (allGamesResult.data ?? []) as AllGameRow[]
       setUserGames(userGameRows)
+      const effectiveOrder = resolveEffectiveGameOrder({
+        userId: user.id,
+        rows: userGameRows,
+        getName: (row) => row.games?.name || "",
+      })
+      if (effectiveOrder.orderedIds.length > 0) {
+        setGameOrder(effectiveOrder.orderedIds)
+      }
+      if (effectiveOrder.shouldMigrateLocalToDb && effectiveOrder.migrationIds) {
+        void migrateLocalGameOrderToDbIfNeeded(supabase, user.id, effectiveOrder.migrationIds, {
+          isSortOrderSupported: userGameFetch.isSortOrderSupported,
+        })
+      }
       setAllGames(allGameRows)
       preloadImages([
         ...userGameRows.map((g) => g.games?.default_icon_url),

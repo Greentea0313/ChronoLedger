@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "r129-user-game-sort-order",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "a719a490ddb6af3138369219b9dc75967399dd2a",
+  "target_sha": "7abceb017aef595e636a63467d49fe1dcb4c7070",
+  "status": "passed",
+  "created_at": "2026-12-02T03:30:00Z",
+  "finished_at": "2026-12-02T03:55:00Z",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Upgrade path: db reset (0 public tables), Base SCHEMA.sql, migration applied twice", "command": "supabase db reset; psql -f SCHEMA.sql@a719a49; psql -f sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Upgrade path: TESTS.sql run twice (R129-01 PASS, final rollback PASS)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "README check queries after upgrade (integer|1|1, prosecdef f, anon f, authenticated t)", "command": "psql -tA -c <sql/README.md R129 check queries>", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: db reset (0 public tables), Target SCHEMA.sql, migration applied twice", "command": "supabase db reset; psql -f sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: TESTS.sql run twice (R129-01 PASS, final rollback PASS) and function check (f|f|t)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (97 files, 1298 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Static export build with inject-csp (29 HTML files)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Logout / other-device order persistence on production (129-4)", "command": "user check after production migration and deploy (Step 4)", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}

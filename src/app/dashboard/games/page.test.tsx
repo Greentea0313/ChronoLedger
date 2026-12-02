@@ -4,10 +4,11 @@ import { Simulate } from "react-dom/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import GamesPage from "./page"
 
-const { from, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, preparePersonalImageBlob, loadSchedulePreference, getKstToday } = vi.hoisted(() => ({
+const { from, rpc, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, preparePersonalImageBlob, loadSchedulePreference, getKstToday } = vi.hoisted(() => ({
   uploadUserIcon: vi.fn(),
   preparePersonalImageBlob: vi.fn(),
   from: vi.fn(),
+  rpc: vi.fn().mockResolvedValue({ error: null }),
   getKstToday: vi.fn(),
   useAuth: vi.fn(),
   downloadUserIcon: vi.fn(),
@@ -16,7 +17,7 @@ const { from, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, prepare
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
-vi.mock("@/lib/supabase/client", () => ({ supabase: { from } }))
+vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
 vi.mock("@/lib/storage-upload", () => ({
   downloadUserIcon,
   deleteUserIcon,
@@ -819,7 +820,7 @@ describe("GamesPage", () => {
         })
         await flushAll()
 
-        expect(insert).toHaveBeenCalledWith([{ user_id: "test-user-id", game_id: "game-1" }], { onConflict: "user_id,game_id", ignoreDuplicates: true })
+        expect(insert).toHaveBeenCalledWith([{ user_id: "test-user-id", game_id: "game-1", sort_order: 1 }], { onConflict: "user_id,game_id", ignoreDuplicates: true })
         expect(window.localStorage.getItem("gachanote:game-order:test-user-id")).toBe('["game-1"]')
         expect(document.body.textContent).not.toContain("구독할 게임을 선택하세요")
         expect(from.mock.calls.filter(([table]) => table === "user_games").length).toBeGreaterThan(userGamesLoadsBefore)

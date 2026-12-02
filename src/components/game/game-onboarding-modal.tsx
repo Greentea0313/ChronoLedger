@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { GameIcon } from "@/components/ui/game-icon"
 import { supabase } from "@/lib/supabase/client"
-import { dismissGameOnboarding, saveGameOrder } from "@/lib/game-order-storage"
+import { dismissGameOnboarding, isSortOrderColumnMissingError, saveGameOrder } from "@/lib/game-order-storage"
 import { OFFLINE_WRITE_MESSAGE, isOffline } from "@/lib/offline-guard"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { cn } from "@/lib/utils"
@@ -87,12 +87,20 @@ export function GameOnboardingModal({ open, userId, onClose, onSubscribed }: Gam
     try {
       // Keep the catalog order the user sees as the initial "my games" order.
       const orderedIds = games.filter((game) => selectedSet.has(game.id)).map((game) => game.id)
-      const { error: insertError } = await supabase
+      let { error: insertError } = await supabase
         .from("user_games")
         .upsert(
-          orderedIds.map((game_id) => ({ user_id: userId, game_id })),
+          orderedIds.map((game_id, index) => ({ user_id: userId, game_id, sort_order: index + 1 })),
           { onConflict: "user_id,game_id", ignoreDuplicates: true },
         )
+      if (insertError && isSortOrderColumnMissingError(insertError)) {
+        ;({ error: insertError } = await supabase
+          .from("user_games")
+          .upsert(
+            orderedIds.map((game_id) => ({ user_id: userId, game_id })),
+            { onConflict: "user_id,game_id", ignoreDuplicates: true },
+          ))
+      }
       if (insertError) {
         setError("게임 구독에 실패했습니다. 잠시 후 다시 시도해 주세요.")
         return
