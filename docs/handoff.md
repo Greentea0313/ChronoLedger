@@ -17,17 +17,25 @@
 
 - **워크트리·브랜치**: `.worktrees/r130a-custom-ui-foundation-and-modals`, `collab/r130a-custom-ui-foundation-and-modals` *(매니페스트 `artifacts/r130a-custom-ui-foundation-and-modals/run.json`)*
 - **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §2~§5(`130A-1`~`130A-7`). DB·외부 패키지 변경 없음(🐳 불필요).
-- **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 `fb60345433af8dacca94cdf9de3b485eabf7003d` ↔ Step 2 `5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f` ↔ Step 3 Target SHA*(완료 시 기록)*.
+- **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 `fb60345433af8dacca94cdf9de3b485eabf7003d` ↔ Step 2 `5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f` ↔ Step 3 `73e2d43faabb797a98f608eca16dc044faa509c4`.
 - **`R129` 비충돌 경계 (`130A-1`)**: `game-order-storage*.ts`, `game-onboarding-modal*.tsx`, `dashboard/games/page*.tsx`, `dashboard/page*.tsx`, `dashboard/characters/page*.tsx`, `dashboard/expenses/page*.tsx` 수정 금지(`R130-B`에서 처리).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: fb60345433af8dacca94cdf9de3b485eabf7003d)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: Claude Sonnet `Medium`)* | 공용 UI 프리미티브·스타일 기반: `globals.css`(`color-scheme`·`.gachanote-slider`), `dialog.tsx`(`data-gachanote-floating-portal` 외부 클릭·포커스·`Escape` 가드), `custom-select.tsx`, `date-picker.tsx`, `time-picker.tsx`, `checkbox.tsx`, `slider.tsx`, `file-upload-field.tsx`, `confirm-dialog.tsx` + 단위 테스트 | 명세 §2·§3.1 Step 1(`130A-1`~`130A-2`). 허용 파일: `src/app/globals.css`, `src/components/ui/dialog.tsx`, 신규 `src/components/ui/{custom-select,date-picker,time-picker,checkbox,slider,file-upload-field,confirm-dialog}.tsx` 및 `src/components/ui/*.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` |
 | **2** | **`✅ DONE (SHA: 5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | 모달·위젯 13종 전환: `expense-modal`, `expense-detail-modal`, `expense-import-modal`, `income-modal`(시맨틱 `success`), `subscription-modal`, `store-wallet-widget`, `store-wallet-adjust-history-modal`(시맨틱 `success`/`info`), `calendar-bg-customizer`(`Slider`), `calendar-game-filter`, `hero-sidebar`, `character-roster`, `preset-board`, `image-source-dialog` + 관련 테스트 | 명세 §3.1 Step 2(`130A-3`~`130A-6`). `R129` 대상 6종 수정 금지 |
-| **3** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`, Fallback 2: GitHub Copilot)* | 대형 폼 2종 전환: `src/app/admin/page.tsx`·`.test.tsx` + `src/components/game/request-submission-modal.tsx`·`.test.tsx`(40건 컨트롤 일괄 교체), `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §3.1 Step 3(`130A-3`~`130A-7`) |
-| **4** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Gatekeeper: `R130-A` 통합 정적 리뷰(`review.json`), `R129` 파일 수정 0건 확인(`130A-1`), `tsc`·`lint`·Vitest·`next build`(`test.json`), `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130a-custom-ui-foundation-and-modals/**`, 루트 운영 문서 |
+| **3** | **`✅ DONE (SHA: 73e2d43faabb797a98f608eca16dc044faa509c4)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`, Fallback 2: GitHub Copilot)* | 대형 폼 2종 전환: `src/app/admin/page.tsx`·`.test.tsx` + `src/components/game/request-submission-modal.tsx`·`.test.tsx`(40건 컨트롤 일괄 교체), `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §3.1 Step 3(`130A-3`~`130A-7`) |
+| **4** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Gatekeeper: `R130-A` 통합 정적 리뷰(`review.json`), `R129` 파일 수정 0건 확인(`130A-1`), `tsc`·`lint`·Vitest·`next build`(`test.json`), `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130a-custom-ui-foundation-and-modals/**`, 루트 운영 문서 |
 
-> **`R130-A` 다음 단계**: **`Claude Sonnet (Medium)`** *(Fallback 1: `Gemini 4 Hydrogen Medium`, Fallback 2: `GitHub Copilot`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R130-A` Step 3 대형 폼 2종 전환을 진행함(`R129` Step 2 `Gemini 4 Hydrogen Medium`과 병행 가능).
+> **`R130-A` 다음 단계**: **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R130-A` Step 4 통합 리뷰·`main` 병합을 진행함. 단 `R129`와 같은 시점에 `main` 병합이 겹치지 않도록 `R129` 진행 상태를 먼저 확인함.
+
+#### 📝 `r130a-custom-ui-foundation-and-modals` Step 3 완료 기록 (Claude Sonnet `Medium`, 2026-12-02)
+
+- **Target SHA**: `73e2d43faabb797a98f608eca16dc044faa509c4` (브랜치 `collab/r130a-custom-ui-foundation-and-modals`, 원격 브랜치: push 안 함). 변경 4개 파일: `src/app/admin/page.tsx`·`.test.tsx`, `src/components/game/request-submission-modal.tsx`·`.test.tsx`. `R129` 대상 6종·`sql/**`·`package.json`·`run.json` 무변경(130A-1 확인).
+- **구현**: 명세 수량 그대로 `<select>` 23건(관리자 11·요청 모달 12) → `CustomSelect`, `checkbox` 10건(6·4) → `Checkbox`, `date` 5건(3·2) → `DatePicker`, `time` 5건(3·2) → `TimePicker`. 괄호 깊이를 추적하는 변환 스크립트(스크래치패드, 저장소 밖)로 태그를 바꾼 뒤 전 태그를 눈으로 검토함. 툴바 필터 select 5곳은 기존 내용 너비를 유지하도록 `w-auto`(+`h-9` 또는 `size="sm"`)만 남기고, 폼 select 3곳·단일 날짜 체크박스는 전용 `className`을 제거해 공용 기본 스타일을 씀(`selectClassName` 상수 제거). `step=60`은 `TimePicker` 속성에 없어 제거함.
+- **테스트 갱신**: 요청 모달 `change()` 도우미가 `<button role="combobox">`를 받도록 네이티브 `change` 브리지 분기 추가, 네이티브 `<option>`을 읽던 7곳(요청 모달 4·관리자 3)을 "트리거 클릭 → `role=option` 읽기 → 닫기"로 변경. 회귀 테스트 2건 추가(각 폼에 네이티브 select·date·time 0건 단언, 날짜 칸을 `type="date"`로 되돌리는 변이를 실패로 확인).
+- **검증(실행함)**: `tsc` 0, lint 0, `git diff --check` 통과, 전체 Vitest 100파일/1310개(신규 2), `next build` 34/34·CSP 29개 HTML(루트 `.env.local` 복사, git 제외), `check-public-pages` OK(공개 페이지 14개). **미검증**: 실제 브라우저·데스크톱에서 팝오버 선택·키보드·모달 안 포털 동작은 수동 확인하지 않음(130A-2는 Step 1 단위 테스트로 검증됨, Step 4·사용자 확인 필요).
+- **알려진 주의**: 관리자 필터 select를 `w-auto`로 둠(툴바 줄바꿈 레이아웃은 눈으로 확인 못 함). 관리자 폼의 `required` 속성은 `CustomSelect`에서 `aria-required`로만 표현되어 네이티브 필수 검증은 동작하지 않음(저장 핸들러의 기존 검증이 있는 곳은 그대로임).
 
 #### 📝 `r130a-custom-ui-foundation-and-modals` Step 1 완료 기록 (Gemini 4 Neon `High`, 2026-12-02)
 
