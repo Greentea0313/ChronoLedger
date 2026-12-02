@@ -11,6 +11,22 @@
 
 - **현재 알림 없음**
 
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED`)
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 아래 `요구사항 접수 기록`의 구독 게임 정렬 순서 DB 저장 스키마·RLS/RPC·기존 `localStorage` 이관·다른 화면 적용 범위 및 수용 기준을 명세함 | 명세 확정 대기 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | Step 1 명세 확정 후 Run·격리 워크트리·Step별 모델 배정(`GPT Codex`/`Gemini 4 Neon` SQL → `Gemini 4 Hydrogen`/`Sonnet` UI → `Claude Opus` 🐳 리뷰)을 등록함 | `⏳ Step 1 완료 대기` |
+
+#### 📝 요구사항 접수 기록 (2026-12-02, Gemini 4 Hydrogen `Medium`)
+
+1. **요청 이해**: 현재 `localStorage`(`gachanote:game-order:<userId>`)에만 저장되어 로그아웃 시 초기화되고 기기 간 동기화가 안 되는 **내 구독 게임 정렬 순서**를 DB에 영구 저장하도록 Run으로 진행하고 싶음.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① `sql/SCHEMA.sql` · 마이그레이션 · `user_games` RLS/RPC 설계 포함, ② 승인된 문서로 확정할 수 없는 제품·설계 결정(RPC 방식, 기존 `localStorage` 이관, 타 화면 적용 여부) 포함.
+3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
+   - **DB 저장·갱신 방식**: `user_games.sort_order INTEGER NULL` 컬럼 추가 후 기존 `Manage own user_games` RLS로 갱신할지, 아니면 `reorder_user_games(p_game_ids UUID[])` `SECURITY DEFINER` RPC(참고: 기존 `reorder_favorite_characters`·`reorder_character_presets` 패턴)로 원자적 일괄 갱신할지.
+   - **기존 `localStorage` 이관 및 미적용 폴백**: DB에 `sort_order`가 아직 없는 기존 계정이 접속할 때 로컬 `gachanote:game-order:<userId>` 값을 1회 DB로 자동 이관할지, 그리고 `MIGRATION` 미적용 DB에서는 기존 `localStorage` 폴백을 유지할지.
+   - **적용 화면 범위**: `/dashboard/games`(내 구독 게임)만 적용할지, 캐릭터 페이지(`/dashboard/characters`)의 구독 게임 가로 목록이나 대시보드 필터 등 다른 게임 목록도 동일 `sort_order` 순서를 따를지.
+4. **관련 문서·코드**: `src/lib/game-order-storage.ts`, `src/app/dashboard/games/page.tsx` (`handleMoveGame`, `sortedUserGames`), `src/app/dashboard/characters/page.tsx`, `sql/SCHEMA.sql` (`user_games`, `reorder_favorite_characters`, `reorder_character_presets`).
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
