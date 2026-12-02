@@ -324,8 +324,9 @@ describe("ExpensesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "삭제" }))
 
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith("삭제할 수 있는 본인 소유의 구독 템플릿이 아닙니다.")
+      expect(screen.getByText("삭제할 수 있는 본인 소유의 구독 템플릿이 아닙니다.")).toBeTruthy()
     })
+    fireEvent.click(screen.getByRole("button", { name: "확인" }))
     expect(deleteSpy).not.toHaveBeenCalled()
     expect(subscriptionBuilder.update).not.toHaveBeenCalled()
     // 삭제 확인 다이얼로그가 열린 채 유지되어 배경이 aria-hidden 처리되므로 hidden 요소까지 조회한다
@@ -950,12 +951,13 @@ describe("ExpensesPage", () => {
       render(<ExpensesPage />)
       await screen.findByText("카테고리별 지출 비중")
 
-      const select = document.getElementById("category-month-select") as HTMLSelectElement
-      expect(select.value).toBe("CURRENT")
-      expect(Array.from(select.options).map((o) => o.value)).toEqual(["CURRENT", "2026-09", "ALL"])
+      const select = document.getElementById("category-month-select") as HTMLButtonElement
+      expect(select.textContent).toContain("이번 달")
+      fireEvent.click(select)
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["이번 달 (2026년 10월)", "2026년 9월", "전체 기간"])
       expect(screen.getByRole("button", { name: /^식비\s*80%$/ })).toBeTruthy() // 10월: 식비 12,000 / 교통 3,000
 
-      fireEvent.change(select, { target: { value: "2026-09" } })
+      fireEvent.click(screen.getByRole("option", { name: "2026년 9월" }))
       expect(screen.getByRole("button", { name: /^식비\s*100%$/ })).toBeTruthy()
       expect(screen.queryByRole("button", { name: /^교통/ })).toBeNull()
     })
@@ -967,12 +969,13 @@ describe("ExpensesPage", () => {
       render(<ExpensesPage />)
       expect(await screen.findByText("일별 누적 확정 지출")).toBeTruthy()
 
-      const select = document.getElementById("cumulative-month-select") as HTMLSelectElement
-      expect(select.value).toBe("CURRENT")
-      expect(Array.from(select.options).map((o) => o.value)).toEqual(["CURRENT", "2026-09"])
+      const select = document.getElementById("cumulative-month-select") as HTMLButtonElement
+      expect(select.textContent).toContain("이번 달")
+      fireEvent.click(select)
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["이번 달 (2026년 10월)", "2026년 9월"])
       expect(screen.getByRole("img", { name: "10월 일별 누적 확정 지출 차트" })).toBeTruthy()
 
-      fireEvent.change(select, { target: { value: "2026-09" } })
+      fireEvent.click(screen.getByRole("option", { name: "2026년 9월" }))
       expect(screen.getByRole("img", { name: "9월 일별 누적 확정 지출 차트" })).toBeTruthy()
     })
 
