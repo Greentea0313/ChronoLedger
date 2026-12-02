@@ -13,6 +13,17 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 🧩 Run: `r130b-games-expenses-ui-unification` *(`R130-B` `games`·`expenses` 커스텀 UI 통일·`R129` 후속·전역 위젯 가드)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r130b-games-expenses-ui-unification`, `collab/r130b-games-expenses-ui-unification` *(매니페스트 `artifacts/r130b-games-expenses-ui-unification/run.json`)*
+- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§4(`130B-1`~`130B-4`)·§5.2.
+- **리뷰 범위**: Base `7b884dc14aa051d937be94df69f121c1afad59cc` ↔ Step 1 Target *(예정)*. DB·외부 패키지 변경 없음(🐳 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`130B-1`~`130B-4`): `games/page.tsx` `confirm`/`alert` 5건·`expenses/page.tsx` `<select>` 2건·`checkbox` 1건·`alert` 1건·수익 버튼 시맨틱 토큰 전환(1~3위 메달 배지 유지), `R129-REV-001`(P3 순서 이동 오류 안내)·`R129-REV-002`(P4) 함께 처리, `src/components/ui/custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 회귀 가드 신설, `tsc`·`lint`·전체 Vitest·`npm run build` 통과 | 허용 파일: `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 신규 `src/components/ui/custom-ui-audit.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`⏳ WAITING`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`)* | Reviewer & Closeout: `R130-B` 정적 리뷰(`review.json`)·검증(`test.json`)·`main` 병합·`R130` 최종 문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130b-games-expenses-ui-unification/**`, 루트 운영 문서 |
+
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
@@ -67,7 +78,6 @@
 
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
-| `R130-B` | `▶ Run 등록 대기 (R129 `3f2441f`·R130-A `06f9f5d` 병합 완료)` · 완료 후 사용자가 R129·R130과 함께 push·릴리스 | `games`·`expenses` 잔여 전환(`alert`/`confirm` 6·`select` 2·`checkbox` 1·수익 버튼) + `custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 회귀 가드. `R129-REV-001`(P3, 순서 이동 오류 안내 미표시)·`R129-REV-002`(P4) 함께 처리 권장 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§5.2 |
 | `R123` | **CSV 생성 완료 · 삽입은 사용자 수행** (2026-12-01) | 홍보용 9~11월 더미 지출 CSV 123건을 사용자 예시 CSV(R113 자체 형식)로 다운로드 폴더의 `gachanote-expenses-20261201.csv`에 덮어써 생성함(확정 행만, 새 ID, 개인 메모 없음, 파서 검증 통과). 남음: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입(실행 취소는 `가져오기 취소` 1클릭) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §5 |
 | `R96` | 완료 · 운영 배포 1~5단계 완료 | 운영 DB 마이그레이션·Edge Function·시크릿·`R96-REV-07` 웹훅 설정(`set_push_webhook_config`)·`NEXT_PUBLIC_VAPID_PUBLIC_KEY` 적용 완료, Windows Chrome·안드로이드 실기기 수신 확인(`SENT`, 2026-11-25). 안드로이드 상태 표시줄 흰 사각형은 투명 배지 `badge-96.png`로 `main` 직접 수정함(배포 후 재확인 필요) | `docs/archive/to-do-archive.md` R96, [`docs/push-notification-research.md`](push-notification-research.md) §11.5 |
 | `R107` | `R107-A·B` 운영 적용 완료 · **`R107-C` `main` 병합 (`9268bf0`)·운영 DB 적용 완료** | 정기·반복 지출 자동화: `R107-A`·`R107-B` 운영 적용 완료 → `R107-C` 자동 확정·원자 환불 롤백 `main` 병합 완료, 운영 `MIGRATION_R107C_AUTO_CONFIRM.sql` 적용·확인 쿼리 검증 완료(2026-11-26), 앱 배포·구독 모달 동작 1회 확인은 사용자 수행. 후속: `R107C-REV-001·002`(P4), `R107-A-CLEANUP`(1주 관찰 후) | [`docs/r107-recurring-expense-automation-spec.md`](r107-recurring-expense-automation-spec.md) §6, `docs/to-do.md` `R107` |
