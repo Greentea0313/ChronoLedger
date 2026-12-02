@@ -1114,3 +1114,4 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 게임 일정 모달([`src/app/dashboard/games/page.tsx`](../../src/app/dashboard/games/page.tsx))의 **버전별 일정** 아코디언 섹션을 제거함(사용자 선택: 안 A, 2026-12-02).
 - 근거: `진행 중인 일정 · ON AIR`와 `다음 예정 일정`에 이미 모든 비과거 일정(`VERSION`·`PICKUP`·`CONTENTS`·`BROADCAST`)이 표시되며, 과거 `R83`에서도 동일 사유로 `기타 일정` 중복 섹션을 제거한 바 있음.
 - 고유 기능 보존: `버전별 일정` 아코디언 헤더에만 있던 버전 기간별 지출 합계(`확정 X원 · 예정 Y원`, `data-testid="version-expense-summary"`)는 `ON AIR`·`다음 예정`·`지난 일정 기록` 등에 표시되는 `VERSION` 일정 카드 내부로 이관함(게스트 모드에서는 기존처럼 비노출).
+- 알려진 UX 변화(리뷰 `RC-REV-003`, 2026-12-02): 종료된 버전의 지출 합계는 접혀 있는 `지난 일정 기록` 안의 `VERSION` 카드에서만 보이므로, 확인하려면 먼저 그 기록을 펼쳐야 함. 이전에는 모든 버전이 아코디언 헤더에 합계를 항상 보였음. 진행 중·예정 버전 카드의 합계는 그대로 바로 보임. 버전 카드 아래 하위 일정을 묶어 보여 주던 계층 보기는 안 A 선택으로 함께 사라졌음.

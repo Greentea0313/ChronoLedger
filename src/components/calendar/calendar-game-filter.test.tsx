@@ -20,10 +20,12 @@ describe("CalendarGameFilter - 캘린더 복수 선택 게임 필터", () => {
     fireEvent.click(screen.getByRole("button", { name: "게임 필터 선택" }))
     const panel = screen.getByRole("dialog", { name: "게임 필터 목록" })
 
-    expect(panel.className).toContain("left-0")
+    // 모바일: 묶음과 같은 너비로 펼침(left-0 + right-0, 고정 너비 없음). sm 이상: 버튼 기준 오른쪽 정렬 w-64.
+    expect(panel.className).toMatch(/(^|\s)left-0(\s|$)/)
+    expect(panel.className).toMatch(/(^|\s)right-0(\s|$)/)
     expect(panel.className).toContain("sm:left-auto")
-    expect(panel.className).toContain("sm:right-0")
-    expect(panel.className).not.toMatch(/(^|\s)right-0(\s|$)/)
+    expect(panel.className).toContain("sm:w-64")
+    expect(panel.className).not.toMatch(/(^|\s)w-64(\s|$)/)
     expect(panel.className).toContain("max-w-[calc(100vw-2rem)]")
     // 모바일에서는 버튼이 아닌 헤더 버튼 묶음이 기준 위치가 되도록 버튼 래퍼는 sm 이상에서만 relative
     expect(panel.parentElement?.className).toContain("sm:relative")

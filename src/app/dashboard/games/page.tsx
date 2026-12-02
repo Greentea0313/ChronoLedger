@@ -156,7 +156,6 @@ function ScheduleTree({
     () => allSchedules.filter((schedule) => hasScheduleEnded(schedule, clock)).sort((a, b) => b.end_date.localeCompare(a.end_date)),
     [allSchedules, clock],
   )
-  // Memoized: the effect below depends on this array's identity.
   const schedules = useMemo(() => allSchedules.filter((schedule) => !hasScheduleEnded(schedule, clock)), [allSchedules, clock])
   const [isPastExpanded, setIsPastExpanded] = useState(false)
   const onAir = schedules.filter((schedule) => getScheduleStatus(schedule, clock) === "ongoing")

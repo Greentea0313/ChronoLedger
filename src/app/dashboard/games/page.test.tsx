@@ -966,6 +966,51 @@ describe("GamesPage", () => {
       expect(byTestId("version-expense-summary").map((el) => el.textContent)).toEqual(["확정 10,000원 · 예정 7,000원"])
     })
 
+    it("shows the per-version subtotal on upcoming VERSION cards too, and 0원 when a version has no expenses (RC-REV-003)", async () => {
+      const upcomingVersion = { id: "ver-next", game_id: "game-1", title: "2.0 버전", schedule_type: "VERSION", start_date: "2026-12-10", end_date: "2027-01-20", memo: null }
+      await openSchedules({
+        schedules: [...scheduleRows, upcomingVersion],
+        expenses: [
+          ...expenseRows,
+          { id: "n1", title: "다음 버전 확정", final_amount: 3000, status: "CONFIRMED", target_date: "2026-12-15", end_date: null },
+          { id: "n2", title: "다음 버전 예정", final_amount: 2000, status: "PLANNED", target_date: "2026-12-20", end_date: "2026-12-22" },
+        ],
+      })
+
+      const onAir = document.body.querySelector('section[aria-label="진행 중인 일정"]') as HTMLElement
+      const upcoming = document.body.querySelector('section[aria-label="다음 예정 일정"]') as HTMLElement
+      expect(onAir.querySelector('[data-testid="version-expense-summary"]')?.textContent).toBe("확정 10,000원 · 예정 7,000원")
+      expect(upcoming.querySelector('[data-testid="version-expense-summary"]')?.textContent).toBe("확정 3,000원 · 예정 2,000원")
+      // 버전이 아닌 일정 카드에는 합계가 붙지 않는다
+      expect(byTestId("version-expense-summary")).toHaveLength(2)
+    })
+
+    it("shows 확정 0원 · 예정 0원 on a VERSION card when the game has no expenses (RC-REV-003)", async () => {
+      await openSchedules({ expenses: [] })
+      expect(byTestId("version-expense-summary").map((el) => el.textContent)).toEqual(["확정 0원 · 예정 0원"])
+    })
+
+    it("keeps past VERSION subtotals inside the collapsed past record until it is expanded (RC-REV-003)", async () => {
+      const pastVersion = { id: "ver-old", game_id: "game-1", title: "0.9 버전", schedule_type: "VERSION", start_date: "2026-09-01", end_date: "2026-10-15", memo: null }
+      await openSchedules({
+        schedules: [...scheduleRows, pastVersion],
+        expenses: [
+          ...expenseRows,
+          { id: "o1", title: "지난 버전 확정", final_amount: 4000, status: "CONFIRMED", target_date: "2026-09-10", end_date: null },
+        ],
+      })
+
+      const record = document.body.querySelector('section[aria-label="지난 일정 기록"]') as HTMLElement
+      expect(record.querySelector('[data-testid="version-expense-summary"]')).toBeNull()
+      // 접힌 동안에는 진행 중 버전의 합계 1건만 화면에 있다
+      expect(byTestId("version-expense-summary")).toHaveLength(1)
+
+      await act(async () => {
+        Simulate.click(record.querySelector("button") as HTMLElement)
+      })
+      expect(record.querySelector('[data-testid="version-expense-summary"]')?.textContent).toBe("확정 4,000원 · 예정 0원")
+    })
+
     it("hides the billing summary and subtotals in guest mode and skips the expenses query", async () => {
       useAuth.mockReturnValue({ user: null, role: null })
       from.mockImplementation((table: string) => {

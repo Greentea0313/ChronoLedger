@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardPage from "./page"
 import { getGridRange } from "@/lib/calendar-utils"
 
+// 대시보드 전체를 렌더하는 이 파일의 테스트는 전체 병렬 실행에서 기본 5초에 근접(5~6.7초 실측)해 간헐 실패하므로 파일 단위로 제한을 늘린다(RC-REV-001).
+vi.setConfig({ testTimeout: 20000 })
+
 const {
   from,
   useAuth,
@@ -143,7 +146,7 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
     expect(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "픽업" }).getAttribute("aria-pressed")).toBe("true")
     expect(within(screen.getByRole("group", { name: "픽업 하위 필터" })).getByRole("button", { name: "신규" }).getAttribute("aria-pressed")).toBe("true")
-  }, 20000)
+  })
 
   it("일정 표시 설정 조회가 실패해도 대시보드를 그리고 공식 일정만 표시한다", async () => {
     const now = new Date()
@@ -1302,8 +1305,7 @@ describe("DashboardPage summary bar (R105)", () => {
 
     expect(await screen.findByText(currentLabel)).toBeTruthy()
     expect(screen.queryByText(`${next.getFullYear()}년 ${next.getMonth() + 1}월`)).toBeNull()
-    // 월 이동 두 번과 대시보드 전체 렌더를 거쳐, 전체 병렬 실행에서는 기본 5초에 근접(5~6.7초 실측)하므로 제한을 늘린다.
-  }, 20000)
+  })
 
   it("keeps the summary readable for guests: no links, dashes and a login hint", async () => {
     setup({ signedIn: false })
