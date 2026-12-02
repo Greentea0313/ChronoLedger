@@ -10,7 +10,7 @@
                                 "130B-4: Pass tsc, lint, full Vitest, and npm run build (including check-public-pages and CSP injection), then independent review \u0026 merge to main"
                             ],
     "base_sha":  "7b884dc14aa051d937be94df69f121c1afad59cc",
-    "target_sha":  null,
+    "target_sha":  "bac4392ed2100e0c3df809f175c447c44a8659d8",
     "branch":  "collab/r130b-games-expenses-ui-unification",
     "worktree_path":  ".worktrees/r130b-games-expenses-ui-unification",
     "max_iterations":  3,

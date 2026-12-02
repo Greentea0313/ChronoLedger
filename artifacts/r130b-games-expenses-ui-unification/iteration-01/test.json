@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "run_id": "r130b-games-expenses-ui-unification",
+  "iteration": 1,
+  "agent": "Claude Sonnet 5.5 (Medium)",
+  "role": "dynamic-test",
+  "base_sha": "7b884dc14aa051d937be94df69f121c1afad59cc",
+  "target_sha": "bac4392ed2100e0c3df809f175c447c44a8659d8",
+  "status": "passed",
+  "created_at": "2026-12-02T09:20:00Z",
+  "finished_at": "2026-12-02T09:30:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Whitespace check over Base..Target", "command": "git diff --check 7b884dc bac4392", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript typecheck", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "ESLint (0 warnings, 0 errors)", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (102 files, 1325 tests, includes custom-ui-audit)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Next.js static export build + postbuild CSP injection (29 HTML)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Local Supabase DB gate (no sql/** changes in Base..Target)", "command": "git diff --name-only 7b884dc bac4392 -- sql", "status": "skipped", "exit_code": null, "log_path": null },
+    { "name": "Manual browser check of games/expenses dialogs and CustomSelect", "command": "user check after deploy", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}
