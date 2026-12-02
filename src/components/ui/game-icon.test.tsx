@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest"
 import { GameIcon } from "./game-icon"
 
 describe("GameIcon", () => {
-  it("src가 없으면 기본 fallback(Gamepad2)을 렌더링한다", () => {
+  it("src가 없으면 기본 fallback(게임패드 SVG)을 렌더링한다", () => {
     const { container } = render(<GameIcon src={null} />)
-    expect(container.querySelector("svg")).toBeTruthy()
+    const svg = container.querySelector("svg")
+    expect(svg).toBeTruthy()
+    expect(svg?.querySelector("linearGradient")).toBeTruthy()
   })
 
   it("src가 제공되면 img 태그를 렌더링하고 로드 완료 시 opacity-100 클래스가 적용된다", () => {

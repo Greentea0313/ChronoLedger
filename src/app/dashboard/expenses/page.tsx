@@ -17,7 +17,7 @@ import { ExpenseDetailModal, type ExpenseDetail } from "@/components/expense/exp
 import { SubscriptionModal } from "@/components/subscription/subscription-modal"
 import { addDays, ensureMonthlySubscriptionExpenses, type SubscriptionCycleType } from "@/lib/subscription-sync"
 import { getKstToday } from "@/lib/dashboard-date"
-import { GameIcon } from "@/components/ui/game-icon"
+import { DefaultGamepadIcon, GameIcon } from "@/components/ui/game-icon"
 import { ExpensesPageSkeleton } from "@/components/ui/page-skeletons"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import { ChevronLeft, ChevronRight, Trash2, History } from "lucide-react"
@@ -1578,9 +1578,7 @@ export default function ExpensesPage() {
                                   ) : (
                                     <>
                                       <rect width={24} height={24} rx={5} fill="rgb(var(--surface-2))" stroke="rgb(var(--border))" />
-                                      <text x={12} y={16} textAnchor="middle" fontSize={11} fill="rgb(var(--text-secondary))">
-                                        {(item?.name ?? "?").slice(0, 1)}
-                                      </text>
+                                      <DefaultGamepadIcon x={3} y={3} width={18} height={18} />
                                     </>
                                   )}
                                 </g>
