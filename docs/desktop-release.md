@@ -9,6 +9,23 @@ Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 결
 - GitHub Secrets 5개(**Settings → Secrets and variables → Actions → Repository secrets**, Codespaces secrets는 Actions에서 읽히지 않음): `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
 - 번들은 NSIS 단일. GitHub Release는 데스크톱 전용으로만 사용함(다른 Release를 만들면 `latest`가 바뀜).
 
+### 1.1 릴리스가 필요한 변경 (판정 기준)
+
+설치본은 웹 빌드 결과(`frontendDist: ../out`)를 그대로 담음. 그래서 `main` push는 웹에만 배포되고, 데스크톱 사용자는 새 릴리스(§2)를 받아야 같은 변경을 봄.
+
+- **릴리스 필요**: 빌드 결과나 Rust 앱을 바꾸는 변경
+  - `src/**`(테스트 파일 `*.test.*`만 바뀐 경우 제외), `public/**`, `src-tauri/**`
+  - `next.config.mjs`, `tailwind.config.ts`, `postcss.config.*`, `scripts/inject-csp.mjs`
+  - `package.json`·`package-lock.json`의 런타임 의존성 변경
+- **릴리스 불필요**: `docs/**`, `artifacts/**`, `.agents/**`·`.claude/**`·`AGENTS.md`·`CLAUDE.md`, `sql/**`(운영 DB 적용만 필요), `supabase/functions/**`(Edge Function 재배포만 필요), `scripts/ops/**`·`scripts/collaboration/**`, `.github/workflows/**`, 테스트 파일만 바뀐 경우
+- **아직 릴리스하지 않은 변경 확인**: 마지막 데스크톱 태그 이후 위 경로가 바뀌었는지 봄.
+
+  ```powershell
+  git diff --name-only (git describe --tags --abbrev=0 --match "desktop-v*") HEAD -- src public src-tauri next.config.mjs tailwind.config.ts scripts/inject-csp.mjs package.json package-lock.json
+  ```
+
+- **알림 규칙**: 릴리스가 필요한 변경을 커밋한 작업자는 최종 보고에 `🖥️ 데스크톱 릴리스 필요`를 적음. 이유(바뀐 영역), 현재 버전과 제안 버전, 이 문서 §2 절차를 함께 적음. 여러 커밋이 쌓여도 릴리스는 한 번이면 됨. 웹 push가 먼저이고, 태그는 버전을 올린 커밋에 붙임.
+
 ## 2. 새 버전 릴리스
 
 1. DB 마이그레이션이 있으면 운영에 먼저 적용함.
