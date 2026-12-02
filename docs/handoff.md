@@ -34,18 +34,29 @@
 
 - **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
 - **명세**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
-- **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*.
+- **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 `323ee1767499ffdc4e418524e7e161ef119bab85` ↔ Step 2 Target SHA*(완료 시 기록)*.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3).
 - **병행·후속 Run**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 완료 — 비충돌 1차 `R130-A`는 병행 Run으로 진행하고, 겹치는 2개 화면(`games`·`expenses`) `R130-B`는 `R129`·`R130-A` `main` 병합 후 착수함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·Types: `user_games.sort_order` + 제약·인덱스, `SECURITY INVOKER` `reorder_user_games(UUID[])`(`FOR UPDATE`·집합 일치 `40001`·`WITH ORDINALITY`), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 동기화, 로컬 DB 2경로 각 2회 PASS | 명세 §2(`129-1`~`129-2`). 허용 파일: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | UI·Helper·Tests: `game-order-storage.ts` 공용 헬퍼(`resolveEffectiveGameOrder`·조건부 1회 이관·미적용 폴백) + `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses`·`GameOnboardingModal` 적용, Vitest·`tsc`·`lint`·`build` | 명세 §3(`129-3`~`129-9`). 허용 파일: `src/lib/game-order-storage*.ts`, `src/components/game/game-onboarding-modal*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **1** | **`✅ DONE (SHA: 323ee1767499ffdc4e418524e7e161ef119bab85)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·Types: `user_games.sort_order` + 제약·인덱스, `SECURITY INVOKER` `reorder_user_games(UUID[])`(`FOR UPDATE`·집합 일치 `40001`·`WITH ORDINALITY`), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 동기화, 로컬 업그레이드 경로(기준 스키마+마이그레이션 2회)·신규 설치 경로 검증 완료 | 명세 §2(`129-1`~`129-2`). 허용 파일: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | UI·Helper·Tests: `game-order-storage.ts` 공용 헬퍼(`resolveEffectiveGameOrder`·조건부 1회 이관·미적용 폴백) + `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses`·`GameOnboardingModal` 적용, Vitest·`tsc`·`lint`·`build` | 명세 §3(`129-3`~`129-9`). 허용 파일: `src/lib/game-order-storage*.ts`, `src/components/game/game-onboarding-modal*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | Step 3 병합 후 안내함 |
 
-> **병행 실행 안내**: ① `R129` Step 1 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High` / `Claude Opus High`)*, ② `R130-A` Step 1 **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus High` / `Claude Sonnet Medium`)* 각각 `"인수인계 문서를 확인해"`로 병행 진행 가능함.
+> **R129 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)* 으로 `"인수인계 문서를 확인해"`를 입력해 Step 2 UI·Helper·Tests를 진행함.
+>
+> **병행 실행 안내**: ① `R129` Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)*, ② `R130-A` Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot`)* 각각 `"인수인계 문서를 확인해"`로 진행 가능함.
+
+#### 📝 `r129-user-game-sort-order` Step 1 완료 기록
+
+- **Target SHA**: `323ee1767499ffdc4e418524e7e161ef119bab85` (브랜치 `collab/r129-user-game-sort-order`, 원격 브랜치: push 안 함)
+- **변경 파일**: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`
+- **구현 요약**: `user_games.sort_order`·CHECK·정렬 인덱스와 `SECURITY INVOKER` 일괄 정렬 RPC를 추가함. 본인 전체 구독 집합 일치, NULL·중복 입력 거부, `FOR UPDATE` 직렬화, ordinality 저장 및 `updated_at` 갱신을 검증함.
+- **검증 결과**: `npx tsc --noEmit`, `npm run lint`, Vitest(97파일·1,291건), `git diff --check` 통과함. 로컬 Supabase 신규 설치(`SCHEMA` 1회·SEED·TESTS)와 업그레이드(기준 SHA 스키마·마이그레이션 2회·SEED·TESTS) 모두 전체 `TESTS.sql` 및 R129 블록 PASS함.
+- **검증 범위 메모**: 명세의 신규 설치 `SCHEMA 2회`는 실행하지 않음. `sql/README.md`가 `SCHEMA.sql`을 빈 신규 프로젝트 전용으로 규정하며 전체 파일은 비멱등 테이블 생성문을 포함함. 마이그레이션 재실행 안전성은 업그레이드 경로에서 2회 적용해 확인함.
+- **남은 작업**: Step 2 UI 동기화·4개 화면 적용 후 Step 3 통합 리뷰·DB 재검증 필요함. 현재 원격 브랜치 push 안 함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
