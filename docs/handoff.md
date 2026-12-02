@@ -80,7 +80,7 @@
 
 > **R129 다음 단계**: **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* 으로 `"인수인계 문서를 확인해"`를 입력해 Step 3 통합 리뷰·로컬 DB 재검증·`main` 병합을 진행함.
 >
-> **병행 실행 안내**: ① `R129` Step 3 **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)*, ② `R130-A` Step 3 **`Claude Sonnet (Medium)`** *(Fallback 1: `Gemini 4 Hydrogen Medium`, Fallback 2: `GitHub Copilot`)* 각각 `"인수인계 문서를 확인해"`로 진행 가능함.
+> **병행 실행 안내**: ① `R129` Step 3 **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)*, ② `R130-A` Step 5(iteration-02 수정) **`Claude Sonnet (Medium)`** *(Fallback 1: `Gemini 4 Hydrogen Medium`, Fallback 2: `GitHub Copilot`)* 각각 `"인수인계 문서를 확인해"`로 진행 가능함.
 
 #### 📝 `r129-user-game-sort-order` Step 1 완료 기록
 

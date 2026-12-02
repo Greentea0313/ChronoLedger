@@ -214,3 +214,8 @@
    - 증상: 관리자 페이지에 들어갔다 오면 설정의 프로필 사진(GIF 포함)이 깨진 이미지로 보임.
    - 원인: `storage-upload.ts`의 `userIconCache`는 같은 Blob URL을 여러 화면에 돌려주는데, `topbar.tsx`가 다시 마운트·재조회할 때 그 URL을 `URL.revokeObjectURL`로 해제함. `dashboard/layout`과 `admin/layout`이 Topbar를 따로 마운트해 관리자 진입 때 해제가 일어남.
    - 방어책: 캐시에서 받은 URL은 화면이 해제하지 않음. 해제는 캐시만 함(교체·삭제·로그아웃 `clearUserIconCache()`). 화면이 직접 `createObjectURL`로 만든 URL만 그 화면이 해제함(결정 2026-12-01, `revisions_and_decisions.md`).
+
+57. **Radix `Dialog` 안에서 `document.body` 포털 팝오버의 휠·터치 스크롤이 막힘**
+   - 증상: 모달 안 `CustomSelect`·`TimePicker` 목록이 마우스 휠·터치로 스크롤되지 않음(스크롤바 끌기·방향키는 됨). 단위 테스트는 휠 이벤트를 쏘지 않아 통과함(`R130A-REV-001`).
+   - 원인: Radix `Dialog` 1.2.0은 `DialogOverlay`를 `react-remove-scroll`로 감싸고 `DialogContent`만 샤드로 등록함. 직접 만든 포털은 React 트리상 `Content` 자식이어도 DOM상 샤드 밖이라 문서 리스너가 `wheel`·`touchmove`를 `preventDefault`함. 외부 클릭·포커스 판정(`DismissableLayer`)은 React 트리를 따르므로 영향 없음.
+   - 방어책: 포털 팝오버 루트에서 `wheel`·`touchmove` 전파를 막아 문서 리스너에 닿지 않게 함. `Dialog` 안에서 `WheelEvent`를 쏘고 `defaultPrevented=false`를 단언하는 테스트로 고정함.
