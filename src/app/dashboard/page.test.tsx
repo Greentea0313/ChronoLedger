@@ -696,7 +696,7 @@ describe("DashboardPage", () => {
       const loadsBefore = from.mock.calls.filter(([table]) => table === "user_games").length
       fireEvent.click(start)
 
-      await waitFor(() => expect(insert).toHaveBeenCalledWith([{ user_id: "user-1", game_id: "game-1" }], { onConflict: "user_id,game_id", ignoreDuplicates: true }))
+      await waitFor(() => expect(insert).toHaveBeenCalledWith([{ user_id: "user-1", game_id: "game-1", sort_order: 1 }], { onConflict: "user_id,game_id", ignoreDuplicates: true }))
       await waitFor(() => expect(screen.queryByText("구독할 게임을 선택하세요")).toBeNull())
       expect(window.localStorage.getItem("gachanote:game-order:user-1")).toBe('["game-1"]')
       await waitFor(() => expect(from.mock.calls.filter(([table]) => table === "user_games").length).toBeGreaterThan(loadsBefore))

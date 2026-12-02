@@ -111,8 +111,8 @@ describe("GameOnboardingModal", () => {
     expect(from).toHaveBeenCalledWith("user_games")
     expect(upsert).toHaveBeenCalledWith(
       [
-        { user_id: "user-1", game_id: "g1" },
-        { user_id: "user-1", game_id: "g3" },
+        { user_id: "user-1", game_id: "g1", sort_order: 1 },
+        { user_id: "user-1", game_id: "g3", sort_order: 2 },
       ],
       { onConflict: "user_id,game_id", ignoreDuplicates: true },
     )
@@ -120,6 +120,26 @@ describe("GameOnboardingModal", () => {
     expect(isGameOnboardingDismissed("user-1")).toBe(true)
     expect(onSubscribed).toHaveBeenCalledWith(["g1", "g3"])
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it("falls back to upserting without sort_order when the column is not migrated yet (129-8)", async () => {
+    upsert
+      .mockResolvedValueOnce({ error: { code: "42703", message: "column sort_order does not exist" } })
+      .mockResolvedValueOnce({ error: null })
+    await renderModal()
+    await click(gameButton("나 게임"))
+    await click(startButton())
+
+    expect(upsert).toHaveBeenCalledTimes(2)
+    expect(upsert).toHaveBeenNthCalledWith(
+      2,
+      [
+        { user_id: "user-1", game_id: "g1" },
+        { user_id: "user-1", game_id: "g3" },
+      ],
+      { onConflict: "user_id,game_id", ignoreDuplicates: true },
+    )
+    expect(onSubscribed).toHaveBeenCalledWith(["g1", "g3"])
   })
 
   it("keeps the modal open with an error and stores nothing when the upsert fails", async () => {

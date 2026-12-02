@@ -29,6 +29,13 @@ import {
   uploadCustomCharacterIcon,
 } from "@/lib/storage-upload"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
+import {
+  isSortOrderColumnMissingError,
+  loadGameOrder,
+  migrateLocalGameOrderToDbIfNeeded,
+  resolveEffectiveGameOrder,
+  sortByGameOrder,
+} from "@/lib/game-order-storage"
 import { preloadImages } from "@/lib/icon-preload"
 import type { BoardPreset } from "@/lib/preset-board"
 import { usePresetBoard } from "@/lib/use-preset-board"
@@ -37,6 +44,7 @@ interface UserGameRow {
   id: string
   game_id: string
   custom_icon_path: string | null
+  sort_order?: number | null
   games: {
     id: string
     name: string
@@ -109,6 +117,11 @@ export default function CharactersPage() {
   const reorderingRef = useRef(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [activeTab, setActiveTab] = useState("roster")
+  const [gameOrder, setGameOrder] = useState<string[]>([])
+
+  useEffect(() => {
+    setGameOrder(loadGameOrder(userId))
+  }, [userId])
 
   const hasLoadedInitialRef = useRef(false)
   // The optional `?gameId=` query selects a game on first render (static export: read it on the client).
@@ -135,8 +148,8 @@ export default function CharactersPage() {
         characterLabel: normalizeClassificationSchema(row.games.classification_schema).character_label || "캐릭터",
       })
     })
-    return entries.sort((a, b) => a.name.localeCompare(b.name, "ko"))
-  }, [catalogCounts, userGameRows])
+    return sortByGameOrder(entries, gameOrder, (entry) => entry.gameId, (entry) => entry.name)
+  }, [catalogCounts, gameOrder, userGameRows])
 
   const selectedGame = useMemo(
     () => gameEntries.find((entry) => entry.gameId === selectedGameId) ?? gameEntries[0] ?? null,
@@ -152,16 +165,39 @@ export default function CharactersPage() {
 
   const loadSubscribedGames = useCallback(async () => {
     if (!userId) return
-    const { data, error } = await supabase
+    let isSortOrderSupported = true
+    let result = await supabase
       .from("user_games")
-      .select("id, game_id, custom_icon_path, games(id, name, default_icon_url, max_preset_slots, max_breakthrough, classification_schema)")
+      .select("id, game_id, custom_icon_path, sort_order, games(id, name, default_icon_url, max_preset_slots, max_breakthrough, classification_schema)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
+    if (result.error && isSortOrderColumnMissingError(result.error)) {
+      isSortOrderSupported = false
+      result = (await supabase
+        .from("user_games")
+        .select("id, game_id, custom_icon_path, games(id, name, default_icon_url, max_preset_slots, max_breakthrough, classification_schema)")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })) as typeof result
+    }
+    const { data, error } = result
     if (error) {
       setNotice({ type: "error", text: `구독 게임을 불러오지 못했습니다: ${error.message}` })
       return
     }
     const rows = (data as unknown as UserGameRow[]) ?? []
+    const effective = resolveEffectiveGameOrder({
+      userId,
+      rows,
+      getName: (row) => row.games?.name || "",
+    })
+    if (effective.orderedIds.length > 0) {
+      setGameOrder(effective.orderedIds)
+    }
+    if (effective.shouldMigrateLocalToDb && effective.migrationIds) {
+      void migrateLocalGameOrderToDbIfNeeded(supabase, userId, effective.migrationIds, {
+        isSortOrderSupported,
+      })
+    }
     preloadImages(rows.map((row) => row.games?.default_icon_url))
 
     // Publish the game list first so the selected game's catalog starts loading in parallel with the count queries

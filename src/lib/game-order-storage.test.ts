@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
+  clearMigratedUserOrderMemory,
   clearUserGameOrderStorage,
   dismissGameOnboarding,
+  extractDbGameOrder,
   isGameOnboardingDismissed,
+  isReorderRpcMissingError,
+  isSortOrderColumnMissingError,
   loadGameOrder,
+  migrateLocalGameOrderToDbIfNeeded,
   moveGameInOrder,
+  resolveEffectiveGameOrder,
   saveGameOrder,
   sortByGameOrder,
 } from "./game-order-storage"
@@ -128,5 +134,95 @@ describe("moveGameInOrder", () => {
     expect(moveGameInOrder(input, "b", "down")).toEqual(["a", "b"])
     expect(moveGameInOrder(input, "z", "up")).toEqual(["a", "b"])
     expect(moveGameInOrder(input, "a", "up")).not.toBe(input)
+  })
+})
+
+describe("DB game order helpers (R129)", () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    clearMigratedUserOrderMemory()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("extractDbGameOrder sorts valid sort_order >= 1 ascending and ignores null/invalid", () => {
+    expect(
+      extractDbGameOrder([
+        { game_id: "g3", sort_order: null },
+        { game_id: "g2", sort_order: 2 },
+        { game_id: "g0", sort_order: 0 },
+        { game_id: "g1", sort_order: 1 },
+        { game_id: "g2b", sort_order: 2 },
+      ]),
+    ).toEqual(["g1", "g2", "g2b"])
+  })
+
+  it("resolveEffectiveGameOrder uses DB order as SSOT, syncs localStorage, and does not migrate when any sort_order exists", () => {
+    saveGameOrder("u1", ["g3", "g1", "g2"])
+    const result = resolveEffectiveGameOrder({
+      userId: "u1",
+      rows: [
+        { game_id: "g1", sort_order: 2, name: "가" },
+        { game_id: "g2", sort_order: 1, name: "나" },
+        { game_id: "g3", sort_order: null, name: "다" },
+      ],
+      getName: (row) => row.name,
+    })
+    expect(result).toEqual({
+      orderedIds: ["g2", "g1"],
+      shouldMigrateLocalToDb: false,
+    })
+    expect(loadGameOrder("u1")).toEqual(["g2", "g1"])
+  })
+
+  it("resolveEffectiveGameOrder requests 1-time migration when all DB sort_order are null and localStorage overlaps", () => {
+    saveGameOrder("u1", ["g2", "stale"])
+    const result = resolveEffectiveGameOrder({
+      userId: "u1",
+      rows: [
+        { game_id: "g1", sort_order: null, name: "나다" },
+        { game_id: "g2", sort_order: null, name: "다라" },
+        { game_id: "g3", sort_order: null, name: "가나" },
+      ],
+      getName: (row) => row.name,
+    })
+    expect(result).toEqual({
+      orderedIds: ["g2", "stale"],
+      shouldMigrateLocalToDb: true,
+      migrationIds: ["g2", "g3", "g1"],
+    })
+  })
+
+  it("resolveEffectiveGameOrder skips migration when localStorage has no intersection", () => {
+    saveGameOrder("u1", ["stale-only"])
+    const result = resolveEffectiveGameOrder({
+      userId: "u1",
+      rows: [{ game_id: "g1", sort_order: null, name: "원신" }],
+      getName: (row) => row.name,
+    })
+    expect(result).toEqual({ orderedIds: [], shouldMigrateLocalToDb: false })
+  })
+
+  it("detects missing column/RPC errors", () => {
+    expect(isSortOrderColumnMissingError({ code: "42703" })).toBe(true)
+    expect(isSortOrderColumnMissingError({ code: "PGRST204" })).toBe(true)
+    expect(isSortOrderColumnMissingError({ message: "column sort_order does not exist" })).toBe(true)
+    expect(isSortOrderColumnMissingError({ code: "40001" })).toBe(false)
+    expect(isReorderRpcMissingError({ code: "PGRST202" })).toBe(true)
+    expect(isReorderRpcMissingError({ code: "42883" })).toBe(true)
+    expect(isReorderRpcMissingError({ message: "Could not find the function public.reorder_user_games" })).toBe(true)
+    expect(isReorderRpcMissingError({ code: "40001" })).toBe(false)
+  })
+
+  it("migrateLocalGameOrderToDbIfNeeded deduplicates calls per user in memory and skips when unsupported or offline", async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null })
+    await migrateLocalGameOrderToDbIfNeeded({ rpc }, "u1", ["g1", "g2"], { isSortOrderSupported: false })
+    expect(rpc).not.toHaveBeenCalled()
+
+    await migrateLocalGameOrderToDbIfNeeded({ rpc }, "u1", ["g1", "g2"], { isSortOrderSupported: true })
+    await migrateLocalGameOrderToDbIfNeeded({ rpc }, "u1", ["g1", "g2"], { isSortOrderSupported: true })
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith("reorder_user_games", { p_game_ids: ["g1", "g2"] })
   })
 })

@@ -97,3 +97,102 @@ export function dismissGameOnboarding(userId: string | null | undefined): void {
     // Without storage the modal may reappear on the next visit.
   }
 }
+
+export interface UserGameOrderRow {
+  game_id: string
+  sort_order?: number | null
+}
+
+/** Extracts valid `sort_order >= 1` rows sorted ascending (tie-break by `game_id`). */
+export function extractDbGameOrder(rows: readonly UserGameOrderRow[]): string[] {
+  const ordered = rows
+    .filter(
+      (row): row is UserGameOrderRow & { sort_order: number } =>
+        typeof row.sort_order === "number" && Number.isFinite(row.sort_order) && row.sort_order >= 1,
+    )
+    .slice()
+    .sort((a, b) => a.sort_order - b.sort_order || a.game_id.localeCompare(b.game_id))
+  return unique(ordered.map((row) => row.game_id))
+}
+
+export interface EffectiveGameOrderResult {
+  orderedIds: string[]
+  shouldMigrateLocalToDb: boolean
+  migrationIds?: string[]
+}
+
+/**
+ * Resolves effective game order from DB `sort_order` (SSOT) or conditional 1-time localStorage fallback.
+ * - If any row has `sort_order >= 1`, syncs localStorage cache to `dbOrder` and returns `shouldMigrateLocalToDb: false`.
+ * - If all rows have `sort_order` null/unset and localStorage overlaps current rows, computes full `migrationIds`.
+ */
+export function resolveEffectiveGameOrder<T extends UserGameOrderRow>({
+  userId,
+  rows,
+  getName,
+}: {
+  userId: string | null | undefined
+  rows: readonly T[]
+  getName: (row: T) => string
+}): EffectiveGameOrderResult {
+  const dbOrder = extractDbGameOrder(rows)
+  if (dbOrder.length > 0) {
+    saveGameOrder(userId, dbOrder)
+    return { orderedIds: dbOrder, shouldMigrateLocalToDb: false }
+  }
+
+  if (rows.length > 0) {
+    const localOrder = loadGameOrder(userId)
+    if (localOrder.length > 0) {
+      const rowIds = new Set(rows.map((row) => row.game_id))
+      if (localOrder.some((id) => rowIds.has(id))) {
+        const migrationIds = sortByGameOrder(rows, localOrder, (row) => row.game_id, getName).map((row) => row.game_id)
+        return { orderedIds: localOrder, shouldMigrateLocalToDb: true, migrationIds }
+      }
+    }
+  }
+
+  return { orderedIds: [], shouldMigrateLocalToDb: false }
+}
+
+export function isSortOrderColumnMissingError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false
+  return error.code === "42703" || error.code === "PGRST204" || /sort_order/i.test(error.message ?? "")
+}
+
+export function isReorderRpcMissingError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false
+  return error.code === "PGRST202" || error.code === "42883" || /reorder_user_games/i.test(error.message ?? "")
+}
+
+const migratedUsersInMemory = new Set<string>()
+
+export function clearMigratedUserOrderMemory(userId?: string): void {
+  if (userId) {
+    migratedUsersInMemory.delete(userId)
+  } else {
+    migratedUsersInMemory.clear()
+  }
+}
+
+export async function migrateLocalGameOrderToDbIfNeeded(
+  rpcCaller: { rpc: (fn: "reorder_user_games", args: { p_game_ids: string[] }) => PromiseLike<{ error: { code?: string; message?: string } | null }> },
+  userId: string | null | undefined,
+  migrationIds: readonly string[] | undefined,
+  options?: { isSortOrderSupported?: boolean },
+): Promise<void> {
+  if (!userId || !migrationIds || migrationIds.length === 0) return
+  if (options?.isSortOrderSupported === false) return
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return
+  if (migratedUsersInMemory.has(userId)) return
+
+  migratedUsersInMemory.add(userId)
+  try {
+    const { error } = await rpcCaller.rpc("reorder_user_games", { p_game_ids: [...migrationIds] })
+    if (error && !isReorderRpcMissingError(error)) {
+      migratedUsersInMemory.delete(userId)
+    }
+  } catch {
+    migratedUsersInMemory.delete(userId)
+  }
+}

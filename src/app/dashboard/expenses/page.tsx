@@ -27,6 +27,13 @@ import { TwoMonthBudgetCard } from "@/components/finance/two-month-budget-card"
 import { calculateGameBudgetUsage, calculateTwoMonthBudgetComparison, getNextMonthKey } from "@/lib/budget-calculations"
 import { formatAmountAxisTick, getGameTooltipLabel } from "@/lib/chart-format"
 import { buildCumulativeDailySpend, getPreviousMonthKey } from "@/lib/monthly-report"
+import {
+  isSortOrderColumnMissingError,
+  loadGameOrder,
+  migrateLocalGameOrderToDbIfNeeded,
+  resolveEffectiveGameOrder,
+  sortByGameOrder,
+} from "@/lib/game-order-storage"
 
 const EXPENSES_PER_PAGE = 10
 /** PostgREST 기본 최대 행 수. 지출은 이 단위로 끝까지 나눠 읽는다(R114-REV-001). */
@@ -351,20 +358,44 @@ export default function ExpensesPage() {
   const loadGameBudgets = useCallback(async () => {
     if (!userId) return
     try {
-      const { data, error } = await supabase
+      let isSortOrderSupported = true
+      let result = await supabase
         .from("user_games")
-        .select("game_id, monthly_budget, games(name)")
+        .select("game_id, monthly_budget, sort_order, games(name)")
         .eq("user_id", userId)
+      if (result.error && isSortOrderColumnMissingError(result.error)) {
+        isSortOrderSupported = false
+        result = (await supabase
+          .from("user_games")
+          .select("game_id, monthly_budget, games(name)")
+          .eq("user_id", userId)) as typeof result
+      }
+      const { data, error } = result
       if (error || !Array.isArray(data)) {
         setGameBudgets([])
         return
       }
-      const rows = data as unknown as Array<{ game_id: string; monthly_budget?: number | null; games?: { name?: string | null } | null }>
-      setGameBudgets(
-        rows
-          .filter((row) => typeof row.monthly_budget === "number" && row.monthly_budget > 0)
-          .map((row) => ({ game_id: row.game_id, monthly_budget: Number(row.monthly_budget), name: row.games?.name || "게임" })),
-      )
+      const rows = data as unknown as Array<{
+        game_id: string
+        monthly_budget?: number | null
+        sort_order?: number | null
+        games?: { name?: string | null } | null
+      }>
+      const effective = resolveEffectiveGameOrder({
+        userId,
+        rows,
+        getName: (row) => row.games?.name || "게임",
+      })
+      if (effective.shouldMigrateLocalToDb && effective.migrationIds) {
+        void migrateLocalGameOrderToDbIfNeeded(supabase, userId, effective.migrationIds, {
+          isSortOrderSupported,
+        })
+      }
+      const orderedIds = effective.orderedIds.length > 0 ? effective.orderedIds : loadGameOrder(userId)
+      const budgets = rows
+        .filter((row) => typeof row.monthly_budget === "number" && row.monthly_budget > 0)
+        .map((row) => ({ game_id: row.game_id, monthly_budget: Number(row.monthly_budget), name: row.games?.name || "게임" }))
+      setGameBudgets(sortByGameOrder(budgets, orderedIds, (b) => b.game_id, (b) => b.name))
     } catch {
       setGameBudgets([])
     }
