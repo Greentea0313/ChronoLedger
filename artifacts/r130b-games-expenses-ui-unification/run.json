@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r130b-games-expenses-ui-unification",
+    "created_at":  "2026-12-02T08:52:16.2125230+00:00",
+    "objective":  "Replace remaining native UI controls in games/expenses pages, resolve R129-REV-001/002, and add custom-ui-audit static regression guard (R130-B)",
+    "acceptance_criteria":  [
+                                "130B-1: Replace games/page.tsx confirm/alert (5) and expenses/page.tsx select (2), checkbox (1), alert (1), raw emerald button with custom UI \u0026 semantic tokens while preserving 1st-3rd medal badges, plus R129-REV-001/002",
+                                "130B-2: Preserve R129 user_games sort_order behavior and tests without regression",
+                                "130B-3: Add src/components/ui/custom-ui-audit.test.ts asserting 0 native select/checkbox/date/time/range/visible-file/alert/confirm outside src/components/ui/",
+                                "130B-4: Pass tsc, lint, full Vitest, and npm run build (including check-public-pages and CSP injection), then independent review \u0026 merge to main"
+                            ],
+    "base_sha":  "7b884dc14aa051d937be94df69f121c1afad59cc",
+    "target_sha":  "bac4392ed2100e0c3df809f175c447c44a8659d8",
+    "branch":  "collab/r130b-games-expenses-ui-unification",
+    "worktree_path":  ".worktrees/r130b-games-expenses-ui-unification",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}

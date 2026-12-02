@@ -230,7 +230,15 @@ describe("GamesPage", () => {
       await Promise.resolve()
     })
 
-    expect(window.confirm).toHaveBeenCalled()
+    const confirmBtn = Array.from(document.body.querySelectorAll('[role="dialog"] button')).find(
+      (b) => b.textContent?.trim() === "구독 해제"
+    )
+    expect(confirmBtn).toBeTruthy()
+    await act(async () => {
+      Simulate.click(confirmBtn!)
+      await Promise.resolve()
+    })
+
     expect(deleteQuery.delete).toHaveBeenCalled()
   })
 
@@ -508,7 +516,6 @@ describe("GamesPage", () => {
     })
 
     it("alerts and keeps the editor open when saving fails", async () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => undefined)
       mockUserGamesWithUpdate({ error: new Error("network down") })
       await act(async () => root.render(<GamesPage />))
 
@@ -516,10 +523,13 @@ describe("GamesPage", () => {
       await typeMemo("붕괴: 스타레일", "저장 실패 테스트")
       await click(buttonsByText("저장")[0])
 
-      expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("메모 저장에 실패했습니다"))
+      expect(document.body.textContent).toContain("메모 저장에 실패했습니다")
+      const okBtn = Array.from(document.body.querySelectorAll('[role="dialog"] button')).find(
+        (b) => b.textContent?.trim() === "확인"
+      )
+      if (okBtn) await click(okBtn)
       expect(document.body.querySelector('textarea[aria-label="붕괴: 스타레일 메모 입력"]')).not.toBeNull()
       expect(buttonsByText("메모 수정")).toHaveLength(1)
-      alertSpy.mockRestore()
     })
   })
 
