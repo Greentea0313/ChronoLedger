@@ -67,7 +67,7 @@ describe("CalendarBgCustomizer", () => {
     expect(screen.queryByRole("dialog", { name: "배경 커스텀 설정 패널" })).toBeNull()
   })
 
-  it("모바일에서는 패널을 버튼 왼쪽 기준으로 펼쳐 화면 좌측 바깥으로 잘리지 않고, sm 이상에서는 오른쪽 기준으로 정렬한다", () => {
+  it("모바일에서는 패널을 헤더 묶음과 같은 너비로 펼쳐 카드 밖으로 잘리지 않고, sm 이상에서는 버튼 오른쪽 기준 w-72로 정렬한다", () => {
     render(
       <CalendarBgCustomizer
         hasCustomImage={false}
@@ -85,11 +85,16 @@ describe("CalendarBgCustomizer", () => {
     fireEvent.click(screen.getByRole("button", { name: "배경 커스텀 설정" }))
     const panel = screen.getByRole("dialog", { name: "배경 커스텀 설정 패널" })
 
-    expect(panel.className).toContain("left-0")
+    // 모바일: 묶음과 같은 너비로 펼침(left-0 + right-0, 고정 너비 없음). sm 이상: 버튼 기준 오른쪽 정렬 w-72.
+    expect(panel.className).toMatch(/(^|\s)left-0(\s|$)/)
+    expect(panel.className).toMatch(/(^|\s)right-0(\s|$)/)
     expect(panel.className).toContain("sm:left-auto")
-    expect(panel.className).toContain("sm:right-0")
-    expect(panel.className).not.toMatch(/(^|\s)right-0(\s|$)/)
+    expect(panel.className).toContain("sm:w-72")
+    expect(panel.className).not.toMatch(/(^|\s)w-64(\s|$)/)
     expect(panel.className).toContain("max-w-[calc(100vw-2rem)]")
+    // 필터 패널과 같이 모바일에서는 버튼이 아닌 헤더 버튼 묶음이 기준 위치가 되도록 래퍼는 sm 이상에서만 relative
+    expect(panel.parentElement?.className).toContain("sm:relative")
+    expect(panel.parentElement?.className).not.toMatch(/(^|\s)relative(\s|$)/)
   })
 
   it("배경 파일 입력이 GIF 형식을 허용한다 (R122)", () => {
