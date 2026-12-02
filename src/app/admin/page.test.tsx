@@ -405,6 +405,25 @@ describe("AdminPage - 일정 관리", () => {
     })
   })
 
+  it("일정 등록 폼은 가챠노트 커스텀 컨트롤만 쓰고 네이티브 select·date·time은 없다 (R130-A)", async () => {
+    render(<AdminPage />)
+    await screen.findByText("5.0 버전 업데이트")
+
+    fireEvent.click(screen.getByRole("button", { name: "새 일정 등록" }))
+    expect(screen.getByRole("heading", { name: "새 일정 등록" })).toBeTruthy()
+
+    expect(document.body.querySelectorAll("select")).toHaveLength(0)
+    expect(document.body.querySelectorAll('input[type="date"], input[type="time"]')).toHaveLength(0)
+    // 게임·일정 유형·공식 여부 선택은 combobox 버튼, 날짜·시각은 직접 입력 가능한 텍스트 칸이다.
+    expect(screen.getByLabelText(/게임 선택/).getAttribute("role")).toBe("combobox")
+    expect(screen.getByLabelText(/시작일/).getAttribute("type")).toBe("text")
+    expect(screen.getByLabelText(/시작일/).getAttribute("inputmode")).toBe("numeric")
+    expect(screen.getByLabelText("시작 시각 (선택)").getAttribute("type")).toBe("text")
+    expect(screen.getByLabelText("시작 시각 (선택)").getAttribute("placeholder")).toBe("HH:MM")
+    // 체크박스는 실제 input을 유지한 채 커스텀 표시를 덧씌운다(접근성·테스트 호환).
+    expect(screen.getByLabelText("시작 시각 예상").getAttribute("type")).toBe("checkbox")
+  })
+
   it("일정 항목의 버튼이 [복사] [수정] [삭제] 순서로 배치된다", async () => {
     render(<AdminPage />)
     expect(await screen.findByText("등록된 일정")).toBeTruthy()
@@ -1926,12 +1945,19 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       }
       const secondGameCharacter = { id: "s-1", game_id: "game-3", name: "에스급 캐릭", rarity: "S급", attributes: {}, default_icon_url: "data:image/webp;base64,s" }
       const gameSelect = () => screen.getByLabelText("캐릭터 게임 필터") as HTMLSelectElement
-      const optionTexts = (label: string) => Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((option) => option.textContent)
+      // R130-A: CustomSelect has no native <option> DOM; open the trigger, read the listbox, close it again.
+      const optionTexts = async (label: string) => {
+        const trigger = screen.getByLabelText(label) as HTMLButtonElement
+        fireEvent.click(trigger)
+        const texts = within(await screen.findByRole("listbox")).getAllByRole("option").map((option) => option.textContent)
+        fireEvent.click(trigger)
+        return texts
+      }
 
       it("모든 게임 옵션 없이 첫 번째 게임을 기본 선택하고 그 게임의 캐릭터만 보여준다", async () => {
         await openCharacterTabWith([schemaGame, secondGame], [...mockCharacters, secondGameCharacter])
 
-        expect(optionTexts("캐릭터 게임 필터")).toEqual(["원신", "다른게임"])
+        expect(await optionTexts("캐릭터 게임 필터")).toEqual(["원신", "다른게임"])
         expect(gameSelect().value).toBe("game-1")
         expect(await screen.findByTestId("character-table")).toBeTruthy()
         expect(screen.getByText("알리스")).toBeTruthy()
@@ -1940,13 +1966,13 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
 
       it("희귀도 필터는 선택한 게임의 등급만 나열하고 게임을 바꾸면 초기화한다", async () => {
         await openCharacterTabWith([schemaGame, secondGame], [...mockCharacters, secondGameCharacter])
-        expect(optionTexts("캐릭터 희귀도 필터")).toEqual(["모든 희귀도", "5★", "4★"])
+        expect(await optionTexts("캐릭터 희귀도 필터")).toEqual(["모든 희귀도", "5★", "4★"])
 
         fireEvent.change(screen.getByLabelText("캐릭터 희귀도 필터"), { target: { value: "4★" } })
         expect(screen.queryByText("알리스")).toBeNull()
 
         selectGame("game-3")
-        expect(optionTexts("캐릭터 희귀도 필터")).toEqual(["모든 희귀도", "S급", "A급"])
+        expect(await optionTexts("캐릭터 희귀도 필터")).toEqual(["모든 희귀도", "S급", "A급"])
         expect((screen.getByLabelText("캐릭터 희귀도 필터") as HTMLSelectElement).value).toBe("")
         expect(await screen.findByText("에스급 캐릭")).toBeTruthy()
       })
@@ -2188,7 +2214,10 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
         await openCharacterTabWith(gateGames, mockCharacters)
         fireEvent.click(addButton())
 
-        const options = Array.from(within(screen.getByRole("dialog")).getByLabelText("대상 게임").querySelectorAll("option")).map((option) => option.textContent)
+        const gameTrigger = within(screen.getByRole("dialog")).getByLabelText("대상 게임")
+        fireEvent.click(gameTrigger)
+        const options = within(await screen.findByRole("listbox")).getAllByRole("option").map((option) => option.textContent)
+        fireEvent.click(gameTrigger)
         expect(options).toEqual(["게임을 선택하세요", "원신", "신규게임 (템플릿 없음)"])
       })
 

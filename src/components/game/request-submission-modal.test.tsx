@@ -124,6 +124,14 @@ describe("RequestSubmissionModal", () => {
   async function change(selector: string, value: string) {
     const element = document.body.querySelector(selector)
     expect(element).not.toBeNull()
+    // R130-A: CustomSelect replaces <select> with a <button role="combobox"> whose native `change` listener bridges tests.
+    if (element instanceof HTMLButtonElement && element.getAttribute("role") === "combobox") {
+      await act(async () => {
+        element.value = value
+        element.dispatchEvent(new Event("change", { bubbles: true }))
+      })
+      return
+    }
     if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement)) {
       throw new Error(`Unsupported form control: ${selector}`)
     }
@@ -131,6 +139,20 @@ describe("RequestSubmissionModal", () => {
       element.value = value
       Simulate.change(element)
     })
+  }
+
+  // R130-A: native <option> DOM no longer exists; open the CustomSelect trigger, read the listbox options, then close it again.
+  async function optionLabels(selector: string): Promise<(string | null)[]> {
+    const trigger = document.body.querySelector(selector) as HTMLButtonElement
+    expect(trigger).not.toBeNull()
+    await act(async () => {
+      Simulate.click(trigger)
+    })
+    const labels = Array.from(document.body.querySelectorAll('[role="listbox"] [role="option"]')).map((option) => option.textContent)
+    await act(async () => {
+      Simulate.click(trigger)
+    })
+    return labels
   }
 
   async function submit() {
@@ -196,6 +218,21 @@ describe("RequestSubmissionModal", () => {
       memo: null,
     })
     expect(document.body.textContent).toContain("요청을 제출했습니다.")
+  })
+
+  it("renders the schedule request form with custom controls only: no native select, date or time (R130-A)", async () => {
+    await openModal()
+    await change("#request-kind", "schedule")
+    await change("#schedule-game", "game-1")
+    await change("#schedule-type", "PICKUP")
+
+    expect(document.body.querySelectorAll("select")).toHaveLength(0)
+    expect(document.body.querySelectorAll('input[type="date"], input[type="time"]')).toHaveLength(0)
+    expect(document.body.querySelector("#schedule-game")?.getAttribute("role")).toBe("combobox")
+    expect(document.body.querySelector("#schedule-start-date")?.getAttribute("type")).toBe("text")
+    expect(document.body.querySelector("#schedule-start-time")?.getAttribute("placeholder")).toBe("HH:MM")
+    // checkboxes keep a real input (label click, Space key, getByRole) under the custom box
+    expect(document.body.querySelectorAll('input[type="checkbox"]').length).toBeGreaterThanOrEqual(3)
   })
 
   it("submits an add-schedule request with schema enum values and null target", async () => {
@@ -670,7 +707,7 @@ describe("RequestSubmissionModal", () => {
     await openModal()
     await change("#request-kind", "character")
 
-    const options = Array.from(document.body.querySelectorAll("#character-game option")).map((option) => option.textContent)
+    const options = await optionLabels("#character-game")
     expect(options).toEqual(["게임을 선택하세요", "Sample RPG", "Legacy RPG"])
   })
 
@@ -867,7 +904,7 @@ describe("RequestSubmissionModal", () => {
       await change("#character-request-mode", "UPDATE")
       await change("#character-game", "game-1")
 
-      const options = Array.from(document.body.querySelectorAll("#target-character option")).map((option) => option.textContent)
+      const options = await optionLabels("#target-character")
       expect(options).toEqual(["캐릭터를 선택하세요", "Alice", "Legacy"])
     })
 
@@ -881,7 +918,7 @@ describe("RequestSubmissionModal", () => {
       await openModal()
       await change("#request-kind", "character")
 
-      expect(Array.from(document.body.querySelectorAll("#character-game option")).map((option) => option.textContent)).toEqual(["게임을 선택하세요"])
+      expect(await optionLabels("#character-game")).toEqual(["게임을 선택하세요"])
       expect(document.body.textContent).toContain("관리자가 캐릭터 템플릿을 만든 게임이 아직 없어")
     })
 
@@ -953,7 +990,7 @@ describe("RequestSubmissionModal", () => {
 
     it("offers 기타 건의 and submits category, title and content for the authenticated user", async () => {
       await selectKind()
-      expect(Array.from(document.body.querySelectorAll("#request-kind option")).map((option) => option.textContent)).toContain("기타 건의")
+      expect(await optionLabels("#request-kind")).toContain("기타 건의")
       await change("#feedback-category", "오류 신고")
       await change("#feedback-title", " 달력이 안 열림 ")
       await change("#feedback-content", " 모바일에서 달력이 열리지 않습니다. ")
