@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "run_id": "recent-commits-review-20261202",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "static-review",
+  "base_sha": "d235f1c65b0b8dd7dc7b047e9f351f246471c913",
+  "target_sha": "942677a3b54df5d88bc5fa56250f995d19dbb851",
+  "status": "findings",
+  "created_at": "2026-12-02T01:30:00Z",
+  "findings": [
+    {
+      "id": "RC-REV-001",
+      "severity": "P3",
+      "file": "src/app/dashboard/page.test.tsx",
+      "line": 1225,
+      "evidence": "In a full parallel Vitest run at HEAD the test 'turns the bar warning at 80% and danger above 100%...' (R105) failed with a 5,092 ms timeout against the default 5,000 ms limit, while the same file passes alone twice (40/40). The previous day another test in this file ('selects today and returns to the current month...') failed the same way and was given a 20 s timeout; only two tests in the repo carry that override and vitest.config.ts has no global testTimeout.",
+      "impact": "dashboard/page.test.tsx renders the whole dashboard per test, so any test in it can cross 5 s under parallel load; this makes local and CI full runs intermittently red even though no logic is wrong.",
+      "recommendation": "Raise the limit for the whole file or describe block (for example describe(..., { timeout: 20000 }) or a jsdom-heavy testTimeout) instead of patching tests one by one."
+    },
+    {
+      "id": "RC-REV-002",
+      "severity": "P4",
+      "file": "src/app/dashboard/games/page.tsx",
+      "line": 159,
+      "evidence": "Commit 8df1ad8 removed the version accordion and its useEffect, but the comment on the schedules useMemo still says 'Memoized: the effect below depends on this array's identity.' No effect in ScheduleTree depends on it any more (the remaining useEffect calls at lines 431 and 442 belong to other components).",
+      "impact": "Misleading comment; the memo may now be unnecessary, which invites cargo-cult edits.",
+      "recommendation": "Update or delete the comment, and check whether the useMemo around the non-past schedules is still needed."
+    },
+    {
+      "id": "RC-REV-003",
+      "severity": "P4",
+      "file": "src/app/dashboard/games/page.test.tsx",
+      "line": 966,
+      "evidence": "The per-version expense summary now lives inside every VERSION card (renderSchedule) in ON AIR, upcoming and the collapsed past record. The only assertion (line 966) covers a single ON AIR version and expects exactly one summary element; VERSION cards in the upcoming and past sections, and the behaviour for a version with no expenses (0 / 0), have no test.",
+      "impact": "The unique feature that the decision doc says was preserved is verified for one placement only; a regression in the upcoming or past rendering path would pass. Past-version totals are also now hidden behind the collapsed '지난 일정 기록' toggle, a UX change worth recording in the decision.",
+      "recommendation": "Add a test that expands the past record and checks the summary on an upcoming and a past VERSION card, plus a zero-expense case."
+    },
+    {
+      "id": "RC-REV-004",
+      "severity": "P4",
+      "file": "src/components/calendar/calendar-game-filter.test.tsx",
+      "line": 12,
+      "evidence": "The new test for 03174e4 asserts only Tailwind class strings (left-0, sm:right-0, sm:relative, not relative). The panel is absolutely positioned against the new relative wrapper in desktop-calendar.tsx (left edge of the header button group) with a fixed w-64; actual placement at 360-390 px widths was not verified in this review (the dashboard needs a signed-in session). If the button group sits at the right end of the header the 256 px panel can extend past the viewport; max-w-[calc(100vw-2rem)] limits width but not the left offset.",
+      "impact": "Class-string tests cannot catch the clipping the commit tries to fix, and the background settings panel uses the same left-0 pattern, so a regression or an off-screen panel would go unnoticed.",
+      "recommendation": "Check both panels at about 360 px and 390 px (browser pane or device) and record it; optionally add a layout test with a fixed viewport width or a Playwright check if one exists."
+    }
+  ]
+}

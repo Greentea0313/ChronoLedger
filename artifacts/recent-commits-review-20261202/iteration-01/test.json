@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "run_id": "recent-commits-review-20261202",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "dynamic-test",
+  "base_sha": "d235f1c65b0b8dd7dc7b047e9f351f246471c913",
+  "target_sha": "942677a3b54df5d88bc5fa56250f995d19dbb851",
+  "status": "failed",
+  "created_at": "2026-12-02T01:10:00Z",
+  "finished_at": "2026-12-02T01:30:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Lint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full suite (97 files, 1288 tests): 1 timeout failure in a full parallel run, 0 failures when the file runs alone (40/40, twice)",
+      "command": "npx vitest run",
+      "status": "failed",
+      "exit_code": 1,
+      "log_path": null
+    },
+    {
+      "name": "Static export build with inject-csp (34 pages, 29 HTML files, real anon env)",
+      "command": "npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "README test count matches the suite (97 files, 1,288 tests)",
+      "command": "compare README.md with vitest summary",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    }
+  ]
+}
