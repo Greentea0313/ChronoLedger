@@ -598,41 +598,14 @@ describe("GamesPage", () => {
     // 1. 진행 중인 일정 · ON AIR
     expect(document.body.textContent).toContain("진행 중인 일정 · ON AIR")
 
-    // 2. 버전별 일정 아코디언 트리
-    expect(document.body.textContent).toContain("버전별 일정")
-
-    const ver1Btn = Array.from(document.body.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("1.0 버전 업데이트")
-    )
-    expect(ver1Btn).toBeDefined()
-    expect(ver1Btn?.getAttribute("aria-expanded")).toBe("true")
-    // 버전 트리 하위 + 다음 예정 일정 섹션에 각각 한 번씩 노출된다
-    expect(countOccurrences("픽업 캐릭터 A")).toBe(2)
-
-    const ver2Btn = Array.from(document.body.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("2.0 버전 업데이트")
-    )
-    expect(ver2Btn).toBeDefined()
-    expect(ver2Btn?.getAttribute("aria-expanded")).toBe("false")
+    // 2. 별도 버전별 일정 아코디언 중복 섹션은 없고, 모든 비과거 일정은 ON AIR / 다음 예정 일정에 1번씩만 나온다
+    expect(document.body.textContent).not.toContain("버전별 일정")
+    expect(countOccurrences("1.0 버전 업데이트")).toBe(1)
+    expect(countOccurrences("2.0 버전 업데이트")).toBe(1)
+    expect(countOccurrences("픽업 캐릭터 A")).toBe(1)
     expect(countOccurrences("신규 지역 탐험")).toBe(1)
 
-    // ver-2 아코디언 확장 클릭
-    await act(async () => {
-      Simulate.click(ver2Btn!)
-      await Promise.resolve()
-    })
-    expect(ver2Btn?.getAttribute("aria-expanded")).toBe("true")
-    expect(countOccurrences("신규 지역 탐험")).toBe(2)
-
-    // ver-1 아코디언 접기 클릭
-    await act(async () => {
-      Simulate.click(ver1Btn!)
-      await Promise.resolve()
-    })
-    expect(ver1Btn?.getAttribute("aria-expanded")).toBe("false")
-    expect(countOccurrences("픽업 캐릭터 A")).toBe(1)
-
-    // 3. R83: 기타 일정 영역은 없고, 어느 버전에도 속하지 않는 일정은 다음 예정 일정에 한 번만 나온다
+    // 3. R83: 기타 일정 영역도 없고, 어느 버전에도 속하지 않는 일정도 다음 예정 일정에 한 번만 나온다
     expect(document.body.textContent).not.toContain("기타 일정")
     expect(countOccurrences("새해 특별 이벤트")).toBe(1)
     expect(document.body.querySelector('section[aria-label="다음 예정 일정"]')?.textContent).toContain("새해 특별 이벤트")

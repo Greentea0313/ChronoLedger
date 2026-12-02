@@ -161,22 +161,12 @@ function ScheduleTree({
   const [isPastExpanded, setIsPastExpanded] = useState(false)
   const onAir = schedules.filter((schedule) => getScheduleStatus(schedule, clock) === "ongoing")
   const upcoming = schedules.filter((schedule) => getScheduleStatus(schedule, clock) === "upcoming")
-  const versions = schedules.filter((schedule) => schedule.schedule_type === "VERSION")
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(
-    () => Object.fromEntries(versions.filter((version) => version.start_date <= today && version.end_date >= today).map((version) => [version.id, true])),
-  )
-  useEffect(() => {
-    const currentVersions = schedules.filter((schedule) => schedule.schedule_type === "VERSION")
-    setExpanded((prev) => {
-      const next = { ...prev }
-      currentVersions.forEach((version) => {
-        if (version.start_date <= today && version.end_date >= today) next[version.id] = true
-      })
-      return next
-    })
-  }, [schedules, today])
   const renderSchedule = (schedule: GameScheduleRow, withCountdown = false) => {
     const pickupAvatars = getPickupAvatars(schedule, pickupCharacters)
+    const versionExpense =
+      schedule.schedule_type === "VERSION" && expenses
+        ? summarizeExpensesInRange(expenses, schedule.start_date, schedule.end_date)
+        : null
     return (
     <div key={schedule.id} className="rounded-lg border border-line bg-surface-2 p-3 space-y-1.5">
       <div className="flex items-start justify-between gap-2.5">
@@ -213,6 +203,11 @@ function ScheduleTree({
       <p className="text-xs text-content-secondary">
         {formatSchedulePeriod(schedule, { style: "full" })}
       </p>
+      {versionExpense && (
+        <p data-testid="version-expense-summary" className="text-xs font-medium text-content-secondary">
+          {`확정 ${versionExpense.confirmed.toLocaleString()}원 · 예정 ${versionExpense.planned.toLocaleString()}원`}
+        </p>
+      )}
       {withCountdown && (
         <div className="flex items-center gap-2">
           <span data-testid="dday-badge" className="shrink-0 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold text-content">
@@ -253,16 +248,6 @@ function ScheduleTree({
     </div>
     )
   }
-  const versionChildren = new Map<string, GameScheduleRow[]>()
-  versions.forEach((version) => {
-    const children = schedules.filter(
-      (schedule) =>
-        schedule.schedule_type !== "VERSION" &&
-        schedule.start_date <= version.end_date &&
-        schedule.end_date >= version.start_date,
-    )
-    versionChildren.set(version.id, children)
-  })
   return (
     <div className="space-y-4">
       {onAir.length > 0 && (
@@ -281,58 +266,7 @@ function ScheduleTree({
           </div>
         </section>
       )}
-      {versions.length > 0 && (
-        <section>
-          <h3 className="mb-2 text-sm font-bold text-content">버전별 일정</h3>
-          <div className="space-y-2">
-            {versions.map((version) => {
-              const children = versionChildren.get(version.id) ?? []
-              const isExpanded = expanded[version.id] ?? false
-              const versionExpense = expenses ? summarizeExpensesInRange(expenses, version.start_date, version.end_date) : null
-              return (
-                <div key={version.id} className="rounded-lg border border-line bg-surface-2">
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm font-semibold text-content"
-                    aria-expanded={isExpanded}
-                    onClick={() => setExpanded((prev) => ({ ...prev, [version.id]: !isExpanded }))}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                      <div className="flex items-center gap-2">
-                        <span>{version.title}</span>
-                        {version.is_official === false && (
-                          <span className="shrink-0 rounded bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
-                            [비공식]
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-xs font-normal text-content-secondary">
-                        {version.start_date} ~ {version.end_date}
-                      </span>
-                      {versionExpense && (
-                        <span data-testid="version-expense-summary" className="text-xs font-normal text-content-secondary">
-                          {`확정 ${versionExpense.confirmed.toLocaleString()}원 · 예정 ${versionExpense.planned.toLocaleString()}원`}
-                        </span>
-                      )}
-                    </div>
-                    <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>
-                  </button>
-                  {isExpanded && (
-                    <div className="space-y-2 border-t border-line p-2 pl-5">
-                      {children.length > 0 ? (
-                        children.map((child) => renderSchedule(child))
-                      ) : (
-                        <p className="text-xs text-content-secondary">하위 일정이 없습니다.</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-      {/* R83: no separate 기타 일정 section. Every non-past schedule already shows in 진행 중 or 다음 예정, so listing the rest again duplicated it. */}
+      {/* R83·2026-12-02: no separate 기타 일정 or 버전별 일정 section. Non-past schedules already show in ON AIR / 다음 예정, and VERSION cards carry their period expense summary directly. */}
       {pastSchedules.length > 0 && (
         <section aria-label="지난 일정 기록">
           <button
