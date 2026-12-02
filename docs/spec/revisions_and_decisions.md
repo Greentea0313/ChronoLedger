@@ -1108,3 +1108,9 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 상단바·로그인 화면의 로고(`가챠노트`, A2Z 굵기 900, `primary` 색)에 안쪽 외곽선 **A안(인라인 하이라이트)**을 적용함(사용자 선택). 시안 비교: [`docs/design-previews/gachanote-logo-inner-outline.html`](../design-previews/gachanote-logo-inner-outline.html), 바리에이션: [`gachanote-logo-inline-variations.html`](../design-previews/gachanote-logo-inline-variations.html).
 - 규격(글자 크기 100 기준): 가장자리에서 2.5만큼 띄운 위치에 두께 2의 흰색(불투명도 0.9) 선. 선은 글자 모양으로 잘라 안쪽에만 그려 로고 크기·자간은 그대로임.
 - 텍스트 로고를 SVG 로고 컴포넌트 하나로 바꿔 상단바·로그인·로그인 콜백 화면이 함께 씀. 문장 속 서비스 이름(공개 페이지 안내 문구 등)은 일반 텍스트로 둠.
+
+## 2026-12-02 결정 갱신 (게임 일정 모달 버전별 일정 중복 제거 — 안 A)
+
+- 게임 일정 모달([`src/app/dashboard/games/page.tsx`](../../src/app/dashboard/games/page.tsx))의 **버전별 일정** 아코디언 섹션을 제거함(사용자 선택: 안 A, 2026-12-02).
+- 근거: `진행 중인 일정 · ON AIR`와 `다음 예정 일정`에 이미 모든 비과거 일정(`VERSION`·`PICKUP`·`CONTENTS`·`BROADCAST`)이 표시되며, 과거 `R83`에서도 동일 사유로 `기타 일정` 중복 섹션을 제거한 바 있음.
+- 고유 기능 보존: `버전별 일정` 아코디언 헤더에만 있던 버전 기간별 지출 합계(`확정 X원 · 예정 Y원`, `data-testid="version-expense-summary"`)는 `ON AIR`·`다음 예정`·`지난 일정 기록` 등에 표시되는 `VERSION` 일정 카드 내부로 이관함(게스트 모드에서는 기존처럼 비노출).
