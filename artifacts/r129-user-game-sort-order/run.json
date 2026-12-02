@@ -10,7 +10,7 @@
                                 "Step 4 (User): apply production migration + README check queries, git push main, release.bat desktop build, verify cross-device/logout persistence"
                             ],
     "base_sha":  "a719a490ddb6af3138369219b9dc75967399dd2a",
-    "target_sha":  null,
+    "target_sha":  "7abceb017aef595e636a63467d49fe1dcb4c7070",
     "branch":  "collab/r129-user-game-sort-order",
     "worktree_path":  ".worktrees/r129-user-game-sort-order",
     "max_iterations":  3,

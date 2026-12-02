@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r129-user-game-sort-order",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "a719a490ddb6af3138369219b9dc75967399dd2a",
+  "target_sha": "7abceb017aef595e636a63467d49fe1dcb4c7070",
+  "status": "findings",
+  "created_at": "2026-12-02T03:55:00Z",
+  "findings": [
+    {
+      "id": "R129-REV-001",
+      "severity": "P3",
+      "file": "src/app/dashboard/games/page.tsx",
+      "line": 527,
+      "evidence": "handleMoveGame writes the offline notice (line 487) and the RPC failure notice (line 527) to scheduleError, which is rendered only inside the closed ScheduleDialog (line 343) and is cleared when that dialog opens and fetches schedules (line 655). The move buttons (lines 1014, 1025) are not disabled offline.",
+      "impact": "Acceptance 129-7 asks for an error notice: offline clicks silently do nothing, and on RPC failure (for example 40001 after a subscription changed on another device) the order snaps back with no visible message. Rollback itself and DB integrity are correct.",
+      "recommendation": "Show the reorder notice where the game list is visible (for example alert() like the other handlers on this page, or a dedicated inline notice near the list) and/or disable the move buttons while offline."
+    },
+    {
+      "id": "R129-REV-002",
+      "severity": "P4",
+      "file": "src/app/dashboard/games/page.tsx",
+      "line": 576,
+      "evidence": "loadGames falls back to the select without sort_order on any error of the first query and sets isSortOrderSupportedRef to false, while dashboard, characters and expenses fall back only when isSortOrderColumnMissingError matches.",
+      "impact": "A transient first-query failure on a migrated DB disables RPC persistence until the next loadGames; moves in that window are saved only to localStorage and are later replaced by the DB order.",
+      "recommendation": "Gate the fallback (and the unsupported flag) on isSortOrderColumnMissingError like the other screens."
+    }
+  ]
+}
