@@ -5,7 +5,12 @@ import { createPortal } from "react-dom"
 import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-import { floatingPortalScrollGuardProps } from "@/components/ui/floating-portal-scroll-guard"
+import {
+  computeFloatingPopoverPosition,
+  floatingPortalScrollGuardProps,
+  isAnchorOffscreen,
+  type FloatingPopoverPosition,
+} from "@/components/ui/floating-portal-scroll-guard"
 export interface CustomSelectOption {
   value: string
   label: React.ReactNode
@@ -51,13 +56,6 @@ interface ParsedOption {
   label: React.ReactNode
   disabled: boolean
   group?: string
-}
-
-interface FloatingStyle {
-  top: number
-  left: number
-  width: number
-  maxHeight: number
 }
 
 const VIEWPORT_MARGIN = 8
@@ -111,25 +109,14 @@ function parseOptionsFromChildren(children: React.ReactNode, group?: string): Pa
   return result
 }
 
-function computeFloatingPosition(triggerEl: HTMLElement): FloatingStyle {
-  const rect = triggerEl.getBoundingClientRect()
-  const vw = window.innerWidth || 1024
-  const vh = window.innerHeight || 768
-  const spaceBelow = Math.max(0, vh - rect.bottom - VIEWPORT_MARGIN - POPOVER_GAP)
-  const spaceAbove = Math.max(0, rect.top - VIEWPORT_MARGIN - POPOVER_GAP)
-  const desiredHeight = MAX_LIST_HEIGHT
-
-  const openBelow = spaceBelow >= desiredHeight || spaceBelow >= spaceAbove
-  const maxHeight = Math.min(desiredHeight, Math.max(120, openBelow ? spaceBelow : spaceAbove))
-  const top = openBelow
-    ? rect.bottom + POPOVER_GAP
-    : Math.max(VIEWPORT_MARGIN, rect.top - POPOVER_GAP - maxHeight)
-
-  const maxWidth = Math.max(160, vw - VIEWPORT_MARGIN * 2)
-  const width = Math.min(Math.max(rect.width, 160), maxWidth)
-  const left = Math.min(Math.max(VIEWPORT_MARGIN, rect.left), Math.max(VIEWPORT_MARGIN, vw - VIEWPORT_MARGIN - width))
-
-  return { top, left, width, maxHeight }
+function computeFloatingPosition(triggerEl: HTMLElement): FloatingPopoverPosition {
+  return computeFloatingPopoverPosition(triggerEl, {
+    desiredHeight: MAX_LIST_HEIGHT,
+    minWidth: 160,
+    minHeight: 120,
+    gap: POPOVER_GAP,
+    margin: VIEWPORT_MARGIN,
+  })
 }
 
 function findNextEnabledIndex(items: readonly ParsedOption[], startIndex: number, step: 1 | -1): number {
@@ -202,7 +189,7 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
 
     const [open, setOpen] = React.useState(false)
     const [activeIndex, setActiveIndex] = React.useState(-1)
-    const [floatingStyle, setFloatingStyle] = React.useState<FloatingStyle>({
+    const [floatingStyle, setFloatingStyle] = React.useState<FloatingPopoverPosition>({
       top: 0,
       left: 0,
       width: 200,
@@ -334,6 +321,10 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
         if (popoverRef.current && event.target instanceof Node && popoverRef.current.contains(event.target)) {
           return
         }
+        if (triggerRef.current && isAnchorOffscreen(triggerRef.current)) {
+          closeMenu(false)
+          return
+        }
         updatePosition()
       }
 
@@ -379,7 +370,8 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
               aria-label={ariaLabel}
               aria-labelledby={ariaLabelledBy}
               style={{
-                top: `${floatingStyle.top}px`,
+                top: floatingStyle.top !== undefined ? `${floatingStyle.top}px` : undefined,
+                bottom: floatingStyle.bottom !== undefined ? `${floatingStyle.bottom}px` : undefined,
                 left: `${floatingStyle.left}px`,
                 width: `${floatingStyle.width}px`,
                 maxHeight: `${floatingStyle.maxHeight}px`,

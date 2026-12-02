@@ -5,7 +5,12 @@ import { createPortal } from "react-dom"
 import { Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-import { floatingPortalScrollGuardProps } from "@/components/ui/floating-portal-scroll-guard"
+import {
+  computeFloatingPopoverPosition,
+  floatingPortalScrollGuardProps,
+  isAnchorOffscreen,
+  type FloatingPopoverPosition,
+} from "@/components/ui/floating-portal-scroll-guard"
 export interface TimePickerChangeEvent {
   target: {
     value: string
@@ -53,21 +58,13 @@ function parseTimeParts(value: string): { hour: string; minute: string } {
   return { hour: match[1], minute: match[2] }
 }
 
-function computePopoverCoords(anchorEl: HTMLElement): { top: number; left: number } {
-  const rect = anchorEl.getBoundingClientRect()
-  const vw = window.innerWidth || 1024
-  const vh = window.innerHeight || 768
-  const spaceBelow = vh - rect.bottom - VIEWPORT_MARGIN - POPOVER_GAP
-  const spaceAbove = rect.top - VIEWPORT_MARGIN - POPOVER_GAP
-  const openBelow = spaceBelow >= POPOVER_ESTIMATED_HEIGHT || spaceBelow >= spaceAbove
-  const top = openBelow
-    ? rect.bottom + POPOVER_GAP
-    : Math.max(VIEWPORT_MARGIN, rect.top - POPOVER_GAP - POPOVER_ESTIMATED_HEIGHT)
-  const left = Math.min(
-    Math.max(VIEWPORT_MARGIN, rect.left),
-    Math.max(VIEWPORT_MARGIN, vw - VIEWPORT_MARGIN - POPOVER_WIDTH),
-  )
-  return { top, left }
+function computePopoverCoords(anchorEl: HTMLElement): FloatingPopoverPosition {
+  return computeFloatingPopoverPosition(anchorEl, {
+    desiredHeight: POPOVER_ESTIMATED_HEIGHT,
+    width: POPOVER_WIDTH,
+    gap: POPOVER_GAP,
+    margin: VIEWPORT_MARGIN,
+  })
 }
 
 /**
@@ -98,7 +95,7 @@ const TimePicker = React.forwardRef<HTMLInputElement, TimePickerProps>(
     const [open, setOpen] = React.useState(false)
     const [selectedHour, setSelectedHour] = React.useState(() => parseTimeParts(value).hour)
     const [selectedMinute, setSelectedMinute] = React.useState(() => parseTimeParts(value).minute)
-    const [coords, setCoords] = React.useState({ top: 0, left: 0 })
+    const [coords, setCoords] = React.useState<FloatingPopoverPosition>({ top: 0, left: 0, width: POPOVER_WIDTH, maxHeight: POPOVER_ESTIMATED_HEIGHT })
 
     const containerRef = React.useRef<HTMLDivElement | null>(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
@@ -192,6 +189,10 @@ const TimePicker = React.forwardRef<HTMLInputElement, TimePickerProps>(
         if (popoverRef.current && event.target instanceof Node && popoverRef.current.contains(event.target)) {
           return
         }
+        if (containerRef.current && isAnchorOffscreen(containerRef.current)) {
+          closePicker(false)
+          return
+        }
         updatePosition()
       }
 
@@ -253,7 +254,8 @@ const TimePicker = React.forwardRef<HTMLInputElement, TimePickerProps>(
               data-gachanote-floating-portal="true"
               {...floatingPortalScrollGuardProps}
               style={{
-                top: `${coords.top}px`,
+                top: coords.top !== undefined ? `${coords.top}px` : undefined,
+                bottom: coords.bottom !== undefined ? `${coords.bottom}px` : undefined,
                 left: `${coords.left}px`,
                 width: `${POPOVER_WIDTH}px`,
               }}
