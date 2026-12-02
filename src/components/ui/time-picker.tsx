@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+import { floatingPortalScrollGuardProps } from "@/components/ui/floating-portal-scroll-guard"
 export interface TimePickerChangeEvent {
   target: {
     value: string
@@ -250,6 +251,7 @@ const TimePicker = React.forwardRef<HTMLInputElement, TimePickerProps>(
               role="dialog"
               aria-label="시각 선택"
               data-gachanote-floating-portal="true"
+              {...floatingPortalScrollGuardProps}
               style={{
                 top: `${coords.top}px`,
                 left: `${coords.left}px`,

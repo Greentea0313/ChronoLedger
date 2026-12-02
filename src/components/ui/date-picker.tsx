@@ -6,6 +6,7 @@ import { Calendar, ChevronLeft, ChevronRight } from "lucide-react"
 import { getKstToday } from "@/lib/dashboard-date"
 import { cn } from "@/lib/utils"
 
+import { floatingPortalScrollGuardProps } from "@/components/ui/floating-portal-scroll-guard"
 export interface DatePickerChangeEvent {
   target: {
     value: string
@@ -297,6 +298,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
               role="dialog"
               aria-label="날짜 선택"
               data-gachanote-floating-portal="true"
+              {...floatingPortalScrollGuardProps}
               style={{
                 top: `${coords.top}px`,
                 left: `${coords.left}px`,

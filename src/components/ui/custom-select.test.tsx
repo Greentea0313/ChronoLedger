@@ -91,6 +91,43 @@ describe("CustomSelect", () => {
     expect(screen.queryByRole("listbox")).toBeNull()
   })
 
+  it("forwards data-* attributes such as data-vaul-no-drag to the trigger button (R130A-REV-003)", () => {
+    render(
+      <CustomSelect aria-label="탭" data-vaul-no-drag="" data-testid="tab-select">
+        <option value="a">A</option>
+      </CustomSelect>,
+    )
+    const trigger = screen.getByRole("combobox", { name: "탭" })
+    expect(trigger.hasAttribute("data-vaul-no-drag")).toBe(true)
+    expect(trigger.getAttribute("data-testid")).toBe("tab-select")
+  })
+
+  it("points aria-activedescendant at the highlighted option while the list is open and clears it when closed (R130A-REV-004)", () => {
+    render(
+      <CustomSelect aria-label="카테고리">
+        <option value="a">항목 A</option>
+        <option value="b" disabled>항목 B</option>
+        <option value="c">항목 C</option>
+      </CustomSelect>,
+    )
+    const trigger = screen.getByRole("combobox", { name: "카테고리" })
+    expect(trigger.hasAttribute("aria-activedescendant")).toBe(false)
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" })
+    const options = within(screen.getByRole("listbox")).getAllByRole("option")
+    options.forEach((option) => expect(option.id).not.toBe(""))
+    expect(new Set(options.map((option) => option.id)).size).toBe(options.length)
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(options[0].id)
+
+    // ArrowDown skips the disabled option and lands on "항목 C".
+    fireEvent.keyDown(document, { key: "ArrowDown" })
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(options[2].id)
+    expect(options[2].textContent).toContain("항목 C")
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(trigger.hasAttribute("aria-activedescendant")).toBe(false)
+  })
+
   it("supports native fireEvent.change on the trigger for existing test compatibility", () => {
     const onChange = vi.fn()
     function Harness() {

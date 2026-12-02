@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+import { floatingPortalScrollGuardProps } from "@/components/ui/floating-portal-scroll-guard"
 export interface CustomSelectOption {
   value: string
   label: React.ReactNode
@@ -41,6 +42,8 @@ export interface CustomSelectProps {
   "aria-labelledby"?: string
   "aria-describedby"?: string
   "data-testid"?: string
+  /** Any other `data-*` attribute (for example `data-vaul-no-drag`) is forwarded to the trigger button (R130A-REV-003). */
+  [dataAttribute: `data-${string}`]: string | undefined
 }
 
 interface ParsedOption {
@@ -175,6 +178,7 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
       "aria-labelledby": ariaLabelledBy,
       "aria-describedby": ariaDescribedBy,
       "data-testid": dataTestId,
+      ...rest
     },
     forwardedRef,
   ) => {
@@ -206,6 +210,7 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
     })
 
     const listboxId = React.useId()
+    const dataAttributes = Object.fromEntries(Object.entries(rest).filter(([key]) => key.startsWith("data-")))
     const triggerRef = React.useRef<HTMLButtonElement | null>(null)
     const popoverRef = React.useRef<HTMLDivElement | null>(null)
     const optionRefs = React.useRef<Array<HTMLButtonElement | null>>([])
@@ -370,6 +375,7 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
               id={listboxId}
               role="listbox"
               data-gachanote-floating-portal="true"
+              {...floatingPortalScrollGuardProps}
               aria-label={ariaLabel}
               aria-labelledby={ariaLabelledBy}
               style={{
@@ -402,6 +408,7 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
                         ref={(node) => {
                           optionRefs.current[index] = node
                         }}
+                        id={`${listboxId}-option-${index}`}
                         type="button"
                         role="option"
                         aria-selected={isSelected}
@@ -451,11 +458,13 @@ const CustomSelect = React.forwardRef<HTMLButtonElement, CustomSelectProps>(
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-controls={open ? listboxId : undefined}
+          aria-activedescendant={open && activeIndex >= 0 && activeIndex < items.length ? `${listboxId}-option-${activeIndex}` : undefined}
           aria-required={required || undefined}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
           aria-describedby={ariaDescribedBy}
           data-testid={dataTestId}
+          {...dataAttributes}
           onClick={() => {
             if (open) closeMenu(false)
             else openMenu()
