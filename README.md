@@ -11,7 +11,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Vitest](https://img.shields.io/badge/Tests-260_Passed-729B1B?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Tests-1278_Passed-729B1B?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -60,11 +60,12 @@
     - 🟢 **버전 (VERSION)**: 정기 업데이트 및 시즌 패스 기간 (`bg-success`)
     - 🔵 **픽업 (PICKUP)**: 한정 캐릭터/무기 소환 기간 (`bg-primary`)
     - 🟣 **콘텐츠 (CONTENTS)**: 인게임 주요 이벤트 및 보상 기간 (`bg-purple-500`)
+    - 🔴 **특별방송 (BROADCAST)**: 공식 방송·쇼케이스 일정
     - ⚪ **개인 메모**: 사용자 본인만 확인 가능한 비공개 일정 메모 (`bg-content-secondary`)
 
 ### 2. 🎨 캐릭터 일러스트 커스텀 배경 & 글래스모피즘
 
-- **IndexedDB 로컬 영구 보관**: 최대 **50MB**의 고해상도 캐릭터 일러스트를 브라우저 로컬 데이터베이스에 안전하게 영구 저장(서버 전송 없음).
+- **IndexedDB 로컬 영구 보관**: 최대 **50MB**의 고해상도 캐릭터 일러스트(움직이는 GIF는 2MB 이하 원본 유지)를 브라우저 로컬 데이터베이스에 안전하게 영구 저장(서버 전송 없음).
 - **정밀한 비주얼 튜닝**:
   - 배경 투명도(10% ~ 90%, 가독성 보호 슬라이더) 및 날짜 타일 투명도(0% ~ 90%) 실시간 슬라이더 조절.
   - 블러(Blur) 3단계 토글(OFF / 약함 / 보통) 지원으로 가독성과 일러스트 감상을 동시에 만족하는 글래스모피즘 디자인.
@@ -73,8 +74,8 @@
 ### 3. 💳 스마트 게임 결제 & 스토어 포인트 엔진
 
 - **스토어별 등급 및 적립률 계산**:
-  - **구글 플레이 (Google Play Points)**: 브론즈(1%), 실버(1.1%), 골드(1.3%), 플래티넘(1.6%), 다이아몬드(2%) 자동 적립 및 포인트 사용 차감.
-  - **갤럭시 스토어 (Galaxy Store)**: 일반/스타(10%), 프레스티지(11%), 로열블루(21%) 및 커스텀 프로모션 적립률 완벽 대응.
+  - **구글 플레이 (Google Play Points)**: 브론즈(0.10%), 실버(0.11%), 골드(0.13%), 플래티넘(0.16%), 다이아몬드(0.20%) 예상 적립 및 포인트 사용 차감.
+  - **갤럭시 스토어 (Galaxy Store)**: 일반/스타(0.1%), 프레스티지(1.1%), 로열블루(2.1%) 및 직접 입력 적립률(0~100%) 대응.
 - **네이버페이 자동 올림 충전 엔진 (10,000원 단위)**:
   - 네이버페이 잔액이 부족한 결제 발생 시, 부족분을 **10,000원 단위로 자동 올림(Ceil)**하여 총 자산에서 즉시 충전 후 결제 처리.
 - **100% 전액 포인트 결제 (0원 결제)**:
@@ -98,6 +99,26 @@
 
 - **공식 게임 & 일정 카탈로그 관리**: 유저들이 건의한 신규 게임/일정 요청을 단일 트랜잭션으로 승인/반려.
 - **만료된 지난 일정 관리 다이얼로그**: 종료된 지난 게임 일정을 따로 모아보며 날짜 수정, 명칭 변경 등을 신속하게 일괄 편집 가능.
+
+### 7. 🧩 캐릭터 도감 & 조합 프리셋
+
+- 게임별 보유 캐릭터·돌파 단계·즐겨찾기를 관리하고, 게임의 슬롯 수에 맞춘 파티 조합 프리셋을 드래그로 편집합니다.
+- 캐릭터·게임 커스텀 아이콘과 프로필 사진은 비공개 Storage에 저장하며, 움직이는 GIF(2MB 이하)도 원본 그대로 올릴 수 있습니다.
+
+### 8. 🔔 알림 & Windows 데스크톱 앱
+
+- 관심 일정 시작·종료 전날, 결제 예정, 정기 구독 자동 확정, 게임 월 예산 100% 도달, 월간 지출 리포트 등을 매일 KST 09:00에 알림으로 만듭니다.
+- 안드로이드 홈 화면 앱(PWA)은 웹 푸시로, Windows 데스크톱 앱(Tauri v2)은 OS 알림과 시스템 트레이로 받습니다. 데스크톱 앱은 서명된 자동 업데이트를 지원합니다.
+
+### 9. 💰 수익 · 게임별 예산 · 월간 리포트
+
+- 수익을 기록하면 총 자산이 함께 바뀌고, 게임마다 월 예산을 따로 정해 초과 여부를 확인합니다.
+- 게임별 과금 분석, 전월 대비, 일별 누적 추이를 월간 리포트로 보여 줍니다. 자주 쓰는 과금은 프리셋으로 저장해 빠르게 등록합니다.
+
+### 10. 📦 데이터 내보내기·가져오기 & 공개 일정 페이지
+
+- 내 데이터를 JSON 전체 백업과 지출·수익 CSV로 내보내고, 다른 곳의 결제 내역 CSV를 확정 기록으로 가져올 수 있습니다(총 자산·포인트는 바꾸지 않음).
+- 로그인 없이 볼 수 있는 게임별 공식 일정 페이지(`/games`)를 빌드 때 생성해 검색에 노출하고, 로그인 화면의 "게스트로 일정 둘러보기"로 가입 없이 캘린더를 둘러볼 수 있습니다.
 
 ---
 
@@ -149,10 +170,11 @@ flowchart TD
 | **UI Components** | **shadcn/ui & Radix UI** | 접근성(A11y) 보장 컴포넌트 (Dialog, Sheet, Tabs 등) |
 | **Icons & Charts**| **Lucide React & Recharts** | 고해상도 SVG 아이콘 및 반응형 통계 차트 |
 | **Backend & DB** | **Supabase (PostgreSQL)** | RLS, 원자적 RPC 트랜잭션 함수, Supabase Auth, Storage |
-| **Deployment** | **Cloudflare Pages** | 글로벌 엣지 정적 웹 호스팅 및 초고속 배포 |
+| **Deployment** | **Cloudflare Pages** | 글로벌 엣지 정적 웹 호스팅 및 초고속 배포 (`gacha-note.pages.dev`) |
+| **Desktop** | **Tauri v2** | Windows 데스크톱 앱, 딥링크 로그인, OS 알림·트레이, GitHub Releases 자동 업데이트 |
 | **Client Storage**| **IndexedDB** | 최대 50MB 캐릭터 배경 일러스트 로컬 영구 보관 |
 | **Application** | **PWA (Service Worker)** | 모바일 홈 화면 설치 지원, 오프라인 네트워크 감지 방어 |
-| **Testing** | **Vitest & RTL** | 단위 및 컴포넌트 통합 테스트 (260개 전원 통과) |
+| **Testing** | **Vitest & RTL** | 단위 및 컴포넌트 통합 테스트 (97개 파일 · 1,278개 전원 통과, 2026-12-02 기준) |
 
 ---
 
@@ -169,7 +191,7 @@ flowchart TD
 ### 1. 저장소 복제 (Clone)
 
 ```bash
-git clone https://github.com/your-username/ChronoLedger.git
+git clone https://github.com/Greentea0313/ChronoLedger.git
 cd ChronoLedger
 ```
 
@@ -226,7 +248,7 @@ npm run test
 ### 테스트 현황
 
 - **테스트 러너**: Vitest 5 & React Testing Library
-- **통과 테스트 수**: **42개 테스트 파일 / 총 260개 테스트 100% 통과 (0 failed)**
+- **통과 테스트 수**: **97개 테스트 파일 / 총 1,278개 테스트 100% 통과 (0 failed, 2026-12-02 기준)**
 - **주요 검증 영역**:
   - `payment-calculations`: 복합 포인트/할인 계산 및 네이버페이 올림 충전 로직
   - `desktop-calendar` & `mobile-drawer`: 반응형 글래스모피즘 렌더링 및 모바일 인터랙션
