@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r130a-custom-ui-foundation-and-modals",
+    "created_at":  "2026-12-02T02:57:28.8035972+00:00",
+    "objective":  "R130-A: replace native select/checkbox/date/time/range/file/alert/confirm controls with GachaNote custom UI primitives across 15 non-R129-conflicting files (parallel with R129).",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, Gemini 4 Neon High): docs/r130-custom-ui-unification-spec.md section 2-3.1 and 130A-1..130A-2: globals.css color-scheme+slider, dialog.tsx floating-portal guard, CustomSelect/DatePicker/TimePicker/Checkbox/Slider/FileUploadField/ConfirmDialog + unit tests, 0 edits to R129 files",
+                                "Step 2 (Maker, Gemini 4 Hydrogen Medium): section 3.1 Step 2 and 130A-3..130A-6: migrate 13 modals/widgets/calendar/character components + semantic colors (preserve Google white button \u0026 domain badges) + tests",
+                                "Step 3 (Maker, Claude Sonnet Medium): section 3.1 Step 3 and 130A-3..130A-7: migrate admin/page.tsx and request-submission-modal.tsx (40 native controls) + tests, verify tsc/lint/Vitest/next build",
+                                "Step 4 (Reviewer, Claude Opus High): integrated static review (review.json), verify 0 edits to R129 files (130A-1), tsc/lint/Vitest/next build (test.json), merge to main, docs closeout and desktop release notice"
+                            ],
+    "base_sha":  "d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6",
+    "target_sha":  null,
+    "branch":  "collab/r130a-custom-ui-foundation-and-modals",
+    "worktree_path":  ".worktrees/r130a-custom-ui-foundation-and-modals",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
