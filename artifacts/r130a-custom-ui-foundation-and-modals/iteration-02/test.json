@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "run_id": "r130a-custom-ui-foundation-and-modals",
+  "iteration": 2,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6",
+  "target_sha": "194c559cb2c7858ba6edbd2179d4e24208aab837",
+  "status": "passed",
+  "created_at": "2026-12-02T06:35:00Z",
+  "finished_at": "2026-12-02T06:50:00Z",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "TypeScript typecheck", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "ESLint (0 warnings, 0 errors)", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Whitespace check over Base..Target", "command": "git diff --check d6f7c3d 194c559", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite (101 files, 1317 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Next.js static export build + postbuild CSP injection (29 HTML)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Mutation check for R130A-REV-001: no-op scroll guard makes 3 of 5 floating-portal-scroll tests fail (restored)", "command": "npx vitest run src/components/ui/floating-portal-scroll.test.tsx", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Local Supabase DB gate (no sql/** changes in Base..Target)", "command": "git diff --name-only d6f7c3d 194c559 -- sql", "status": "skipped", "exit_code": null, "log_path": null },
+    { "name": "Manual browser/mobile check of popover wheel and touch scrolling inside modals", "command": "user check after deploy", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}
