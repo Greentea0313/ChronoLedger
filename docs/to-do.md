@@ -92,11 +92,12 @@
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
   - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"·발견된 페이지 15로 바뀌었는지(제출 직후 "가져올 수 없음", 하루쯤 뒤 확인)
   - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
-- [ ] R129. [Run `r129-user-game-sort-order` 등록 2026-12-02 · Base `a719a49` · `main` 병합 `3f2441f` · 사용자 Step 4 `▶ READY` · 🐳] 내 구독 게임 정렬 순서 DB 영구 저장(`public.user_games.sort_order` + `SECURITY INVOKER` 원자적 RPC `public.reorder_user_games`, 기존 `localStorage` 조건부 1회 자동 이관, `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses` 4개 화면 정렬 통일 및 미적용 DB 폴백) — [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md)
+- [ ] R129. [Run `r129-user-game-sort-order` 등록 2026-12-02 · Base `a719a49` · `main` 병합 `3f2441f` · 운영 DB 적용 완료 · push·릴리스는 R130 후 · 🐳] 내 구독 게임 정렬 순서 DB 영구 저장(`public.user_games.sort_order` + `SECURITY INVOKER` 원자적 RPC `public.reorder_user_games`, 기존 `localStorage` 조건부 1회 자동 이관, `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses` 4개 화면 정렬 통일 및 미적용 DB 폴백) — [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R129_USER_GAME_SORT_ORDER.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
   - [x] Step 2 (`Gemini 4 Hydrogen Medium` Maker): `game-order-storage.ts` 공용 헬퍼, 4개 화면·온보딩 모달 동기화·폴백 및 Vitest 테스트 구현
   - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
-  - [ ] Step 4 (사용자): 운영 DB 마이그레이션·확인 쿼리 적용, 웹 배포(`main` push), 데스크톱 설치본 릴리스(`release.bat`), 로그아웃·타 기기 순서 유지 확인
+  - [x] Step 4-①: 운영 DB 마이그레이션·확인 쿼리 적용 (사용자, 2026-12-02)
+  - [ ] 사용자 확인: `R130` 완료 후 웹 배포(`main` push)·데스크톱 설치본 릴리스(`release.bat`)·로그아웃·타 기기 순서 유지 확인
   - [ ] `R129-REV-001` (P3)·`R129-REV-002` (P4): 내 게임 순서 이동 오류 안내 표시·조회 폴백 조건 정리 — `R130-B`에서 함께 처리
 - [ ] R130. [명세 확정 2026-12-02 · `R130-A` Run 등록 `▶ READY`(Base `d6f7c3d`, `R129` 병행) + `R130-B` 후속(`R129`·`R130-A` 병합 후) · DB·패키지 변경 없음] 웹·OS 기본 CSS/네이티브 UI(`select` 42건, `checkbox` 19·`date` 8·`time` 5·`range` 2·노출 `file` 2건, `alert`/`confirm` 8건, 일반 버튼·상태 배지 원시 색상) 가챠노트 커스텀 디자인 전면 통일 개편 — [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md)
   - [ ] `R130-A` (`r130a-custom-ui-foundation-and-modals`, `R129` 파일 비충돌 병행): Step 1 `Gemini 4 Neon High` 공용 UI 7종·`Dialog` 포털 가드 → Step 2 `Gemini 4 Hydrogen Medium` 모달·위젯 13종 → Step 3 `Claude Sonnet Medium` `admin`·`request-submission-modal` → Step 4 `Claude Opus High` 통합 리뷰(2026-12-02 `findings`, P2 `R130A-REV-001` 병합 보류) → Step 5 `Claude Sonnet Medium` iteration-02 수정 → Step 6 `Claude Opus High` 재리뷰·병합
