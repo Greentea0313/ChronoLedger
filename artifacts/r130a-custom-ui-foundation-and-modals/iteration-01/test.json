@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "run_id": "r130a-custom-ui-foundation-and-modals",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6",
+  "target_sha": "73e2d43faabb797a98f608eca16dc044faa509c4",
+  "status": "passed",
+  "created_at": "2026-12-02T03:41:00Z",
+  "finished_at": "2026-12-02T03:50:30Z",
+  "sandbox": "unavailable",
+  "redactions_applied": false,
+  "tests": [
+    {
+      "name": "TypeScript typecheck",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint (0 warnings, 0 errors)",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Whitespace check over Base..Target",
+      "command": "git diff --check d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6 73e2d43faabb797a98f608eca16dc044faa509c4",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full suite (100 files, 1310 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Next.js static export build (34/34 pages) + postbuild CSP injection (29 HTML)",
+      "command": "npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "130A-1 R129 boundary: no R129 non-test source, sql/** or package.json in Base..Target; file intersection with collab/r129-user-game-sort-order is empty (test-only deviation recorded as R130A-REV-002)",
+      "command": "git diff --name-only d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6 73e2d43faabb797a98f608eca16dc044faa509c4",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Trial merge with collab/r129-user-game-sort-order (7abceb0) in a discarded scratch worktree: no conflicts, tsc, Vitest 100 files / 1317 tests",
+      "command": "git merge --no-ff collab/r129-user-game-sort-order && npx tsc --noEmit && npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Reviewer probe for R130A-REV-001 (temporary test, not committed): wheel inside CustomSelect listbox in an open Dialog is defaultPrevented=true; without Dialog false; scrollable DialogContent child false",
+      "command": "npx vitest run src/components/ui/zz-probe.test.tsx (temporary file, removed)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local Supabase DB gate (no sql/** changes in Base..Target)",
+      "command": "not required",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    },
+    {
+      "name": "Manual browser/desktop check of popovers, keyboard and modal portals",
+      "command": "not run (no interactive browser session in this review)",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

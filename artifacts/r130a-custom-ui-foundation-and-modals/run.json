@@ -10,7 +10,7 @@
                                 "Step 4 (Reviewer, Claude Opus High): integrated static review (review.json), verify 0 edits to R129 files (130A-1), tsc/lint/Vitest/next build (test.json), merge to main, docs closeout and desktop release notice"
                             ],
     "base_sha":  "d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6",
-    "target_sha":  null,
+    "target_sha":  "73e2d43faabb797a98f608eca16dc044faa509c4",
     "branch":  "collab/r130a-custom-ui-foundation-and-modals",
     "worktree_path":  ".worktrees/r130a-custom-ui-foundation-and-modals",
     "max_iterations":  3,
