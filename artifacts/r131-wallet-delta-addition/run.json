@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r131-wallet-delta-addition",
+    "created_at":  "2026-12-03T05:08:10.4293087+00:00",
+    "objective":  "R131: add a plus-N points/balance addition (add_wallet_balance RPC, MANUAL_ADD ledger type) for the three store wallets with a two-tab widget UI and history badges. total_asset is never changed. Local DB gate required.",
+    "acceptance_criteria":  [
+                                "Step 1 (SQL, Docker): docs/r131-wallet-delta-addition-spec.md section 2 and 131-1..131-2: MIGRATION_R131_WALLET_ADD_BALANCE.sql idempotent, SCHEMA.sql/README/TESTS.sql (R131-01) and database.types.ts sync, MANUAL_ADD CHECK extension, SECURITY DEFINER add_wallet_balance with FOR UPDATE lock, three wallets, total_asset unchanged, unauthenticated/non-positive/other-user/deletion-pending calls blocked, upgrade path (migration twice) and fresh-install path with TESTS.sql all PASS, tsc",
+                                "Step 2 (wallet UI): section 3 and 131-3..131-5: StoreWalletWidget two tabs (add N default, set target balance keeps adjust_wallet_balance), positive integer validation, balance preview, offline guard, no fallback to adjust_wallet_balance on PGRST202/42883 with guidance message, StoreWalletAdjustHistoryModal MANUAL_ADD/MANUAL_ADJUST badges, unit tests, tsc/lint/Vitest incl. custom-ui-audit/next build; no sql or payment-calculations changes",
+                                "Step 3 (review and local DB gate): integrated static review of SECURITY DEFINER lock and ledger integrity, local Supabase 2-path re-run, full tests and build, merge to main, desktop release notice",
+                                "Step 4 (user): apply production migration and verification queries, push main for web deploy, run release.bat, confirm plus-N and history badges on a real device"
+                            ],
+    "base_sha":  "4d3761a72bbcbe9a5751458464e807c87bce74b0",
+    "target_sha":  null,
+    "branch":  "collab/r131-wallet-delta-addition",
+    "worktree_path":  ".worktrees/r131-wallet-delta-addition",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
