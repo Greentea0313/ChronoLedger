@@ -92,13 +92,19 @@
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
   - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"·발견된 페이지 15로 바뀌었는지(제출 직후 "가져올 수 없음", 하루쯤 뒤 확인)
   - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
-- [ ] R129. [Run `r129-user-game-sort-order` 등록 2026-12-02 · Base `a719a49` · `main` 병합 `3f2441f` · 운영 DB 적용 완료 · push·릴리스는 R130 후 · 🐳] 내 구독 게임 정렬 순서 DB 영구 저장(`public.user_games.sort_order` + `SECURITY INVOKER` 원자적 RPC `public.reorder_user_games`, 기존 `localStorage` 조건부 1회 자동 이관, `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses` 4개 화면 정렬 통일 및 미적용 DB 폴백) — [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md)
+- [ ] R129. [Run `r129-user-game-sort-order` 등록 2026-12-02 · Base `a719a49` · `main` 병합 `3f2441f` · 운영 DB·웹 push·`desktop-v0.5.7` 릴리스 완료 · 순서 유지 확인 대기 · 🐳] 내 구독 게임 정렬 순서 DB 영구 저장(`public.user_games.sort_order` + `SECURITY INVOKER` 원자적 RPC `public.reorder_user_games`, 기존 `localStorage` 조건부 1회 자동 이관, `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses` 4개 화면 정렬 통일 및 미적용 DB 폴백) — [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R129_USER_GAME_SORT_ORDER.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
   - [x] Step 2 (`Gemini 4 Hydrogen Medium` Maker): `game-order-storage.ts` 공용 헬퍼, 4개 화면·온보딩 모달 동기화·폴백 및 Vitest 테스트 구현
   - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
   - [x] Step 4-①: 운영 DB 마이그레이션·확인 쿼리 적용 (사용자, 2026-12-02)
-  - [ ] 사용자 확인: `R130` 완료됨, 웹 배포(`main` push)·데스크톱 설치본 릴리스(`release.bat`)·로그아웃·타 기기 순서 유지 확인
+  - [x] Step 4-②·③: 웹 배포(`main` push)·데스크톱 설치본 릴리스(`desktop-v0.5.7`까지 완료, 사용자, 2026-12-02)
+  - [ ] 사용자 확인: 로그아웃·타 기기 접속 시 구독 게임 정렬 순서 유지 확인
   - [x] `R129-REV-001` (P3)·`R129-REV-002` (P4): 내 게임 순서 이동 오류 안내 표시·조회 폴백 조건 정리 — `R130-B`에서 처리함
+- [ ] R131. [명세 확정 2026-12-03(Gemini 4 Carbon `High`) · Run 등록 대기(`Gemini 4 Hydrogen Medium` Orchestrator `▶ READY`) · 🐳] 스토어 지갑 3종(`Google Play`·`Galaxy Store`·`네이버페이`) 단순 `+N` 포인트·잔액 추가(`SECURITY DEFINER` 원자적 RPC `public.add_wallet_balance` + `store_point_transactions` `MANUAL_ADD` 분리, `포인트/잔액 추가` 기본 탭 ↔ `목표 잔액 맞추기` 보조 탭, 수동 내역 모달 `[추가]`/`[보정]` 배지 구분) — [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md)
+  - [ ] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R131_WALLET_DELTA_ADDITION.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R131-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
+  - [ ] Step 2 (`Gemini 4 Neon High` Maker): `store-wallet-widget.tsx` 모드 전환 탭·미리보기·미적용 안전 가드, `store-wallet-adjust-history-modal.tsx` 통합 조회·배지 구분 및 Vitest 테스트 구현
+  - [ ] Step 3 (`Claude Opus High` Reviewer 🐳): 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
+  - [ ] Step 4 (사용자): 운영 DB 마이그레이션·확인 쿼리 적용, 웹 배포(`main` push), 데스크톱 설치본 릴리스(`release.bat`), 실기기 동작 확인
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 

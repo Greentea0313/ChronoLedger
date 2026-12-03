@@ -11,17 +11,24 @@
 
 - **현재 알림 없음**
 
-### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
+### 📐 신규 요구사항 설계·Run 등록 경과 (`SPEC_NEEDED` — `R131`)
 
-#### 📐 SPEC_NEEDED: 스토어 지갑 단순 `+N` 포인트/잔액 추가 방식 도입 (`2026-12-03` 접수)
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | `✅ DONE (2026-12-03)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 스토어 지갑 단순 `+N` 포인트·잔액 추가 스키마·원장/RPC·모드 전환 UI·내역 배지 구분 및 Step별 인수 기준을 명세함 (`origin/main` `R130-B`·`0.5.7` 병합 동기화 포함) | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) 확정 (`U1`~`U4`, `131-1`~`131-6`, `src/**`·`sql/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2~§5 근거로 `r131-wallet-delta-addition`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·RPC·타입 🐳 → Step 2 `Gemini 4 Neon High` 지갑 위젯·내역 모달·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 DB·배포·릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R131` Run 등록 대기 |
 
-| 항목 | 내용 |
-| :--- | :--- |
-| **상태** | **`📐 SPEC_NEEDED`** |
-| **담당 모델** | **`Gemini 4 Carbon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)`, Fallback 2: `Gemini 4 Neon (High — 도구에서 High 선택)`)* |
-| **다음 단계** | 명세·원장/RPC 설계·Step별 인수 기준 작성 완료 후 상태를 `✅ DONE`으로 바꾸고 `Gemini 4 Hydrogen (Medium)` Orchestrator 행을 `▶ READY`로 전환함 |
+#### 📝 `R131` Chief Architect 명세 확정 요약 (2026-12-03, Gemini 4 Carbon `High`)
 
-- **요구사항 접수 기록**:
+- **확정 문서**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) (`R131`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정**:
+  - `U1` (3개 지갑 공통·총자산 비차감): `GOOGLE_PLAY`(`P`)·`GALAXY_STORE`(`P`)·`NAVER_PAY`(`원`) 공통으로 `+N` 추가를 지원하며 `user_finances.total_asset`은 차감하지 않음.
+  - `U2` (2단 모드 탭·양수 전용): `포인트/잔액 추가` [기본 탭, `>= 1` 정수 + 추가 후 잔액 미리보기] ↔ `목표 잔액 맞추기` [보조 탭, 기존 `adjust_wallet_balance` 보존]. 미적용 RPC(`PGRST202`/`42883`) 시 Lost Update 방지를 위해 `adjust_wallet_balance` 임의 폴백 없이 안내 메시지 노출.
+  - `U3` (원장 분리·내역 배지): `store_point_transactions` CHECK 제약에 `'MANUAL_ADD'` 추가, `SECURITY DEFINER` `public.add_wallet_balance(p_platform, p_amount, p_memo)`(`FOR UPDATE` 잠금 + 계정 삭제 대기 차단) 신설, `StoreWalletAdjustHistoryModal`(`포인트/페이 수동 내역`)에서 `[추가]`/`[보정]` 배지 구분 표시.
+  - `U4` (실행 기준선): 원격 `origin/main`의 `R130-B`(`01c0c37`) 및 `desktop-v0.5.7`(`4c784e0`)까지 로컬 `main`(`4eed0b2`)에 동기화 완료됨. 포인트·지갑 도메인 소유 규칙(`.agents/rules/collaboration.md` §2.1)에 따라 Step 2 UI Maker도 `Gemini 4 Neon (High)`(Fallback `Claude Opus High` / `GPT Codex`)에 배정함.
+
+#### 📝 요구사항 접수 기록 (`2026-12-03` 접수, Gemini 4 Hydrogen `Medium`)
+
   1. **이해한 요청**: Google Play 주간 리워드 등으로 포인트가 적립되는 경우, 현재의 목표 잔액 덮어쓰기(`목표 잔액` 입력 → `adjust_wallet_balance`) 외에 단순 `n포인트 추가(+N)` 방식으로 잔액을 늘릴 수 있는 입력 방식이 필요함.
   2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: 돈·포인트·지갑 잔액·원장(`point_transactions`)/`SECURITY INVOKER` 또는 `SECURITY DEFINER` RPC 변경 및 승인된 문서에 없는 신규 제품·UI·DB 스펙 결정이 필요해 `Gemini 4 Hydrogen (Medium)` 범위 밖임.
   3. **결정·확인 필요 사항**:
@@ -30,6 +37,8 @@
      - DB·원장 설계: 신규 원자적 RPC(예: `add_wallet_balance` / `delta` 방식) 추가 여부, `point_transactions` 거래 유형/보정 내역(`StoreWalletAdjustHistoryModal`) 표시 구분, 동시성 잠금 및 `adjust_wallet_balance`와의 관계.
      - 적용 시점: `R130-B` 이후 별도 Run으로 등록할지 여부.
   4. **관련 파일·문서**: [`src/components/wallet/store-wallet-widget.tsx`](../src/components/wallet/store-wallet-widget.tsx), [`src/components/wallet/store-wallet-widget.test.tsx`](../src/components/wallet/store-wallet-widget.test.tsx), [`src/components/wallet/store-wallet-adjust-history-modal.tsx`](../src/components/wallet/store-wallet-adjust-history-modal.tsx), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`adjust_wallet_balance` L3177), `src/types/database.types.ts`
+
+### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
 
@@ -44,9 +53,9 @@
 | **1** | **`✅ DONE (SHA: 323ee1767499ffdc4e418524e7e161ef119bab85)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·Types: `user_games.sort_order` + 제약·인덱스, `SECURITY INVOKER` `reorder_user_games(UUID[])`(`FOR UPDATE`·집합 일치 `40001`·`WITH ORDINALITY`), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 동기화, 로컬 업그레이드 경로(기준 스키마+마이그레이션 2회)·신규 설치 경로 검증 완료 | 명세 §2(`129-1`~`129-2`). 허용 파일: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
 | **2** | **`✅ DONE (SHA: 7abceb017aef595e636a63467d49fe1dcb4c7070)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | UI·Helper·Tests: `game-order-storage.ts` 공용 헬퍼(`resolveEffectiveGameOrder`·조건부 1회 이관·미적용 폴백) + `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses`·`GameOnboardingModal` 적용, Vitest·`tsc`·`lint`·`build` | 명세 §3(`129-3`~`129-9`). 허용 파일: `src/lib/game-order-storage*.ts`, `src/components/game/game-onboarding-modal*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`✅ DONE (SHA: 4ff21a581fa7ab21401a63093d453268c742a0c2, main 병합 3f2441f)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
-| **4** | **`⏸️ 일부 완료 (운영 DB 적용·확인 쿼리 완료 2026-12-02 · push·릴리스·순서 확인은 R130 완료 후)`** | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | ① SQL Editor에 `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql` 실행 → `sql/README.md` R129 확인 쿼리 2개(`integer, 1, 1` / `false, false, true`) ② `git push origin main` ③ `release.bat` ④ 순서 바꾼 뒤 로그아웃·재로그인 또는 다른 기기에서 순서 유지 확인 |
+| **4** | **`⏸️ 일부 완료 (운영 DB·웹 push·desktop-v0.5.7 릴리스 완료 · 순서 유지 확인 대기)`** | **사용자** | 운영 DB 마이그레이션·확인 쿼리 적용, `git push origin main` 웹 배포, `release.bat` 데스크톱 설치본 릴리스, 로그아웃·타 기기 순서 유지 확인 | ①~③ 운영 DB 적용·웹 push·`desktop-v0.5.7` 릴리스 완료(2026-12-02). ④ 순서 바꾼 뒤 로그아웃·재로그인 또는 다른 기기에서 순서 유지 확인 시 마감 |
 
-> **R129 다음 단계**: 운영 DB 마이그레이션·README 확인 쿼리는 사용자가 완료함(2026-12-02). `R130`(A·B)이 2026-12-02 완료되어 `main` push·`release.bat`·순서 유지 확인을 이제 진행할 수 있음(사용자 수행). 그 확인을 받으면 Run을 마감함. 자동 착수 대상 아님.
+> **R129 다음 단계**: 운영 DB 마이그레이션·확인 쿼리·`main` push·데스크톱 릴리스(`desktop-v0.5.7`)까지 완료됨. 사용자의 순서 유지 확인만 받으면 Run을 마감함(자동 착수 대상 아님).
 
 #### 📝 `r129-user-game-sort-order` Step 3 완료 기록 (Claude Opus `High`, 2026-12-02)
 
