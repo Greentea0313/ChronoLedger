@@ -31,8 +31,19 @@ interface StoreWalletWidgetProps {
   onChanged?: () => void
 }
 
+type WalletEditMode = "add" | "adjust"
+
 const GOOGLE_TIERS = Object.keys(GOOGLE_TIER_RATES) as GoogleTier[]
 const GALAXY_TIERS = Object.keys(GALAXY_TIER_RATES) as GalaxyTier[]
+
+const PLATFORM_META: Record<PointPlatform, { label: string; unit: string }> = {
+  GOOGLE_PLAY: { label: "Google Play", unit: "P" },
+  GALAXY_STORE: { label: "Galaxy Store", unit: "P" },
+  NAVER_PAY: { label: "네이버페이", unit: "원" },
+}
+
+const MIGRATION_REQUIRED_MESSAGE =
+  "잔액 추가 기능 DB 마이그레이션이 아직 적용되지 않았습니다. 목표 잔액 맞추기 탭을 이용해 주세요."
 
 function isGoogleTier(value: string | null): value is GoogleTier {
   return value !== null && value in GOOGLE_TIER_RATES
@@ -40,6 +51,20 @@ function isGoogleTier(value: string | null): value is GoogleTier {
 
 function isGalaxyTier(value: string | null): value is GalaxyTier {
   return value !== null && value in GALAXY_TIER_RATES
+}
+
+function isAddWalletRpcMissingError(error: {
+  code?: string | null
+  message?: string | null
+  details?: string | null
+  hint?: string | null
+}): boolean {
+  if (error.code === "PGRST202" || error.code === "42883") return true
+  const combined = [error.message, error.details, error.hint]
+    .filter((part): part is string => typeof part === "string" && part.length > 0)
+    .join(" ")
+    .toLowerCase()
+  return combined.includes("add_wallet_balance")
 }
 
 export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
@@ -51,7 +76,10 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [googleTier, setGoogleTier] = useState<GoogleTier>("BRONZE")
   const [galaxyTier, setGalaxyTier] = useState<GalaxyTier>("GENERAL")
+  const [editMode, setEditMode] = useState<WalletEditMode>("add")
   const [adjustPlatform, setAdjustPlatform] = useState<PointPlatform>("GOOGLE_PLAY")
+  const [addAmount, setAddAmount] = useState("")
+  const [addMemo, setAddMemo] = useState("")
   const [targetBalance, setTargetBalance] = useState("")
   const [adjustMemo, setAdjustMemo] = useState("")
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false)
@@ -137,6 +165,46 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
     await finish("Galaxy Store 등급을 저장했습니다.")
   }
 
+  const balanceOf = (platform: PointPlatform) =>
+    wallets.find((wallet) => wallet.platform === platform)?.current_balance ?? 0
+
+  const selectedMeta = PLATFORM_META[adjustPlatform]
+  const currentSelectedBalance = balanceOf(adjustPlatform)
+  const trimmedAddAmount = addAmount.trim()
+  const parsedAddAmount = trimmedAddAmount === "" ? Number.NaN : Number(trimmedAddAmount)
+  const isValidAddAmount =
+    trimmedAddAmount !== "" &&
+    Number.isSafeInteger(parsedAddAmount) &&
+    parsedAddAmount >= 1 &&
+    Number.isSafeInteger(currentSelectedBalance + parsedAddAmount)
+
+  const saveAddition = async (event: FormEvent) => {
+    event.preventDefault()
+    if (isOffline()) return setMessage({ kind: "error", text: OFFLINE_WRITE_MESSAGE })
+    if (!isValidAddAmount) {
+      return setMessage({ kind: "error", text: "추가할 포인트(또는 금액)는 1 이상의 정수로 입력해 주세요." })
+    }
+    setIsSaving(true)
+    setMessage(null)
+    const { error } = await supabase.rpc("add_wallet_balance", {
+      p_platform: adjustPlatform,
+      p_amount: parsedAddAmount,
+      p_memo: addMemo.trim() || null,
+    })
+    setIsSaving(false)
+    if (error) {
+      if (isAddWalletRpcMissingError(error)) {
+        return setMessage({ kind: "error", text: MIGRATION_REQUIRED_MESSAGE })
+      }
+      return setMessage({ kind: "error", text: "잔액을 추가하지 못했습니다." })
+    }
+    const addedAmount = parsedAddAmount
+    const addedMeta = selectedMeta
+    setAddAmount("")
+    setAddMemo("")
+    await finish(`${addedMeta.label}에 ${addedAmount.toLocaleString()} ${addedMeta.unit}을(를) 추가했습니다.`)
+  }
+
   const saveAdjustment = async (event: FormEvent) => {
     event.preventDefault()
     if (isOffline()) return setMessage({ kind: "error", text: OFFLINE_WRITE_MESSAGE })
@@ -157,9 +225,6 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
     setAdjustMemo("")
     await finish("잔액을 보정했습니다.")
   }
-
-  const balanceOf = (platform: PointPlatform) =>
-    wallets.find((wallet) => wallet.platform === platform)?.current_balance ?? 0
 
   return (
     <Card className="border-line bg-surface text-content">
@@ -238,10 +303,14 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
           </div>
         </form>
 
-        {/* 잔액 수동 보정 */}
-        <form noValidate className="space-y-3 pt-4 border-t border-line" onSubmit={(event) => void saveAdjustment(event)}>
+        {/* 지갑 잔액 추가 · 보정 */}
+        <form
+          noValidate
+          className="space-y-3 pt-4 border-t border-line"
+          onSubmit={(event) => void (editMode === "add" ? saveAddition(event) : saveAdjustment(event))}
+        >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-content">지갑 잔액 수동 보정</h3>
+            <h3 className="text-sm font-bold text-content">지갑 잔액 추가 · 보정</h3>
             <Button
               type="button"
               variant="outline"
@@ -250,12 +319,55 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
               className="text-xs h-7 px-2.5 border-line-control text-content hover:bg-surface-2"
             >
               <History className="h-3.5 w-3.5 mr-1 text-content-secondary" />
-              보정 내역 보기
+              수동 내역 보기
             </Button>
           </div>
+
+          <div
+            role="tablist"
+            aria-label="지갑 잔액 변경 방식"
+            className="grid grid-cols-2 gap-1 rounded-md border border-line bg-surface-2 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editMode === "add"}
+              onClick={() => {
+                setEditMode("add")
+                setMessage(null)
+              }}
+              className={`rounded px-2.5 py-1.5 text-xs transition-colors ${
+                editMode === "add"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-content-secondary hover:text-content"
+              }`}
+            >
+              포인트/잔액 추가
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editMode === "adjust"}
+              onClick={() => {
+                setEditMode("adjust")
+                setMessage(null)
+              }}
+              className={`rounded px-2.5 py-1.5 text-xs transition-colors ${
+                editMode === "adjust"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "text-content-secondary hover:text-content"
+              }`}
+            >
+              목표 잔액 맞추기
+            </button>
+          </div>
+
           <p className="text-xs text-content-secondary">
-            실제 스토어 앱의 포인트 또는 네이버페이 잔액과 차이가 있을 때 목표 잔액과 사유를 입력하여 보정합니다.
+            {editMode === "add"
+              ? "주간 리워드·출석체크·이벤트 적립 등 새로 들어온 포인트나 잔액을 현재 잔액에 바로 더합니다. (현금 총자산은 변경되지 않습니다.)"
+              : "실제 스토어 앱의 포인트 또는 네이버페이 잔액과 차이가 있을 때 목표 잔액과 사유를 입력하여 보정합니다."}
           </p>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <label htmlFor="adjust-platform" className="block text-xs text-content-secondary">지갑</label>
@@ -269,36 +381,88 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
                 <option value="NAVER_PAY">네이버페이</option>
               </CustomSelect>
             </div>
+            {editMode === "add" ? (
+              <div className="space-y-1">
+                <label htmlFor="add-amount" className="block text-xs text-content-secondary">
+                  {adjustPlatform === "NAVER_PAY" ? "추가할 금액 (원)" : "추가할 포인트 (P)"}
+                </label>
+                <Input
+                  id="add-amount"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  step={1}
+                  placeholder={adjustPlatform === "NAVER_PAY" ? "예: 1000" : "예: 15"}
+                  value={addAmount}
+                  onChange={(event) => setAddAmount(event.target.value)}
+                  className="border-line-control bg-surface-2 text-content"
+                />
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label htmlFor="adjust-target" className="block text-xs text-content-secondary">
+                  {adjustPlatform === "NAVER_PAY" ? "목표 잔액 (원)" : "목표 잔액 (P)"}
+                </label>
+                <Input
+                  id="adjust-target"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  placeholder={adjustPlatform === "NAVER_PAY" ? "예: 10000" : "예: 500"}
+                  value={targetBalance}
+                  onChange={(event) => setTargetBalance(event.target.value)}
+                  className="border-line-control bg-surface-2 text-content"
+                />
+              </div>
+            )}
+          </div>
+
+          {editMode === "add" && (
+            <p data-testid="wallet-add-preview" className="text-xs text-content-secondary">
+              {isValidAddAmount
+                ? `현재 ${currentSelectedBalance.toLocaleString()} ${selectedMeta.unit} → 추가 후 ${(currentSelectedBalance + parsedAddAmount).toLocaleString()} ${selectedMeta.unit}`
+                : `현재 잔액: ${currentSelectedBalance.toLocaleString()} ${selectedMeta.unit}`}
+            </p>
+          )}
+
+          {editMode === "add" ? (
             <div className="space-y-1">
-              <label htmlFor="adjust-target" className="block text-xs text-content-secondary">
-                {adjustPlatform === "NAVER_PAY" ? "목표 잔액 (원)" : "목표 잔액 (P)"}
-              </label>
+              <label htmlFor="add-memo" className="block text-xs text-content-secondary">메모 (선택)</label>
               <Input
-                id="adjust-target"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                placeholder={adjustPlatform === "NAVER_PAY" ? "예: 10000" : "예: 500"}
-                value={targetBalance}
-                onChange={(event) => setTargetBalance(event.target.value)}
+                id="add-memo"
+                placeholder={adjustPlatform === "NAVER_PAY" ? "예: 구매확정 적립, 이벤트 머니" : "예: 주간 리워드, 출석체크 적립"}
+                value={addMemo}
+                onChange={(event) => setAddMemo(event.target.value)}
                 className="border-line-control bg-surface-2 text-content"
               />
             </div>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="adjust-memo" className="block text-xs text-content-secondary">메모 (선택)</label>
-            <Input
-              id="adjust-memo"
-              placeholder="예: 공식 정산 오차 보정"
-              value={adjustMemo}
-              onChange={(event) => setAdjustMemo(event.target.value)}
-              className="border-line-control bg-surface-2 text-content"
-            />
-          </div>
-          <Button type="submit" variant="outline" disabled={isSaving || !isOnline} className="border-line-control text-content hover:bg-surface-2">
-            잔액 보정
-          </Button>
+          ) : (
+            <div className="space-y-1">
+              <label htmlFor="adjust-memo" className="block text-xs text-content-secondary">메모 (선택)</label>
+              <Input
+                id="adjust-memo"
+                placeholder="예: 공식 정산 오차 보정"
+                value={adjustMemo}
+                onChange={(event) => setAdjustMemo(event.target.value)}
+                className="border-line-control bg-surface-2 text-content"
+              />
+            </div>
+          )}
+
+          {editMode === "add" ? (
+            <Button
+              type="submit"
+              disabled={isSaving || !isOnline}
+              className="bg-primary hover:bg-primary-hover text-primary-foreground"
+            >
+              {adjustPlatform === "NAVER_PAY" ? "잔액 추가" : "포인트 추가"}
+            </Button>
+          ) : (
+            <Button type="submit" variant="outline" disabled={isSaving || !isOnline} className="border-line-control text-content hover:bg-surface-2">
+              잔액 보정
+            </Button>
+          )}
         </form>
 
         <StoreWalletAdjustHistoryModal
