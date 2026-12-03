@@ -3,8 +3,13 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
-### 2026-12-01 이관 (`R128` 완료)
+### 2026-12-02 이관 (`R130` 완료)
 
+- [x] R130. [명세 확정 2026-12-02 · `R130-A` `main` 병합 `06f9f5d` + `R130-B` `main` 병합 `01c0c37`(완료) · DB·패키지 변경 없음] 웹·OS 기본 CSS/네이티브 UI(`select` 42건, `checkbox` 19·`date` 8·`time` 5·`range` 2·노출 `file` 2건, `alert`/`confirm` 8건, 일반 버튼·상태 배지 원시 색상) 가챠노트 커스텀 디자인 전면 통일 개편 — [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md)
+  - [x] `R130-A` (`main` 병합 `06f9f5d`, 2026-12-02) (`r130a-custom-ui-foundation-and-modals`, `R129` 파일 비충돌 병행): Step 1 `Gemini 4 Neon High` 공용 UI 7종·`Dialog` 포털 가드 → Step 2 `Gemini 4 Hydrogen Medium` 모달·위젯 13종 → Step 3 `Claude Sonnet Medium` `admin`·`request-submission-modal` → Step 4 `Claude Opus High` 통합 리뷰(2026-12-02 `findings`, P2 `R130A-REV-001` 병합 보류) → Step 5 `Claude Sonnet Medium` iteration-02 수정 → Step 6 `Claude Opus High` 재리뷰·병합
+  - [x] `R130-B` (`main` 병합 `01c0c37`, 2026-12-02) (`r130b-games-expenses-ui-unification`, `R129`·`R130-A` `main` 병합 후): Step 1 `Gemini 4 Hydrogen Medium` `games`·`expenses` 잔여 전환 및 `custom-ui-audit.test.ts` 전역 0건 가드 → Step 2 `Claude Sonnet Medium` 리뷰·병합·마감
+
+### 2026-12-01 이관 (`R128` 완료)
 - [x] R128. [**완료(2026-12-01)** · Run `r128-simulation-payment-roundtrip` Step 1~3 완료 · `main` 병합 `75750fa` · P4 후속 `5848c68` · 수동 실행 `payment_roundtrip status=ok`] R128. [Run `r128-simulation-payment-roundtrip` · Step 1~2 완료 · `main` 병합 `75750fa`(2026-12-01, 리뷰 P4 2건 비차단) · Step 3 사용자 대기 · DB 변경 없음] 실사용 시뮬레이션 봇 결제 확정·환불 원장 왕복 확장(`PLANNED` 생성 → 내 지갑 자산 차감·구글플레이 포인트 적립 `CONFIRMED` → 즉시 환불 `CANCELLED` 및 잔액 `before === after` 검증, `R123` 공유 계정 기존 재무·지출 비침해 격리, `pre_cleanup`·`finally` 이중 자동 복구, 허용 4종 RPC 화이트리스트 및 `R127-REV-002` 반영) — [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md)
   - [x] 사용자 확인 완료(2026-12-01, 모든 단계 `status=ok`): `main` push 후 workflow 수동 실행 1회 녹색(`step=payment_roundtrip status=ok`)·테스트 계정 총자산·포인트 변동 0원/0P(`128-8`)
   - [x] 후속(P4): `R128-REV-001` `finally` 정리 RPC 오류 로그, `R128-REV-002` 화이트리스트 테스트의 비리터럴 `.rpc(` 호출 탐지 보강 완료(`5848c68`, 2026-12-01). Step 2 리뷰 clean(Claude Opus, 2026-12-01).

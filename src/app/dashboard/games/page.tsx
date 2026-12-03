@@ -14,6 +14,7 @@ import { GameOnboardingModal } from "@/components/game/game-onboarding-modal"
 import {
   isGameOnboardingDismissed,
   isReorderRpcMissingError,
+  isSortOrderColumnMissingError,
   loadGameOrder,
   migrateLocalGameOrderToDbIfNeeded,
   moveGameInOrder,
@@ -24,6 +25,7 @@ import {
 import { deleteUserIcon, downloadUserIcon, uploadUserIcon } from "@/lib/storage-upload"
 import { preparePersonalImageBlob } from "@/lib/image-resizer"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { getKstToday } from "@/lib/dashboard-date"
 import { getPeriodProgress } from "@/lib/calendar-utils"
 import { formatSchedulePeriod, getScheduleEndLabel, getScheduleStatus, hasScheduleEnded, type ScheduleClock } from "@/lib/schedule-time"
@@ -427,6 +429,10 @@ export default function GamesPage() {
   const [showUnofficialSchedules, setShowUnofficialSchedules] = useState(false)
   const [schedulePreferenceNotice, setSchedulePreferenceNotice] = useState<string | null>(null)
   const [scheduleError, setScheduleError] = useState<string | null>(null)
+  const [pageError, setPageError] = useState<string | null>(null)
+  const [alertDialog, setAlertDialog] = useState<{ title: string; description: string } | null>(null)
+  const [unsubscribeTarget, setUnsubscribeTarget] = useState<{ userGameId: string; gameId: string; gameName: string } | null>(null)
+  const [isUnsubscribing, setIsUnsubscribing] = useState(false)
 
   // R81: the custom game icon is registered through the shared image dialog (URL / paste / file).
   const [iconDialogGame, setIconDialogGame] = useState<{ id: string; name: string } | null>(null)
@@ -483,8 +489,9 @@ export default function GamesPage() {
   )
 
   const handleMoveGame = (gameId: string, direction: "up" | "down") => {
+    setPageError(null)
     if (isOffline()) {
-      setScheduleError(OFFLINE_WRITE_MESSAGE)
+      setPageError(OFFLINE_WRITE_MESSAGE)
       return
     }
     const prevOrder = sortedUserGames.map((g) => g.game_id)
@@ -524,7 +531,7 @@ export default function GamesPage() {
             const rollbackOrder = rollbackOrderRef.current ?? prevOrder
             setGameOrder(rollbackOrder)
             saveGameOrder(userId, rollbackOrder)
-            setScheduleError("게임 정렬 순서를 저장하지 못했습니다.")
+            setPageError("게임 정렬 순서를 저장하지 못했습니다.")
             pendingReorderIdsRef.current = null
             break
           }
@@ -571,7 +578,7 @@ export default function GamesPage() {
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
     let data = sortOrderResult.data as UserGameRow[] | null
-    let sortSupported = !sortOrderResult.error
+    let sortSupported = !sortOrderResult.error || !isSortOrderColumnMissingError(sortOrderResult.error)
 
     const budgetResult = sortOrderResult.error
       ? await supabase
@@ -582,7 +589,9 @@ export default function GamesPage() {
       : sortOrderResult
     if (sortOrderResult.error) {
       data = budgetResult.data as UserGameRow[] | null
-      sortSupported = false
+      if (isSortOrderColumnMissingError(sortOrderResult.error)) {
+        sortSupported = false
+      }
     }
     isSortOrderSupportedRef.current = sortSupported
     setIsBudgetSupported(!budgetResult.error)
@@ -725,7 +734,7 @@ export default function GamesPage() {
         prev.map((row) => (row.game_id === gameId ? { ...row, custom_icon_path: uploadedPath } : row)),
       )
       setGameIcons((prev) => ({ ...prev, [gameId]: newUrl }))
-      alert("게임 아이콘이 성공적으로 변경되었습니다.")
+      setAlertDialog({ title: "아이콘 변경 완료", description: "게임 아이콘이 성공적으로 변경되었습니다." })
       return null
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "알 수 없는 오류"
@@ -735,10 +744,14 @@ export default function GamesPage() {
     }
   }
 
-  const handleUnsubscribe = async (userGameId: string, gameId: string, gameName: string) => {
-    if (!confirm(`'${gameName}' 게임 구독을 해제하시겠습니까?\n\n(안내: 기존 지출 및 정기 구독 내역은 삭제되지 않고 안전하게 보존됩니다)`)) {
-      return
-    }
+  const handleUnsubscribe = (userGameId: string, gameId: string, gameName: string) => {
+    setUnsubscribeTarget({ userGameId, gameId, gameName })
+  }
+
+  const confirmUnsubscribe = async () => {
+    if (!unsubscribeTarget) return
+    const { userGameId, gameId } = unsubscribeTarget
+    setIsUnsubscribing(true)
     try {
       const { error } = await supabase.from("user_games").delete().eq("id", userGameId)
       if (error) throw error
@@ -752,9 +765,13 @@ export default function GamesPage() {
       } catch {
         // 아이콘 삭제 실패는 무시
       }
+      setUnsubscribeTarget(null)
       await loadGames()
     } catch {
-      alert("게임 구독 해제 중 오류가 발생했습니다.")
+      setUnsubscribeTarget(null)
+      setAlertDialog({ title: "구독 해제 실패", description: "게임 구독 해제 중 오류가 발생했습니다." })
+    } finally {
+      setIsUnsubscribing(false)
     }
   }
 
@@ -848,9 +865,12 @@ export default function GamesPage() {
         (fullErrorText.includes("memo") && (fullErrorText.includes("column") || fullErrorText.includes("does not exist")))
 
       if (isMemoColumnMissing) {
-        alert("DB에 memo 컬럼이 아직 추가되지 않았습니다. Supabase SQL Editor에서 sql/migrations/MIGRATION_USER_GAME_MEMO.sql을 실행해 주세요.")
+        setAlertDialog({
+          title: "DB 마이그레이션 필요",
+          description: "DB에 memo 컬럼이 아직 추가되지 않았습니다. Supabase SQL Editor에서 sql/migrations/MIGRATION_USER_GAME_MEMO.sql을 실행해 주세요.",
+        })
       } else {
-        alert(`메모 저장에 실패했습니다: ${message}`)
+        setAlertDialog({ title: "메모 저장 실패", description: `메모 저장에 실패했습니다: ${message}` })
       }
     } finally {
       setIsSavingMemo(false)
@@ -946,6 +966,12 @@ export default function GamesPage() {
           {!isAdmin && <RequestSubmissionModal triggerText="+ 추가 요청" className="h-10 border-line text-content hover:bg-surface-2 font-medium" />}
         </div>
       </header>
+
+      {pageError && (
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+          {pageError}
+        </p>
+      )}
 
       {/* 내 구독 게임 그리드 섹션 */}
       <Card className="border-line bg-surface">
@@ -1208,6 +1234,31 @@ export default function GamesPage() {
       )}
 
       {/* 공식 일정 중앙 팝업 다이얼로그 */}
+      <ConfirmDialog
+        open={unsubscribeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !isUnsubscribing) setUnsubscribeTarget(null)
+        }}
+        variant="danger"
+        title="게임 구독 해제"
+        description={
+          unsubscribeTarget
+            ? `'${unsubscribeTarget.gameName}' 게임 구독을 해제하시겠습니까?\n(안내: 기존 지출 및 정기 구독 내역은 삭제되지 않고 안전하게 보존됩니다)`
+            : ""
+        }
+        confirmLabel="구독 해제"
+        isBusy={isUnsubscribing}
+        onConfirm={confirmUnsubscribe}
+      />
+      <ConfirmDialog
+        open={alertDialog !== null}
+        onOpenChange={(open) => {
+          if (!open) setAlertDialog(null)
+        }}
+        mode="alert"
+        title={alertDialog?.title ?? "안내"}
+        description={alertDialog?.description ?? ""}
+      />
       <ScheduleDialog
         selectedGame={selectedGame}
         isSheetOpen={isSheetOpen}

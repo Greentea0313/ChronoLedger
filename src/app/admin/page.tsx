@@ -2098,9 +2098,9 @@ export default function AdminPage() {
         </TabsContent>
 
         <TabsContent value="characters" className="space-y-6">
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-center">
             <CustomSelect
-              className="h-9 w-auto"
+              className="h-9 w-auto shrink-0"
               value={activeCharacterGameId}
               onChange={(event) => {
                 setCharacterGameFilter(event.target.value)
@@ -2112,7 +2112,7 @@ export default function AdminPage() {
               {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
             </CustomSelect>
             <CustomSelect
-              className="h-9 w-auto"
+              className="h-9 w-auto shrink-0"
               value={activeRarityFilter}
               onChange={(event) => {
                 setCharacterRarityFilter(event.target.value)
@@ -2126,7 +2126,7 @@ export default function AdminPage() {
               ))}
             </CustomSelect>
             <CustomSelect
-              className="h-9 w-auto"
+              className="h-9 w-auto shrink-0"
               value={characterKindFilter}
               onChange={(event) => {
                 setCharacterKindFilter(event.target.value as "" | "roster" | "pickup")
@@ -2146,9 +2146,9 @@ export default function AdminPage() {
               }}
               placeholder="검색"
               aria-label="캐릭터 이름 검색"
-              className="h-9 bg-surface-2"
+              className="h-9 w-full bg-surface-2 sm:w-44"
             />
-            <div className="flex gap-2 sm:ml-auto">
+            <div className="flex shrink-0 gap-2 sm:ml-auto">
               {selectedCharacterGame && isSelectedTemplateActive && (
                 <Button onClick={() => handleOpenAddCharacter(selectedCharacterGame.id)}>
                   <Plus className="mr-1 h-4 w-4" />{selectedCharacterLabel} 추가

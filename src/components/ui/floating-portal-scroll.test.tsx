@@ -127,4 +127,26 @@ describe("floating portal popovers inside a Radix Dialog (R130A-REV-001)", () =>
     makeScrollable(listbox)
     expect(wheelIsPrevented(listbox)).toBe(false)
   })
+
+  it("anchors upward popovers via bottom and detects offscreen triggers", async () => {
+    const { computeFloatingPopoverPosition, isAnchorOffscreen } = await import("@/components/ui/floating-portal-scroll-guard")
+    const originalHeight = window.innerHeight
+    Object.defineProperty(window, "innerHeight", { value: 768, configurable: true })
+
+    const el = document.createElement("button")
+    el.getBoundingClientRect = () => ({ top: 680, bottom: 716, left: 20, right: 220, width: 200, height: 36 } as DOMRect)
+    const bottomOnly = computeFloatingPopoverPosition(el, { desiredHeight: 260, placement: "bottom" })
+    expect(bottomOnly.top).toBe(716 + 4)
+    expect(bottomOnly.bottom).toBeUndefined()
+
+    const autoPos = computeFloatingPopoverPosition(el, { desiredHeight: 260 })
+    expect(autoPos.top).toBeUndefined()
+    expect(autoPos.bottom).toBe(768 - 680 + 4)
+    expect(isAnchorOffscreen(el)).toBe(false)
+
+    el.getBoundingClientRect = () => ({ top: -40, bottom: -4, left: 20, right: 220, width: 200, height: 36 } as DOMRect)
+    expect(isAnchorOffscreen(el)).toBe(true)
+
+    Object.defineProperty(window, "innerHeight", { value: originalHeight, configurable: true })
+  })
 })

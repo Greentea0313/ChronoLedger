@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "r130b-games-expenses-ui-unification",
+  "iteration": 1,
+  "agent": "Claude Sonnet 5.5 (Medium)",
+  "role": "static-review",
+  "base_sha": "7b884dc14aa051d937be94df69f121c1afad59cc",
+  "target_sha": "bac4392ed2100e0c3df809f175c447c44a8659d8",
+  "status": "findings",
+  "created_at": "2026-12-02T09:30:00Z",
+  "findings": [
+    {
+      "id": "R130B-REV-001",
+      "severity": "P4",
+      "file": "src/app/dashboard/games/page.tsx",
+      "line": 581,
+      "evidence": "sortSupported is now '!sortOrderResult.error || !isSortOrderColumnMissingError(error)'. When the first user_games query (with sort_order) fails for a non-column reason such as a transient network error, sortSupported stays true while the cascading fallback query (lines 592-600) selects rows without sort_order, so userGames rows carry sort_order undefined for that load.",
+      "impact": "Low. Ordering falls back to the effective-order resolver (local cache / created_at) for that load only, and the next successful load restores sort_order. Reorder RPC writes remain valid because the column exists. No data loss and no regression versus R129 behaviour on healthy connections.",
+      "recommendation": "Optional: after a non-column first-query error, keep the fallback rows but skip sort_order-dependent migration/ordering until a later successful load, or surface the load error. No change required for merge."
+    }
+  ]
+}

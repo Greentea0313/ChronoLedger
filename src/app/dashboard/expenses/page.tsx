@@ -8,13 +8,16 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { CustomSelect } from "@/components/ui/custom-select"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { ExpenseModal, type PlannedExpenseInput, type PlannedExpenseEditInput } from "@/components/expense/expense-modal"
 import { ExpenseDetailModal, type ExpenseDetail } from "@/components/expense/expense-detail-modal"
 import { SubscriptionModal } from "@/components/subscription/subscription-modal"
 import { addDays, ensureMonthlySubscriptionExpenses, type SubscriptionCycleType } from "@/lib/subscription-sync"
 import { getKstToday } from "@/lib/dashboard-date"
-import { GameIcon } from "@/components/ui/game-icon"
+import { DefaultGamepadIcon, GameIcon } from "@/components/ui/game-icon"
 import { ExpensesPageSkeleton } from "@/components/ui/page-skeletons"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import { ChevronLeft, ChevronRight, Trash2, History } from "lucide-react"
@@ -234,6 +237,7 @@ export default function ExpensesPage() {
   const [editingTemplate, setEditingTemplate] = useState<SubscriptionTemplateRow | null>(null)
   const [deletingTemplate, setDeletingTemplate] = useState<SubscriptionTemplateRow | null>(null)
   const [isDeletingTemplate, setIsDeletingTemplate] = useState(false)
+  const [alertMessage, setAlertMessage] = useState<string | null>(null)
   const [payingExpense, setPayingExpense] = useState<PlannedExpenseInput | null>(null)
   const [editingPlannedExpense, setEditingPlannedExpense] = useState<PlannedExpenseEditInput | null>(null)
   const [detailExpense, setDetailExpense] = useState<ExpenseDetail | null>(null)
@@ -679,19 +683,14 @@ export default function ExpensesPage() {
   }, [expenses, categoryData, selectedCategory, categoryMonth, currentMonthKey])
 
   const renderMonthSelect = (id: string, ariaLabel: string, value: string, onChange: (v: string) => void, options: MonthOption[]) => (
-    <select
+    <CustomSelect
       id={id}
       aria-label={ariaLabel}
-      className="h-8 rounded-md border border-line bg-surface-2 px-2.5 text-xs text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+      size="sm"
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o.value, label: o.label }))}
+    />
   )
 
   // 현재 활성(is_active) 정기 구독 템플릿 총액 (주기별 소계 포함)
@@ -1047,7 +1046,7 @@ export default function ExpensesPage() {
       void loadExpenses()
     } catch (err: unknown) {
       console.error("구독 템플릿 삭제 오류:", err)
-      alert(err instanceof Error ? err.message : "구독 템플릿을 삭제하지 못했습니다.")
+      setAlertMessage(err instanceof Error ? err.message : "구독 템플릿을 삭제하지 못했습니다.")
     } finally {
       setIsDeletingTemplate(false)
     }
@@ -1186,7 +1185,7 @@ export default function ExpensesPage() {
               </Button>
               <Button
                 onClick={() => setIsIncomeModalOpen(true)}
-                className="h-10 bg-emerald-600 hover:bg-emerald-500 text-primary-foreground font-medium"
+                className="h-10 bg-success hover:bg-success/90 text-primary-foreground font-medium"
               >
                 + 수익 추가
               </Button>
@@ -1579,9 +1578,7 @@ export default function ExpensesPage() {
                                   ) : (
                                     <>
                                       <rect width={24} height={24} rx={5} fill="rgb(var(--surface-2))" stroke="rgb(var(--border))" />
-                                      <text x={12} y={16} textAnchor="middle" fontSize={11} fill="rgb(var(--text-secondary))">
-                                        {(item?.name ?? "?").slice(0, 1)}
-                                      </text>
+                                      <DefaultGamepadIcon x={3} y={3} width={18} height={18} />
                                     </>
                                   )}
                                 </g>
@@ -1773,11 +1770,9 @@ export default function ExpensesPage() {
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <label className="flex items-center gap-1.5 text-xs text-content-secondary cursor-pointer select-none">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={hideCancelledExpenses}
                     onChange={(e) => setHideCancelledExpenses(e.target.checked)}
-                    className="rounded border-line bg-surface-2 text-primary focus:ring-primary h-3.5 w-3.5"
                   />
                   <span>취소 내역 숨기기</span>
                 </label>
@@ -2256,17 +2251,18 @@ export default function ExpensesPage() {
                 <label htmlFor="subscription-filter" className="text-xs text-content-secondary whitespace-nowrap">
                   카테고리:
                 </label>
-                <select
+                <CustomSelect
                   id="subscription-filter"
-                  className="h-8 rounded-md border border-line bg-surface-2 px-2.5 text-xs text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                  size="sm"
                   value={subscriptionFilter}
-                  onChange={(e) => setSubscriptionFilter(e.target.value as "ALL" | "GAME" | "OTHER")}
+                  onValueChange={(v) => setSubscriptionFilter(v as "ALL" | "GAME" | "OTHER")}
                   aria-label="정기 구독 카테고리 필터"
-                >
-                  <option value="ALL">전체 ({sortedTemplates.length})</option>
-                  <option value="GAME">게임 ({sortedTemplates.filter((t) => t.category === "게임" || Boolean(t.game_id)).length})</option>
-                  <option value="OTHER">기타 ({sortedTemplates.filter((t) => t.category !== "게임" && !t.game_id).length})</option>
-                </select>
+                  options={[
+                    { value: "ALL", label: `전체 (${sortedTemplates.length})` },
+                    { value: "GAME", label: `게임 (${sortedTemplates.filter((t) => t.category === "게임" || Boolean(t.game_id)).length})` },
+                    { value: "OTHER", label: `기타 (${sortedTemplates.filter((t) => t.category !== "게임" && !t.game_id).length})` },
+                  ]}
+                />
               </div>
             )}
           </div>
@@ -2694,6 +2690,15 @@ export default function ExpensesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={alertMessage !== null}
+        onOpenChange={(open) => {
+          if (!open) setAlertMessage(null)
+        }}
+        mode="alert"
+        title="구독 템플릿 삭제 실패"
+        description={alertMessage ?? ""}
+      />
     </div>
   )
 }
