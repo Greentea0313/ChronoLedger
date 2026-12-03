@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "r131-wallet-delta-addition",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "4d3761a72bbcbe9a5751458464e807c87bce74b0",
+  "target_sha": "841f5da991b84be4ff8da8f12dec742f43babf72",
+  "status": "clean",
+  "created_at": "2026-12-03T06:10:00Z",
+  "findings": []
+}

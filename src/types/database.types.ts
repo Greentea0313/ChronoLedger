@@ -451,6 +451,9 @@ isOneToOne: false
 "adjust_wallet_balance":
 { Args: { "p_memo"?: string,"p_platform": string,"p_target_balance": number }; Returns: undefined
                            },
+"add_wallet_balance":
+{ Args: { "p_memo"?: string | null,"p_platform": string,"p_amount": number }; Returns: number
+                           },
 "admin_create_game":
 { Args: { "p_default_icon_url": string,"p_name": string }; Returns: string
                            },

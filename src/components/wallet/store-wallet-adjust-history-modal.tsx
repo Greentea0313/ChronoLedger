@@ -103,7 +103,7 @@ export function StoreWalletAdjustHistoryModal({
         .from("store_point_transactions")
         .select("id, platform, transaction_type, amount, balance_after, memo, created_at")
         .eq("user_id", user.id)
-        .eq("transaction_type", "MANUAL_ADJUST")
+        .in("transaction_type", ["MANUAL_ADJUST", "MANUAL_ADD"])
 
       if (filterPlatform !== "ALL") {
         query = query.eq("platform", filterPlatform)
@@ -112,12 +112,12 @@ export function StoreWalletAdjustHistoryModal({
       const { data, error: fetchError } = await query.order("created_at", { ascending: false })
 
       if (fetchError) {
-        setError("보정 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
+        setError("수동 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
       } else {
         setRecords((data as StoreWalletAdjustRecord[]) ?? [])
       }
     } catch {
-      setError("보정 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
+      setError("수동 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
     } finally {
       setIsLoading(false)
     }
@@ -166,10 +166,10 @@ export function StoreWalletAdjustHistoryModal({
             </div>
             <div className="min-w-0">
               <DialogTitle className="text-lg font-bold text-content">
-                포인트/페이 수동 보정 내역
+                포인트/페이 수동 내역
               </DialogTitle>
               <DialogDescription className="text-xs text-content-secondary mt-0.5 break-words">
-                지갑 잔액 수동 보정에서 사용자가 직접 조정한 내역을 확인합니다. (5개 단위 페이지)
+                지갑에서 직접 추가하거나 목표 잔액으로 보정한 내역을 확인합니다. (5개 단위 페이지)
               </DialogDescription>
             </div>
           </div>
@@ -236,9 +236,9 @@ export function StoreWalletAdjustHistoryModal({
           ) : records.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-sm text-content-secondary text-center px-4">
               <History className="h-8 w-8 mb-2 opacity-30 text-content-secondary" />
-              <p className="font-medium text-content">수동 보정 내역이 없습니다.</p>
+              <p className="font-medium text-content">수동 추가·보정 내역이 없습니다.</p>
               <p className="text-xs text-content-secondary mt-1">
-                실제 스토어 잔액과 차이가 생겼을 때 잔액을 수동 보정하면 이곳에 기록됩니다.
+                지갑에서 포인트·잔액을 직접 추가하거나 수동 보정하면 이곳에 기록됩니다.
               </p>
             </div>
           ) : (
@@ -249,6 +249,12 @@ export function StoreWalletAdjustHistoryModal({
                   unit: "P",
                   badgeClass: "bg-surface-2 text-content-secondary border-line",
                 }
+                const isManualAdd = record.transaction_type === "MANUAL_ADD"
+                const defaultMemo = isManualAdd
+                  ? meta.unit === "원"
+                    ? "수동 잔액 추가"
+                    : "수동 포인트 추가"
+                  : "수동 잔액 보정"
                 const isPositive = record.amount > 0
                 const isNegative = record.amount < 0
                 const amountFormatted = isPositive
@@ -267,13 +273,22 @@ export function StoreWalletAdjustHistoryModal({
                         >
                           {meta.label}
                         </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                            isManualAdd
+                              ? "bg-primary/10 text-primary border-primary/25"
+                              : "bg-surface-2 text-content-secondary border-line-control"
+                          }`}
+                        >
+                          {isManualAdd ? "추가" : "보정"}
+                        </span>
                         <span className="text-content-secondary text-[11px]">
                           {formatDate(record.created_at)}
                         </span>
                       </div>
                       <div className="text-content text-xs font-normal break-words">
                         <span className="text-content-secondary mr-1">사유:</span>
-                        {record.memo || "수동 잔액 보정"}
+                        {record.memo || defaultMemo}
                       </div>
                     </div>
 
@@ -290,7 +305,7 @@ export function StoreWalletAdjustHistoryModal({
                         {amountFormatted}
                       </div>
                       <div className="text-[11px] text-content-secondary">
-                        보정 후 {record.balance_after.toLocaleString()} {meta.unit}
+                        {isManualAdd ? "추가 후" : "보정 후"} {record.balance_after.toLocaleString()} {meta.unit}
                       </div>
                     </div>
                   </div>
