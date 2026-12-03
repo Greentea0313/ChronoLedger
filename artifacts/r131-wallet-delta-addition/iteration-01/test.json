@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "run_id": "r131-wallet-delta-addition",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "4d3761a72bbcbe9a5751458464e807c87bce74b0",
+  "target_sha": "841f5da991b84be4ff8da8f12dec742f43babf72",
+  "status": "passed",
+  "created_at": "2026-12-03T05:45:00Z",
+  "finished_at": "2026-12-03T06:10:00Z",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "Upgrade path: db reset (0 public tables), Base SCHEMA.sql, migration applied twice, SEED_GAMES", "command": "supabase db reset; psql -f SCHEMA.sql@4d3761a; psql -f sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql (x2); psql -f sql/seed/SEED_GAMES.sql", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Upgrade path: TESTS.sql run twice (R131-01 PASS, final rollback PASS)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "README check queries after upgrade (single transaction_type CHECK with MANUAL_ADD; prosecdef t, anon f, authenticated t, adjust guard t)", "command": "psql -tA -c <sql/README.md R131 check queries>", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: db reset (0 public tables), Target SCHEMA.sql, migration applied twice, SEED_GAMES", "command": "supabase db reset; psql -f sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql (x2); psql -f sql/seed/SEED_GAMES.sql", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Fresh path: TESTS.sql run twice (R131-01 PASS, final rollback PASS) and function/ACL check (t|f|t)", "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "TypeScript typecheck", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "ESLint (0 warnings, 0 errors)", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Whitespace check over Base..Target", "command": "git diff --check 4d3761a 841f5da", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest full suite incl. custom-ui-audit (102 files, 1331 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Next.js static export build + postbuild CSP injection (29 HTML)", "command": "npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Production +N addition and history badge check on a real device", "command": "user check after production migration and deploy (Step 4)", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}

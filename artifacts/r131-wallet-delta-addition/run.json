@@ -10,7 +10,7 @@
                                 "Step 4 (user): apply production migration and verification queries, push main for web deploy, run release.bat, confirm plus-N and history badges on a real device"
                             ],
     "base_sha":  "4d3761a72bbcbe9a5751458464e807c87bce74b0",
-    "target_sha":  null,
+    "target_sha":  "841f5da991b84be4ff8da8f12dec742f43babf72",
     "branch":  "collab/r131-wallet-delta-addition",
     "worktree_path":  ".worktrees/r131-wallet-delta-addition",
     "max_iterations":  3,
