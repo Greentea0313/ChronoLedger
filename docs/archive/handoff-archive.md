@@ -7,6 +7,33 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ `R131` 요구사항 접수·명세·Run 등록 경과 (`SPEC_NEEDED`, 2026-12-03 이관)
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | `✅ DONE (2026-12-03)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 스토어 지갑 단순 `+N` 포인트·잔액 추가 스키마·원장/RPC·모드 전환 UI·내역 배지 구분 및 Step별 인수 기준을 명세함 (`origin/main` `R130-B`·`0.5.7` 병합 동기화 포함) | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) 확정 (`U1`~`U4`, `131-1`~`131-6`, `src/**`·`sql/**` 미수정) |
+| **2** | **`✅ DONE (2026-12-03, Run 등록: Claude Sonnet `Medium` 대체)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2~§5 근거로 `r131-wallet-delta-addition`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·RPC·타입 🐳 → Step 2 `Gemini 4 Neon High` 지갑 위젯·내역 모달·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 DB·배포·릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | ✅ Run `r131-wallet-delta-addition` 등록 완료 |
+
+#### 📝 `R131` Chief Architect 명세 확정 요약 (2026-12-03, Gemini 4 Carbon `High`)
+
+- **확정 문서**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) (`R131`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정**:
+  - `U1` (3개 지갑 공통·총자산 비차감): `GOOGLE_PLAY`(`P`)·`GALAXY_STORE`(`P`)·`NAVER_PAY`(`원`) 공통으로 `+N` 추가를 지원하며 `user_finances.total_asset`은 차감하지 않음.
+  - `U2` (2단 모드 탭·양수 전용): `포인트/잔액 추가` [기본 탭, `>= 1` 정수 + 추가 후 잔액 미리보기] ↔ `목표 잔액 맞추기` [보조 탭, 기존 `adjust_wallet_balance` 보존]. 미적용 RPC(`PGRST202`/`42883`) 시 Lost Update 방지를 위해 `adjust_wallet_balance` 임의 폴백 없이 안내 메시지 노출.
+  - `U3` (원장 분리·내역 배지): `store_point_transactions` CHECK 제약에 `'MANUAL_ADD'` 추가, `SECURITY DEFINER` `public.add_wallet_balance(p_platform, p_amount, p_memo)`(`FOR UPDATE` 잠금 + 계정 삭제 대기 차단) 신설, `StoreWalletAdjustHistoryModal`(`포인트/페이 수동 내역`)에서 `[추가]`/`[보정]` 배지 구분 표시.
+  - `U4` (실행 기준선): 원격 `origin/main`의 `R130-B`(`01c0c37`) 및 `desktop-v0.5.7`(`4c784e0`)까지 로컬 `main`(`4eed0b2`)에 동기화 완료됨. 포인트·지갑 도메인 소유 규칙(`.agents/rules/collaboration.md` §2.1)에 따라 Step 2 UI Maker도 `Gemini 4 Neon (High)`(Fallback `Claude Opus High` / `GPT Codex`)에 배정함.
+
+#### 📝 요구사항 접수 기록 (`2026-12-03` 접수, Gemini 4 Hydrogen `Medium`)
+
+  1. **이해한 요청**: Google Play 주간 리워드 등으로 포인트가 적립되는 경우, 현재의 목표 잔액 덮어쓰기(`목표 잔액` 입력 → `adjust_wallet_balance`) 외에 단순 `n포인트 추가(+N)` 방식으로 잔액을 늘릴 수 있는 입력 방식이 필요함.
+  2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: 돈·포인트·지갑 잔액·원장(`point_transactions`)/`SECURITY INVOKER` 또는 `SECURITY DEFINER` RPC 변경 및 승인된 문서에 없는 신규 제품·UI·DB 스펙 결정이 필요해 `Gemini 4 Hydrogen (Medium)` 범위 밖임.
+  3. **결정·확인 필요 사항**:
+     - 대상 범위: Google Play·Galaxy Store 포인트 전용으로 둘지, 네이버페이(`원`)까지 3개 지갑 공통(`+N` 추가)으로 제공할지 여부.
+     - 입력·연산 범위: 양의 정수 `+N` 추가만 허용할지, 차감(`-N`) 또는 모드 전환(`목표 잔액 보정` vs `포인트/금액 추가` 탭/토글) UI를 어떻게 구성할지 여부.
+     - DB·원장 설계: 신규 원자적 RPC(예: `add_wallet_balance` / `delta` 방식) 추가 여부, `point_transactions` 거래 유형/보정 내역(`StoreWalletAdjustHistoryModal`) 표시 구분, 동시성 잠금 및 `adjust_wallet_balance`와의 관계.
+     - 적용 시점: `R130-B` 이후 별도 Run으로 등록할지 여부.
+  4. **관련 파일·문서**: [`src/components/wallet/store-wallet-widget.tsx`](../src/components/wallet/store-wallet-widget.tsx), [`src/components/wallet/store-wallet-widget.test.tsx`](../src/components/wallet/store-wallet-widget.test.tsx), [`src/components/wallet/store-wallet-adjust-history-modal.tsx`](../src/components/wallet/store-wallet-adjust-history-modal.tsx), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`adjust_wallet_balance` L3177), `src/types/database.types.ts`
+
 ### 🗂️ 완료 Run 기록: `r130a-custom-ui-foundation-and-modals` *(`R130-A` 공용 UI 프리미티브·모달·위젯·관리자 폼 통일 개편)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **완료, `main` 병합 `06f9f5d` (2026-12-02)**
 
 - **워크트리·브랜치**: `.worktrees/r130a-custom-ui-foundation-and-modals`, `collab/r130a-custom-ui-foundation-and-modals` *(매니페스트 `artifacts/r130a-custom-ui-foundation-and-modals/run.json`)*
