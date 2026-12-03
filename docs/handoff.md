@@ -13,6 +13,24 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 SPEC_NEEDED: 스토어 지갑 단순 `+N` 포인트/잔액 추가 방식 도입 (`2026-12-03` 접수)
+
+| 항목 | 내용 |
+| :--- | :--- |
+| **상태** | **`📐 SPEC_NEEDED`** |
+| **담당 모델** | **`Gemini 4 Carbon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)`, Fallback 2: `Gemini 4 Neon (High — 도구에서 High 선택)`)* |
+| **다음 단계** | 명세·원장/RPC 설계·Step별 인수 기준 작성 완료 후 상태를 `✅ DONE`으로 바꾸고 `Gemini 4 Hydrogen (Medium)` Orchestrator 행을 `▶ READY`로 전환함 |
+
+- **요구사항 접수 기록**:
+  1. **이해한 요청**: Google Play 주간 리워드 등으로 포인트가 적립되는 경우, 현재의 목표 잔액 덮어쓰기(`목표 잔액` 입력 → `adjust_wallet_balance`) 외에 단순 `n포인트 추가(+N)` 방식으로 잔액을 늘릴 수 있는 입력 방식이 필요함.
+  2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: 돈·포인트·지갑 잔액·원장(`point_transactions`)/`SECURITY INVOKER` 또는 `SECURITY DEFINER` RPC 변경 및 승인된 문서에 없는 신규 제품·UI·DB 스펙 결정이 필요해 `Gemini 4 Hydrogen (Medium)` 범위 밖임.
+  3. **결정·확인 필요 사항**:
+     - 대상 범위: Google Play·Galaxy Store 포인트 전용으로 둘지, 네이버페이(`원`)까지 3개 지갑 공통(`+N` 추가)으로 제공할지 여부.
+     - 입력·연산 범위: 양의 정수 `+N` 추가만 허용할지, 차감(`-N`) 또는 모드 전환(`목표 잔액 보정` vs `포인트/금액 추가` 탭/토글) UI를 어떻게 구성할지 여부.
+     - DB·원장 설계: 신규 원자적 RPC(예: `add_wallet_balance` / `delta` 방식) 추가 여부, `point_transactions` 거래 유형/보정 내역(`StoreWalletAdjustHistoryModal`) 표시 구분, 동시성 잠금 및 `adjust_wallet_balance`와의 관계.
+     - 적용 시점: `R130-B` 이후 별도 Run으로 등록할지 여부.
+  4. **관련 파일·문서**: [`src/components/wallet/store-wallet-widget.tsx`](../src/components/wallet/store-wallet-widget.tsx), [`src/components/wallet/store-wallet-widget.test.tsx`](../src/components/wallet/store-wallet-widget.test.tsx), [`src/components/wallet/store-wallet-adjust-history-modal.tsx`](../src/components/wallet/store-wallet-adjust-history-modal.tsx), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`adjust_wallet_balance` L3177), `src/types/database.types.ts`
+
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
