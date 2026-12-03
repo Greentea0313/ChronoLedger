@@ -140,6 +140,8 @@
 --                                  타 사용자·확장자 위장·경로 traversal 거부, 두 custom_icon_path CHECK의 GIF/WebP 허용.
 --   R129-01 DB fixture / C·D·E     sort_order CHECK·인덱스·SECURITY INVOKER/권한, 순서 일괄 갱신·updated_at,
 --                                  빈 배열·NULL/중복·집합 불일치·미인증·anon·타인 격리·탈퇴 대기 거부.
+--   R131-01 DB fixture / C·D       세 지갑 양수 원자 증액·미생성 Google 지갑 기본값·MANUAL_ADD 원장·메모,
+--                                  total_asset/타인 격리·잘못된 입력·anon·미인증·탈퇴 대기 시 add/adjust 차단.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -7202,6 +7204,199 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R129 sort_order validation, atomic own-user ordering, empty arrays, access controls and pending-deletion isolation
+
+-- R131: atomically add a positive wallet balance and keep total_asset unchanged.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_other UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_user, 'authenticated', 'authenticated', 'r131-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_other, 'authenticated', 'authenticated', 'r131-' || replace(v_other::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+
+    DELETE FROM public.store_wallets WHERE user_id = v_user AND platform = 'GOOGLE_PLAY';
+    UPDATE public.user_finances SET total_asset = 100000 WHERE user_id = v_user;
+
+    PERFORM set_config('chronoledger.r131_user', v_user::text, true);
+    PERFORM set_config('chronoledger.r131_other', v_other::text, true);
+END $$;
+
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM pg_constraint
+        WHERE conrelid = 'public.store_point_transactions'::regclass
+          AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%transaction_type%') <> 1
+       OR NOT EXISTS (
+           SELECT 1 FROM pg_constraint
+           WHERE conrelid = 'public.store_point_transactions'::regclass
+             AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%MANUAL_ADD%'
+       ) THEN
+        RAISE EXCEPTION 'FAIL: R131 transaction_type constraint missing MANUAL_ADD';
+    END IF;
+    IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'public.add_wallet_balance(character varying,bigint,text)'::regprocedure)
+       OR has_function_privilege('anon', 'public.add_wallet_balance(character varying,bigint,text)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.add_wallet_balance(character varying,bigint,text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R131 add_wallet_balance SECURITY DEFINER or grants are wrong';
+    END IF;
+    IF position('account_deletion_is_pending' IN pg_get_functiondef('public.adjust_wallet_balance(character varying,bigint,text)'::regprocedure)) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R131 adjust_wallet_balance pending-deletion guard missing';
+    END IF;
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r131_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r131_user'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_result BIGINT;
+BEGIN
+    v_result := public.add_wallet_balance('GOOGLE_PLAY', 15, '주간 리워드');
+    IF v_result <> 15 THEN RAISE EXCEPTION 'FAIL: R131 first Google Play addition returned %', v_result; END IF;
+    v_result := public.add_wallet_balance('GOOGLE_PLAY', 35, '   ');
+    IF v_result <> 50 THEN RAISE EXCEPTION 'FAIL: R131 Google Play addition did not accumulate'; END IF;
+    v_result := public.add_wallet_balance('GALAXY_STORE', 20, NULL);
+    IF v_result <> 20 THEN RAISE EXCEPTION 'FAIL: R131 Galaxy Store addition failed'; END IF;
+    v_result := public.add_wallet_balance('NAVER_PAY', 3000, NULL);
+    IF v_result <> 3000 THEN RAISE EXCEPTION 'FAIL: R131 Naver Pay addition failed'; END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                   AND platform = 'GOOGLE_PLAY' AND current_balance = 50 AND user_tier = 'BRONZE' AND earn_rate = 0.10)
+       OR NOT EXISTS (SELECT 1 FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'GALAXY_STORE' AND current_balance = 20 AND user_tier = 'GENERAL' AND earn_rate = 0.10)
+       OR NOT EXISTS (SELECT 1 FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'NAVER_PAY' AND current_balance = 3000 AND user_tier IS NULL AND earn_rate = 0) THEN
+        RAISE EXCEPTION 'FAIL: R131 wallet balances or default settings are wrong';
+    END IF;
+    IF (SELECT total_asset FROM public.user_finances WHERE user_id = current_setting('chronoledger.r131_user')::uuid) <> 100000 THEN
+        RAISE EXCEPTION 'FAIL: R131 wallet additions changed total_asset';
+    END IF;
+    IF (SELECT count(*) FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+        AND transaction_type = 'MANUAL_ADD') <> 4
+       OR NOT EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'GOOGLE_PLAY' AND transaction_type = 'MANUAL_ADD' AND amount = 15 AND balance_after = 15 AND memo = '주간 리워드')
+       OR NOT EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'GOOGLE_PLAY' AND transaction_type = 'MANUAL_ADD' AND amount = 35 AND balance_after = 50 AND memo = '수동 포인트 추가')
+       OR NOT EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'GALAXY_STORE' AND transaction_type = 'MANUAL_ADD' AND amount = 20 AND memo = '수동 포인트 추가')
+       OR NOT EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid
+                      AND platform = 'NAVER_PAY' AND transaction_type = 'MANUAL_ADD' AND amount = 3000 AND memo = '수동 잔액 추가') THEN
+        RAISE EXCEPTION 'FAIL: R131 MANUAL_ADD ledger values or memo defaults are wrong';
+    END IF;
+END $$;
+
+DO $$
+DECLARE
+    v_before_balance BIGINT;
+    v_before_ledger INTEGER;
+BEGIN
+    SELECT current_balance INTO v_before_balance FROM public.store_wallets
+    WHERE user_id = current_setting('chronoledger.r131_user')::uuid AND platform = 'GOOGLE_PLAY';
+    SELECT count(*) INTO v_before_ledger FROM public.store_point_transactions
+    WHERE user_id = current_setting('chronoledger.r131_user')::uuid;
+
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', 0, NULL);
+        RAISE EXCEPTION 'FAIL: R131 accepted zero amount';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', -10, NULL);
+        RAISE EXCEPTION 'FAIL: R131 accepted negative amount';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', NULL, NULL);
+        RAISE EXCEPTION 'FAIL: R131 accepted NULL amount';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.add_wallet_balance('INVALID', 1, NULL);
+        RAISE EXCEPTION 'FAIL: R131 accepted invalid platform';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+
+    IF (SELECT current_balance FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_user')::uuid AND platform = 'GOOGLE_PLAY') <> v_before_balance
+       OR (SELECT count(*) FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid) <> v_before_ledger THEN
+        RAISE EXCEPTION 'FAIL: R131 invalid input changed wallet or ledger';
+    END IF;
+END $$;
+RESET ROLE;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_other')::uuid
+               AND platform = 'GOOGLE_PLAY' AND current_balance <> 0)
+       OR EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_other')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R131 changed a different account wallet or ledger';
+    END IF;
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', 1, NULL);
+        RAISE EXCEPTION 'FAIL: R131 allowed unauthenticated add';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r131_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r131_user'), 'role', 'authenticated')::text, true);
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status)
+VALUES (
+    current_setting('chronoledger.r131_user')::uuid,
+    repeat(md5(current_setting('chronoledger.r131_user')), 2),
+    'PENDING'
+);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', 1, NULL);
+        RAISE EXCEPTION 'FAIL: R131 allowed add during pending account deletion';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.adjust_wallet_balance('GOOGLE_PLAY', 999, 'R131 pending check');
+        RAISE EXCEPTION 'FAIL: R131 allowed adjust during pending account deletion';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+DO $$
+BEGIN
+    IF (SELECT current_balance FROM public.store_wallets WHERE user_id = current_setting('chronoledger.r131_user')::uuid AND platform = 'GOOGLE_PLAY') <> 50
+       OR (SELECT count(*) FROM public.store_point_transactions WHERE user_id = current_setting('chronoledger.r131_user')::uuid) <> 4 THEN
+        RAISE EXCEPTION 'FAIL: R131 pending-deletion call mutated wallet or ledger';
+    END IF;
+END $$;
+
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.add_wallet_balance('GOOGLE_PLAY', 1, NULL);
+        RAISE EXCEPTION 'FAIL: R131 exposed add_wallet_balance to anon';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R131 MANUAL_ADD atomic wallet additions, validation, total_asset isolation, ACL and pending-deletion guards
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
