@@ -28,10 +28,11 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       type="button"
       onClick={toggle}
       aria-pressed={theme === "light"}
-      className={`inline-flex h-11 items-center gap-2 rounded-md border border-line-control bg-surface px-3 text-sm text-content transition-colors duration-fast hover:bg-surface-2 md:h-10 ${className}`}
+      aria-label={theme === "light" ? "라이트 테마" : "다크 테마"}
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md border border-line-control bg-surface px-2.5 text-sm text-content transition-colors duration-fast hover:bg-surface-2 sm:px-3 md:h-10 ${className}`}
     >
       <span aria-hidden="true">{theme === "light" ? "☀️" : "🌙"}</span>
-      {theme === "light" ? "라이트 테마" : "다크 테마"}
+      <span className="hidden sm:inline">{theme === "light" ? "라이트 테마" : "다크 테마"}</span>
     </button>
   )
 }
