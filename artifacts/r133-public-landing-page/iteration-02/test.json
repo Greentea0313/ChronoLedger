@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "r133-public-landing-page",
+  "iteration": 2,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "a022f80a3d9f942ba536a0af56366ee577a57637",
+  "target_sha": "3a5c85b8f2147a53d4bfda3a8259b95ae67262c0",
+  "status": "passed",
+  "created_at": "2026-12-05T18:40:00+09:00",
+  "finished_at": "2026-12-05T19:00:00+09:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (105 files / 1338 tests, incl. executing the shipped LANDING_REDIRECT_SCRIPT)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Production build + CSP (34 pages, 29 HTML)",
+      "command": "npm run build (local public env)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Public pages check",
+      "command": "node scripts/check-public-pages.mjs",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Generated CSS class check (R133-REV-001)",
+      "command": ".text-on-primary absent; .text-primary-foreground present and used on the landing CTA in out/index.html",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Landing inline script CSP hash",
+      "command": "sha256 of LANDING_REDIRECT_SCRIPT present in out/index.html CSP; no meta refresh",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Manual screen check (390/900/1280, light/dark, logged-in redirect, Tauri start)",
+      "command": "browser and desktop app (user step 3)",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

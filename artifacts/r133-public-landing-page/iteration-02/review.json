@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "r133-public-landing-page",
+  "iteration": 2,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "a022f80a3d9f942ba536a0af56366ee577a57637",
+  "target_sha": "3a5c85b8f2147a53d4bfda3a8259b95ae67262c0",
+  "status": "clean",
+  "created_at": "2026-12-05T19:00:00+09:00",
+  "findings": []
+}

@@ -167,8 +167,8 @@ describe("service worker 읽기 API 캐시", () => {
 })
 
 describe("PWA 정적 매니페스트 및 서비스 워커 셸 캐시 설정", () => {
-  it("SHELL_CACHE 버전이 v10(gachanote-shell-v10)로 선언되어 있다", () => {
-    expect(source).toContain('const SHELL_CACHE = "gachanote-shell-v10"')
+  it("SHELL_CACHE 버전이 v11(gachanote-shell-v11)로 선언되어 있다", () => {
+    expect(source).toContain('const SHELL_CACHE = "gachanote-shell-v11"')
   })
 
   it("푸시 배지 아이콘은 투명 배경 RGBA PNG이고 셸 캐시에 포함된다 (Android 흰 사각형 방지)", () => {

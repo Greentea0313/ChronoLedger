@@ -6,7 +6,7 @@
  * 3) 공개 게임·캐릭터 아이콘: Supabase Storage public/game-assets GET 응답만 Cache-First(상한 500)로 캐시한다.
  *    - 비공개 버킷(user-icons 등)은 절대 가로채거나 캐시하지 않는다.
  * 쓰기(비-GET) 요청은 절대 가로채지 않는다. */
-const SHELL_CACHE = "gachanote-shell-v10"
+const SHELL_CACHE = "gachanote-shell-v11"
 const DATA_CACHE = "gachanote-data-v1"
 const GAME_ASSET_CACHE = "gachanote-game-assets-v1"
 const GAME_ASSET_CACHE_LIMIT = 500
