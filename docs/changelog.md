@@ -1,5 +1,11 @@
 # 변경 이력
 
+## 2026-12-05 (`R133` 공개 랜딩 페이지 — `main` 병합 `3dd1aee`)
+
+- **메인 주소**: `https://gacha-note.pages.dev/`가 로그인 화면으로 이동하지 않고 공개 소개 페이지를 보여 줌(앱 이름·한 줄 소개·핵심 기능 4개·`게임 일정 둘러보기`/`게스트로 둘러보기`/`로그인` 버튼, 검색용 제목·설명·canonical). Search Console의 「robots.txt에 의해 차단됨」 원인 해소.
+- **자동 이동**: 이미 로그인한 브라우저와 데스크톱 앱은 화면이 그려지기 전에 `/dashboard`로 이동함. `robots.txt`의 `/auth` 차단은 유지함.
+- **기타**: sitemap에 메인 주소 추가, 오프라인 캐시 버전 `v11`, 공개 페이지 검사 스크립트에 랜딩 검사 추가.
+
 ## 2026-12-05 (`R132-B` `release.bat` 웹·데스크톱 동시 배포 — `main` 병합 `f33344e`)
 
 - **배포 스크립트**: `release.bat`(`scripts/release-desktop.ps1`)가 `main` push 뒤 `git push origin main:release`로 운영 웹 브랜치를 fast-forward하고, 성공했을 때만 데스크톱 태그를 push함. 거부되면 태그 없이 멈추고 강제 push는 하지 않음. `-DryRun`은 세 push를 모두 안내함.
