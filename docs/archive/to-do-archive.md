@@ -3,6 +3,12 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-05 이관 (`R132` 완료)
+
+- [x] R132. [**완료(2026-12-05)** · 명세·규칙 갱신 · `R132-B` `main` 병합 · Cloudflare 프로덕션 분기 `release` 전환·Preview 확인] R132. [명세 확정 2026-12-05(Claude Opus `High`) · 규칙·문서 갱신 완료 · `R132-B` `main` 병합(2026-12-05) · 사용자 설정 대기] 웹 배포 거름망: Cloudflare Pages 운영 브랜치 `release`, `main` push는 Preview, `release.bat`가 웹·데스크톱 함께 배포 — [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md)
+  - [x] 사용자 설정(1회): `release` 브랜치 생성, Pages Production branch를 `release`로 변경, Preview 환경 변수 확인(명세 §3) — 완료(2026-12-05): `release` 생성·프로덕션 분기 변경, `main` push가 Preview로만 배포됨·Preview 변수 확인
+  - [x] `R132-B`: `release.bat`(`scripts/release-desktop.ps1`)에 `main:release` fast-forward push 추가 — 리뷰 P4 1건(사전 fast-forward 확인, 선택), `main` 병합 2026-12-05
+
 ### 2026-12-02 이관 (`R130` 완료)
 
 - [x] R130. [명세 확정 2026-12-02 · `R130-A` `main` 병합 `06f9f5d` + `R130-B` `main` 병합 `01c0c37`(완료) · DB·패키지 변경 없음] 웹·OS 기본 CSS/네이티브 UI(`select` 42건, `checkbox` 19·`date` 8·`time` 5·`range` 2·노출 `file` 2건, `alert`/`confirm` 8건, 일반 버튼·상태 배지 원시 색상) 가챠노트 커스텀 디자인 전면 통일 개편 — [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md)

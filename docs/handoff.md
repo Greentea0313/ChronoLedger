@@ -98,23 +98,6 @@
 - **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `git diff --check` 통과, `npx vitest run` 97개 파일 1,298개 테스트 전원 통과(`game-order-storage.test.ts` 18건·`game-onboarding-modal.test.tsx` 9건 포함), `npm run build` 정적 페이지 34/34 및 `postbuild` CSP 29 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
 - **미검증**: 실제 Supabase 원격/로컬 DB와 연동한 브라우저 수동 테스트는 Step 3 🐳 Gate에서 확인 필요.
 
-#### 📐 `R132` 웹 배포 거름망(Cloudflare Pages production 브랜치 분리) *(`SPEC_NEEDED`, 2026-12-05 접수)*
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 질문 카드 2건(U2 `release.bat`가 웹·데스크톱 함께 배포, U3 고지 `🚀 배포 필요(웹·데스크톱)` 통합)으로 명세 [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) 확정(결정 커밋 `8f219af`). 규칙·문서 갱신: `CLAUDE.md`·`AGENTS.md`·`handoff`·`chronoledger-docs-closeout` 스킬·`docs/desktop-release.md` §1.1·§2(2.1 `release` 규칙·2.2 Preview·2.3 첫 설정)·`docs/architecture.md`·`docs/known-pitfalls.md` #58~60 | CI에 `release` 미추가(D5). `release.bat` 변경은 후속 `R132-B`(명세 §4) |
-| **2** | **`✅ DONE (2026-12-05, Run r132b-release-bat-web-deploy 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4로 Run `R132-B`(`release.bat`가 `main` push → `main:release` → 태그 순서로 배포, fast-forward 거부 시 태그 중단, `-DryRun` 안내) 등록·Maker/Reviewer 배정 | `r132b-release-bat-web-deploy` 등록 완료 (Maker: Gemini 4 Hydrogen `Medium`, Reviewer: Claude Opus `High`) |
-| **3** | **`⏸️ 일부 완료 (release 생성·Production branch 변경 완료, Preview 확인 대기)`** | **사용자** | `Cloudflare·Supabase 설정 (1회)` | 완료(사용자, 2026-12-05): ① `release` 생성(원격 `main`·`release` 모두 `dd72e3c`) ② Pages 분기 제어 프로덕션 분기 `release`·자동 배포 사용. `release` 첫 빌드(Preview로 표시, 변경 전 push라서)가 성공해 Preview에 Supabase 변수 있음이 확인됨. 남음: ③ Preview 탭의 `NEXT_PUBLIC_VAPID_PUBLIC_KEY`·`NEXT_PUBLIC_SITE_URL` 확인 ⑤ 다음 `main` push가 Preview로만 뜨고 Production은 그대로인지 확인. ④ Supabase Redirect URL은 Preview 로그인 시에만 | 다음 `release` 갱신(`release.bat`) 때 Production 출처가 `main` → `release`로 바뀜 |
-
-#### 📝 요구사항 접수 기록 (`2026-12-05` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
-
-1. **이해한 요청**: 웹 홍보 시작으로 `main` push가 곧바로 운영 웹에 반영되는 현재 흐름에 거름망을 두고, 데스크톱 릴리스와 같은 시점에 배포를 통제하려 함.
-2. **사용자 합의 방향**: Cloudflare Pages **Production branch를 `release`로 변경**(자동 배포 유지). `main` push는 Preview 빌드만 생성. 배포는 `git push origin main:release`(fast-forward)로 수행. 자동 배포 완전 끄기·GitHub Actions 승인 게이트는 채택하지 않음.
-3. **이관 사유**: 규칙·스킬 문서 변경(`.agents/rules/collaboration.md` §2.1: Sonnet 범위 밖).
-4. **Opus가 확정할 것**: ① `main` push = Preview, `release` push = 운영 배포로 문서 문구 전면 교체(`CLAUDE.md` Desktop release notice, `AGENTS.md`, `docs/desktop-release.md` 「`main` push는 웹에만 배포」·릴리스 절차 3단계) ② 운영 DB 마이그레이션 → `release` 갱신 → `release.bat` 순서 규칙 ③ 릴리스 필요 고지 문구에 `release` 갱신 안내 포함 여부 ④ `.github/workflows/ci.yml`의 `main` 트리거에 `release` 추가 필요 여부 ⑤ Preview 빌드용 `NEXT_PUBLIC_SUPABASE_*` 환경변수 안내.
-5. **사용자 수행 단계(Cloudflare 계정 설정, 모델이 대신 못함)**: ① `main`에서 `release` 브랜치 생성·push ② Pages → Settings → Builds → Branch control에서 Production branch를 `release`로 변경 ③ Preview에 Supabase 환경변수 존재 확인. 이 단계를 마치기 전까지 `main` push는 지금처럼 운영에 배포됨.
-6. **연관**: `R129` Step 4·`R131` Step 4(사용자 push·릴리스)는 이 설정 후 `main:release` push를 포함해 진행하는 편이 안전함.
-
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
 - **현재 기록된 중단 체크포인트 없음** *(작업 도중 `⚠️ HANDOVER_NEEDED` 발생 시 이 영역에 완료 내역·남은 작업·가정·검증 상태를 기록함)*
