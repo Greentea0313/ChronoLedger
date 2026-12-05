@@ -55,9 +55,32 @@ describe("landing-redirect (133-3)", () => {
     expect(shouldRedirectLandingToDashboard(win)).toBe(false)
   })
 
-  it("인라인 스크립트가 Tauri·Supabase 세션 키 체크 및 /dashboard 리디렉션을 포함한다", () => {
-    expect(LANDING_REDIRECT_SCRIPT).toContain("__TAURI_INTERNALS__")
-    expect(LANDING_REDIRECT_SCRIPT).toContain("sb-.+-auth-token")
-    expect(LANDING_REDIRECT_SCRIPT).toContain('window.location.replace("/dashboard")')
+  it("배포되는 인라인 스크립트 문자열이 가짜 window(Tauri·세션 키·비로그인)에서 동일하게 동작한다", () => {
+    const runScript = (fakeWindow: Record<string, unknown>) => {
+      const fn = new Function("window", LANDING_REDIRECT_SCRIPT)
+      fn(fakeWindow)
+    }
+
+    const replaceTauri = vi.fn()
+    runScript({
+      __TAURI_INTERNALS__: {},
+      localStorage: createMemoryStorage({}),
+      location: { replace: replaceTauri },
+    })
+    expect(replaceTauri).toHaveBeenCalledWith("/dashboard")
+
+    const replaceSession = vi.fn()
+    runScript({
+      localStorage: createMemoryStorage({ "sb-proj-auth-token": '{"access_token":"x"}' }),
+      location: { replace: replaceSession },
+    })
+    expect(replaceSession).toHaveBeenCalledWith("/dashboard")
+
+    const replaceGuest = vi.fn()
+    runScript({
+      localStorage: createMemoryStorage({ theme: "dark" }),
+      location: { replace: replaceGuest },
+    })
+    expect(replaceGuest).not.toHaveBeenCalled()
   })
 })

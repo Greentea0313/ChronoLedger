@@ -19,7 +19,9 @@ describe("RootPage (R133)", () => {
     expect(screen.getByRole("heading", { level: 2, name: "일정·결제 알림" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 2, name: "데스크톱 앱" })).toBeInTheDocument()
 
-    expect(screen.getByRole("link", { name: "게임 일정 둘러보기" })).toHaveAttribute("href", "/games")
+    const browseLink = screen.getByRole("link", { name: "게임 일정 둘러보기" })
+    expect(browseLink).toHaveAttribute("href", "/games")
+    expect(browseLink).toHaveClass("bg-primary", "text-primary-foreground")
     expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute("href", "/dashboard")
     expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/auth")
   })

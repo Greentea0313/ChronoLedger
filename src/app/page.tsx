@@ -53,7 +53,7 @@ export default function RootPage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/games"
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               게임 일정 둘러보기
             </Link>
