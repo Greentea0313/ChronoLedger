@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "r132b-release-bat-web-deploy",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "1de7afa1141ca3c5922226f9890f2c0686d9c8a6",
+  "target_sha": "72ead2b746b559925b1efccc170bc3fe0ba4e836",
+  "status": "passed",
+  "created_at": "2026-12-05T15:40:00+09:00",
+  "finished_at": "2026-12-05T16:00:00+09:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "PowerShell parse",
+      "command": "[System.Management.Automation.Language.Parser]::ParseFile(scripts/release-desktop.ps1)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "No force push",
+      "command": "search for --force / -f in scripts/release-desktop.ps1 (only appears in the error message text)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (103 files / 1332 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "git diff --check",
+      "command": "git diff --check Base Target",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "release.bat -DryRun on main",
+      "command": "scripts/release-desktop.ps1 -Version <x> -DryRun (branch guard requires main; run after merge)",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    },
+    {
+      "name": "Production build",
+      "command": "npm run build (no build inputs changed: only scripts/release-desktop.ps1)",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

@@ -84,7 +84,7 @@ try {
     -ExpectedMatches 1
 
   if ($DryRun) {
-    Write-Host "[DryRun] Version files validated for $Version; would commit, push main, and push tag $tagName."
+    Write-Host "[DryRun] Version files validated for $Version; would commit, would push main, would push main:release, and would push tag $tagName."
     exit 0
   }
 
@@ -102,13 +102,18 @@ try {
   & git push origin main
   if ($LASTEXITCODE -ne 0) { throw "git push origin main failed." }
 
+  & git push origin main:release
+  if ($LASTEXITCODE -ne 0) {
+    throw "git push origin main:release failed (fast-forward rejected or remote diverged). Aborting before creating/pushing tag $tagName. Reconcile 'release' with 'main' without --force and retry."
+  }
+
   & git tag $tagName
   if ($LASTEXITCODE -ne 0) { throw "git tag $tagName failed." }
 
   & git push origin $tagName
   if ($LASTEXITCODE -ne 0) { throw "git push origin $tagName failed." }
 
-  Write-Host "[OK] Pushed main and tag $tagName." -ForegroundColor Green
+  Write-Host "[OK] Pushed main, production web (release), and tag $tagName." -ForegroundColor Green
 }
 finally {
   Pop-Location

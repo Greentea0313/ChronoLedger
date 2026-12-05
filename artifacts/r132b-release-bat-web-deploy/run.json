@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r132b-release-bat-web-deploy",
+    "created_at":  "2026-12-05T06:44:25.4287054+00:00",
+    "objective":  "R132-B release-desktop.ps1 web and desktop release flow (main -\u003e main:release -\u003e tag)",
+    "acceptance_criteria":  [
+                                "132B-1: Push main then fast-forward main:release without --force; abort before tagging on fast-forward rejection",
+                                "132B-2: -DryRun reports all three pushes (main, main:release, tag) as would push without pushing",
+                                "132B-3: Completion message reports both production web (release) and desktop tag; existing version/tree checks preserved",
+                                "132B-4: Verify via -DryRun output, PowerShell Parser::ParseFile, and static review without real push"
+                            ],
+    "base_sha":  "1de7afa1141ca3c5922226f9890f2c0686d9c8a6",
+    "target_sha":  "72ead2b746b559925b1efccc170bc3fe0ba4e836",
+    "branch":  "collab/r132b-release-bat-web-deploy",
+    "worktree_path":  ".worktrees/r132b-release-bat-web-deploy",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
