@@ -17,12 +17,19 @@
 
 - **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
 - **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
-- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 Target *(Maker 기록)*. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
+- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
-| **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **1** | **`✅ DONE (SHA: 72ead2b746b559925b1efccc170bc3fe0ba4e836)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
+
+#### 📝 `r132b-release-bat-web-deploy` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
+
+- **Target SHA**: `72ead2b746b559925b1efccc170bc3fe0ba4e836` (브랜치 `collab/r132b-release-bat-web-deploy`, 원격 브랜치: push 안 함)
+- **변경 파일 (1개, 허용 범위 준수)**: `scripts/release-desktop.ps1` (`release.bat`·`src/**`·`sql/**`·`run.json` 무변경)
+- **구현 요약**: `git push origin main` 뒤 `git push origin main:release`(`--force` 미사용, 실패 시 태그 생성·push 전 원인 안내와 함께 중단) → `git tag` → `git push origin $tagName` 순서로 변경함. `-DryRun` 문구에서 `would push main, would push main:release, and would push tag` 3건을 모두 안내하고, 완료 메시지에 `production web (release)`와 태그를 함께 표시함.
+- **검증 결과 (워크트리 기준)**: PowerShell `[System.Management.Automation.Language.Parser]::ParseFile` `ParseErrors: 0`, `git diff --check` 통과. `-DryRun` 실행 시 워크트리 브랜치(`collab/r132b-release-bat-web-deploy`)가 `main`이 아니어서 기존 `main` 가드에서 정상 차단됨(실제 push 미실행; `main`에서의 `-DryRun` 출력은 Step 2 병합 검증에서 재확인 필요).
 
 #### 🧩 Run: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가 🐳)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-12-03 등록, Gemini 4 Hydrogen 지정 행을 Fallback 1로 수행)*
 
