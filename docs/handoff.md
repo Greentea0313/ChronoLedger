@@ -17,13 +17,21 @@
 
 - **워크트리·브랜치**: `.worktrees/r133-public-landing-page`, `collab/r133-public-landing-page` *(매니페스트 `artifacts/r133-public-landing-page/run.json`)*
 - **명세**: [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md) §1(`U1`~`U3`)·§2(`L1`~`L8`)·§3(`133-1`~`133-8`)·§4. 결정 커밋 `1315690`.
-- **리뷰 범위**: Base `a022f80a3d9f942ba536a0af56366ee577a57637` ↔ Step 1 Target *(Maker 기록)*. DB 변경 없음(🐳 불필요).
+- **리뷰 범위**: Base `a022f80a3d9f942ba536a0af56366ee577a57637` ↔ Step 1 `ba3cd37d154c8b8905fbc66c7a02a096b472006f`. DB 변경 없음(🐳 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`133-1`~`133-7`): `public/_redirects` `/` 리디렉션 제거(`L1`), `src/app/page.tsx` 정적 서버 랜딩+메타데이터+페인트 전 Tauri/세션 리디렉션 인라인 스크립트(`L2`~`L5`), `src/app/sitemap.ts` 루트 추가(`L6`), `public/sw.js` 오프라인 `/` 점검·필요 시 `SHELL_CACHE` 상향(`L7`), `scripts/check-public-pages.mjs` `out/index.html` 검사 추가(`L8`), `tsc`·`lint`·Vitest·`next build`(CSP 해시 포함)·`check-public-pages.mjs` 통과 | 명세 §2·§4. 허용: `src/app/page.tsx`(+`.test.tsx`, `src/components/landing/**`), `src/app/sitemap.ts`(+테스트), `public/_redirects`, `public/sw.js`(필요 시), `scripts/check-public-pages.mjs`, 루트 운영 문서 |
-| **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 데스크톱 시작·로그인 진입·CSP 해시 중점)·검증(`test.json`)·`main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r133-public-landing-page/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **1** | **`✅ DONE (SHA: ba3cd37d154c8b8905fbc66c7a02a096b472006f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`133-1`~`133-7`): `public/_redirects` `/` 리디렉션 제거(`L1`), `src/app/page.tsx` 정적 서버 랜딩+메타데이터+페인트 전 Tauri/세션 리디렉션 인라인 스크립트(`L2`~`L5`), `src/app/sitemap.ts` 루트 추가(`L6`), `public/sw.js` 오프라인 `/` 점검·필요 시 `SHELL_CACHE` 상향(`L7`), `scripts/check-public-pages.mjs` `out/index.html` 검사 추가(`L8`), `tsc`·`lint`·Vitest·`next build`(CSP 해시 포함)·`check-public-pages.mjs` 통과 | 명세 §2·§4. 허용: `src/app/page.tsx`(+`.test.tsx`, `src/components/landing/**`), `src/app/sitemap.ts`(+테스트), `public/_redirects`, `public/sw.js`(필요 시), `scripts/check-public-pages.mjs`, 루트 운영 문서 |
+| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 데스크톱 시작·로그인 진입·CSP 해시 중점)·검증(`test.json`)·`main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r133-public-landing-page/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **3** | **`⏳ WAITING`** | **사용자** | `release.bat` 배포 → `https://gacha-note.pages.dev/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드 확인 → Search Console `/` 색인 생성 요청·유효성 검사 재시작(`133-8`) | Step 2 병합 후 진행 |
+
+#### 📝 `r133-public-landing-page` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
+
+- **Target SHA**: `ba3cd37d154c8b8905fbc66c7a02a096b472006f` (브랜치 `collab/r133-public-landing-page`, 원격 브랜치: push 안 함)
+- **변경 파일 (10개, 허용 범위 준수)**: `src/app/page.tsx`·`.test.tsx`, `src/components/landing/landing-redirect.ts`·`.test.ts`, `src/app/sitemap.ts`·`.test.ts`, `public/_redirects`, `public/sw.js`·`src/components/pwa/sw.test.ts`, `scripts/check-public-pages.mjs` (`run.json` 무변경)
+- **구현 요약**: `public/_redirects`에서 `/  /auth  302`를 제거(`L1`)하고 `src/app/page.tsx`를 정적 서버 컴포넌트 랜딩(앱명 `<h1>`, 소개, 기능 4카드, `/games`·`/dashboard`·`/auth` 버튼 3개, 메타데이터·canonical)으로 교체함(`L2`~`L4`). `landing-redirect.ts`의 정적 인라인 스크립트로 Tauri(`__TAURI_INTERNALS__`)·Supabase 세션 키(`sb-*-auth-token`) 감지 시 페인트 전 `/dashboard`로 이동시키며(`L5`), `sitemap.ts` 첫 항목에 `${site}/`를 추가하고(`L6`) `public/sw.js` `SHELL_CACHE`를 `v11`로 올림(`L7`). `check-public-pages.mjs`에 `out/index.html` 및 `sitemap.xml` 루트 URL 수 검증을 추가함(`L8`).
+- **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `npx vitest run` 105개 파일 1,338개 테스트 전원 통과(`page.test.tsx` 2건·`landing-redirect.test.ts` 4건·`sitemap.test.ts`·`sw.test.ts` 포함), `npm run build` 정적 34/34 및 `postbuild` CSP 주입 29개 HTML 통과, `node scripts/check-public-pages.mjs` OK(14개 게임 페이지, `NEXT_PUBLIC_SITE_URL` 미설정으로 sitemap/canonical 검사는 건너뜀), `git diff --check` 통과.
+- **미검증·남은 작업**: 실제 브라우저·Tauri 데스크톱 화면 확인 및 Step 2 `Claude Opus (High)` 정적 리뷰·`main` 병합, Step 3 사용자 배포·Search Console 색인 요청임.
 
 #### 📐 `R133` 공개 랜딩 페이지(`/`) *(설계 완료 → Run 등록 완료, 2026-12-05)*
 
