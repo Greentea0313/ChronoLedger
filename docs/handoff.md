@@ -13,7 +13,16 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **현재 활성 Run 없음** *(직전 `R129` 마감 2026-12-05)*
+#### 📐 `R133` 공개 랜딩 페이지(`/`) *(설계 완료 → Run 등록 대기, 2026-12-05)*
+
+- **계기**: Search Console이 메인 주소를 「색인이 생성되었으나 robots.txt에 의해 차단됨」으로 표시함. `/`가 `/auth`로 302 이동하고 `robots.txt`가 `/auth`를 막기 때문임.
+- **명세**: [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md) §1(사용자 결정 U1~U3)·§2(L1~L8)·§3(인수 기준 133-1~133-8)·§4(Run 구성 권고). 결정 커밋 `1315690`.
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(사용자 직접 지시, 역할 확인: 범위 안 — Chief Architect Fallback 1, 설계만)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 3건(간단한 소개, 로그인 사용자 대시보드 이동, 데스크톱 랜딩 생략)으로 명세 작성 | `docs/r133-landing-page-spec.md` |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4대로 Run `r133-public-landing-page` 등록(격리 워크트리)·Maker(Gemini 4 Hydrogen `Medium`, Fallback Claude Sonnet `Medium`)·Reviewer(Claude Opus `High`, Fallback GPT Codex)·사용자 단계 배정 | Run 등록 대기 |
+
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 

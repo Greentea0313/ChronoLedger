@@ -92,6 +92,7 @@
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
   - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"·발견된 페이지 15로 바뀌었는지(제출 직후 "가져올 수 없음", 하루쯤 뒤 확인)
   - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
+- [ ] R133. [명세 확정 2026-12-05(Claude Opus `High`) · Run 등록 대기(Gemini 4 Hydrogen Orchestrator)] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 

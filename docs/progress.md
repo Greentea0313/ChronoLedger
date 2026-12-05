@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-12-05 (`R133` 랜딩 페이지 명세 — Claude Opus `High`, 직접 지시, 역할 확인: 범위 안(설계만))**: Search Console 메인 주소 「robots.txt 차단」 원인(`/`→`/auth` 302 + `/auth` 차단) 확인. 질문 카드 3건으로 공개 랜딩 페이지 명세 `docs/r133-landing-page-spec.md` 확정(결정 커밋 `1315690`). 다음: Gemini 4 Hydrogen Orchestrator가 Run 등록.
 - **2026-12-05 (`R129` 마감 — 사용자 확인 / 문서 마감 — Claude Opus `High`)**: 사용자가 로그아웃·타 기기 접속 시 게임 순서 유지까지 확인했다고 알림. `R129`를 직전 완료 Run으로 올리고 `R131` 기록을 `handoff-archive.md`로, to-do `R129`를 `to-do-archive.md`로 이관함. 활성 Run 없음.
 - **2026-12-05 (`R131` 마감 — 사용자 확인 / 문서 마감 — Claude Opus `High`)**: 사용자가 운영 DB 적용·확인 쿼리·배포(`desktop-v0.5.8` 포함)·지갑 `+N` 동작 확인까지 마쳤다고 알림. `R131`을 직전 완료 Run으로 올리고 `R132-B` 기록을 `handoff-archive.md`로, to-do `R131`을 `to-do-archive.md`로 이관함.
 - **2026-12-05 (`R132` 마감 — 사용자 설정 / 확인 — Claude Opus `High`)**: Cloudflare 프로덕션 분기 `release` 전환 후 `main` push(`f5b7c79`)가 Preview로만 배포되고 Production은 `dd72e3c` 유지됨. Preview 점검: `noindex` 헤더, canonical 운영 주소, VAPID 키 포함. 앞으로 운영 웹은 `release.bat`로만 배포됨. `R132` 기록은 보관 문서로 이관.
