@@ -1122,3 +1122,9 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - Cloudflare Pages 운영(Production) 브랜치를 `release`로 바꿈. `main` push는 Preview만 만들고, 운영 웹은 `release`를 `main`의 fast-forward로 갱신할 때만 배포됨. `release`에는 직접 커밋하지 않음.
 - 운영 배포는 `release.bat`가 웹·데스크톱을 함께 처리함(`main` push → `main:release` → 데스크톱 태그). 운영 DB 마이그레이션·Edge Function 재배포가 있으면 그보다 먼저 함.
 - 작업 모델의 배포 고지는 `🚀 배포 필요(웹·데스크톱)` 하나로 합침. CI 트리거에 `release`는 추가하지 않음.
+
+## 2026-12-05 결정 갱신 (공개 랜딩 페이지 `/`)
+
+- 상세 명세: [`docs/r133-landing-page-spec.md`](../r133-landing-page-spec.md). 계기는 Search Console의 메인 주소 「robots.txt에 의해 차단됨」 표시임.
+- 메인 주소 `/`를 로그인 화면으로 보내지 않고 공개 소개 페이지로 바꿈. 앱 이름·한 줄 소개·핵심 기능 4개·버튼 3개(게임 일정 둘러보기·게스트로 둘러보기·로그인)만 두고 스크린샷은 넣지 않음.
+- 이미 로그인한 사용자와 데스크톱 앱은 랜딩을 보지 않고 바로 대시보드로 이동함. `robots.txt`의 `/auth` 차단은 유지함.
