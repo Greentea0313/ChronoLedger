@@ -27,7 +27,7 @@
 | **3** | **`✅ DONE (SHA: f0c52047a1848628453c9d44fcb05df403565698, main 병합 501d335)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Gatekeeper: Base↔Target 통합 정적 리뷰(`review.json`, `SECURITY DEFINER` 잠금·원장 무결성 중점)·로컬 DB 2경로 재검증·전체 테스트·빌드(`test.json`)·통과 시 `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r131-wallet-delta-addition/**`, 루트 운영 문서. Maker(Codex·Neon)와 다른 모델 |
 | **4** | **`▶ READY`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R131_WALLET_ADD_BALANCE.sql` 적용·`sql/README.md` 확인 쿼리 → `git push origin main` 웹 배포 → 루트 `release.bat` 데스크톱 릴리스 → `+N` 추가·내역 배지 동작 확인 | Step 3 병합 후 안내함 |
 
-> **`R131` 다음 단계**: **사용자** Step 4 — ① SQL Editor에 `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql` 실행 후 `sql/README.md` R131 확인 쿼리 2개(제약 1행·정의에 `MANUAL_ADD` 포함 / `true, false, true, true`) ② `git push origin main` ③ `release.bat` ④ 지갑에서 `+N` 추가·수동 내역 `[추가]` 배지 확인. 확인 후 알려 주면 Run을 마감함.
+> **`R131` 다음 단계**: **사용자** Step 4 — ① SQL Editor에 `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql` 실행 후 `sql/README.md` R131 확인 쿼리 2개(제약 1행·정의에 `MANUAL_ADD` 포함 / `true, false, true, true`) ② `git push origin main` ③ `release.bat` ④ 지갑에서 `+N` 추가·수동 내역 `[추가]` 배지 확인. 확인 후 알려 주면 Run을 마감함. *(R132 설정(Production branch `release`)을 마친 뒤라면 ②·③ 다음에 `git push origin main:release`도 실행해야 운영 웹에 반영됨 — `R132-B` 병합 후에는 `release.bat`가 처리함)*
 
 #### 📝 `r131-wallet-delta-addition` Step 3 완료 기록 (Claude Opus `High`, 2026-12-03)
 
@@ -102,7 +102,9 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`📐 SPEC_NEEDED`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`대로 배포 흐름 규칙을 확정하고 관련 규칙·문서(`CLAUDE.md`·`AGENTS.md`·`docs/desktop-release.md` §1.1·§3 절차, `docs/architecture.md` 배포 절, `docs/known-pitfalls.md`)를 갱신함. 완료 후 사용자 단계 안내를 남기고 이 행을 `✅ DONE`으로 바꿈 | 규칙·문서 갱신 커밋, 사용자 수행 단계 안내 |
+| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 질문 카드 2건(U2 `release.bat`가 웹·데스크톱 함께 배포, U3 고지 `🚀 배포 필요(웹·데스크톱)` 통합)으로 명세 [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) 확정(결정 커밋 `8f219af`). 규칙·문서 갱신: `CLAUDE.md`·`AGENTS.md`·`handoff`·`chronoledger-docs-closeout` 스킬·`docs/desktop-release.md` §1.1·§2(2.1 `release` 규칙·2.2 Preview·2.3 첫 설정)·`docs/architecture.md`·`docs/known-pitfalls.md` #58~60 | CI에 `release` 미추가(D5). `release.bat` 변경은 후속 `R132-B`(명세 §4) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4로 Run `R132-B`(`release.bat`가 `main` push → `main:release` → 태그 순서로 배포, fast-forward 거부 시 태그 중단, `-DryRun` 안내) 등록·Maker/Reviewer 배정 | 권고: Maker Gemini 4 Hydrogen `Medium`(Fallback Claude Sonnet `Medium`), Reviewer Claude Opus `High`(Fallback GPT Codex) |
+| **3** | **`▶ READY`** | **사용자** | `Cloudflare·Supabase 설정 (1회)` | 명세 §3: ① `git push origin main:release` ② Pages Production branch를 `release`로 변경 ③ Preview 환경 변수 4개 확인 ④ (Preview 로그인 시) Supabase Redirect URLs에 Preview 주소 추가 ⑤ `main` push 후 Preview URL 생성·운영 주소 불변 확인 | `R132-B`와 독립. 이 설정 전까지는 `main` push가 운영에 배포됨 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-05` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 

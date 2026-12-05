@@ -26,7 +26,7 @@ Run these steps immediately, without clarifying questions:
    - merge into `main` → `🔄 IN_PROGRESS (main 병합 <sha>, 재검증·문서 마감 남음)`.
    One status line is enough; the full record still comes in step 9.
 8. **Baton touch**: when done, set your row to `✅ DONE (SHA: <sha>)` and the next `⏳ WAITING` row to `▶ READY`. On an unresolvable blocker set `🛑 BLOCKED` and report.
-9. **Close out docs** with the `chronoledger-docs-closeout` skill, then report: what was done, verification evidence, the desktop release notice when the step put a release-requiring change on `main` (closeout §3, `docs/desktop-release.md` §1.1), and the next model (with fallbacks and target reasoning level, adding `"도구에서 High 선택"` when the target level is `High` or `XHigh`) to call with `"인수인계 문서를 확인해"`.
+9. **Close out docs** with the `chronoledger-docs-closeout` skill, then report: what was done, verification evidence, the deploy notice `🚀 배포 필요(웹·데스크톱)` when the step put a release-requiring change on `main` (closeout §3, `docs/desktop-release.md` §1.1), and the next model (with fallbacks and target reasoning level, adding `"도구에서 High 선택"` when the target level is `High` or `XHigh`) to call with `"인수인계 문서를 확인해"`.
 
 ## 2. Docker Desktop precheck
 

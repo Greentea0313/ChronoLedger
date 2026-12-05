@@ -1,6 +1,6 @@
-# 데스크톱 릴리스 절차 (desktop-release.md)
+# 배포·데스크톱 릴리스 절차 (desktop-release.md)
 
-Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 결정 근거는 [`r110-desktop-auto-update-spec.md`](r110-desktop-auto-update-spec.md) 참조.
+운영 웹(`release` 브랜치)과 Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 웹 배포 거름망 결정은 [`r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) 참조. 결정 근거는 [`r110-desktop-auto-update-spec.md`](r110-desktop-auto-update-spec.md) 참조.
 
 ## 1. 구성 요약
 
@@ -9,30 +9,51 @@ Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 결
 - GitHub Secrets 5개(**Settings → Secrets and variables → Actions → Repository secrets**, Codespaces secrets는 Actions에서 읽히지 않음): `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
 - 번들은 NSIS 단일. GitHub Release는 데스크톱 전용으로만 사용함(다른 Release를 만들면 `latest`가 바뀜).
 
-### 1.1 릴리스가 필요한 변경 (판정 기준)
+### 1.1 배포가 필요한 변경 (판정 기준)
 
-설치본은 웹 빌드 결과(`frontendDist: ../out`)를 그대로 담음. 그래서 `main` push는 웹에만 배포되고, 데스크톱 사용자는 새 릴리스(§2)를 받아야 같은 변경을 봄.
+- `main` push는 Cloudflare Pages **Preview**(`main.<Pages 프로젝트>.pages.dev`)만 만듦. 운영 웹은 Production branch인 `release`가 갱신될 때 배포됨(R132).
+- 설치본은 웹 빌드 결과(`frontendDist: ../out`)를 그대로 담으므로, 운영 웹과 데스크톱 모두 릴리스(§2)를 해야 사용자에게 변경이 보임.
 
-- **릴리스 필요**: 빌드 결과나 Rust 앱을 바꾸는 변경
+- **배포 필요**: 빌드 결과나 Rust 앱을 바꾸는 변경
   - `src/**`(테스트 파일 `*.test.*`만 바뀐 경우 제외), `public/**`, `src-tauri/**`
   - `next.config.mjs`, `tailwind.config.ts`, `postcss.config.*`, `scripts/inject-csp.mjs`
   - `package.json`·`package-lock.json`의 런타임 의존성 변경
-- **릴리스 불필요**: `docs/**`, `artifacts/**`, `.agents/**`·`.claude/**`·`AGENTS.md`·`CLAUDE.md`, `sql/**`(운영 DB 적용만 필요), `supabase/functions/**`(Edge Function 재배포만 필요), `scripts/ops/**`·`scripts/collaboration/**`, `.github/workflows/**`, 테스트 파일만 바뀐 경우
+- **배포 불필요**: `docs/**`, `artifacts/**`, `.agents/**`·`.claude/**`·`AGENTS.md`·`CLAUDE.md`, `sql/**`(운영 DB 적용만 필요), `supabase/functions/**`(Edge Function 재배포만 필요), `scripts/ops/**`·`scripts/collaboration/**`, `.github/workflows/**`, 테스트 파일만 바뀐 경우
 - **아직 릴리스하지 않은 변경 확인**: 마지막 데스크톱 태그 이후 위 경로가 바뀌었는지 봄.
 
   ```powershell
   git diff --name-only (git describe --tags --abbrev=0 --match "desktop-v*") HEAD -- src public src-tauri next.config.mjs tailwind.config.ts scripts/inject-csp.mjs package.json package-lock.json
   ```
 
-- **알림 규칙**: 릴리스가 필요한 변경을 커밋한 작업자는 최종 보고에 `🖥️ 데스크톱 릴리스 필요`와 이유(바뀐 영역)만 적음. 버전·절차는 적지 않음 — 사용자가 루트의 `release.bat`(`scripts/release-desktop.ps1`)으로 릴리스함. 여러 커밋이 쌓여도 릴리스는 한 번이면 됨.
+- **알림 규칙**: 배포가 필요한 변경을 커밋한 작업자는 최종 보고에 `🚀 배포 필요(웹·데스크톱)`와 이유(바뀐 영역)만 적음. 버전·절차는 적지 않음 — 사용자가 루트의 `release.bat`(`scripts/release-desktop.ps1`)으로 웹·데스크톱을 함께 배포함. 여러 커밋이 쌓여도 배포는 한 번이면 됨. SQL·Edge Function만 바뀐 단계는 기존처럼 운영 적용·재배포만 안내함.
 
-## 2. 새 버전 릴리스
+## 2. 새 버전 릴리스 (웹·데스크톱 함께)
 
-1. DB 마이그레이션이 있으면 운영에 먼저 적용함.
-2. `package.json`과 `src-tauri/Cargo.toml`의 `version`을 같은 값으로 올림(`tauri.conf.json`은 `package.json`을 참조).
-3. `main`에 push함(웹 배포).
-4. 그 커밋에 태그 `desktop-vX.Y.Z`를 붙여 push함. 태그·`package.json`·`Cargo.toml` 버전이 다르면 워크플로가 빌드 전에 실패함.
-5. Actions 성공 후 Release에 NSIS 설치본·`.sig`·`latest.json`이 있는지 확인함.
+1. 운영 DB 마이그레이션·확인 쿼리가 있으면 먼저 적용하고, Edge Function 변경이 있으면 재배포함.
+2. 루트 `release.bat`을 실행함. `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock` 버전을 올려 커밋함(`tauri.conf.json`은 `package.json`을 참조).
+3. `main`을 push함(Preview 빌드).
+4. `git push origin main:release`로 `release`를 fast-forward함(운영 웹 배포). *(R132-B 병합 전까지는 `release.bat`가 이 단계를 하지 않으므로 직접 실행함)*
+5. 그 커밋에 태그 `desktop-vX.Y.Z`를 붙여 push함. 태그·`package.json`·`Cargo.toml` 버전이 다르면 워크플로가 빌드 전에 실패함.
+6. Actions 성공 후 Release에 NSIS 설치본·`.sig`·`latest.json`이 있는지, Cloudflare Pages Production 배포가 `release` 커밋으로 끝났는지 확인함.
+
+### 2.1 `release` 브랜치 규칙 (R132)
+
+- `release`는 `main`의 fast-forward로만 갱신함. `release`에 직접 커밋하거나 `--force`로 push하지 않음. 급한 수정도 `main`에 먼저 커밋한 뒤 보냄.
+- 데스크톱 릴리스 없이 웹만 내보낼 때는 `git push origin main:release`만 실행함.
+- CI는 `main`·PR에서만 돌고 `release`에는 추가하지 않음(이미 `main`에서 통과한 커밋만 올라감).
+
+### 2.2 Preview 환경 (R132)
+
+- Cloudflare Pages Settings → Environment variables의 **Preview** 탭에도 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY`·`NEXT_PUBLIC_VAPID_PUBLIC_KEY`·`NEXT_PUBLIC_SITE_URL`(운영 주소 그대로)을 넣음. 공개 게임 페이지가 빌드 중 Supabase를 조회하므로 Supabase 값이 없으면 Preview 빌드가 실패함.
+- Preview도 운영 Supabase를 씀. Preview에서 로그인하면 실제 데이터가 바뀜.
+- Preview에서 Google 로그인을 쓰려면 Supabase Authentication → URL Configuration → Redirect URLs에 `https://main.<Pages 프로젝트>.pages.dev/**`를 추가함. 없으면 로그인 후 운영 주소로 돌아감.
+
+### 2.3 첫 설정 (사용자, 1회)
+
+1. `git push origin main:release`로 `release` 브랜치를 만듦.
+2. Cloudflare Pages → Settings → Builds & deployments → Branch control에서 Production branch를 `release`로 바꿈.
+3. Preview 환경 변수(§2.2)를 확인함.
+4. `main`에 push해 Preview URL이 생기고 운영 주소는 그대로인지 확인함. 2단계 전까지는 `main` push가 운영에 배포됨.
 
 ## 3. 첫 설치 (0.1.0 → 0.2.0 전환)
 

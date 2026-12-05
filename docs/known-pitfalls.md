@@ -219,3 +219,18 @@
    - 증상: 모달 안 `CustomSelect`·`TimePicker` 목록이 마우스 휠·터치로 스크롤되지 않음(스크롤바 끌기·방향키는 됨). 단위 테스트는 휠 이벤트를 쏘지 않아 통과함(`R130A-REV-001`).
    - 원인: Radix `Dialog` 1.2.0은 `DialogOverlay`를 `react-remove-scroll`로 감싸고 `DialogContent`만 샤드로 등록함. 직접 만든 포털은 React 트리상 `Content` 자식이어도 DOM상 샤드 밖이라 문서 리스너가 `wheel`·`touchmove`를 `preventDefault`함. 외부 클릭·포커스 판정(`DismissableLayer`)은 React 트리를 따르므로 영향 없음.
    - 방어책: 포털 팝오버 루트에서 `wheel`·`touchmove` 전파를 막아 문서 리스너에 닿지 않게 함. `Dialog` 안에서 `WheelEvent`를 쏘고 `defaultPrevented=false`를 단언하는 테스트로 고정함.
+
+58. **`main` push 후에도 운영 웹에 변경이 없음 (R132)**
+   - 증상: `main`을 push했는데 운영 주소에는 예전 화면이 보임.
+   - 원인: Cloudflare Pages 운영 브랜치가 `release`라서 `main` push는 Preview(`main.<Pages 프로젝트>.pages.dev`)만 만듦.
+   - 방어책: 운영 반영은 `release.bat`(또는 웹만 낼 때 `git push origin main:release`)로 함. 운영 재현 보고를 받으면 `git merge-base --is-ancestor <수정 SHA> origin/release`로 운영 포함 여부부터 확인함.
+
+59. **Preview 빌드 실패 또는 Preview 로그인 후 운영으로 이동 (R132)**
+   - 증상: `main` push의 Preview 빌드가 공개 게임 페이지 단계에서 실패하거나, Preview에서 Google 로그인하면 운영 주소로 돌아감.
+   - 원인: Cloudflare Pages 환경 변수는 Production·Preview가 따로라 Preview에 `NEXT_PUBLIC_SUPABASE_*`가 없거나, Supabase Auth Redirect URLs에 Preview 주소가 없음.
+   - 방어책: Preview 탭에 운영과 같은 `NEXT_PUBLIC_*` 4개를 넣고, Preview 로그인이 필요하면 Redirect URLs에 `https://main.<Pages 프로젝트>.pages.dev/**`를 추가함(`docs/desktop-release.md` §2.2).
+
+60. **`release`가 `main`과 갈라져 fast-forward 거부 (R132)**
+   - 증상: `git push origin main:release`가 non-fast-forward로 거부됨.
+   - 원인: `release`에 직접 커밋했거나 다른 PC에서 더 앞선 `main`을 `release`로 보낸 뒤 로컬 `main`이 뒤처짐.
+   - 방어책: `release`에 직접 커밋하지 않음. 거부되면 `--force` 대신 `git fetch origin` 후 `main`을 최신으로 맞춰 다시 보냄. 직접 커밋이 있었다면 그 커밋을 `main`에 옮긴 뒤 보냄.

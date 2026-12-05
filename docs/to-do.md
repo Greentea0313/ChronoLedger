@@ -110,6 +110,9 @@
 
 > 근거: [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md). 실행 순서: 현재 진행 중인 R13 UI Run(`r13-phase13-2-and-13-3-ui`)을 1순위로 완수·병합한 직후, **차기 Run 1(`R32 + R34`)** → **차기 Run 2(`R33`)** 순으로 착수함.
 
+- [ ] R132. [명세 확정 2026-12-05(Claude Opus `High`) · 규칙·문서 갱신 완료 · 후속 `R132-B` 등록 대기] 웹 배포 거름망: Cloudflare Pages 운영 브랜치 `release`, `main` push는 Preview, `release.bat`가 웹·데스크톱 함께 배포 — [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md)
+  - [ ] 사용자 설정(1회): `release` 브랜치 생성, Pages Production branch를 `release`로 변경, Preview 환경 변수 확인(명세 §3)
+  - [ ] `R132-B`: `release.bat`(`scripts/release-desktop.ps1`)에 `main:release` fast-forward push 추가(명세 §4)
 - [x] R75. [Run `r75-r64-tests-readme` 완료·`main` 병합 `35d43b6`(2026-11-26, 리뷰 P4 2건 비차단, 🐳 로컬 `TESTS.sql` 54개 2회 PASS) · 후속 · 우선 낮음 · ②·③ 완료(2026-11-19) / ①·④ 남음(Docker 필요)] ① `sql/tests/TESTS.sql` R64 블록에 명세 §7 누락 시나리오 추가(일반 사용자 쓰기 거부, `users.role` 관리자·JWT 없음 쓰기 거부, 비승인 게임 조회 차단·관리자 조회, 잘못된 `axis_key`·빈 옵션·없는 축, 축 삭제·순서 변경 유지·게임 삭제 CASCADE, `updated_at` 갱신, 메시지 단위 검증) 후 임시 DB에서 실행 ② [x] 관리자 아이콘 삭제를 `.delete().select()`로 바꿔 0행이면 실패 표시 ③ [x] 템플릿 저장 후 아이콘 재조회를 취소 가능한 effect(`iconRefreshTick`)로 통합 ④ `sql/README.md`에 아이콘 수정은 upsert 사용 안내 1줄 (DB 스키마 변경 없음, 담당: GPT Codex(①·④))
   - [ ] R75-REV-001·002. [① 완료·Run `p4-followups-r107c-r109-r75` `main` 병합 `ac752b6`(2026-11-26) · ② 보류(비승인 게임 상태 도입 시) · P4 · 선택 후속 · 리뷰 `artifacts/r75-r64-tests-readme/iteration-01/review.json`] ① `sql/tests/TESTS.sql` R64 블록의 잘못된 `axis_key`·빈 옵션 음성 케이스를 트리거 메시지와 CHECK 이름 중 한쪽으로 고정해 개별 방어선 회귀를 잡도록 보완, ② 비승인 게임 0행 조회는 현재 `games_status_check`로 도달 불가이므로 비승인 상태가 도입될 때 동작 기반 테스트로 교체(DB 변경 없음).
 - [ ] R90. [⏸️ 잠정 보류 (2026-11-16 사용자 지시, 사용자가 직접 호출할 때만 재개) · `r90-dcinside-crawling-opus-review` 검증 완료] 디시인사이드 게임별 갤러리 공식 탭(`gall.dcinside.com/.../board/lists/?id=...&search_head=...`) 기반 일정 후보 반자동 수집(`schedule_candidates`) 및 관리자 후보 검토 UI 구현:
