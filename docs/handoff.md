@@ -13,6 +13,17 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 🧩 Run: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포 흐름)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-05 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
+- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
+- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 Target *(Maker 기록)*. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
+
 #### 🧩 Run: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가 🐳)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-12-03 등록, Gemini 4 Hydrogen 지정 행을 Fallback 1로 수행)*
 
 - **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*
@@ -103,7 +114,7 @@
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 질문 카드 2건(U2 `release.bat`가 웹·데스크톱 함께 배포, U3 고지 `🚀 배포 필요(웹·데스크톱)` 통합)으로 명세 [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) 확정(결정 커밋 `8f219af`). 규칙·문서 갱신: `CLAUDE.md`·`AGENTS.md`·`handoff`·`chronoledger-docs-closeout` 스킬·`docs/desktop-release.md` §1.1·§2(2.1 `release` 규칙·2.2 Preview·2.3 첫 설정)·`docs/architecture.md`·`docs/known-pitfalls.md` #58~60 | CI에 `release` 미추가(D5). `release.bat` 변경은 후속 `R132-B`(명세 §4) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4로 Run `R132-B`(`release.bat`가 `main` push → `main:release` → 태그 순서로 배포, fast-forward 거부 시 태그 중단, `-DryRun` 안내) 등록·Maker/Reviewer 배정 | 권고: Maker Gemini 4 Hydrogen `Medium`(Fallback Claude Sonnet `Medium`), Reviewer Claude Opus `High`(Fallback GPT Codex) |
+| **2** | **`✅ DONE (2026-12-05, Run r132b-release-bat-web-deploy 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4로 Run `R132-B`(`release.bat`가 `main` push → `main:release` → 태그 순서로 배포, fast-forward 거부 시 태그 중단, `-DryRun` 안내) 등록·Maker/Reviewer 배정 | `r132b-release-bat-web-deploy` 등록 완료 (Maker: Gemini 4 Hydrogen `Medium`, Reviewer: Claude Opus `High`) |
 | **3** | **`▶ READY`** | **사용자** | `Cloudflare·Supabase 설정 (1회)` | 명세 §3: ① `git push origin main:release` ② Pages Production branch를 `release`로 변경 ③ Preview 환경 변수 4개 확인 ④ (Preview 로그인 시) Supabase Redirect URLs에 Preview 주소 추가 ⑤ `main` push 후 Preview URL 생성·운영 주소 불변 확인 | `R132-B`와 독립. 이 설정 전까지는 `main` push가 운영에 배포됨 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-05` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
