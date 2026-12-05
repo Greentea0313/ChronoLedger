@@ -1144,7 +1144,15 @@ describe("ExpenseModal presets (R102)", () => {
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true })
   })
 
-  const chips = () => screen.queryAllByTestId("expense-preset-chip")
+  const presetSelect = () => screen.queryByRole("combobox", { name: "자주 쓰는 과금 프리셋 선택" })
+
+  const selectPresetOption = async (labelPrefix: string) => {
+    const trigger = await screen.findByRole("combobox", { name: "자주 쓰는 과금 프리셋 선택" })
+    fireEvent.click(trigger)
+    const option = screen.getAllByRole("option").find((opt) => opt.textContent?.startsWith(labelPrefix))
+    expect(option).toBeTruthy()
+    fireEvent.click(option!)
+  }
 
   async function openWith(presets: unknown[]) {
     presetResult.current = { data: presets, error: null }
@@ -1155,9 +1163,10 @@ describe("ExpenseModal presets (R102)", () => {
   it("loads the user's presets in sort order for a new registration", async () => {
     await openWith([preset({ id: "c1", game_id: null, title: "커피" })])
 
-    await waitFor(() => expect(chips()).toHaveLength(1))
+    await waitFor(() => expect(presetSelect()).toBeTruthy())
     expect(from).toHaveBeenCalledWith("user_expense_presets")
-    expect(screen.getByRole("button", { name: "커피 프리셋 적용" })).toBeTruthy()
+    fireEvent.click(presetSelect()!)
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["커피 (11,000원)"])
   })
 
   it("shows common presets and the selected game's presets only", async () => {
@@ -1166,19 +1175,25 @@ describe("ExpenseModal presets (R102)", () => {
       preset({ id: "g1p", game_id: "g1", title: "게임1 패스" }),
       preset({ id: "g2p", game_id: "g2", title: "게임2 패스" }),
     ])
-    await waitFor(() => expect(chips()).toHaveLength(1))
-    expect(screen.queryByRole("button", { name: "게임1 패스 프리셋 적용" })).toBeNull()
+    await waitFor(() => expect(presetSelect()).toBeTruthy())
+    fireEvent.click(presetSelect()!)
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["공통 커피 (11,000원)"])
+    fireEvent.click(presetSelect()!)
 
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await waitFor(() => expect(chips()).toHaveLength(2))
-    expect(screen.getByRole("button", { name: "게임1 패스 프리셋 적용" })).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "게임2 패스 프리셋 적용" })).toBeNull()
+    fireEvent.click(presetSelect()!)
+    await waitFor(() => {
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+        "공통 커피 (11,000원)",
+        "게임1 패스 (11,000원)",
+      ])
+    })
   })
 
-  it("fills every form field when a preset chip is clicked", async () => {
+  it("fills every form field when a preset is selected from the dropdown", async () => {
     await openWith([preset()])
     fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    fireEvent.click(await screen.findByRole("button", { name: "월간 패스 프리셋 적용" }))
+    await selectPresetOption("월간 패스")
 
     expect((screen.getByLabelText("항목명") as HTMLInputElement).value).toBe("월간 패스")
     expect((screen.getByLabelText("카테고리") as HTMLSelectElement).value).toBe("게임")
@@ -1190,7 +1205,7 @@ describe("ExpenseModal presets (R102)", () => {
 
   it("applies a non-game preset by clearing the game and using OTHER platform", async () => {
     await openWith([preset({ id: "food", title: "점심", category: "식비", game_id: null, original_price: 9000, payment_method: "WALLET", point_platform: null, deduct_from_asset: true })])
-    fireEvent.click(await screen.findByRole("button", { name: "점심 프리셋 적용" }))
+    await selectPresetOption("점심")
 
     expect((screen.getByLabelText("카테고리") as HTMLSelectElement).value).toBe("식비")
     expect(screen.queryByLabelText("게임")).toBeNull()
@@ -1198,26 +1213,29 @@ describe("ExpenseModal presets (R102)", () => {
     expect((screen.getByLabelText("결제 플랫폼") as HTMLSelectElement).value).toBe("OTHER")
   })
 
-  it("deletes a preset with the x button and removes its chip", async () => {
+  it("deletes the selected preset with the delete button", async () => {
     await openWith([preset({ id: "c1", game_id: null, title: "커피" })])
+    await selectPresetOption("커피")
     fireEvent.click(await screen.findByRole("button", { name: "커피 프리셋 삭제" }))
 
-    await waitFor(() => expect(chips()).toHaveLength(0))
+    await waitFor(() => expect(presetSelect()).toBeNull())
     expect(presetDelete).toHaveBeenCalledTimes(1)
     expect(presetDelete.mock.results[0].value.eq).toHaveBeenCalledWith("id", "c1")
   })
 
-  it("keeps the chip and shows an error when deleting fails", async () => {
+  it("keeps the preset and shows an error when deleting fails", async () => {
     presetDelete.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: { message: "denied" } }) })
     await openWith([preset({ id: "c1", game_id: null, title: "커피" })])
+    await selectPresetOption("커피")
     fireEvent.click(await screen.findByRole("button", { name: "커피 프리셋 삭제" }))
 
     expect((await screen.findByRole("alert")).textContent).toContain("프리셋을 삭제하지 못했습니다")
-    expect(chips()).toHaveLength(1)
+    expect(presetSelect()).toBeTruthy()
   })
 
   it("blocks deleting while offline", async () => {
     await openWith([preset({ id: "c1", game_id: null, title: "커피" })])
+    await selectPresetOption("커피")
     const remove = await screen.findByRole("button", { name: "커피 프리셋 삭제" })
     Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true })
     fireEvent.click(remove)
@@ -1226,7 +1244,7 @@ describe("ExpenseModal presets (R102)", () => {
     expect(presetDelete).not.toHaveBeenCalled()
   })
 
-  it("saves the current input as a preset and refreshes the chips", async () => {
+  it("saves the current input as a preset and refreshes the dropdown", async () => {
     await openWith([])
     fireEvent.change(screen.getByLabelText("카테고리"), { target: { value: "식비" } })
     fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "  점심  " } })
@@ -1248,7 +1266,7 @@ describe("ExpenseModal presets (R102)", () => {
       sort_order: 0,
     })
     expect(await screen.findByText("프리셋을 저장했습니다.")).toBeTruthy()
-    await waitFor(() => expect(chips()).toHaveLength(1))
+    await waitFor(() => expect(presetSelect()).toBeTruthy())
   })
 
   it("stores the selected game and store platform for a game preset", async () => {

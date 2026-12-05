@@ -208,6 +208,7 @@ export function ExpenseModal({
   const [isEarnedPointsManual, setIsEarnedPointsManual] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selectedPresetId, setSelectedPresetId] = useState("")
   const isEditMode = Boolean(editingExpense)
   const isPlannedPayment = Boolean(plannedExpense && !isEditMode)
   const pendingExpenseId = useRef<string | null>(null)
@@ -399,6 +400,7 @@ export function ExpenseModal({
   }, [open, userId, isNewRegistration])
 
   const visiblePresets = presets.filter((preset) => preset.game_id === null || preset.game_id === gameId)
+  const selectedPreset = visiblePresets.find((preset) => preset.id === selectedPresetId) ?? null
 
   const applyPreset = (preset: ExpensePreset) => {
     setPresetMessage(null)
@@ -907,30 +909,34 @@ export function ExpenseModal({
                 </Button>
               </div>
               {visiblePresets.length > 0 ? (
-                <ul className="flex flex-wrap gap-1.5">
-                  {visiblePresets.map((preset) => (
-                    <li key={preset.id} data-testid="expense-preset-chip" className="inline-flex items-center overflow-hidden rounded-full border border-line bg-surface text-xs">
-                      <button
-                        type="button"
-                        onClick={() => applyPreset(preset)}
-                        aria-label={`${preset.title} 프리셋 적용`}
-                        className="max-w-[12rem] truncate px-2.5 py-1 text-content hover:bg-surface-2"
-                      >
-                        {preset.title}
-                        <span className="ml-1 text-content-muted">{`${preset.original_price.toLocaleString()}원`}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeletePreset(preset)}
-                        disabled={deletingPresetId !== null}
-                        aria-label={`${preset.title} 프리셋 삭제`}
-                        className="border-l border-line px-1.5 py-1 text-content-muted hover:bg-surface-2 hover:text-danger disabled:opacity-50"
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex items-center gap-1.5">
+                  <CustomSelect
+                    aria-label="자주 쓰는 과금 프리셋 선택"
+                    size="sm"
+                    value={selectedPreset?.id ?? ""}
+                    placeholder="프리셋 선택..."
+                    onValueChange={(nextId) => {
+                      setSelectedPresetId(nextId)
+                      const found = visiblePresets.find((preset) => preset.id === nextId)
+                      if (found) applyPreset(found)
+                    }}
+                    options={visiblePresets.map((preset) => ({
+                      value: preset.id,
+                      label: `${preset.title} (${preset.original_price.toLocaleString()}원)`,
+                    }))}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => selectedPreset && void handleDeletePreset(selectedPreset)}
+                    disabled={!selectedPreset || deletingPresetId !== null}
+                    aria-label={selectedPreset ? `${selectedPreset.title} 프리셋 삭제` : "선택된 프리셋 삭제"}
+                    className="h-8 shrink-0 px-2.5 text-xs text-content-secondary hover:text-danger"
+                  >
+                    삭제
+                  </Button>
+                </div>
               ) : (
                 <p className="text-[11px] text-content-muted">저장된 프리셋이 없습니다. 항목을 입력한 뒤 [프리셋 저장]으로 등록해 보세요.</p>
               )}
