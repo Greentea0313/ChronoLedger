@@ -22,7 +22,9 @@
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: ba3cd37d154c8b8905fbc66c7a02a096b472006f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`133-1`~`133-7`): `public/_redirects` `/` 리디렉션 제거(`L1`), `src/app/page.tsx` 정적 서버 랜딩+메타데이터+페인트 전 Tauri/세션 리디렉션 인라인 스크립트(`L2`~`L5`), `src/app/sitemap.ts` 루트 추가(`L6`), `public/sw.js` 오프라인 `/` 점검·필요 시 `SHELL_CACHE` 상향(`L7`), `scripts/check-public-pages.mjs` `out/index.html` 검사 추가(`L8`), `tsc`·`lint`·Vitest·`next build`(CSP 해시 포함)·`check-public-pages.mjs` 통과 | 명세 §2·§4. 허용: `src/app/page.tsx`(+`.test.tsx`, `src/components/landing/**`), `src/app/sitemap.ts`(+테스트), `public/_redirects`, `public/sw.js`(필요 시), `scripts/check-public-pages.mjs`, 루트 운영 문서 |
-| **2** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 데스크톱 시작·로그인 진입·CSP 해시 중점)·검증(`test.json`)·`main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r133-public-landing-page/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **2** | **`✅ DONE (Iteration 01 리뷰, findings · 산출물 9b0ade4, 병합 보류)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 데스크톱 시작·로그인 진입·CSP 해시 중점)·검증(`test.json`)·`main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r133-public-landing-page/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **1-2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker Iteration 02: `R133-REV-001`(P3, 필수) 첫 버튼 `text-on-primary` → `text-primary-foreground`(Tailwind에 없는 클래스라 글자색이 적용되지 않음), `R133-REV-002`(P4, 선택) 테스트가 배포되는 `LANDING_REDIRECT_SCRIPT` 문자열 자체를 가짜 window로 실행해 검증. 라이트·다크 390/900/1280 버튼 대비 확인, `tsc`·`lint`·Vitest·`next build`·`check-public-pages.mjs` 재통과 | 허용: Step 1과 같음. 근거 `artifacts/r133-public-landing-page/iteration-01/review.json`. Target SHA를 이 행에 기록 |
+| **2-2** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer Iteration 02: Base `a022f80` ↔ Iteration 02 Target 재리뷰(`iteration-02/review.json`·`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | Step 1-2 완료 후 |
 | **3** | **`⏳ WAITING`** | **사용자** | `release.bat` 배포 → `https://gacha-note.pages.dev/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드 확인 → Search Console `/` 색인 생성 요청·유효성 검사 재시작(`133-8`) | Step 2 병합 후 진행 |
 
 #### 📝 `r133-public-landing-page` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
@@ -32,6 +34,14 @@
 - **구현 요약**: `public/_redirects`에서 `/  /auth  302`를 제거(`L1`)하고 `src/app/page.tsx`를 정적 서버 컴포넌트 랜딩(앱명 `<h1>`, 소개, 기능 4카드, `/games`·`/dashboard`·`/auth` 버튼 3개, 메타데이터·canonical)으로 교체함(`L2`~`L4`). `landing-redirect.ts`의 정적 인라인 스크립트로 Tauri(`__TAURI_INTERNALS__`)·Supabase 세션 키(`sb-*-auth-token`) 감지 시 페인트 전 `/dashboard`로 이동시키며(`L5`), `sitemap.ts` 첫 항목에 `${site}/`를 추가하고(`L6`) `public/sw.js` `SHELL_CACHE`를 `v11`로 올림(`L7`). `check-public-pages.mjs`에 `out/index.html` 및 `sitemap.xml` 루트 URL 수 검증을 추가함(`L8`).
 - **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `npx vitest run` 105개 파일 1,338개 테스트 전원 통과(`page.test.tsx` 2건·`landing-redirect.test.ts` 4건·`sitemap.test.ts`·`sw.test.ts` 포함), `npm run build` 정적 34/34 및 `postbuild` CSP 주입 29개 HTML 통과, `node scripts/check-public-pages.mjs` OK(14개 게임 페이지, `NEXT_PUBLIC_SITE_URL` 미설정으로 sitemap/canonical 검사는 건너뜀), `git diff --check` 통과.
 - **미검증·남은 작업**: 실제 브라우저·Tauri 데스크톱 화면 확인 및 Step 2 `Claude Opus (High)` 정적 리뷰·`main` 병합, Step 3 사용자 배포·Search Console 색인 요청임.
+
+#### 📝 `r133-public-landing-page` Step 2 Iteration 01 리뷰 기록 (Claude Opus `High`, 2026-12-05)
+
+- **범위**: Base `a022f80` ↔ Target `ba3cd37`(10개 파일). 산출물 `9b0ade4`(`review.json` `findings`, `test.json` `failed`, `run.json` `target_sha` 기입). **병합 보류**.
+- **통과한 부분**: `/` 리디렉션 제거, 정적 랜딩(`<h1>가챠노트</h1>`·버튼 3개·기능 4개·메타데이터), 인라인 스크립트가 `<h1>` 앞에 있고 해시가 `out/index.html` CSP에 들어감(직접 계산해 확인), `meta refresh` 없음, sitemap 루트 추가, `SHELL_CACHE` `v11`, 앱 안에 `/`로 가는 링크 없음(클라이언트 이동으로 랜딩이 뜨는 경로 없음). `tsc`·`lint`·Vitest 105파일 1,338개·`next build` 34/34·CSP 29개·`check-public-pages.mjs` 통과.
+- **`R133-REV-001` (P3, 수정 필요)**: 첫 버튼 `게임 일정 둘러보기`의 `text-on-primary`는 Tailwind에 없는 클래스라 빌드 CSS에 생성되지 않음(올바른 이름은 `text-primary-foreground`). 버튼 글자가 기본 글자색을 그대로 써서 다크 테마에서 밝은 바탕에 밝은 글자가 됨.
+- **`R133-REV-002` (P4, 선택)**: 리디렉션 판정이 함수와 배포 스크립트 문자열에 이중으로 있고, 테스트는 문자열을 부분 일치로만 확인함.
+- **미실행**: 실화면(390/900/1280·라이트/다크·로그인 이동·데스크톱 시작) 확인.
 
 #### 📐 `R133` 공개 랜딩 페이지(`/`) *(설계 완료 → Run 등록 완료, 2026-12-05)*
 
