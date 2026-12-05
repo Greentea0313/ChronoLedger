@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r133-public-landing-page",
+    "created_at":  "2026-12-05T07:47:33.1130612+00:00",
+    "objective":  "R133 public landing page at site root (/) with pre-paint redirect for logged-in/Tauri users",
+    "acceptance_criteria":  [
+                                "133-1..2: Static landing at / with app name h1, 4 features, 3 buttons, metadata, and no / redirect in _redirects",
+                                "133-3..4: Pre-paint inline script redirects logged-in/Tauri users to /dashboard and passes inject-csp hash",
+                                "133-5..6: sitemap.ts adds root /, robots.ts unchanged, auth/dashboard/games/PWA/desktop flows preserved",
+                                "133-7: tsc, lint, Vitest, next build, and updated check-public-pages.mjs pass"
+                            ],
+    "base_sha":  "a022f80a3d9f942ba536a0af56366ee577a57637",
+    "target_sha":  null,
+    "branch":  "collab/r133-public-landing-page",
+    "worktree_path":  ".worktrees/r133-public-landing-page",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
