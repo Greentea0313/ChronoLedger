@@ -13,47 +13,6 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 🧩 Run: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가 🐳)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-12-03 등록, Gemini 4 Hydrogen 지정 행을 Fallback 1로 수행)*
-
-- **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*
-- **명세**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2(DB·RPC)·§3(UI)·§4(인수 기준 131-1~131-6)·§5(모델 배정). 결정 `U1`~`U4`(3개 지갑 공통·총자산 비차감, 2단 탭·양수 전용, `MANUAL_ADD` 원장 분리, 포인트·지갑 도메인 소유 규칙)는 명세를 따름.
-- **리뷰 범위**: Base `4d3761a72bbcbe9a5751458464e807c87bce74b0` ↔ Step 1 `c85d5eac634f00a7166da7b65d417825b6e8ec2f` ↔ Step 2 `841f5da991b84be4ff8da8f12dec742f43babf72`. Step 1·2 Target을 합쳐 Step 3에서 통합 리뷰함.
-- **DB 변경**: 있음(`sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC·`payment-calculations.ts` 변경 금지.
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: c85d5eac634f00a7166da7b65d417825b6e8ec2f)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·RPC·Types: `store_point_transactions` 유형 `CHECK`에 `MANUAL_ADD` 추가, `SECURITY DEFINER` `add_wallet_balance(p_platform, p_amount, p_memo)`(`FOR UPDATE` 잠금·계정 삭제 대기 차단·양수 전용·3개 지갑·`total_asset` 불변), 기존 보정 가드 정렬, `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R131-01`)·`database.types.ts` 동기화, 로컬 업그레이드(마이그레이션 2회)·신규 설치 `TESTS.sql` 2경로 통과 | 명세 §2(`131-1`~`131-2`). 허용 파일만 변경함. `src/components/**` 변경 없음 |
-| **2** | **`✅ DONE (SHA: 841f5da991b84be4ff8da8f12dec742f43babf72)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: GPT Codex — 포인트·지갑 도메인 소유 규칙 §2.1)* | 지갑 UI·테스트: `store-wallet-widget.tsx`(2단 탭 `포인트/잔액 추가`·`목표 잔액 맞추기`, `>= 1` 정수 검증, 추가 후 잔액 미리보기, 오프라인 차단, 미적용 RPC `PGRST202`/`42883` 시 `adjust_wallet_balance` 폴백 없이 안내)·`.test.tsx`, `store-wallet-adjust-history-modal.tsx`(`MANUAL_ADD`·`MANUAL_ADJUST` 통합 조회·`[추가]`/`[보정]` 배지)와 `.test.tsx` | 명세 §3(`131-3`~`131-5`). `sql/**`·`payment-calculations.ts` 수정 금지. `tsc`·`lint`·Vitest(`custom-ui-audit` 포함)·`next build`·`check-public-pages` 통과 |
-| **3** | **`✅ DONE (SHA: f0c52047a1848628453c9d44fcb05df403565698, main 병합 501d335)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Gatekeeper: Base↔Target 통합 정적 리뷰(`review.json`, `SECURITY DEFINER` 잠금·원장 무결성 중점)·로컬 DB 2경로 재검증·전체 테스트·빌드(`test.json`)·통과 시 `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r131-wallet-delta-addition/**`, 루트 운영 문서. Maker(Codex·Neon)와 다른 모델 |
-| **4** | **`▶ READY`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R131_WALLET_ADD_BALANCE.sql` 적용·`sql/README.md` 확인 쿼리 → `git push origin main` 웹 배포 → 루트 `release.bat` 데스크톱 릴리스 → `+N` 추가·내역 배지 동작 확인 | Step 3 병합 후 안내함 |
-
-> **`R131` 다음 단계**: **사용자** Step 4 — ① SQL Editor에 `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql` 실행 후 `sql/README.md` R131 확인 쿼리 2개(제약 1행·정의에 `MANUAL_ADD` 포함 / `true, false, true, true`) ② `git push origin main` ③ `release.bat` ④ 지갑에서 `+N` 추가·수동 내역 `[추가]` 배지 확인. 확인 후 알려 주면 Run을 마감함. *(`R132-B` 병합으로 `release.bat`가 `main:release`까지 push함. R132 Cloudflare 설정을 마친 뒤라면 ②는 Preview만 만들고 운영 웹은 ③ `release.bat`로 반영됨)*
-
-#### 📝 `r131-wallet-delta-addition` Step 3 완료 기록 (Claude Opus `High`, 2026-12-03)
-
-- **리뷰 범위**: Base `4d3761a` ↔ Target `841f5da`(Step 1 `c85d5ea`·Step 2 `841f5da`, 11개 파일). 산출물 `f0c5204`(`review.json` `clean`·`test.json` `passed`·`REVIEW_NOTES.md`, `run.json` `target_sha` 기록), `main` 병합 `501d335`.
-- **정적 리뷰 (`clean`, 결함 0건)**: `add_wallet_balance`는 `SECURITY DEFINER`·`search_path` 고정, 쓰기 전 인증·탈퇴 대기 검사, 플랫폼 화이트리스트·양수 검증, 미생성 지갑 기본값 생성, `FOR UPDATE` 잠금 후 단일 갱신, `balance_after`가 새 잔액과 같은 `MANUAL_ADD` 원장, `total_asset` 불변, `anon` 권한 회수 확인. 마이그레이션 본문과 `SCHEMA.sql` 일치(`adjust_wallet_balance` 줄끝 공백만 다름). `transaction_type` CHECK 일괄 교체는 해당 CHECK가 1개뿐이라 다른 제약 손실 없음. 클라이언트에서 `transaction_type`을 읽는 곳은 내역 모달뿐임. 위젯은 2단 탭·안전 정수 검증·미리보기·오프라인 차단·미적용 RPC 시 보정 폴백 없음, 보정 탭 기존 동작 유지.
-- **🐳 로컬 DB**: `db reset`(public 테이블 0개) 후 업그레이드 경로(Base `SCHEMA.sql` → 마이그레이션 2회 → `SEED_GAMES` → `TESTS.sql` 2회)·신규 경로(Target `SCHEMA.sql` → 마이그레이션 2회 → `SEED_GAMES` → `TESTS.sql` 2회) 모두 `R131-01` PASS·최종 롤백 PASS. README 확인 쿼리 일치(`MANUAL_ADD` 포함 CHECK 1개, `t|f|t|t`).
-- **검증**: 워크트리·`main` 병합 후 모두 `tsc`·lint·Vitest 102파일/1,331개(`custom-ui-audit` 포함)·build(CSP 29 HTML) 통과. 실기기 동작은 Step 4 사용자 확인 필요.
-- **🖥️ 데스크톱 릴리스 필요**: 지갑 위젯 `+N` 추가 탭·수동 내역 배지(`src/components/wallet/**`). 운영 DB 마이그레이션 적용 후 릴리스해야 추가 버튼이 동작함(미적용 시 안내 문구만 표시).
-
-#### 📝 `r131-wallet-delta-addition` Step 2 완료 기록 (Gemini 4 Neon `High`, Maker, 2026-12-03)
-
-- **Target SHA**: `841f5da991b84be4ff8da8f12dec742f43babf72` (브랜치 `collab/r131-wallet-delta-addition`, 원격 브랜치: push 안 함)
-- **변경 파일 (4개, 허용 범위 준수)**: `src/components/wallet/store-wallet-widget.tsx`, `src/components/wallet/store-wallet-widget.test.tsx`, `src/components/wallet/store-wallet-adjust-history-modal.tsx`, `src/components/wallet/store-wallet-adjust-history-modal.test.tsx` (`sql/**`·`payment-calculations.ts`·`run.json` 무변경)
-- **구현 요약**: `StoreWalletWidget` 하단을 2단 탭(`포인트/잔액 추가` 기본 ↔ `목표 잔액 맞추기` 보조, `adjustPlatform` 상태 공유)으로 개편하고 양의 안전 정수(`>= 1`, 합산 안전 정수 포함) 검증·실시간 예상 잔액 미리보기(`data-testid="wallet-add-preview"`)·오프라인 차단·`add_wallet_balance` RPC 연동 및 미적용 오류(`PGRST202`/`42883`/메시지 포함) 시 `adjust_wallet_balance` 폴백 없는 안내 가드를 구현함. `StoreWalletAdjustHistoryModal` 제목을 `"포인트/페이 수동 내역"`으로 정비하고 `.in("transaction_type", ["MANUAL_ADJUST", "MANUAL_ADD"])` 통합 조회, `추가`/`보정` 배지, 기본 메모 폴백 및 `추가 후`/`보정 후` 보조 문구를 구현함.
-- **검증 결과 (워크트리 기준)**: `git diff --check` 통과, `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `npx vitest run` 102개 파일 1,331개 테스트 전원 통과(`custom-ui-audit.test.ts`·`store-wallet-widget.test.tsx` 10건·`store-wallet-adjust-history-modal.test.tsx` 6건 포함), `npm run build` 정적 페이지 34/34 및 `postbuild` CSP 주입 29개 HTML 통과(루트 `.env.local` 메모리 주입 기준), `node scripts/check-public-pages.mjs` OK(14개 게임 페이지) 통과.
-- **미검증·남은 작업**: 실제 브라우저·Tauri 데스크톱 화면 시각 확인 및 Step 3 통합 리뷰·🐳 로컬 DB 2경로 재검증·`main` 병합, Step 4 운영 DB 적용·배포·사용자 확인임.
-
-#### 📝 `r131-wallet-delta-addition` Step 1 완료 기록 (GPT Codex, Maker)
-
-- **Target SHA**: `c85d5eac634f00a7166da7b65d417825b6e8ec2f` (브랜치 `collab/r131-wallet-delta-addition`, 원격 브랜치: push 안 함)
-- **변경 파일**: `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`
-- **구현**: `MANUAL_ADD` 제약, 원자적 `add_wallet_balance` RPC·권한·기본 메모, 기존 보정 RPC의 탈퇴 대기 가드, DB 타입·문서·회귀 스모크 테스트를 동기화함.
-- **검증**: 업그레이드 경로(기준 스키마 + 마이그레이션 2회 + 전체 `TESTS.sql`) PASS, 신규 설치(`SCHEMA.sql` + seed + 전체 `TESTS.sql`) PASS, `npx tsc --noEmit`·`npm run lint`·Vitest(102파일·1,326개)·`git diff --check` PASS.
-- **남은 작업**: Step 2 지갑 UI·테스트, Step 3 통합 리뷰·DB 게이트·병합, Step 4 운영 적용·배포·사용자 확인임.
-
-
 #### 🧩 Run: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-02 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
@@ -120,28 +79,41 @@
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
-### 🗂️ 직전 완료 Run 기록: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포)*
+### 🗂️ 직전 완료 Run 기록: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가)*
 
-- **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
-- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
-- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
+- **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*
+- **명세**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2(DB·RPC)·§3(UI)·§4(인수 기준 131-1~131-6)·§5(모델 배정). 결정 `U1`~`U4`(3개 지갑 공통·총자산 비차감, 2단 탭·양수 전용, `MANUAL_ADD` 원장 분리, 포인트·지갑 도메인 소유 규칙)는 명세를 따름.
+- **리뷰 범위**: Base `4d3761a72bbcbe9a5751458464e807c87bce74b0` ↔ Step 1 `c85d5eac634f00a7166da7b65d417825b6e8ec2f` ↔ Step 2 `841f5da991b84be4ff8da8f12dec742f43babf72`. Step 1·2 Target을 합쳐 Step 3에서 통합 리뷰함.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC·`payment-calculations.ts` 변경 금지.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 72ead2b746b559925b1efccc170bc3fe0ba4e836)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
-| **2** | **`✅ DONE (SHA: 2ea20930068c609c1336ec790a3a03fa01dd6da2, main 병합 f33344e)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **1** | **`✅ DONE (SHA: c85d5eac634f00a7166da7b65d417825b6e8ec2f)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·RPC·Types: `store_point_transactions` 유형 `CHECK`에 `MANUAL_ADD` 추가, `SECURITY DEFINER` `add_wallet_balance(p_platform, p_amount, p_memo)`(`FOR UPDATE` 잠금·계정 삭제 대기 차단·양수 전용·3개 지갑·`total_asset` 불변), 기존 보정 가드 정렬, `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R131-01`)·`database.types.ts` 동기화, 로컬 업그레이드(마이그레이션 2회)·신규 설치 `TESTS.sql` 2경로 통과 | 명세 §2(`131-1`~`131-2`). 허용 파일만 변경함. `src/components/**` 변경 없음 |
+| **2** | **`✅ DONE (SHA: 841f5da991b84be4ff8da8f12dec742f43babf72)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High`, Fallback 2: GPT Codex — 포인트·지갑 도메인 소유 규칙 §2.1)* | 지갑 UI·테스트: `store-wallet-widget.tsx`(2단 탭 `포인트/잔액 추가`·`목표 잔액 맞추기`, `>= 1` 정수 검증, 추가 후 잔액 미리보기, 오프라인 차단, 미적용 RPC `PGRST202`/`42883` 시 `adjust_wallet_balance` 폴백 없이 안내)·`.test.tsx`, `store-wallet-adjust-history-modal.tsx`(`MANUAL_ADD`·`MANUAL_ADJUST` 통합 조회·`[추가]`/`[보정]` 배지)와 `.test.tsx` | 명세 §3(`131-3`~`131-5`). `sql/**`·`payment-calculations.ts` 수정 금지. `tsc`·`lint`·Vitest(`custom-ui-audit` 포함)·`next build`·`check-public-pages` 통과 |
+| **3** | **`✅ DONE (SHA: f0c52047a1848628453c9d44fcb05df403565698, main 병합 501d335)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Gatekeeper: Base↔Target 통합 정적 리뷰(`review.json`, `SECURITY DEFINER` 잠금·원장 무결성 중점)·로컬 DB 2경로 재검증·전체 테스트·빌드(`test.json`)·통과 시 `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r131-wallet-delta-addition/**`, 루트 운영 문서. Maker(Codex·Neon)와 다른 모델 |
+| **4** | **`✅ DONE (2026-12-05, 사용자 확인)`** | **사용자** | 운영 DB 마이그레이션·확인 쿼리, 웹 배포, 데스크톱 릴리스, `+N` 추가·내역 배지 확인 | 사용자가 적용·확인까지 마쳤다고 알림(세부 결과 기록은 사용자 말뿐). R131 병합 `501d335`는 `desktop-v0.5.8`에 포함됨 |
 
-#### 📝 `r132b-release-bat-web-deploy` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
 
-- **Target SHA**: `72ead2b746b559925b1efccc170bc3fe0ba4e836` (브랜치 `collab/r132b-release-bat-web-deploy`, 원격 브랜치: push 안 함)
-- **변경 파일 (1개, 허용 범위 준수)**: `scripts/release-desktop.ps1` (`release.bat`·`src/**`·`sql/**`·`run.json` 무변경)
-- **구현 요약**: `git push origin main` 뒤 `git push origin main:release`(`--force` 미사용, 실패 시 태그 생성·push 전 원인 안내와 함께 중단) → `git tag` → `git push origin $tagName` 순서로 변경함. `-DryRun` 문구에서 `would push main, would push main:release, and would push tag` 3건을 모두 안내하고, 완료 메시지에 `production web (release)`와 태그를 함께 표시함.
-- **검증 결과 (워크트리 기준)**: PowerShell `[System.Management.Automation.Language.Parser]::ParseFile` `ParseErrors: 0`, `git diff --check` 통과. `-DryRun` 실행 시 워크트리 브랜치(`collab/r132b-release-bat-web-deploy`)가 `main`이 아니어서 기존 `main` 가드에서 정상 차단됨(실제 push 미실행; `main`에서의 `-DryRun` 출력은 Step 2 병합 검증에서 재확인 필요).
+#### 📝 `r131-wallet-delta-addition` Step 3 완료 기록 (Claude Opus `High`, 2026-12-03)
 
-#### 📝 `r132b-release-bat-web-deploy` Step 2 완료 기록 (Claude Opus `High` Reviewer, 2026-12-05)
+- **리뷰 범위**: Base `4d3761a` ↔ Target `841f5da`(Step 1 `c85d5ea`·Step 2 `841f5da`, 11개 파일). 산출물 `f0c5204`(`review.json` `clean`·`test.json` `passed`·`REVIEW_NOTES.md`, `run.json` `target_sha` 기록), `main` 병합 `501d335`.
+- **정적 리뷰 (`clean`, 결함 0건)**: `add_wallet_balance`는 `SECURITY DEFINER`·`search_path` 고정, 쓰기 전 인증·탈퇴 대기 검사, 플랫폼 화이트리스트·양수 검증, 미생성 지갑 기본값 생성, `FOR UPDATE` 잠금 후 단일 갱신, `balance_after`가 새 잔액과 같은 `MANUAL_ADD` 원장, `total_asset` 불변, `anon` 권한 회수 확인. 마이그레이션 본문과 `SCHEMA.sql` 일치(`adjust_wallet_balance` 줄끝 공백만 다름). `transaction_type` CHECK 일괄 교체는 해당 CHECK가 1개뿐이라 다른 제약 손실 없음. 클라이언트에서 `transaction_type`을 읽는 곳은 내역 모달뿐임. 위젯은 2단 탭·안전 정수 검증·미리보기·오프라인 차단·미적용 RPC 시 보정 폴백 없음, 보정 탭 기존 동작 유지.
+- **🐳 로컬 DB**: `db reset`(public 테이블 0개) 후 업그레이드 경로(Base `SCHEMA.sql` → 마이그레이션 2회 → `SEED_GAMES` → `TESTS.sql` 2회)·신규 경로(Target `SCHEMA.sql` → 마이그레이션 2회 → `SEED_GAMES` → `TESTS.sql` 2회) 모두 `R131-01` PASS·최종 롤백 PASS. README 확인 쿼리 일치(`MANUAL_ADD` 포함 CHECK 1개, `t|f|t|t`).
+- **검증**: 워크트리·`main` 병합 후 모두 `tsc`·lint·Vitest 102파일/1,331개(`custom-ui-audit` 포함)·build(CSP 29 HTML) 통과. 실기기 동작은 Step 4 사용자 확인 필요.
+- **🖥️ 데스크톱 릴리스 필요**: 지갑 위젯 `+N` 추가 탭·수동 내역 배지(`src/components/wallet/**`). 운영 DB 마이그레이션 적용 후 릴리스해야 추가 버튼이 동작함(미적용 시 안내 문구만 표시).
 
-- **범위**: Base `1de7afa` ↔ Target `72ead2b`(`scripts/release-desktop.ps1` 1개). 산출물 `2ea2093`(`review.json`·`test.json`, `run.json` `target_sha` 기입), `main` 병합 `f33344e`(병합 후 스크립트가 Target과 동일).
-- **정적 리뷰**: 차단 결함 없음, 비차단 P4 1건. `main` push 뒤 `git push origin main:release`(강제 옵션 없음, 거부되면 태그 생성 전에 중단), 태그 push, 완료 메시지·`-DryRun` 안내 3건 확인. 같은 버전으로 다시 실행하면 버전 커밋은 건너뛰고 push만 재시도해 복구 가능함.
-  - `R132B-REV-001`(P4): `release`가 갈라졌는지 미리 확인하지 않아, 실패 시에도 버전 커밋이 `main`에 먼저 올라감. 사전 fast-forward 확인을 넣으면 push 전에 멈출 수 있음(선택).
-- **검증 (실제 실행)**: PowerShell 구문 오류 0, `--force` 미사용, `tsc`·`lint`·Vitest 103파일 1,332개·`git diff --check` 통과(Target·병합 후 `main`). 병합 후 `main`에서 `-Version 9.9.9 -DryRun` 실행: "would push main, would push main:release, and would push tag desktop-v9.9.9" 출력, 파일·태그 변경 없음. `next build`는 빌드 입력 변경이 없어 생략.
-- **배포 고지**: 없음(`scripts/release-desktop.ps1`은 배포 판정 대상 아님).
+#### 📝 `r131-wallet-delta-addition` Step 2 완료 기록 (Gemini 4 Neon `High`, Maker, 2026-12-03)
+
+- **Target SHA**: `841f5da991b84be4ff8da8f12dec742f43babf72` (브랜치 `collab/r131-wallet-delta-addition`, 원격 브랜치: push 안 함)
+- **변경 파일 (4개, 허용 범위 준수)**: `src/components/wallet/store-wallet-widget.tsx`, `src/components/wallet/store-wallet-widget.test.tsx`, `src/components/wallet/store-wallet-adjust-history-modal.tsx`, `src/components/wallet/store-wallet-adjust-history-modal.test.tsx` (`sql/**`·`payment-calculations.ts`·`run.json` 무변경)
+- **구현 요약**: `StoreWalletWidget` 하단을 2단 탭(`포인트/잔액 추가` 기본 ↔ `목표 잔액 맞추기` 보조, `adjustPlatform` 상태 공유)으로 개편하고 양의 안전 정수(`>= 1`, 합산 안전 정수 포함) 검증·실시간 예상 잔액 미리보기(`data-testid="wallet-add-preview"`)·오프라인 차단·`add_wallet_balance` RPC 연동 및 미적용 오류(`PGRST202`/`42883`/메시지 포함) 시 `adjust_wallet_balance` 폴백 없는 안내 가드를 구현함. `StoreWalletAdjustHistoryModal` 제목을 `"포인트/페이 수동 내역"`으로 정비하고 `.in("transaction_type", ["MANUAL_ADJUST", "MANUAL_ADD"])` 통합 조회, `추가`/`보정` 배지, 기본 메모 폴백 및 `추가 후`/`보정 후` 보조 문구를 구현함.
+- **검증 결과 (워크트리 기준)**: `git diff --check` 통과, `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `npx vitest run` 102개 파일 1,331개 테스트 전원 통과(`custom-ui-audit.test.ts`·`store-wallet-widget.test.tsx` 10건·`store-wallet-adjust-history-modal.test.tsx` 6건 포함), `npm run build` 정적 페이지 34/34 및 `postbuild` CSP 주입 29개 HTML 통과(루트 `.env.local` 메모리 주입 기준), `node scripts/check-public-pages.mjs` OK(14개 게임 페이지) 통과.
+- **미검증·남은 작업**: 실제 브라우저·Tauri 데스크톱 화면 시각 확인 및 Step 3 통합 리뷰·🐳 로컬 DB 2경로 재검증·`main` 병합, Step 4 운영 DB 적용·배포·사용자 확인임.
+
+#### 📝 `r131-wallet-delta-addition` Step 1 완료 기록 (GPT Codex, Maker)
+
+- **Target SHA**: `c85d5eac634f00a7166da7b65d417825b6e8ec2f` (브랜치 `collab/r131-wallet-delta-addition`, 원격 브랜치: push 안 함)
+- **변경 파일**: `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`
+- **구현**: `MANUAL_ADD` 제약, 원자적 `add_wallet_balance` RPC·권한·기본 메모, 기존 보정 RPC의 탈퇴 대기 가드, DB 타입·문서·회귀 스모크 테스트를 동기화함.
+- **검증**: 업그레이드 경로(기준 스키마 + 마이그레이션 2회 + 전체 `TESTS.sql`) PASS, 신규 설치(`SCHEMA.sql` + seed + 전체 `TESTS.sql`) PASS, `npx tsc --noEmit`·`npm run lint`·Vitest(102파일·1,326개)·`git diff --check` PASS.
+- **남은 작업**: Step 2 지갑 UI·테스트, Step 3 통합 리뷰·DB 게이트·병합, Step 4 운영 적용·배포·사용자 확인임.

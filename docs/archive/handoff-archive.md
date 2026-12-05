@@ -7,6 +7,32 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 직전 완료 Run 이관: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포)*
+
+- **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
+- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
+- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 72ead2b746b559925b1efccc170bc3fe0ba4e836)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
+| **2** | **`✅ DONE (SHA: 2ea20930068c609c1336ec790a3a03fa01dd6da2, main 병합 f33344e)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
+
+#### 📝 `r132b-release-bat-web-deploy` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
+
+- **Target SHA**: `72ead2b746b559925b1efccc170bc3fe0ba4e836` (브랜치 `collab/r132b-release-bat-web-deploy`, 원격 브랜치: push 안 함)
+- **변경 파일 (1개, 허용 범위 준수)**: `scripts/release-desktop.ps1` (`release.bat`·`src/**`·`sql/**`·`run.json` 무변경)
+- **구현 요약**: `git push origin main` 뒤 `git push origin main:release`(`--force` 미사용, 실패 시 태그 생성·push 전 원인 안내와 함께 중단) → `git tag` → `git push origin $tagName` 순서로 변경함. `-DryRun` 문구에서 `would push main, would push main:release, and would push tag` 3건을 모두 안내하고, 완료 메시지에 `production web (release)`와 태그를 함께 표시함.
+- **검증 결과 (워크트리 기준)**: PowerShell `[System.Management.Automation.Language.Parser]::ParseFile` `ParseErrors: 0`, `git diff --check` 통과. `-DryRun` 실행 시 워크트리 브랜치(`collab/r132b-release-bat-web-deploy`)가 `main`이 아니어서 기존 `main` 가드에서 정상 차단됨(실제 push 미실행; `main`에서의 `-DryRun` 출력은 Step 2 병합 검증에서 재확인 필요).
+
+#### 📝 `r132b-release-bat-web-deploy` Step 2 완료 기록 (Claude Opus `High` Reviewer, 2026-12-05)
+
+- **범위**: Base `1de7afa` ↔ Target `72ead2b`(`scripts/release-desktop.ps1` 1개). 산출물 `2ea2093`(`review.json`·`test.json`, `run.json` `target_sha` 기입), `main` 병합 `f33344e`(병합 후 스크립트가 Target과 동일).
+- **정적 리뷰**: 차단 결함 없음, 비차단 P4 1건. `main` push 뒤 `git push origin main:release`(강제 옵션 없음, 거부되면 태그 생성 전에 중단), 태그 push, 완료 메시지·`-DryRun` 안내 3건 확인. 같은 버전으로 다시 실행하면 버전 커밋은 건너뛰고 push만 재시도해 복구 가능함.
+  - `R132B-REV-001`(P4): `release`가 갈라졌는지 미리 확인하지 않아, 실패 시에도 버전 커밋이 `main`에 먼저 올라감. 사전 fast-forward 확인을 넣으면 push 전에 멈출 수 있음(선택).
+- **검증 (실제 실행)**: PowerShell 구문 오류 0, `--force` 미사용, `tsc`·`lint`·Vitest 103파일 1,332개·`git diff --check` 통과(Target·병합 후 `main`). 병합 후 `main`에서 `-Version 9.9.9 -DryRun` 실행: "would push main, would push main:release, and would push tag desktop-v9.9.9" 출력, 파일·태그 변경 없음. `next build`는 빌드 입력 변경이 없어 생략.
+- **배포 고지**: 없음(`scripts/release-desktop.ps1`은 배포 판정 대상 아님).
+
 ### 📐 완료된 설계 이관 기록: `R132` 웹 배포 거름망 (`SPEC_NEEDED`, 2026-12-05 이관)
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |

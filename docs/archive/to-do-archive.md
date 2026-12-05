@@ -3,6 +3,14 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-05 이관 (`R131` 완료)
+
+- [x] R131. [**완료(2026-12-05)** · `main` 병합 `501d335` · `desktop-v0.5.8` · 운영 적용·확인(사용자)] R131. [명세 확정 2026-12-03(Gemini 4 Carbon `High`) · `main` 병합 `501d335` · 사용자 Step 4 `▶ READY` · 🐳] 스토어 지갑 3종(`Google Play`·`Galaxy Store`·`네이버페이`) 단순 `+N` 포인트·잔액 추가(`SECURITY DEFINER` 원자적 RPC `public.add_wallet_balance` + `store_point_transactions` `MANUAL_ADD` 분리, `포인트/잔액 추가` 기본 탭 ↔ `목표 잔액 맞추기` 보조 탭, 수동 내역 모달 `[추가]`/`[보정]` 배지 구분) — [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md)
+  - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R131_WALLET_ADD_BALANCE.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R131-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
+  - [x] Step 2 (`Gemini 4 Neon High` Maker): `store-wallet-widget.tsx` 모드 전환 탭·미리보기·미적용 안전 가드, `store-wallet-adjust-history-modal.tsx` 통합 조회·배지 구분 및 Vitest 테스트 구현
+  - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
+  - [x] Step 4 (사용자, 2026-12-05 확인): 운영 DB 마이그레이션·확인 쿼리 적용, 웹 배포(`main` push), 데스크톱 설치본 릴리스(`release.bat`), 실기기 동작 확인
+
 ### 2026-12-05 이관 (`R132` 완료)
 
 - [x] R132. [**완료(2026-12-05)** · 명세·규칙 갱신 · `R132-B` `main` 병합 · Cloudflare 프로덕션 분기 `release` 전환·Preview 확인] R132. [명세 확정 2026-12-05(Claude Opus `High`) · 규칙·문서 갱신 완료 · `R132-B` `main` 병합(2026-12-05) · 사용자 설정 대기] 웹 배포 거름망: Cloudflare Pages 운영 브랜치 `release`, `main` push는 Preview, `release.bat`가 웹·데스크톱 함께 배포 — [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md)

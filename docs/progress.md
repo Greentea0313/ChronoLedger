@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-12-05 (`R131` 마감 — 사용자 확인 / 문서 마감 — Claude Opus `High`)**: 사용자가 운영 DB 적용·확인 쿼리·배포(`desktop-v0.5.8` 포함)·지갑 `+N` 동작 확인까지 마쳤다고 알림. `R131`을 직전 완료 Run으로 올리고 `R132-B` 기록을 `handoff-archive.md`로, to-do `R131`을 `to-do-archive.md`로 이관함.
 - **2026-12-05 (`R132` 마감 — 사용자 설정 / 확인 — Claude Opus `High`)**: Cloudflare 프로덕션 분기 `release` 전환 후 `main` push(`f5b7c79`)가 Preview로만 배포되고 Production은 `dd72e3c` 유지됨. Preview 점검: `noindex` 헤더, canonical 운영 주소, VAPID 키 포함. 앞으로 운영 웹은 `release.bat`로만 배포됨. `R132` 기록은 보관 문서로 이관.
 - **2026-12-05 (`R132` 사용자 설정 일부 완료 — 사용자 / 기록 — Claude Opus `High`)**: `release` 브랜치 생성(원격 `main`·`release` 모두 `dd72e3c`), Cloudflare Pages 프로덕션 분기를 `release`로 변경함. `release` 첫 빌드 성공으로 Preview Supabase 변수 존재 확인. 남음: Preview 변수 2개(`VAPID`·`SITE_URL`) 확인, 다음 `main` push가 Preview로만 뜨는지 확인.
 - **2026-12-05 (`r132b-release-bat-web-deploy` Step 2 리뷰·병합 — Claude Opus `High`)**: 산출물 `2ea2093`, `main` 병합 `f33344e`(미push). 차단 결함 없음, P4 1건(`R132B-REV-001` 사전 fast-forward 확인). 구문 오류 0·Vitest 1,332개 통과, `main`에서 `-DryRun`이 세 push 안내·변경 없음 확인. `release.bat`가 이제 웹(`release`)·데스크톱을 함께 배포함. 다음: 사용자 R132 Cloudflare 설정.
