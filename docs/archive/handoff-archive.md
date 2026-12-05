@@ -7,6 +7,59 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 📐 완료된 설계 이관 기록: `R133` 공개 랜딩 페이지(`/`) *(설계 완료 → Run 등록 완료, 2026-12-05)*
+
+- **계기**: Search Console이 메인 주소를 「색인이 생성되었으나 robots.txt에 의해 차단됨」으로 표시함. `/`가 `/auth`로 302 이동하고 `robots.txt`가 `/auth`를 막기 때문임.
+- **명세**: [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md) §1(사용자 결정 U1~U3)·§2(L1~L8)·§3(인수 기준 133-1~133-8)·§4(Run 구성 권고). 결정 커밋 `1315690`.
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(사용자 직접 지시, 역할 확인: 범위 안 — Chief Architect Fallback 1, 설계만)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 3건(간단한 소개, 로그인 사용자 대시보드 이동, 데스크톱 랜딩 생략)으로 명세 작성 | `docs/r133-landing-page-spec.md` |
+| **2** | **`✅ DONE (2026-12-05, Run r133-public-landing-page 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4대로 Run `r133-public-landing-page` 등록(격리 워크트리)·Maker(Gemini 4 Hydrogen `Medium`, Fallback Claude Sonnet `Medium`)·Reviewer(Claude Opus `High`, Fallback GPT Codex)·사용자 단계 배정 | `r133-public-landing-page` 등록 완료 |
+
+### 🗂️ 직전 완료 Run 이관: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)*
+
+- **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
+- **명세**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
+- **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 `323ee1767499ffdc4e418524e7e161ef119bab85` ↔ Step 2 `7abceb017aef595e636a63467d49fe1dcb4c7070`.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3).
+- **병행·후속 Run**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 완료 — 비충돌 1차 `R130-A`는 병행 Run으로 진행하고, 겹치는 2개 화면(`games`·`expenses`) `R130-B`는 `R129`·`R130-A` `main` 병합 후 착수함.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 323ee1767499ffdc4e418524e7e161ef119bab85)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·Types: `user_games.sort_order` + 제약·인덱스, `SECURITY INVOKER` `reorder_user_games(UUID[])`(`FOR UPDATE`·집합 일치 `40001`·`WITH ORDINALITY`), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R129-01`)·`database.types.ts` 동기화, 로컬 업그레이드 경로(기준 스키마+마이그레이션 2회)·신규 설치 경로 검증 완료 | 명세 §2(`129-1`~`129-2`). 허용 파일: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`✅ DONE (SHA: 7abceb017aef595e636a63467d49fe1dcb4c7070)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | UI·Helper·Tests: `game-order-storage.ts` 공용 헬퍼(`resolveEffectiveGameOrder`·조건부 1회 이관·미적용 폴백) + `/dashboard/games`·`/dashboard`·`/dashboard/characters`·`/dashboard/expenses`·`GameOnboardingModal` 적용, Vitest·`tsc`·`lint`·`build` | 명세 §3(`129-3`~`129-9`). 허용 파일: `src/lib/game-order-storage*.ts`, `src/components/game/game-onboarding-modal*.tsx`, `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/page*.tsx`, `src/app/dashboard/characters/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | **`✅ DONE (SHA: 4ff21a581fa7ab21401a63093d453268c742a0c2, main 병합 3f2441f)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate: 통합 정적 리뷰(`review.json`)·로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`)·`main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r129-user-game-sort-order/**`, 루트 운영 문서 |
+| **4** | **`✅ DONE (2026-12-05, 사용자 확인)`** | **사용자** | 운영 DB 마이그레이션·확인 쿼리, 웹 배포, `desktop-v0.5.7` 릴리스, 로그아웃·타 기기 순서 유지 확인 | ①~③ 2026-12-02 완료, 순서 유지는 사용자가 2026-12-05 확인했다고 알림(세부 결과 기록은 사용자 말뿐) |
+
+
+#### 📝 `r129-user-game-sort-order` Step 3 완료 기록 (Claude Opus `High`, 2026-12-02)
+
+- **리뷰 범위**: Base `a719a49` ↔ Target `7abceb0`(17개 파일). 산출물 `4ff21a5`(`run.json` `target_sha` 기록 포함), `main` 병합 `3f2441f`.
+- **정적 리뷰 (`findings`, 차단 결함 0건)**: RPC는 `SECURITY INVOKER`·`auth.uid()`·NULL/중복 `22023`·`FOR UPDATE` id 순 잠금·집합 불일치 `40001`·ordinality 갱신·`anon` 권한 회수 모두 명세 §2.3과 일치함. 탈퇴 대기 사용자는 RESTRICTIVE 정책으로 행이 안 보여 `40001`로 차단됨. 클라이언트 계단식 폴백(`isBudgetSupported` 유지)·조건부 1회 이관·직렬화 coalescing·롤백 확인함.
+  - `R129-REV-001` (P3): 내 게임 순서 이동의 오프라인·RPC 실패 안내가 닫힌 일정 모달 안의 `scheduleError`에만 표시돼 사용자에게 보이지 않음(롤백 자체는 정상). `R130-B`가 같은 파일의 `alert`/`confirm`을 정리하므로 함께 처리 권장.
+  - `R129-REV-002` (P4): `/dashboard/games`만 첫 조회의 모든 오류에서 `sort_order` 미지원으로 전환함. 다른 화면처럼 `isSortOrderColumnMissingError`로 한정 권장.
+- **🐳 로컬 DB**: `db reset`(public 테이블 0개 확인) 후 업그레이드 경로(Base `SCHEMA.sql` → 마이그레이션 2회 → `TESTS.sql` 2회)·신규 경로(Target `SCHEMA.sql` → 마이그레이션 2회 → `TESTS.sql` 2회) 모두 `R129-01` PASS·최종 롤백 PASS. README 확인 쿼리 `integer|1|1`, `f|f|t` 일치.
+- **검증**: 워크트리·`main` 병합 후 모두 `tsc`·lint·Vitest(97파일·1,298건)·`npm run build`(CSP 29 HTML) 통과.
+- **🖥️ 데스크톱 릴리스 필요**: 4개 화면·온보딩 모달의 정렬 순서 DB 저장(`src/app/dashboard/**`, `game-onboarding-modal.tsx`, `game-order-storage.ts`). 운영 DB 마이그레이션 적용 후 릴리스 권장(미적용이어도 폴백으로 동작함).
+
+#### 📝 `r129-user-game-sort-order` Step 1 완료 기록
+
+- **Target SHA**: `323ee1767499ffdc4e418524e7e161ef119bab85` (브랜치 `collab/r129-user-game-sort-order`, 원격 브랜치: push 안 함)
+- **변경 파일**: `sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`
+- **구현 요약**: `user_games.sort_order`·CHECK·정렬 인덱스와 `SECURITY INVOKER` 일괄 정렬 RPC를 추가함. 본인 전체 구독 집합 일치, NULL·중복 입력 거부, `FOR UPDATE` 직렬화, ordinality 저장 및 `updated_at` 갱신을 검증함.
+- **검증 결과**: `npx tsc --noEmit`, `npm run lint`, Vitest(97파일·1,291건), `git diff --check` 통과함. 로컬 Supabase 신규 설치(`SCHEMA` 1회·SEED·TESTS)와 업그레이드(기준 SHA 스키마·마이그레이션 2회·SEED·TESTS) 모두 전체 `TESTS.sql` 및 R129 블록 PASS함.
+- **검증 범위 메모**: 명세의 신규 설치 `SCHEMA 2회`는 실행하지 않음. `sql/README.md`가 `SCHEMA.sql`을 빈 신규 프로젝트 전용으로 규정하며 전체 파일은 비멱등 테이블 생성문을 포함함. 마이그레이션 재실행 안전성은 업그레이드 경로에서 2회 적용해 확인함.
+- **남은 작업**: Step 2 UI 동기화·4개 화면 적용 후 Step 3 통합 리뷰·DB 재검증 필요함. 현재 원격 브랜치 push 안 함.
+
+#### 📝 `r129-user-game-sort-order` Step 2 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-02)
+
+- **Target SHA**: `7abceb017aef595e636a63467d49fe1dcb4c7070` (브랜치 `collab/r129-user-game-sort-order`, 원격 브랜치: push 안 함)
+- **변경 파일 (10개, 허용 범위 준수)**: `src/lib/game-order-storage.ts`·`.test.ts`, `src/components/game/game-onboarding-modal.tsx`·`.test.tsx`, `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx`, `src/app/dashboard/characters/page.tsx`, `src/app/dashboard/expenses/page.tsx` (`sql/**`·`run.json` 무변경)
+- **구현 요약**: `extractDbGameOrder`·`resolveEffectiveGameOrder`·`isSortOrderColumnMissingError`·`isReorderRpcMissingError`·`migrateLocalGameOrderToDbIfNeeded`(모듈 메모리 1회 이관 가드) 구현; `/dashboard/games` 계단식 조회(`isBudgetSupported` 보존)·`handleMoveGame` 낙관적 UI + coalescing 직렬화 `reorder_user_games` RPC(실패 시 롤백)·구독 해제 시 로컬 캐시 정리; `/dashboard`·`/dashboard/characters`·`/dashboard/expenses`에 `sort_order` 조회·미적용 폴백·단일 정렬 규칙 적용; `GameOnboardingModal` `sort_order: index + 1` upsert + 미적용 폴백 구현.
+- **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `git diff --check` 통과, `npx vitest run` 97개 파일 1,298개 테스트 전원 통과(`game-order-storage.test.ts` 18건·`game-onboarding-modal.test.tsx` 9건 포함), `npm run build` 정적 페이지 34/34 및 `postbuild` CSP 29 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
+- **미검증**: 실제 Supabase 원격/로컬 DB와 연동한 브라우저 수동 테스트는 Step 3 🐳 Gate에서 확인 필요.
+
 ### 🗂️ 직전 완료 Run 이관: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가)*
 
 - **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*

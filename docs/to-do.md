@@ -92,8 +92,9 @@
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
   - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"·발견된 페이지 15로 바뀌었는지(제출 직후 "가져올 수 없음", 하루쯤 뒤 확인)
   - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
-- [ ] R133. [명세 확정 2026-12-05 · Run `r133-public-landing-page` Iteration 02 리뷰 clean · `main` 병합 `3dd1aee` · 사용자 배포·Search Console 확인 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
-  - [ ] 사용자 확인: `release.bat` 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드 확인, Search Console `/` 색인 요청·유효성 검사 재시작(`133-8`)
+- [ ] R133. [Run `r133-public-landing-page` 완료 · `main` 병합 `3dd1aee` · 운영 배포 `439a0b0`(데스크톱 0.5.9) · 사용자 확인 2026-12-05 · 색인 요청만 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
+  - [x] 사용자 확인: 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드·실제 URL 테스트 정상(2026-12-05)
+  - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`)
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
