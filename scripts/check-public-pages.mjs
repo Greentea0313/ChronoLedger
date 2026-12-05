@@ -20,6 +20,18 @@ function listFiles(dir) {
   })
 }
 
+const indexPath = join(OUT_DIR, "index.html")
+if (!existsSync(indexPath)) fail(`missing ${indexPath}`)
+else {
+  const indexHtml = readFileSync(indexPath, "utf8")
+  if (!/<h1[^>]*>[^<]*가챠노트[^<]*<\/h1>/.test(indexHtml)) fail("index.html: app name <h1> is not in server-rendered HTML")
+  if (!indexHtml.includes('href="/games"')) fail("index.html: missing link to /games")
+  if (!indexHtml.includes('href="/dashboard"')) fail("index.html: missing link to /dashboard")
+  if (!indexHtml.includes('href="/auth"')) fail("index.html: missing link to /auth")
+  if (/http-equiv=["']?refresh/i.test(indexHtml)) fail("index.html: unexpected meta refresh tag")
+  if (!indexHtml.includes('http-equiv="Content-Security-Policy"')) fail("index.html: CSP meta not injected")
+}
+
 const listPath = join(OUT_DIR, "games.html")
 const gamesDir = join(OUT_DIR, "games")
 if (!existsSync(listPath)) fail(`missing ${listPath}`)
@@ -58,7 +70,7 @@ if (siteUrl) {
   else {
     const sitemap = readFileSync(sitemapPath, "utf8")
     const urlCount = (sitemap.match(/<url>/g) ?? []).length
-    if (urlCount !== gameFiles.length + 1) fail(`sitemap.xml: expected ${gameFiles.length + 1} urls, found ${urlCount}`)
+    if (urlCount !== gameFiles.length + 2) fail(`sitemap.xml: expected ${gameFiles.length + 2} urls, found ${urlCount}`)
   }
   const sample = gameFiles[0] && readFileSync(join(gamesDir, gameFiles[0]), "utf8")
   if (sample && !/rel="canonical"/.test(sample)) fail("game page: canonical link missing although NEXT_PUBLIC_SITE_URL is set")
