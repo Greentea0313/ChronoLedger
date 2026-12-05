@@ -1115,3 +1115,10 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 근거: `진행 중인 일정 · ON AIR`와 `다음 예정 일정`에 이미 모든 비과거 일정(`VERSION`·`PICKUP`·`CONTENTS`·`BROADCAST`)이 표시되며, 과거 `R83`에서도 동일 사유로 `기타 일정` 중복 섹션을 제거한 바 있음.
 - 고유 기능 보존: `버전별 일정` 아코디언 헤더에만 있던 버전 기간별 지출 합계(`확정 X원 · 예정 Y원`, `data-testid="version-expense-summary"`)는 `ON AIR`·`다음 예정`·`지난 일정 기록` 등에 표시되는 `VERSION` 일정 카드 내부로 이관함(게스트 모드에서는 기존처럼 비노출).
 - 알려진 UX 변화(리뷰 `RC-REV-003`, 2026-12-02): 종료된 버전의 지출 합계는 접혀 있는 `지난 일정 기록` 안의 `VERSION` 카드에서만 보이므로, 확인하려면 먼저 그 기록을 펼쳐야 함. 이전에는 모든 버전이 아코디언 헤더에 합계를 항상 보였음. 진행 중·예정 버전 카드의 합계는 그대로 바로 보임. 버전 카드 아래 하위 일정을 묶어 보여 주던 계층 보기는 안 A 선택으로 함께 사라졌음.
+
+## 2026-12-05 결정 갱신 (웹 배포 거름망 — `release` 브랜치)
+
+- 상세 명세: [`docs/r132-web-release-branch-spec.md`](../r132-web-release-branch-spec.md).
+- Cloudflare Pages 운영(Production) 브랜치를 `release`로 바꿈. `main` push는 Preview만 만들고, 운영 웹은 `release`를 `main`의 fast-forward로 갱신할 때만 배포됨. `release`에는 직접 커밋하지 않음.
+- 운영 배포는 `release.bat`가 웹·데스크톱을 함께 처리함(`main` push → `main:release` → 데스크톱 태그). 운영 DB 마이그레이션·Edge Function 재배포가 있으면 그보다 먼저 함.
+- 작업 모델의 배포 고지는 `🚀 배포 필요(웹·데스크톱)` 하나로 합침. CI 트리거에 `release`는 추가하지 않음.
