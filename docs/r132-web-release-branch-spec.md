@@ -37,7 +37,7 @@
 5. 이후 `main`에 push해 Preview URL(`main.<Pages 프로젝트>.pages.dev`)이 생기고 운영 주소는 그대로인지 확인함.
 
 - 1~2단계를 마치기 전까지는 `main` push가 지금처럼 운영에 배포됨.
-- `R132-B`(§4) 병합 전까지는 `release.bat` 실행 후 `git push origin main:release`를 직접 한 번 더 실행해야 운영 웹이 갱신됨.
+- `R132-B`(§4)는 2026-12-05 `main` 병합됨. 이제 `release.bat`가 `main:release`까지 push함.
 
 ## 4. 후속 Run `R132-B` — `release.bat` 배포 흐름 (Orchestrator가 등록)
 

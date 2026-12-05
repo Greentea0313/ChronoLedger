@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-12-05 (`R132-B` `release.bat` 웹·데스크톱 동시 배포 — `main` 병합 `f33344e`)
+
+- **배포 스크립트**: `release.bat`(`scripts/release-desktop.ps1`)가 `main` push 뒤 `git push origin main:release`로 운영 웹 브랜치를 fast-forward하고, 성공했을 때만 데스크톱 태그를 push함. 거부되면 태그 없이 멈추고 강제 push는 하지 않음. `-DryRun`은 세 push를 모두 안내함.
+- **적용 조건**: Cloudflare Pages Production branch를 `release`로 바꾸는 사용자 설정(R132 명세 §3) 뒤부터 운영 웹이 `release` 기준으로 배포됨.
+
 ## 2026-12-03 (`R131` 지갑 포인트·잔액 `+N` 추가 — `main` 병합 `501d335`)
 
 - **DB**: 원장 유형 `MANUAL_ADD`와 `SECURITY DEFINER` RPC `add_wallet_balance(platform, amount, memo)` 추가. Google Play·Galaxy Store·네이버페이 잔액을 잠금 후 원자적으로 더하고 원장을 남기며 현금 총자산은 바꾸지 않음. 기존 `adjust_wallet_balance`에 탈퇴 대기 차단 추가(`MIGRATION_R131_WALLET_ADD_BALANCE.sql`, 운영 적용 필요).

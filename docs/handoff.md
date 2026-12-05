@@ -13,24 +13,6 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 🧩 Run: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포 흐름)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-05 등록)*
-
-- **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
-- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
-- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 72ead2b746b559925b1efccc170bc3fe0ba4e836)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
-| **2** | **`🔄 IN_PROGRESS (main 병합 f33344e, 재검증·문서 마감 남음)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
-
-#### 📝 `r132b-release-bat-web-deploy` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
-
-- **Target SHA**: `72ead2b746b559925b1efccc170bc3fe0ba4e836` (브랜치 `collab/r132b-release-bat-web-deploy`, 원격 브랜치: push 안 함)
-- **변경 파일 (1개, 허용 범위 준수)**: `scripts/release-desktop.ps1` (`release.bat`·`src/**`·`sql/**`·`run.json` 무변경)
-- **구현 요약**: `git push origin main` 뒤 `git push origin main:release`(`--force` 미사용, 실패 시 태그 생성·push 전 원인 안내와 함께 중단) → `git tag` → `git push origin $tagName` 순서로 변경함. `-DryRun` 문구에서 `would push main, would push main:release, and would push tag` 3건을 모두 안내하고, 완료 메시지에 `production web (release)`와 태그를 함께 표시함.
-- **검증 결과 (워크트리 기준)**: PowerShell `[System.Management.Automation.Language.Parser]::ParseFile` `ParseErrors: 0`, `git diff --check` 통과. `-DryRun` 실행 시 워크트리 브랜치(`collab/r132b-release-bat-web-deploy`)가 `main`이 아니어서 기존 `main` 가드에서 정상 차단됨(실제 push 미실행; `main`에서의 `-DryRun` 출력은 Step 2 병합 검증에서 재확인 필요).
-
 #### 🧩 Run: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가 🐳)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-12-03 등록, Gemini 4 Hydrogen 지정 행을 Fallback 1로 수행)*
 
 - **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*
@@ -45,7 +27,7 @@
 | **3** | **`✅ DONE (SHA: f0c52047a1848628453c9d44fcb05df403565698, main 병합 501d335)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Gatekeeper: Base↔Target 통합 정적 리뷰(`review.json`, `SECURITY DEFINER` 잠금·원장 무결성 중점)·로컬 DB 2경로 재검증·전체 테스트·빌드(`test.json`)·통과 시 `main` 병합·문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r131-wallet-delta-addition/**`, 루트 운영 문서. Maker(Codex·Neon)와 다른 모델 |
 | **4** | **`▶ READY`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R131_WALLET_ADD_BALANCE.sql` 적용·`sql/README.md` 확인 쿼리 → `git push origin main` 웹 배포 → 루트 `release.bat` 데스크톱 릴리스 → `+N` 추가·내역 배지 동작 확인 | Step 3 병합 후 안내함 |
 
-> **`R131` 다음 단계**: **사용자** Step 4 — ① SQL Editor에 `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql` 실행 후 `sql/README.md` R131 확인 쿼리 2개(제약 1행·정의에 `MANUAL_ADD` 포함 / `true, false, true, true`) ② `git push origin main` ③ `release.bat` ④ 지갑에서 `+N` 추가·수동 내역 `[추가]` 배지 확인. 확인 후 알려 주면 Run을 마감함. *(R132 설정(Production branch `release`)을 마친 뒤라면 ②·③ 다음에 `git push origin main:release`도 실행해야 운영 웹에 반영됨 — `R132-B` 병합 후에는 `release.bat`가 처리함)*
+> **`R131` 다음 단계**: **사용자** Step 4 — ① SQL Editor에 `sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql` 실행 후 `sql/README.md` R131 확인 쿼리 2개(제약 1행·정의에 `MANUAL_ADD` 포함 / `true, false, true, true`) ② `git push origin main` ③ `release.bat` ④ 지갑에서 `+N` 추가·수동 내역 `[추가]` 배지 확인. 확인 후 알려 주면 Run을 마감함. *(`R132-B` 병합으로 `release.bat`가 `main:release`까지 push함. R132 Cloudflare 설정을 마친 뒤라면 ②는 Preview만 만들고 운영 웹은 ③ `release.bat`로 반영됨)*
 
 #### 📝 `r131-wallet-delta-addition` Step 3 완료 기록 (Claude Opus `High`, 2026-12-03)
 
@@ -155,31 +137,28 @@
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 | `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
-### 🗂️ 직전 완료 Run 기록: `r130b-games-expenses-ui-unification` *(`R130-B` `games`·`expenses` 커스텀 UI 통일·`R129` 후속·전역 위젯 가드, `R130` 최종 마감)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **완료, `main` 병합 `01c0c37` (2026-12-02)**
+### 🗂️ 직전 완료 Run 기록: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포)*
 
-- **워크트리·브랜치**: `.worktrees/r130b-games-expenses-ui-unification`, `collab/r130b-games-expenses-ui-unification` *(매니페스트 `artifacts/r130b-games-expenses-ui-unification/run.json`)*
-- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§4(`130B-1`~`130B-4`)·§5.2.
-- **리뷰 범위**: Base `7b884dc14aa051d937be94df69f121c1afad59cc` ↔ Step 1 Target `bac4392ed2100e0c3df809f175c447c44a8659d8`. DB·외부 패키지 변경 없음(🐳 불필요).
+- **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
+- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
+- **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: bac4392ed2100e0c3df809f175c447c44a8659d8)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`130B-1`~`130B-4`): `games/page.tsx` `confirm`/`alert` 5건·`expenses/page.tsx` `<select>` 2건·`checkbox` 1건·`alert` 1건·수익 버튼 시맨틱 토큰 전환(1~3위 메달 배지 유지), `R129-REV-001`(P3 순서 이동 오류 안내)·`R129-REV-002`(P4) 함께 처리, `src/components/ui/custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 회귀 가드 신설, `tsc`·`lint`·전체 Vitest·`npm run build` 통과 | 허용 파일: `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 신규 `src/components/ui/custom-ui-audit.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
-| **2** | **`✅ DONE (산출물 SHA: 2e17e209b08aa2f7692274f45f2c222570cb966a, main 병합 01c0c37)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`)* | Reviewer & Closeout: `R130-B` 정적 리뷰(`review.json`)·검증(`test.json`)·`main` 병합·`R130` 최종 문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130b-games-expenses-ui-unification/**`, 루트 운영 문서 |
+| **1** | **`✅ DONE (SHA: 72ead2b746b559925b1efccc170bc3fe0ba4e836)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`132B-1`~`132B-4`): `scripts/release-desktop.ps1`에서 `main` push → `git push origin main:release`(fast-forward, `--force` 금지, 거부 시 태그 중단 및 원인 안내) → 태그 생성·push 순서 구현, `-DryRun` 3건 안내, 완료 메시지 갱신, `-DryRun`·`Parser::ParseFile`·`git diff --check` 검증(실제 push 금지) | 명세 §4. 허용: `scripts/release-desktop.ps1`, 루트 `docs/handoff.md`·`docs/progress.md` (`release.bat`·`src/**`·`sql/**` 수정 금지) |
+| **2** | **`✅ DONE (SHA: 2ea20930068c609c1336ec790a3a03fa01dd6da2, main 병합 f33344e)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 배포 경로·fast-forward·`-DryRun` 안전성 확인), `-DryRun`·PowerShell 구문 재검증(`test.json`), `main` 병합, 문서 마감 | 허용: `artifacts/r132b-release-bat-web-deploy/**`, 루트 운영 문서. Maker와 다른 모델 |
 
-#### 📝 `r130b-games-expenses-ui-unification` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-02)
+#### 📝 `r132b-release-bat-web-deploy` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-05)
 
-- **Target SHA**: `bac4392ed2100e0c3df809f175c447c44a8659d8` (브랜치 `collab/r130b-games-expenses-ui-unification`, 원격 브랜치: push 안 함)
-- **변경 파일 (5개, 허용 범위 준수)**: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `src/components/ui/custom-ui-audit.test.ts` (`run.json`·`sql/**` 무변경)
-- **구현 요약**: `games/page.tsx` `confirm`/`alert` 5건 → `ConfirmDialog`(`danger`/`alert`), `R129-REV-001`(정렬 이동 오프라인·RPC 실패 배너를 메인 `pageError`로 이동)·`R129-REV-002`(`isSortOrderColumnMissingError`로 한정); `expenses/page.tsx` 월·구독 필터 `<select>` 2건 → `CustomSelect(size="sm")`, 취소 내역 `checkbox` → `Checkbox`, 템플릿 삭제 오류 `alert` → `ConfirmDialog(mode="alert")`, `+ 수익 추가` 버튼 → `bg-success hover:bg-success/90`(1~3위 메달 배지 유지); `custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 가드 신설.
-- **검증 (워크트리 기준)**: `git diff --check`, `tsc --noEmit`, `npm run lint`(경고·오류 0건), 전체 Vitest 102파일 1,325건 전원 PASS, `npm run build`(정적 페이지 34/34·CSP 29 HTML, 루트 `.env.local` 메모리 주입) 통과함.
+- **Target SHA**: `72ead2b746b559925b1efccc170bc3fe0ba4e836` (브랜치 `collab/r132b-release-bat-web-deploy`, 원격 브랜치: push 안 함)
+- **변경 파일 (1개, 허용 범위 준수)**: `scripts/release-desktop.ps1` (`release.bat`·`src/**`·`sql/**`·`run.json` 무변경)
+- **구현 요약**: `git push origin main` 뒤 `git push origin main:release`(`--force` 미사용, 실패 시 태그 생성·push 전 원인 안내와 함께 중단) → `git tag` → `git push origin $tagName` 순서로 변경함. `-DryRun` 문구에서 `would push main, would push main:release, and would push tag` 3건을 모두 안내하고, 완료 메시지에 `production web (release)`와 태그를 함께 표시함.
+- **검증 결과 (워크트리 기준)**: PowerShell `[System.Management.Automation.Language.Parser]::ParseFile` `ParseErrors: 0`, `git diff --check` 통과. `-DryRun` 실행 시 워크트리 브랜치(`collab/r132b-release-bat-web-deploy`)가 `main`이 아니어서 기존 `main` 가드에서 정상 차단됨(실제 push 미실행; `main`에서의 `-DryRun` 출력은 Step 2 병합 검증에서 재확인 필요).
 
-#### 📝 `r130b-games-expenses-ui-unification` Step 2 (Reviewer & Closeout) 완료 기록 (Claude Sonnet `Medium`, 2026-12-02)
+#### 📝 `r132b-release-bat-web-deploy` Step 2 완료 기록 (Claude Opus `High` Reviewer, 2026-12-05)
 
-- **범위·산출물**: Base `7b884dc` ↔ Target `bac4392`(7개 파일). Target이 워크트리 `HEAD` 조상이고 `git diff Target HEAD -- src sql`이 비어 있음을 확인함. 산출물 `2e17e20`(`run.json` `target_sha` 기록 포함), `main` 병합 `01c0c37`.
-- **정적 리뷰 (`findings`, 차단 0건)**: `130B-1` `games` `confirm`/`alert` 5건 → `ConfirmDialog`, `expenses` `select` 2건·`checkbox` 1건·`alert` 1건·수익 버튼 시맨틱 토큰 전환 확인(1~3위 메달 배지 유지). `R129-REV-001`(오류 안내를 메인 `pageError` 배너로 이동)·`R129-REV-002`(`isSortOrderColumnMissingError`로 한정) 해소 확인. `130B-3` 전역 가드 테스트가 `src/components/ui/` 외부 위젯 0건 단언. `sql/**`·`package.json` 변경 없음.
-  - `R130B-REV-001` (P4): `games` 첫 조회가 열 누락이 아닌 일시 오류로 실패하면 `sortSupported`는 유지되나 폴백 행에 `sort_order`가 없어 그 로드에서만 로컬 정렬로 표시됨. 다음 성공 로드에서 복구, 병합 차단 아님.
-- **검증**: 워크트리·`main` 병합 후 모두 `tsc`·lint·Vitest(102파일·1,325건) 통과, 워크트리 `npm run build`(CSP 29 HTML) 통과. 🐳 로컬 DB 게이트는 `sql/**` 변경 없어 `skipped`. 실제 브라우저 수동 확인은 미수행.
-- **🖥️ 데스크톱 릴리스 필요**: `games`·`expenses` 화면 네이티브 대화상자·선택·체크박스 교체(`src/app/dashboard/games/page.tsx`, `src/app/dashboard/expenses/page.tsx`).
-
-> **`R130` 완료**: `R130-A`·`R130-B` 모두 `main` 병합. 남은 일은 `R129` Step 4 사용자 단계(`git push origin main`·`release.bat`·순서 유지 확인)임.
-
+- **범위**: Base `1de7afa` ↔ Target `72ead2b`(`scripts/release-desktop.ps1` 1개). 산출물 `2ea2093`(`review.json`·`test.json`, `run.json` `target_sha` 기입), `main` 병합 `f33344e`(병합 후 스크립트가 Target과 동일).
+- **정적 리뷰**: 차단 결함 없음, 비차단 P4 1건. `main` push 뒤 `git push origin main:release`(강제 옵션 없음, 거부되면 태그 생성 전에 중단), 태그 push, 완료 메시지·`-DryRun` 안내 3건 확인. 같은 버전으로 다시 실행하면 버전 커밋은 건너뛰고 push만 재시도해 복구 가능함.
+  - `R132B-REV-001`(P4): `release`가 갈라졌는지 미리 확인하지 않아, 실패 시에도 버전 커밋이 `main`에 먼저 올라감. 사전 fast-forward 확인을 넣으면 push 전에 멈출 수 있음(선택).
+- **검증 (실제 실행)**: PowerShell 구문 오류 0, `--force` 미사용, `tsc`·`lint`·Vitest 103파일 1,332개·`git diff --check` 통과(Target·병합 후 `main`). 병합 후 `main`에서 `-Version 9.9.9 -DryRun` 실행: "would push main, would push main:release, and would push tag desktop-v9.9.9" 출력, 파일·태그 변경 없음. `next build`는 빌드 입력 변경이 없어 생략.
+- **배포 고지**: 없음(`scripts/release-desktop.ps1`은 배포 판정 대상 아님).

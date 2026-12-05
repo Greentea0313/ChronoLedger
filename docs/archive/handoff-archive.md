@@ -7,6 +7,34 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 직전 완료 Run 이관: `r130b-games-expenses-ui-unification` *(`R130-B` `games`·`expenses` 커스텀 UI 통일·`R129` 후속·전역 위젯 가드, `R130` 최종 마감)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **완료, `main` 병합 `01c0c37` (2026-12-02)**
+
+- **워크트리·브랜치**: `.worktrees/r130b-games-expenses-ui-unification`, `collab/r130b-games-expenses-ui-unification` *(매니페스트 `artifacts/r130b-games-expenses-ui-unification/run.json`)*
+- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§4(`130B-1`~`130B-4`)·§5.2.
+- **리뷰 범위**: Base `7b884dc14aa051d937be94df69f121c1afad59cc` ↔ Step 1 Target `bac4392ed2100e0c3df809f175c447c44a8659d8`. DB·외부 패키지 변경 없음(🐳 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: bac4392ed2100e0c3df809f175c447c44a8659d8)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`130B-1`~`130B-4`): `games/page.tsx` `confirm`/`alert` 5건·`expenses/page.tsx` `<select>` 2건·`checkbox` 1건·`alert` 1건·수익 버튼 시맨틱 토큰 전환(1~3위 메달 배지 유지), `R129-REV-001`(P3 순서 이동 오류 안내)·`R129-REV-002`(P4) 함께 처리, `src/components/ui/custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 회귀 가드 신설, `tsc`·`lint`·전체 Vitest·`npm run build` 통과 | 허용 파일: `src/app/dashboard/games/page*.tsx`, `src/app/dashboard/expenses/page*.tsx`, 신규 `src/components/ui/custom-ui-audit.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` |
+| **2** | **`✅ DONE (산출물 SHA: 2e17e209b08aa2f7692274f45f2c222570cb966a, main 병합 01c0c37)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: Gemini 4 Hydrogen `Medium`)* | Reviewer & Closeout: `R130-B` 정적 리뷰(`review.json`)·검증(`test.json`)·`main` 병합·`R130` 최종 문서 마감·`🖥️ 데스크톱 릴리스 필요` 고지 | 허용: `artifacts/r130b-games-expenses-ui-unification/**`, 루트 운영 문서 |
+
+#### 📝 `r130b-games-expenses-ui-unification` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-02)
+
+- **Target SHA**: `bac4392ed2100e0c3df809f175c447c44a8659d8` (브랜치 `collab/r130b-games-expenses-ui-unification`, 원격 브랜치: push 안 함)
+- **변경 파일 (5개, 허용 범위 준수)**: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `src/components/ui/custom-ui-audit.test.ts` (`run.json`·`sql/**` 무변경)
+- **구현 요약**: `games/page.tsx` `confirm`/`alert` 5건 → `ConfirmDialog`(`danger`/`alert`), `R129-REV-001`(정렬 이동 오프라인·RPC 실패 배너를 메인 `pageError`로 이동)·`R129-REV-002`(`isSortOrderColumnMissingError`로 한정); `expenses/page.tsx` 월·구독 필터 `<select>` 2건 → `CustomSelect(size="sm")`, 취소 내역 `checkbox` → `Checkbox`, 템플릿 삭제 오류 `alert` → `ConfirmDialog(mode="alert")`, `+ 수익 추가` 버튼 → `bg-success hover:bg-success/90`(1~3위 메달 배지 유지); `custom-ui-audit.test.ts` 전역 네이티브 위젯 0건 가드 신설.
+- **검증 (워크트리 기준)**: `git diff --check`, `tsc --noEmit`, `npm run lint`(경고·오류 0건), 전체 Vitest 102파일 1,325건 전원 PASS, `npm run build`(정적 페이지 34/34·CSP 29 HTML, 루트 `.env.local` 메모리 주입) 통과함.
+
+#### 📝 `r130b-games-expenses-ui-unification` Step 2 (Reviewer & Closeout) 완료 기록 (Claude Sonnet `Medium`, 2026-12-02)
+
+- **범위·산출물**: Base `7b884dc` ↔ Target `bac4392`(7개 파일). Target이 워크트리 `HEAD` 조상이고 `git diff Target HEAD -- src sql`이 비어 있음을 확인함. 산출물 `2e17e20`(`run.json` `target_sha` 기록 포함), `main` 병합 `01c0c37`.
+- **정적 리뷰 (`findings`, 차단 0건)**: `130B-1` `games` `confirm`/`alert` 5건 → `ConfirmDialog`, `expenses` `select` 2건·`checkbox` 1건·`alert` 1건·수익 버튼 시맨틱 토큰 전환 확인(1~3위 메달 배지 유지). `R129-REV-001`(오류 안내를 메인 `pageError` 배너로 이동)·`R129-REV-002`(`isSortOrderColumnMissingError`로 한정) 해소 확인. `130B-3` 전역 가드 테스트가 `src/components/ui/` 외부 위젯 0건 단언. `sql/**`·`package.json` 변경 없음.
+  - `R130B-REV-001` (P4): `games` 첫 조회가 열 누락이 아닌 일시 오류로 실패하면 `sortSupported`는 유지되나 폴백 행에 `sort_order`가 없어 그 로드에서만 로컬 정렬로 표시됨. 다음 성공 로드에서 복구, 병합 차단 아님.
+- **검증**: 워크트리·`main` 병합 후 모두 `tsc`·lint·Vitest(102파일·1,325건) 통과, 워크트리 `npm run build`(CSP 29 HTML) 통과. 🐳 로컬 DB 게이트는 `sql/**` 변경 없어 `skipped`. 실제 브라우저 수동 확인은 미수행.
+- **🖥️ 데스크톱 릴리스 필요**: `games`·`expenses` 화면 네이티브 대화상자·선택·체크박스 교체(`src/app/dashboard/games/page.tsx`, `src/app/dashboard/expenses/page.tsx`).
+
+> **`R130` 완료**: `R130-A`·`R130-B` 모두 `main` 병합. 남은 일은 `R129` Step 4 사용자 단계(`git push origin main`·`release.bat`·순서 유지 확인)임.
+
 ### 🗂️ `R131` 요구사항 접수·명세·Run 등록 경과 (`SPEC_NEEDED`, 2026-12-03 이관)
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |

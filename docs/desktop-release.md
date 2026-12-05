@@ -30,9 +30,9 @@
 ## 2. 새 버전 릴리스 (웹·데스크톱 함께)
 
 1. 운영 DB 마이그레이션·확인 쿼리가 있으면 먼저 적용하고, Edge Function 변경이 있으면 재배포함.
-2. 루트 `release.bat`을 실행함. `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock` 버전을 올려 커밋함(`tauri.conf.json`은 `package.json`을 참조).
+2. 루트 `release.bat`을 실행함. 아래 2~5단계를 스크립트가 순서대로 처리함(`-DryRun`으로 미리 확인 가능). `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock` 버전을 올려 커밋함(`tauri.conf.json`은 `package.json`을 참조).
 3. `main`을 push함(Preview 빌드).
-4. `git push origin main:release`로 `release`를 fast-forward함(운영 웹 배포). *(R132-B 병합 전까지는 `release.bat`가 이 단계를 하지 않으므로 직접 실행함)*
+4. `git push origin main:release`로 `release`를 fast-forward함(운영 웹 배포). 거부되면 태그를 만들지 않고 멈춤(R132-B).
 5. 그 커밋에 태그 `desktop-vX.Y.Z`를 붙여 push함. 태그·`package.json`·`Cargo.toml` 버전이 다르면 워크플로가 빌드 전에 실패함.
 6. Actions 성공 후 Release에 NSIS 설치본·`.sig`·`latest.json`이 있는지, Cloudflare Pages Production 배포가 `release` 커밋으로 끝났는지 확인함.
 
