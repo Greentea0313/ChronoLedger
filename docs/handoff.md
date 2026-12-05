@@ -98,6 +98,21 @@
 - **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `git diff --check` 통과, `npx vitest run` 97개 파일 1,298개 테스트 전원 통과(`game-order-storage.test.ts` 18건·`game-onboarding-modal.test.tsx` 9건 포함), `npm run build` 정적 페이지 34/34 및 `postbuild` CSP 29 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
 - **미검증**: 실제 Supabase 원격/로컬 DB와 연동한 브라우저 수동 테스트는 Step 3 🐳 Gate에서 확인 필요.
 
+#### 📐 `R132` 웹 배포 거름망(Cloudflare Pages production 브랜치 분리) *(`SPEC_NEEDED`, 2026-12-05 접수)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`📐 SPEC_NEEDED`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`대로 배포 흐름 규칙을 확정하고 관련 규칙·문서(`CLAUDE.md`·`AGENTS.md`·`docs/desktop-release.md` §1.1·§3 절차, `docs/architecture.md` 배포 절, `docs/known-pitfalls.md`)를 갱신함. 완료 후 사용자 단계 안내를 남기고 이 행을 `✅ DONE`으로 바꿈 | 규칙·문서 갱신 커밋, 사용자 수행 단계 안내 |
+
+#### 📝 요구사항 접수 기록 (`2026-12-05` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
+
+1. **이해한 요청**: 웹 홍보 시작으로 `main` push가 곧바로 운영 웹에 반영되는 현재 흐름에 거름망을 두고, 데스크톱 릴리스와 같은 시점에 배포를 통제하려 함.
+2. **사용자 합의 방향**: Cloudflare Pages **Production branch를 `release`로 변경**(자동 배포 유지). `main` push는 Preview 빌드만 생성. 배포는 `git push origin main:release`(fast-forward)로 수행. 자동 배포 완전 끄기·GitHub Actions 승인 게이트는 채택하지 않음.
+3. **이관 사유**: 규칙·스킬 문서 변경(`.agents/rules/collaboration.md` §2.1: Sonnet 범위 밖).
+4. **Opus가 확정할 것**: ① `main` push = Preview, `release` push = 운영 배포로 문서 문구 전면 교체(`CLAUDE.md` Desktop release notice, `AGENTS.md`, `docs/desktop-release.md` 「`main` push는 웹에만 배포」·릴리스 절차 3단계) ② 운영 DB 마이그레이션 → `release` 갱신 → `release.bat` 순서 규칙 ③ 릴리스 필요 고지 문구에 `release` 갱신 안내 포함 여부 ④ `.github/workflows/ci.yml`의 `main` 트리거에 `release` 추가 필요 여부 ⑤ Preview 빌드용 `NEXT_PUBLIC_SUPABASE_*` 환경변수 안내.
+5. **사용자 수행 단계(Cloudflare 계정 설정, 모델이 대신 못함)**: ① `main`에서 `release` 브랜치 생성·push ② Pages → Settings → Builds → Branch control에서 Production branch를 `release`로 변경 ③ Preview에 Supabase 환경변수 존재 확인. 이 단계를 마치기 전까지 `main` push는 지금처럼 운영에 배포됨.
+6. **연관**: `R129` Step 4·`R131` Step 4(사용자 push·릴리스)는 이 설정 후 `main:release` push를 포함해 진행하는 편이 안전함.
+
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
 - **현재 기록된 중단 체크포인트 없음** *(작업 도중 `⚠️ HANDOVER_NEEDED` 발생 시 이 영역에 완료 내역·남은 작업·가정·검증 상태를 기록함)*
