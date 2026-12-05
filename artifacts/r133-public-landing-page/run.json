@@ -10,7 +10,7 @@
                                 "133-7: tsc, lint, Vitest, next build, and updated check-public-pages.mjs pass"
                             ],
     "base_sha":  "a022f80a3d9f942ba536a0af56366ee577a57637",
-    "target_sha":  null,
+    "target_sha":  "ba3cd37d154c8b8905fbc66c7a02a096b472006f",
     "branch":  "collab/r133-public-landing-page",
     "worktree_path":  ".worktrees/r133-public-landing-page",
     "max_iterations":  3,

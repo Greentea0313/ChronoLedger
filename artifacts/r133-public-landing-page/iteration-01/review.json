@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r133-public-landing-page",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "a022f80a3d9f942ba536a0af56366ee577a57637",
+  "target_sha": "ba3cd37d154c8b8905fbc66c7a02a096b472006f",
+  "status": "findings",
+  "created_at": "2026-12-05T18:00:00+09:00",
+  "findings": [
+    {
+      "id": "R133-REV-001",
+      "severity": "P3",
+      "file": "src/app/page.tsx",
+      "line": 56,
+      "evidence": "The primary CTA '게임 일정 둘러보기' uses className 'text-on-primary'. tailwind.config.ts exposes the token only as colors.primary.foreground (class 'text-primary-foreground', used in 63 places); there is no top-level 'on-primary' color. The production build CSS contains no '.text-on-primary' rule.",
+      "impact": "The main call-to-action text inherits text-content instead of the on-primary token. In the dark theme --on-primary is dark (16 20 38) while text-content is light, so light text sits on the primary background; contrast of the landing page's most important button is wrong in at least one theme.",
+      "recommendation": "Replace 'text-on-primary' with 'text-primary-foreground' and check the button in light and dark themes at 390/900/1280 widths."
+    },
+    {
+      "id": "R133-REV-002",
+      "severity": "P4",
+      "file": "src/components/landing/landing-redirect.ts",
+      "line": 30,
+      "evidence": "shouldRedirectLandingToDashboard() and the LANDING_REDIRECT_SCRIPT string implement the same rule twice; unit tests exercise the function, while the shipped script is only checked by substring matches.",
+      "impact": "A later edit to one copy could diverge from the other without failing tests (for example, a different key pattern in the script).",
+      "recommendation": "Optionally evaluate LANDING_REDIRECT_SCRIPT in the tests against a fake window (Tauri flag, session key, empty storage) so the shipped string itself is covered."
+    }
+  ]
+}
