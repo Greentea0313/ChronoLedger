@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "r132b-release-bat-web-deploy",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "1de7afa1141ca3c5922226f9890f2c0686d9c8a6",
+  "target_sha": "72ead2b746b559925b1efccc170bc3fe0ba4e836",
+  "status": "findings",
+  "created_at": "2026-12-05T16:00:00+09:00",
+  "findings": [
+    {
+      "id": "R132B-REV-001",
+      "severity": "P4",
+      "file": "scripts/release-desktop.ps1",
+      "line": 105,
+      "evidence": "The script commits the version bump and pushes main before it attempts 'git push origin main:release'. A diverged release branch is only detected after main (with the bump commit) is already on origin; there is no pre-flight 'git fetch origin release' plus 'git merge-base --is-ancestor origin/release HEAD' check.",
+      "impact": "On a diverged release branch the run stops before tagging as required (132B-1 met), but main already carries the version bump; after reconciling, a re-run with the same version works (bump skipped, pushes retried). Only the convenience of failing before any push is missing.",
+      "recommendation": "Optionally add a pre-flight fast-forward check (fetch origin release, abort if origin/release is not an ancestor of HEAD) before the bump commit, and run it in -DryRun too."
+    }
+  ]
+}

@@ -10,7 +10,7 @@
                                 "132B-4: Verify via -DryRun output, PowerShell Parser::ParseFile, and static review without real push"
                             ],
     "base_sha":  "1de7afa1141ca3c5922226f9890f2c0686d9c8a6",
-    "target_sha":  null,
+    "target_sha":  "72ead2b746b559925b1efccc170bc3fe0ba4e836",
     "branch":  "collab/r132b-release-bat-web-deploy",
     "worktree_path":  ".worktrees/r132b-release-bat-web-deploy",
     "max_iterations":  3,
