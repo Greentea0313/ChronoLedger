@@ -17,7 +17,7 @@
 
 - **워크트리·브랜치**: `.worktrees/r134-admin-user-stats`, `collab/r134-admin-user-stats` *(매니페스트 `artifacts/r134-admin-user-stats/run.json`)*
 - **명세**: [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
-- **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1·2 Target *(Maker 기록)*.
+- **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1 `227909c843a184b26bf2c1daf9928d325424d629` ↔ Step 2 Target *(Maker 기록 대기)*.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -26,6 +26,14 @@
 | **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | 관리자 UI·차트·Vitest (`134-8`~`134-10`): `src/app/admin/layout.tsx` `유저 통계`(`BarChart3`, `/admin/stats`) 메뉴 추가, `src/app/admin/stats/page.tsx`(가입·유지, DAU/WAU/MAU, 30일 `recharts` 막대차트, 승인 게임 순위, 제외 계정 각주, `[새로고침]`, 오프라인·미적용 RPC `42883`/`PGRST202` 안내) 및 테스트 작성, `tsc`·`lint`·Vitest·`next build`(CSP 포함) 통과 | 명세 §4. 허용: `src/app/admin/layout.tsx`(+`.test.tsx`), `src/app/admin/stats/page.tsx`·`.test.tsx`, 필요 시 `src/lib/admin-user-stats.ts`·`.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`, Fallback 2: GPT Codex — Maker와 다른 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, `auth.users` 권한·Zero-PII·크론 오염 차단·차트/반응형 중점), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r134-admin-user-stats/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **4** | **`⏳ WAITING`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위표·`[새로고침]` 실화면 확인 | Step 3 병합 후 안내함 |
+
+#### 📝 `r134-admin-user-stats` Step 1 완료 기록 (GPT Codex `Maker`, 2026-12-06)
+
+- **Target SHA**: `227909c843a184b26bf2c1daf9928d325424d629` (`collab/r134-admin-user-stats`, 원격 push 안 함).
+- **변경 파일**: `sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`.
+- **구현**: 관리자 전용 `STABLE SECURITY DEFINER` `get_admin_user_stats(p_reference_at)`를 추가함. 본문 관리자 검사(`42501`)·`search_path` 고정·`PUBLIC`/`anon` 실행 회수, 관리자·3종 시뮬레이션 봇·탈퇴 대기 계정 배타 제외, 사용자 직접 활동 11종의 기준 시각 이전 최신값, KST 가입 추이 30일 및 승인 게임 구독·보유 캐릭터 순위, Zero-PII 응답을 구현함. 테이블·RLS는 변경하지 않음.
+- **검증**: 기존 기준 SHA 스키마 → 마이그레이션 2회 → 전체 `TESTS.sql` PASS, 신규 `SCHEMA.sql` → 마이그레이션 2회 → 전체 `TESTS.sql` PASS. R134 시나리오에 비로그인·일반 사용자 차단, admin metadata/profile 구분, 메타데이터·원장 흔적 봇 및 탈퇴 대기 제외, KST 자정 전후 신규·DAU 경계와 WAU/MAU, 크론성 활동 제외, 30일 배열·게임 순위·Zero-PII 검증 포함함. `npx tsc --noEmit`, `npm run lint`, Vitest 105파일·1,338건, `git diff --check` 통과함.
+- **다음**: Step 2 `Gemini 4 Hydrogen (Medium)`이 `/admin/stats` 메뉴·지표 카드·30일 막대그래프·게임 순위·오류/오프라인 상태 UI 및 테스트를 구현함. `docker version`이 기본 세션에서 파이프 권한 거부를 반환하면 Docker 중단으로 단정하지 말고 권한 있는 엔진 조회로 재확인함.
 
 #### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정·Run 등록 완료)*
 

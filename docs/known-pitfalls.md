@@ -234,3 +234,8 @@
    - 증상: `git push origin main:release`가 non-fast-forward로 거부됨.
    - 원인: `release`에 직접 커밋했거나 다른 PC에서 더 앞선 `main`을 `release`로 보낸 뒤 로컬 `main`이 뒤처짐.
    - 방어책: `release`에 직접 커밋하지 않음. 거부되면 `--force` 대신 `git fetch origin` 후 `main`을 최신으로 맞춰 다시 보냄. 직접 커밋이 있었다면 그 커밋을 `main`에 옮긴 뒤 보냄.
+
+61. **Docker Desktop 파이프 권한 오류를 엔진 중단으로 오진**
+   - 증상: 화면에서는 Docker Desktop이 실행 중인데 기본 셸 `docker version`이 `dockerDesktopLinuxEngine` 파이프 권한 거부로 실패함.
+   - 원인: 호출 프로세스에 Docker named pipe 접근 권한이 없을 수 있음.
+   - 방어책: Docker 상태를 판정할 때 `docker version`과 엔진 파이프 권한을 함께 확인함. 권한 오류면 승격된 읽기 전용 `docker version`을 재시도하고, `Server` 섹션 응답 여부로 엔진 상태를 판정함.
