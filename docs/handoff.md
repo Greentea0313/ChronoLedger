@@ -24,14 +24,14 @@
 
 - **워크트리·브랜치**: `.worktrees/r136-pickup-expense-linking`, `collab/r136-pickup-expense-linking` *(매니페스트 `artifacts/r136-pickup-expense-linking/run.json`, 커밋 `36bd18a`)*
 - **명세**: [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) §1(`U1`~`U4`)·§2(`K1`~`K11`)·§3(`136-1`~`136-10`)·§4.
-- **리뷰 범위**: Base `d4db1868f2d8adc00529670f289c7bdfa6541c1e` ↔ Step 1 `a16380d2d1b631801433315cb2d3393ed5971f30` ↔ Step 2 *(Maker 기록 예정)*.
+- **리뷰 범위**: Base `d4db1868f2d8adc00529670f289c7bdfa6541c1e` ↔ Step 1 `a16380d2d1b631801433315cb2d3393ed5971f30` ↔ Step 2 `fa36e965bc047e8436082cfcee36a7095c06995d`.
 - **DB 변경**: 없음(🐳 불필요). `sql/**` 수정 금지, `process_expense_payment` 등 RPC 불변.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: a16380d2d1b631801433315cb2d3393ed5971f30)`** | ~~Gemini 4 Neon (`High`)~~ ➡️ **Claude Opus (`High` — 도구에서 High 선택)** *(사용자 지시로 Fallback 1 대체 수행, 2026-12-06)* | `R136-A` 순수 유틸·지출 모달·상세·대시보드 (`136-1`~`136-6`): `pickup-expense-utils`(`getCandidatePickupSchedules`·`stripLegacyPickupTags`·`buildPickupSpendBreakdown`), `ExpenseModal` 픽업 선택(기본 `""`·버전 패스 `null`·게임/날짜 변경 초기화·`PLANNED`→`PAY` 직전 `update` 순서), `ExpenseDetailModal` 연결 픽업 표시, 주차별 타임라인 미시작 픽업 조기 흐림 보정 | 명세 §2 `K1`~`K8`·§3. 허용: 신규 `src/lib/pickup-expense-utils.ts`·`.test.ts`, `src/components/expense/expense-modal.tsx`·`.test.tsx`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `R136-B` 게임 상세·지출 관리 픽업 분석 UI (`136-7`~`136-10`): `/dashboard/games` 픽업 카드 `픽업 과금: 확정 X원 · 예정 Y원`, `/dashboard/expenses` 목록 픽업 배지·기존 `게임별 과금 분석` 유지·`픽업별 과금 분석(일반 과금 분리)` 카드 | 명세 §2 `K9`~`K11`·§3. 허용: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
-| **3** | **`⏳ WAITING`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **2** | **`✅ DONE (SHA: fa36e965bc047e8436082cfcee36a7095c06995d)`** | ~~Gemini 4 Hydrogen (`Medium`)~~ ➡️ **Claude Sonnet (`Medium`)** *(Fallback 1 대체 수행, 2026-12-07)* | `R136-B` 게임 상세·지출 관리 픽업 분석 UI (`136-7`~`136-10`): `/dashboard/games` 픽업 카드 `픽업 과금: 확정 X원 · 예정 Y원`, `/dashboard/expenses` 목록 픽업 배지·기존 `게임별 과금 분석` 유지·`픽업별 과금 분석(일반 과금 분리)` 카드 | 명세 §2 `K9`~`K11`·§3. 허용: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | **`▶ READY`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **4** | **`⏳ WAITING`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
 
 #### 📝 `r136-pickup-expense-linking` Step 1 완료 기록 (Claude Opus `High`, Maker — Gemini 4 Neon 대체 수행, 2026-12-06)
@@ -53,6 +53,20 @@
   - K8의 시작 전 흐림 제외는 픽업뿐 아니라 연결된 모든 일정에 적용함.
 - **검증 결과 (워크트리 기준)**: `tsc --noEmit`·`next lint`·Vitest(111파일 1,378건, 신규 유틸 12건·모달 R136 9건·상세 모달 3건·대시보드 1건 포함)·`git diff --check` 통과, `git diff d4db186 -- sql` 빈 출력. `next build`는 실행하지 않음(Step 3 게이트).
 - **미검증·남은 작업**: 실화면(390/900/1280, 라이트·다크 모달 드롭다운) 확인 안 함. Step 2(`Gemini 4 Hydrogen Medium`)가 게임 상세·지출 관리 픽업 분석 UI를 구현함.
+
+#### 📝 `r136-pickup-expense-linking` Step 2 완료 기록 (Claude Sonnet `Medium`, Maker — Gemini 4 Hydrogen 대체 수행, 2026-12-07)
+
+- **Target SHA**: `fa36e965bc047e8436082cfcee36a7095c06995d` (브랜치 `collab/r136-pickup-expense-linking`, 원격 브랜치: push 안 함)
+- **변경 파일 (5개, 허용 범위 준수)**: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄). `sql/**`·`run.json` 무변경(`git diff d4db186 -- sql` 빈 출력).
+- **구현 요약**:
+  - `/dashboard/games`(K9): 지출 조회 열에 `pickup_schedule_id` 추가. `PICKUP` 카드에 연결된 확정·예정 지출이 1건 이상일 때만 `픽업 과금: 확정 X원 · 예정 Y원`(`data-testid="pickup-expense-summary"`) 표시, 취소 건 제외. `VERSION` 요약은 불변.
+  - `/dashboard/expenses`(K7·K10·K11): 지출에 등장한 게임의 `PICKUP` 일정을 최소 열로 조회(실패해도 화면 유지). 예정·확정 지출 목록(표·모바일 카드)에 픽업 배지, 상세 모달에 `pickupTitle` 전달. 기존 `게임별 과금 분석` 유지, `픽업별 과금 분석` 카드 추가(게임·기간 선택, 기본 확정 과금 1위 게임·`전체 기간`, `buildPickupSpendBreakdown` 결과의 픽업 배너별 금액·건수·비중 막대 + `일반 과금 (픽업 미지정)` 슬레이트 막대).
+- **명세 밖 판단(리뷰 대상)**:
+  - 새 카드 합계 문구를 `픽업 과금 합계 N 원`으로 둠(기존 `총 N 원`과 겹쳐 기존 테스트가 중복 매치됨).
+  - 기존 테스트의 "`game_schedules` 조회 없음" 단언을 R136 부활에 맞춰 "조회함"으로 바꿈.
+  - 삭제·미로드 일정에 연결된 지출은 `일반 과금`으로 묶음(명세 `K6`).
+- **검증 결과 (워크트리 기준)**: `tsc --noEmit`·`npm run lint`·Vitest(111파일 1,384건, 신규 games 2건·expenses 4건 포함)·`git diff --check` 통과함. `next build`는 실행하지 않음(Step 3 게이트).
+- **미검증·남은 작업**: 실화면(390/900/1280, 라이트·다크 카드 레이아웃) 확인 안 함. Step 3 `GPT Codex` 독립 리뷰·`main` 병합이 남음.
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
