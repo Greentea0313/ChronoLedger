@@ -1,13 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { Activity, AlertCircle, BarChart3, RefreshCw, Trophy, Users } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import {
   type AdminUserStats,
+  buildWeeklyChartTicks,
   formatKstDateTime,
   formatSharePercent,
   isMissingAdminStatsRpcError,
@@ -74,6 +75,10 @@ export default function AdminStatsPage() {
         shortDate: point.date.length >= 10 ? point.date.slice(5) : point.date,
       })),
     [stats],
+  )
+  const weeklyTicks = useMemo(
+    () => buildWeeklyChartTicks(chartData.map((point) => point.shortDate)),
+    [chartData],
   )
 
   const totalUsers = stats?.summary.total_users ?? 0
@@ -222,18 +227,20 @@ export default function AdminStatsPage() {
                     <BarChart
                       accessibilityLayer={false}
                       data={chartData}
-                      margin={{ top: 10, right: 10, left: -16, bottom: 0 }}
+                      margin={{ top: 20, right: 12, left: -16, bottom: 0 }}
                     >
                       <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="3 3" opacity={0.6} />
                       <XAxis
                         dataKey="shortDate"
-                        interval={4}
+                        ticks={weeklyTicks}
+                        interval={0}
                         axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
                         tickLine={{ stroke: "rgb(var(--border))" }}
                         tick={{ fill: "rgb(var(--text-secondary))", fontSize: 11 }}
                       />
                       <YAxis
                         allowDecimals={false}
+                        domain={[0, (dataMax: number) => (dataMax > 0 ? dataMax + 1 : 1)]}
                         axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
                         tickLine={{ stroke: "rgb(var(--border))" }}
                         tick={{ fill: "rgb(var(--text-secondary))", fontSize: 11 }}
@@ -253,7 +260,18 @@ export default function AdminStatsPage() {
                           return first?.date || String(label)
                         }}
                       />
-                      <Bar dataKey="count" fill="rgb(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                      <Bar dataKey="count" fill="rgb(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={24}>
+                        <LabelList
+                          dataKey="count"
+                          position="top"
+                          formatter={(value: unknown) => {
+                            const num = Number(value)
+                            return Number.isFinite(num) && num > 0 ? `${num}` : ""
+                          }}
+                          fill="rgb(var(--text-secondary))"
+                          fontSize={11}
+                        />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

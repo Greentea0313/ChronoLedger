@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  buildWeeklyChartTicks,
   formatKstDateTime,
   formatSharePercent,
   isMissingAdminStatsRpcError,
@@ -70,11 +71,15 @@ describe("admin-user-stats helpers (R134)", () => {
     expect(isMissingAdminStatsRpcError({ code: "42501", message: "insufficient_privilege" })).toBe(false)
   })
 
-  it("KST 기준 시각 문자열과 가입자 대비 비율을 포맷한다", () => {
+  it("KST 기준 시각 문자열과 가입자 대비 비율, 주간 차트 눈금을 포맷한다", () => {
     expect(formatKstDateTime("2026-12-06T03:20:00.000Z")).toBe("2026-12-06 12:20 KST")
     expect(formatKstDateTime("invalid")).toBe("-")
     expect(formatSharePercent(0, 0)).toBe("0%")
     expect(formatSharePercent(1, 4)).toBe("25%")
     expect(formatSharePercent(1, 3)).toBe("33.3%")
+
+    const thirtyDays = Array.from({ length: 30 }, (_, i) => `D${i + 1}`)
+    expect(buildWeeklyChartTicks(thirtyDays)).toEqual(["D2", "D9", "D16", "D23", "D30"])
+    expect(buildWeeklyChartTicks([])).toEqual([])
   })
 })

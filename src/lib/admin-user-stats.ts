@@ -122,3 +122,16 @@ export function formatSharePercent(count: number, total: number): string {
   const pct = Math.round((count / total) * 1000) / 10
   return `${pct}%`
 }
+
+/**
+ * Picks weekly (7-day) X-axis ticks counting backward from the last date
+ * so the latest date is always included as the final tick.
+ */
+export function buildWeeklyChartTicks(labels: string[]): string[] {
+  if (labels.length === 0) return []
+  const picked: string[] = []
+  for (let i = labels.length - 1; i >= 0; i -= 7) {
+    picked.unshift(labels[i])
+  }
+  return picked
+}
