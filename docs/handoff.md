@@ -34,6 +34,26 @@
 | **3** | **`⏳ WAITING`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **4** | **`⏳ WAITING`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
 
+#### 📝 `r136-pickup-expense-linking` Step 1 완료 기록 (Claude Opus `High`, Maker — Gemini 4 Neon 대체 수행, 2026-12-06)
+
+- **Target SHA**: `a16380d2d1b631801433315cb2d3393ed5971f30` (브랜치 `collab/r136-pickup-expense-linking`, 원격 브랜치: push 안 함)
+- **담당 변경**: 사용자 지시("Opus가 대체 수행")로 Fallback 1인 Claude Opus가 수행함. Maker와 리뷰어를 분리하기 위해 Step 3 리뷰어를 GPT Codex로 바꿈.
+- **변경 파일 (8개, 허용 범위 준수)**: 신규 `src/lib/pickup-expense-utils.ts`·`.test.ts`, `src/components/expense/expense-modal.tsx`·`.test.tsx`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx` (`sql/**`·`run.json` 무변경)
+- **구현 요약**:
+  - `getCandidatePickupSchedules`(K2): 같은 게임 `PICKUP` 중 매칭 버전과 기간이 겹치는 것만, 버전이 없으면 결제일 진행 중인 것만 후보로 둠. 결제일 진행 중 → 시작일 → 종료일 → 제목 순으로 정렬함.
+  - `stripLegacyPickupTags`(K5): 메모에서 `[PICKUPS:...]`만 지움. 태그가 없으면 원문 그대로 반환함.
+  - `buildPickupSpendBreakdown`(K6): 게임·기간별 확정 지출을 픽업 버킷 또는 `일반 과금 (픽업 미지정)` 한 곳에만 넣어 합계가 항상 총액과 같음. Step 2가 사용함.
+  - `ExpenseModal`(K3·K4): `연결된 픽업 일정` 선택 추가. 기본값 `선택 안 함`, 자동 선택 없음, 버전 패스면 비활성·`null` 저장. 수정·결제·`prefill` 진입 시 저장값을 복원함. 게임 변경 시 초기화, 날짜 변경으로 후보 밖이 되면 초기화함. 날짜·게임을 건드리지 않은 진입 상태에서는 후보 밖 저장값도 선택지에 유지함. `PLAN`·`EDIT_PLAN`·즉시 `PAY` 저장값 반영, 예정 지출 결제 확정 시 바뀐 픽업을 `process_expense_payment` 호출 직전에 `PLANNED` 행에 먼저 `update`함. 메모 저장 시 구 태그 제거함.
+  - `ExpenseDetailModal`(K7): `게임` 행 아래 `연결된 픽업` 행 표시, 메타데이터 저장 시 구 태그 제거함(`pickup_schedule_id`는 수정하지 않음).
+  - 대시보드(K7·K8): 상세 모달에 실제 게임명·픽업명 전달, 시작 전 일정은 확정 지출만 연결돼도 흐림 처리하지 않음.
+- **명세 밖 판단(리뷰 대상)**:
+  - 결제 실패 후 같은 모달에서 재시도할 때(이미 만든 `PLANNED` 행 재사용) 픽업을 바꾸면 그 행에도 결제 직전 `update`를 적용함(K4를 재시도 경로까지 확장).
+  - 게임 정보 없이 열린 예정 지출(픽업 선택이 보이지 않음)은 저장된 픽업을 건드리지 않음.
+  - 대시보드의 기한 지난 예정 지출 조회에 `category, game_id, pickup_schedule_id` 열을 추가해 결제 모달에서 저장 픽업을 복원함.
+  - K8의 시작 전 흐림 제외는 픽업뿐 아니라 연결된 모든 일정에 적용함.
+- **검증 결과 (워크트리 기준)**: `tsc --noEmit`·`next lint`·Vitest(111파일 1,378건, 신규 유틸 12건·모달 R136 9건·상세 모달 3건·대시보드 1건 포함)·`git diff --check` 통과, `git diff d4db186 -- sql` 빈 출력. `next build`는 실행하지 않음(Step 3 게이트).
+- **미검증·남은 작업**: 실화면(390/900/1280, 라이트·다크 모달 드롭다운) 확인 안 함. Step 2(`Gemini 4 Hydrogen Medium`)가 게임 상세·지출 관리 픽업 분석 UI를 구현함.
+
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
 1. **이해한 요청**: Phase 12.21(R11, `e9a7017`)에서 제거한 지출↔픽업 배너(`pickup_schedule_id`) 연결을 되살리고자 함. 제거 사유는 동일 기간 복수 픽업 연결 문제로 잠정 제한한 것이라는 사용자 설명(2026-12-05 홍보글 검수 세션)이 유일한 근거이며, 부활 방식은 논의된 적 없음.
