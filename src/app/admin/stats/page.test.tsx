@@ -107,6 +107,8 @@ describe("AdminStatsPage (134-9)", () => {
     expect(screen.getByText("25%")).toBeInTheDocument()
     expect(screen.getByLabelText("최근 30일 일별 신규 가입 추이 차트")).toBeInTheDocument()
     expect(screen.getByText("원신")).toBeInTheDocument()
+    const iconWrapper = screen.getByText("원신 아이콘").parentElement
+    expect(iconWrapper).toHaveClass("h-7", "w-7", "shrink-0")
     expect(screen.getByText("구독 25명 (62.5%)")).toBeInTheDocument()
     expect(screen.getByText("캐릭터 등록 15명")).toBeInTheDocument()
     expect(

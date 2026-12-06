@@ -285,24 +285,26 @@ export default function AdminStatsPage() {
                           ? Math.round((game.subscriber_count / maxGameSubscribers) * 100)
                           : 0
                       return (
-                        <li key={game.game_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex min-w-0 items-center gap-3">
+                        <li key={game.game_id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
                             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-2 text-xs font-bold text-content-secondary">
                               {index + 1}
                             </span>
-                            <GameIcon
-                              src={game.default_icon_url}
-                              alt={`${game.game_name} 아이콘`}
-                              className="h-7 w-7 shrink-0 rounded-md"
-                            />
+                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md border border-line bg-surface-2">
+                              <GameIcon
+                                src={game.default_icon_url}
+                                alt={`${game.game_name} 아이콘`}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
                             <span className="truncate text-sm font-medium text-content">{game.game_name}</span>
                           </div>
-                          <div className="flex flex-col gap-1 sm:w-64 sm:items-end">
-                            <div className="flex items-center justify-between gap-3 text-xs sm:justify-end">
-                              <span className="font-semibold text-content">
+                          <div className="flex shrink-0 flex-col gap-1 sm:w-64 sm:items-end">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs sm:justify-end">
+                              <span className="whitespace-nowrap font-semibold text-content">
                                 구독 {game.subscriber_count}명 ({formatSharePercent(game.subscriber_count, totalUsers)})
                               </span>
-                              <span className="text-content-secondary">
+                              <span className="whitespace-nowrap text-content-secondary">
                                 캐릭터 등록 {game.character_user_count}명
                               </span>
                             </div>
