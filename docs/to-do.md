@@ -101,6 +101,7 @@
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
 - [ ] R135. [Run `r135-user-client-platform-stats` Step 1~3 완료 · `main` 병합 `1635998`(2026-12-06, 리뷰 `clean`) · 사용자 Step 4 대기 · 🐳] 유저 통계 접속 수단별(`web` · `desktop` · `mobile_pwa` 3분류) 누적·최근 30일 활성 이용 분포 추가(대시보드 진입 KST 1일 1회 기록, `push_subscriptions` `created_at` 초기 백필, DAU·WAU·MAU 연동, `R134-REV-002` 보완) — [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md)
   - [ ] 사용자 확인: 운영 DB `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → 대시보드 진입 후 `/admin/stats` 접속 수단 분포 실화면 확인
+- [ ] R136. [명세 확정 2026-12-06(Gemini 4 Carbon `High`) · Run 등록 대기 · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md)
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 

@@ -13,6 +13,26 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 `R136` 지출↔픽업 배너 연결 부활 및 픽업별 과금 분석 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 부활 여부·연결 모델(지출당 픽업 1개 선택 / 복수 동시 연결 / 균등 분배)·총액 1회 합산 규칙·예산 귀속(PLANNED 종료월·CONFIRMED 결제월) 정합·레거시 행 처리·영향 화면 범위를 확정하고 명세 작성 | [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) §2~§4 기준으로 Run `r136-pickup-expense-linking` 등록·격리 워크트리 생성·Maker/Reviewer 배정(DB 변경 없음, 사용자 `R135` Step 4 확인 시 `R135` 마감 정리 병행) | `▶ 착수 가능` |
+
+#### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
+
+1. **이해한 요청**: Phase 12.21(R11, `e9a7017`)에서 제거한 지출↔픽업 배너(`pickup_schedule_id`) 연결을 되살리고자 함. 제거 사유는 동일 기간 복수 픽업 연결 문제로 잠정 제한한 것이라는 사용자 설명(2026-12-05 홍보글 검수 세션)이 유일한 근거이며, 부활 방식은 논의된 적 없음.
+2. **이관 사유**: ① 지출 금액·총액 합산 규칙·예산 귀속에 걸린 열린 제품 결정 ② 과금 분석·`R36` 게임 상세·일정 타임라인 지출 완료 표시 등 3개 이상 모듈에 걸친 구조 영향(`.agents/rules/collaboration.md` §2·§2.1 `Claude Sonnet` 범위 밖).
+3. **Chief Architect가 확정할 것**: ① 부활 여부와 목적(픽업별 과금 분석 복원 vs 일정 연결 편의) ② 복수 배너 연결 모델과 총액 1회(1x) 합산·자산 차감 정합 ③ 예산 귀속 규칙과의 관계 ④ 기존 `pickup_schedule_id` 행·`[PICKUPS:...]` 태그 처리 ⑤ `SCHEMA.sql`의 기존 컬럼·인덱스·게임 일치 트리거 재사용 여부(스키마 변경 필요 여부) ⑥ `R36` 설계 보정 되돌림 여부.
+4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `expenses.pickup_schedule_id`·`idx_expenses_pickup_schedule_id`·게임 일치 트리거, [`src/components/expense/expense-modal.tsx`](../src/components/expense/expense-modal.tsx), [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) R36, [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) `121-5`, `docs/archive/handoff-archive.md` Phase 12.21·Phase 11.4 기록.
+
+#### 📝 `R136` Chief Architect 명세 확정 기록 (`2026-12-06`, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) (`src/**`·`sql/**` 미수정, DB 마이그레이션 없음·🐳 불필요).
+- **확정 결정(U1~U4)**: ① 지출 1건당 픽업 최대 1개 명시적 선택(기본값 `'선택 안 함'` = 일반 과금, 기존 `expenses.pickup_schedule_id` 재사용, 중복 합산 0원·1x 합산 보장) ② 3개 화면 반영(지출 모달·상세·목록 및 주차별 타임라인 연동, `/dashboard/games` 픽업 카드별 확정·예정 요약, `/dashboard/expenses`에 기존 `게임별 과금 분석`을 유지하고 `픽업별 과금 분석(일반 과금 분리)` 추가; 일정 카드 별표 옆 버튼 미추가는 `8c7a9b1` 유지) ③ 후보 범위는 결제일이 속한 같은 버전(`matchingVersion`) 기간 내 픽업까지만 허용(타 버전·먼 미래 차단, 당일 진행 중 픽업 상단 우선 정렬)하고 미시작 미래 픽업의 주차별 타임라인 조기 흐림은 시작일 이후로 보정함 ④ 예산 귀속·결제/환불 RPC 불변, 기존 `pickup_schedule_id` 보존, 레거시 `[PICKUPS:...]` 태그는 신규 미생성·편집 시 정화 제거함.
+- **권장 Run 구성**: `r136-pickup-expense-linking` — Step 1 순수 유틸·모달·상세·대시보드 Maker(`Gemini 4 Neon High`) → Step 2 게임 상세·지출 관리 픽업 분석 UI Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`) → Step 4 사용자 `release.bat` 배포·실화면 확인.
+
 #### 🧩 Run: `r135-user-client-platform-stats` *(`R135` 유저 통계 접속 수단별(웹·데스크톱·모바일 PWA) 집계 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-06 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r135-user-client-platform-stats`, `collab/r135-user-client-platform-stats` *(매니페스트 `artifacts/r135-user-client-platform-stats/run.json`)*
@@ -71,19 +91,6 @@
 - **확정 결정(U1~U3)**: ① 접속 수단 **3분류(`web` 웹 브라우저 · `desktop` Windows 데스크톱 앱 · `mobile_pwa` Android·iOS 모바일 PWA 통합)** ② **수단별 중복 허용 집계** + 각 수단의 전체 누적 이용자 수와 최근 30일 활성 이용자 수를 함께 표시(`summary.tracked_platform_users` 및 미접속 차이 병기) ③ 배포 이후 대시보드 진입 시 KST 1일 1회 경량 기록 + 기존 `push_subscriptions`(`created_at` 한정, 워커 `last_success_at` 오염 제외) 초기 백필 + DAU·WAU·MAU 활성 판정(`activity_events`) 연동.
 - **핵심 아키텍처(P1~P9)**: 복합 PK 테이블 `public.user_client_platforms`(직접 접근 전면 회수, 탈퇴 대기 차단 정책·트리거 및 `purge_expired_account_deletion_requests` 정리 4박자 반영, Zero-PII), 쓰기 RPC `record_user_client_platform(p_platform)`, `get_admin_user_stats` 확장(`client_platforms` 3원소 배열·`tracked_platform_users` 및 `R134-REV-002` 비불리언 메타데이터 안전 문자열 비교 보완), `R134` 구버전 응답 하위 호환(`client_platforms: null`).
 - **권장 Run 구성**: `r135-user-client-platform-stats` — Step 1 SQL·RPC·Types Maker(`GPT Codex`, 🐳) → Step 2 클라이언트 플랫폼 기록·관리자 UI Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳) → Step 4 사용자 운영 DB 적용·`release.bat` 배포·실화면 확인.
-
-#### 📐 `R136` 지출↔픽업 연결 부활 검토 *(`SPEC_NEEDED`, 2026-12-06 접수)*
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 부활 여부·연결 모델(지출당 픽업 1개 선택 / 복수 동시 연결 / 균등 분배)·총액 1회 합산 규칙·예산 귀속(PLANNED 종료월·CONFIRMED 결제월) 정합·레거시 행 처리·영향 화면 범위를 확정하고 명세 작성 | 명세 문서(미작성) |
-
-#### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
-
-1. **이해한 요청**: Phase 12.21(R11, `e9a7017`)에서 제거한 지출↔픽업 배너(`pickup_schedule_id`) 연결을 되살리고자 함. 제거 사유는 동일 기간 복수 픽업 연결 문제로 잠정 제한한 것이라는 사용자 설명(2026-12-05 홍보글 검수 세션)이 유일한 근거이며, 부활 방식은 논의된 적 없음.
-2. **이관 사유**: ① 지출 금액·총액 합산 규칙·예산 귀속에 걸린 열린 제품 결정 ② 과금 분석·`R36` 게임 상세·일정 타임라인 지출 완료 표시 등 3개 이상 모듈에 걸친 구조 영향(`.agents/rules/collaboration.md` §2·§2.1 `Claude Sonnet` 범위 밖).
-3. **Chief Architect가 확정할 것**: ① 부활 여부와 목적(픽업별 과금 분석 복원 vs 일정 연결 편의) ② 복수 배너 연결 모델과 총액 1회(1x) 합산·자산 차감 정합 ③ 예산 귀속 규칙과의 관계 ④ 기존 `pickup_schedule_id` 행·`[PICKUPS:...]` 태그 처리 ⑤ `SCHEMA.sql`의 기존 컬럼·인덱스·게임 일치 트리거 재사용 여부(스키마 변경 필요 여부) ⑥ `R36` 설계 보정 되돌림 여부.
-4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `expenses.pickup_schedule_id`·`idx_expenses_pickup_schedule_id`·게임 일치 트리거, [`src/components/expense/expense-modal.tsx`](../src/components/expense/expense-modal.tsx), [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) R36, [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) `121-5`, `docs/archive/handoff-archive.md` Phase 12.21·Phase 11.4 기록.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
