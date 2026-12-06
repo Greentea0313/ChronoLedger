@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "run_id": "r134-admin-user-stats",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "abc3ae3c9244dfbcc62afefa3553023144d1aa80",
+  "target_sha": "413e792e1d62522343efaf019fab2e1041c11a73",
+  "status": "passed",
+  "created_at": "2026-12-06T15:00:00+09:00",
+  "finished_at": "2026-12-06T16:00:00+09:00",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "Upgrade path DB",
+      "command": "db reset -> Base SCHEMA.sql -> user-icons bucket -> R134 migration x2 -> SEED_GAMES -> TESTS.sql x2 (70 PASS blocks each, R134-01 PASS, final rollback PASS)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Fresh path DB",
+      "command": "db reset -> Target SCHEMA.sql -> bucket -> R134 migration x2 -> SEED_GAMES -> TESTS.sql x2 (70 PASS blocks each); function body hash equal to upgrade path",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Function privileges",
+      "command": "anon EXECUTE=false, authenticated EXECUTE=true, SECURITY DEFINER=true, volatility=STABLE (both paths)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Migration vs SCHEMA.sql body",
+      "command": "text comparison of get_admin_user_stats definitions",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (108 files / 1347 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Production build + CSP (35 pages incl. /admin/stats, 30 HTML)",
+      "command": "npm run build (local public env) + check-public-pages.mjs",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Manual screen check (390/900/1280, light/dark)",
+      "command": "browser (user step 4)",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

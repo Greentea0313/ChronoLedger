@@ -10,7 +10,7 @@
                                 "134-10: tsc, lint, Vitest, next build with CSP pass"
                             ],
     "base_sha":  "abc3ae3c9244dfbcc62afefa3553023144d1aa80",
-    "target_sha":  null,
+    "target_sha":  "413e792e1d62522343efaf019fab2e1041c11a73",
     "branch":  "collab/r134-admin-user-stats",
     "worktree_path":  ".worktrees/r134-admin-user-stats",
     "max_iterations":  3,

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r134-admin-user-stats",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "abc3ae3c9244dfbcc62afefa3553023144d1aa80",
+  "target_sha": "413e792e1d62522343efaf019fab2e1041c11a73",
+  "status": "findings",
+  "created_at": "2026-12-06T16:00:00+09:00",
+  "findings": [
+    {
+      "id": "R134-REV-001",
+      "severity": "P4",
+      "file": "sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql",
+      "line": 87,
+      "evidence": "Activity includes user_character_presets.updated_at (spec S4 item 7). The AFTER DELETE trigger cleanup_deleted_game_character_presets() (fired when an admin deletes a game character) sets updated_at = NOW() on every preset that held that character.",
+      "impact": "On a day an admin deletes a character, every eligible user whose preset contained it is counted in DAU/WAU/MAU even without acting, contradicting the S4 goal of excluding admin/system-driven timestamps. Rare and only inflates activity counts.",
+      "recommendation": "Optionally drop preset updated_at from the activity sources (keep created_at), or have the cleanup trigger leave updated_at unchanged; document the choice in the R134 spec."
+    },
+    {
+      "id": "R134-REV-002",
+      "severity": "P4",
+      "file": "sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql",
+      "line": 33,
+      "evidence": "(au.raw_app_meta_data ->> 'is_simulation_bot')::boolean casts any present value; a non-boolean string such as 'yes' raises invalid_text_representation.",
+      "impact": "If an operator ever sets that metadata to a non-boolean value, the whole stats RPC fails for every admin until fixed. Values are admin-controlled, so likelihood is low.",
+      "recommendation": "Compare as text instead, e.g. lower(au.raw_app_meta_data ->> 'is_simulation_bot') IN ('true','t','1')."
+    }
+  ]
+}
