@@ -593,7 +593,7 @@ export function ExpenseModal({
   }, [paymentDate, schedules, preferredScheduleId])
 
   const candidatePickups = useMemo(
-    () => getCandidatePickupSchedules(pickupSchedules, { gameId, paymentDate, matchingVersion }),
+    () => getCandidatePickupSchedules(pickupSchedules, { gameId, paymentDate, matchingVersion, today: getKstToday() }),
     [pickupSchedules, gameId, paymentDate, matchingVersion],
   )
 

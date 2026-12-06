@@ -25,6 +25,17 @@ describe("getCandidatePickupSchedules (136-1)", () => {
     expect(result.map((p) => p.id)).toEqual(["late", "early"])
   })
 
+  it("hides pickups that ended before today, except those running on the payment date (past purchases)", () => {
+    // 오늘 2026-11-01: 전반 픽업(~10-22)은 종료됨. 결제일이 오늘이면 숨기고, 결제일이 픽업 기간(10-05)이면 유지한다.
+    const options = { gameId: "g1", matchingVersion: version, today: "2026-11-01" }
+    expect(getCandidatePickupSchedules(pickups, { ...options, paymentDate: "2026-11-01" }).map((p) => p.id)).toEqual(["late"])
+    expect(getCandidatePickupSchedules(pickups, { ...options, paymentDate: "2026-10-05" }).map((p) => p.id)).toEqual(["early", "late"])
+    // today를 주지 않으면 기존 규칙 그대로(종료 여부로 거르지 않음)
+    expect(
+      getCandidatePickupSchedules(pickups, { gameId: "g1", matchingVersion: version, paymentDate: "2026-11-01" }).map((p) => p.id),
+    ).toEqual(["late", "early"])
+  })
+
   it("orders by start date when both are ongoing on a shared boundary day", () => {
     const result = getCandidatePickupSchedules(pickups, { gameId: "g1", paymentDate: "2026-10-22", matchingVersion: version })
     expect(result.map((p) => p.id)).toEqual(["early", "late"])

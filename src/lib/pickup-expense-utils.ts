@@ -25,17 +25,20 @@ function isOngoingOn(schedule: DateRangeLike, date: string): boolean {
  * Pickups the user may link for a payment date (K2): with a matching VERSION, only pickups overlapping that
  * version's period; without one, only pickups running on the payment date. Pickups running on the payment
  * date come first, then start date, end date and title.
+ * With `today`, pickups that already ended before today are hidden unless they were running on the payment date,
+ * so a past purchase can still be linked to the banner it paid for.
  */
 export function getCandidatePickupSchedules<T extends PickupScheduleLike>(
   schedules: readonly T[],
-  options: { gameId: string; paymentDate: string; matchingVersion: DateRangeLike | null },
+  options: { gameId: string; paymentDate: string; matchingVersion: DateRangeLike | null; today?: string },
 ): T[] {
-  const { gameId, paymentDate, matchingVersion } = options
+  const { gameId, paymentDate, matchingVersion, today } = options
   if (!gameId || !paymentDate) return []
   return schedules
     .filter((schedule) => {
       if (schedule.game_id !== gameId) return false
       if (schedule.schedule_type !== undefined && schedule.schedule_type !== "PICKUP") return false
+      if (today && schedule.end_date < today && !isOngoingOn(schedule, paymentDate)) return false
       if (matchingVersion) {
         return schedule.start_date <= matchingVersion.end_date && schedule.end_date >= matchingVersion.start_date
       }
