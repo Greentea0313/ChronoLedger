@@ -13,12 +13,12 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수)*
+#### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 관리자 유저 통계 지표 범위·집계 기준·프라이버시 경계 및 관리자 전용 `SECURITY DEFINER` RPC/RLS 설계·인수 기준 확정 | 명세서 작성 대기 |
-| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 1단계 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Maker/Reviewer 배정 | 1단계 완료 후 |
+| **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 관리자 유저 통계 지표 범위·집계 기준·프라이버시 경계 및 관리자 전용 `SECURITY DEFINER` RPC/RLS 설계·인수 기준 확정 | [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) §2~§6 기준으로 Run `r134-admin-user-stats` 등록·격리 워크트리 생성·Maker/Reviewer 배정 | `▶ 착수 가능` |
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Gemini 4 Hydrogen `Medium`, 역할 확인: 범위 밖)
 
@@ -26,6 +26,13 @@
 2. **이관 사유**: ① 승인된 문서에 없는 신규 제품·지표 결정(열린 제품/설계 결정) ② 타 사용자 데이터 전수 집계를 위한 관리자 전용 `SECURITY DEFINER` RPC·RLS 및 개인정보 노출 경계 설계가 포함됨(`.agents/rules/collaboration.md` §2·§2.1 `Gemini 4 Hydrogen` 범위 밖).
 3. **Chief Architect가 확정할 것**: ① 통계 지표 후보(예: 전체/신규 가입자, 활성 사용자 DAU/WAU/MAU 또는 최근 활동, 게임별 구독자 수/인기 게임 순위, 푸시 알림 구독자 수, 탈퇴 요청·게스트 제외 여부 등) ② 개인정보·민감 정보 비노출 원칙(집계 수치만 반환, 개별 지출 금액·이메일 노출 여부) ③ 기존 `/admin` UI 배치(상단 요약 카드 vs 별도 탭) 및 새로고침/캐시 정책 ④ 관리자 전용 `SECURITY DEFINER` RPC(`is_admin()` 검사 + `search_path` 고정 + `anon` 회수) 설계 및 `sql/` 마이그레이션 필요 여부.
 4. **관련 파일·문서**: [`src/app/admin/page.tsx`](../src/app/admin/page.tsx), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`docs/security-and-competitiveness-review.md`](security-and-competitiveness-review.md).
+
+#### 📝 `R134` Chief Architect 명세 확정 기록 (`2026-12-06`, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) (`src/**`·`sql/**` 미수정).
+- **확정 결정(U1~U4)**: ① 지표 4묶음 확정(가입·유지 현황, 로그인+직접 활동 통합 DAU·WAU·MAU, 승인 게임별 구독·캐릭터 로스터 이용 순위, 최근 30일 일별 신규 가입 추이 막대차트; 기능·푸시 도입률 세분 지표는 범위 제외) ② 완전 익명 인원수 집계(Zero-PII: 이메일·닉네임·UUID·과금/자산 금액 일절 비노출) ③ 관리자(`role='admin'`) 및 `[SIM-BOT]` 시뮬레이션 봇 계정은 본 통계에서 제외하고 하단 각주로 제외 계정 수만 표기 ④ 관리자 센터 상단 메뉴에 `유저 통계`(`src/app/admin/stats/page.tsx`) 전용 페이지를 추가하고 진입·`[새로고침]` 클릭 시에만 조회함.
+- **핵심 아키텍처(S1~S10)**: 신규 테이블 없이 읽기 전용 `STABLE SECURITY DEFINER` RPC `public.get_admin_user_stats(p_reference_at)` 1종 추가(`anon`/`PUBLIC` 권한 회수 + 본문 관리자 이중 검사 + `SET search_path = public`), `pg_cron` 자동 배치(`template_id IS NOT NULL` 지출, `notification_settings.updated_at` 주간 초기화 등)가 휴면 유저를 활성 유저로 오염시키지 않도록 순수 사용자 직접 행동 타임스탬프 11종만 `GREATEST`로 집계함.
+- **권장 Run 구성**: `r134-admin-user-stats` — Step 1 SQL·타입 Maker(`GPT Codex`, 🐳) → Step 2 관리자 UI·차트 Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳) → Step 4 사용자 운영 DB 적용·`release.bat` 배포·실화면 확인.
 
 - *(직전 완료 `R133` 마감 2026-12-05, 남은 사용자 일: Search Console 색인 생성 요청)*
 

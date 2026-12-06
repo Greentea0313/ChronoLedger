@@ -95,6 +95,7 @@
 - [ ] R133. [Run `r133-public-landing-page` 완료 · `main` 병합 `3dd1aee` · 운영 배포 `439a0b0`(데스크톱 0.5.9) · 사용자 확인 2026-12-05 · 색인 요청만 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
   - [x] 사용자 확인: 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드·실제 URL 테스트 정상(2026-12-05)
   - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`)
+- [ ] R134. [명세 확정 2026-12-06(Gemini 4 Carbon `High`) · Run 등록 대기 · 🐳 관리자 전용 `SECURITY DEFINER` RPC·UI] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md)
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
