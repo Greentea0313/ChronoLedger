@@ -185,6 +185,7 @@
 --   R115-03 authenticated / I1·I2 배치 취소는 본인·I1 값 행만(환불 행 포함) 삭제(자산 차감·정가≠실결제액 행 유지), 다른 사용자·NULL 배치 0건, 탈퇴 대기 시 두 RPC 거부.
 --   R117-01 fixture / admin     분류 축 3개 허용·4개 거부(검증 함수·games CHECK)·키 중복 거부·2축 유효, 세 번째 축 아이콘 트리거(없는 선택지 거부),
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
+--   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 하위 호환·게임/버전/픽업 연결·해제·검증 거부·정기 구독 게임 고정·원장 불변·anon 거부.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -7639,6 +7640,146 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R135 anonymous RPC denial
+
+-- R137: confirmed-expense metadata can reassign game/pickup links without touching payment data.
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.proname = 'update_confirmed_expense_metadata') <> 1
+       OR (SELECT pronargs FROM pg_proc WHERE oid = 'public.update_confirmed_expense_metadata(uuid,character varying,character varying,text,date,uuid,uuid,boolean)'::regprocedure) <> 8 THEN
+        RAISE EXCEPTION 'FAIL: R137 expected exactly one 8-argument metadata RPC';
+    END IF;
+    IF has_function_privilege('anon', 'public.update_confirmed_expense_metadata(uuid,character varying,character varying,text,date,uuid,uuid,boolean)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.update_confirmed_expense_metadata(uuid,character varying,character varying,text,date,uuid,uuid,boolean)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R137 RPC grants are incorrect';
+    END IF;
+END $$;
+
+INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+VALUES (:'test_game_id'::uuid,'R137 version','VERSION',CURRENT_DATE - 30,CURRENT_DATE + 30)
+RETURNING id AS r137_version_id \gset
+INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+VALUES (:'test_game_id'::uuid,'R137 pickup','PICKUP',CURRENT_DATE - 10,CURRENT_DATE + 10)
+RETURNING id AS r137_pickup_id \gset
+INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+VALUES (:'other_game_id'::uuid,'R137 other-game pickup','PICKUP',CURRENT_DATE - 10,CURRENT_DATE + 10)
+RETURNING id AS r137_other_pickup_id \gset
+INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+VALUES (:'test_game_id'::uuid,'R137 broadcast','BROADCAST',CURRENT_DATE - 10,CURRENT_DATE + 10)
+RETURNING id AS r137_broadcast_id \gset
+
+INSERT INTO public.expenses(user_id,title,category,status,target_date,original_price,discount_amount,point_discount_amount,used_points,earned_points,final_amount,point_platform,payment_method,deduct_from_asset)
+VALUES (:'test_user_id'::uuid,'R137 unlinked confirmed','게임','CONFIRMED',CURRENT_DATE,20000,2000,1000,1000,17,17000,'GOOGLE_PLAY','GOOGLE_PLAY',false)
+RETURNING id AS r137_target_id \gset
+INSERT INTO public.expenses(user_id,game_id,schedule_id,pickup_schedule_id,title,category,status,target_date,original_price,final_amount)
+VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,:'r137_version_id'::uuid,:'r137_pickup_id'::uuid,'R137 legacy linked','게임','CONFIRMED',CURRENT_DATE,10000,10000)
+RETURNING id AS r137_legacy_id \gset
+INSERT INTO public.expenses(user_id,game_id,schedule_id,pickup_schedule_id,title,category,status,target_date,original_price,final_amount)
+VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,:'r137_version_id'::uuid,:'r137_pickup_id'::uuid,'R137 category cleanup','게임','CONFIRMED',CURRENT_DATE,10000,10000)
+RETURNING id AS r137_cleanup_id \gset
+INSERT INTO public.subscription_templates(user_id,game_id,title,category,cycle_type,billing_day,default_price)
+VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,'R137 fixed game template','게임','VERSION_PASS',NULL,10000)
+RETURNING id AS r137_template_id \gset
+INSERT INTO public.expenses(user_id,game_id,template_id,title,category,status,target_date,original_price,final_amount)
+VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,:'r137_template_id'::uuid,'R137 template confirmed','게임','CONFIRMED',CURRENT_DATE,10000,10000)
+RETURNING id AS r137_template_expense_id \gset
+
+SELECT set_config('chronoledger.r137_version_id', :'r137_version_id', true);
+SELECT set_config('chronoledger.r137_pickup_id', :'r137_pickup_id', true);
+SELECT set_config('chronoledger.r137_other_pickup_id', :'r137_other_pickup_id', true);
+SELECT set_config('chronoledger.r137_broadcast_id', :'r137_broadcast_id', true);
+SELECT set_config('chronoledger.r137_target_id', :'r137_target_id', true);
+SELECT set_config('chronoledger.r137_legacy_id', :'r137_legacy_id', true);
+SELECT set_config('chronoledger.r137_cleanup_id', :'r137_cleanup_id', true);
+SELECT set_config('chronoledger.r137_template_expense_id', :'r137_template_expense_id', true);
+SELECT set_config('chronoledger.r137_test_game_id', :'test_game_id', true);
+SELECT set_config('chronoledger.r137_other_game_id', :'other_game_id', true);
+SELECT set_config('chronoledger.r137_before', (
+    SELECT jsonb_build_object(
+        'original_price', e.original_price, 'discount_amount', e.discount_amount,
+        'point_discount_amount', e.point_discount_amount, 'used_points', e.used_points,
+        'earned_points', e.earned_points, 'final_amount', e.final_amount,
+        'payment_method', e.payment_method, 'point_platform', e.point_platform,
+        'deduct_from_asset', e.deduct_from_asset,
+        'asset', f.total_asset,
+        'wallet', (SELECT current_balance FROM public.store_wallets WHERE user_id=e.user_id AND platform='GOOGLE_PLAY'),
+        'ledger_count', (SELECT count(*) FROM public.store_point_transactions WHERE user_id=e.user_id)
+    )::text
+    FROM public.expenses e JOIN public.user_finances f ON f.user_id=e.user_id
+    WHERE e.id=:'r137_target_id'::uuid
+), true);
+
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+-- The legacy 5-argument call remains valid and preserves every link.
+SELECT public.update_confirmed_expense_metadata(:'r137_legacy_id'::uuid,'R137 legacy updated','게임',NULL,CURRENT_DATE);
+-- Connect an unlinked historical row; matching VERSION is attached automatically.
+SELECT public.update_confirmed_expense_metadata(:'r137_target_id'::uuid,'R137 linked','게임',NULL,CURRENT_DATE,:'test_game_id'::uuid,:'r137_pickup_id'::uuid,true);
+DO $$
+DECLARE v_before JSONB := current_setting('chronoledger.r137_before')::jsonb; v_after JSONB;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_legacy_id')::uuid AND game_id=current_setting('chronoledger.test_game_id')::uuid AND schedule_id=current_setting('chronoledger.r137_version_id')::uuid AND pickup_schedule_id=current_setting('chronoledger.r137_pickup_id')::uuid AND title='R137 legacy updated') THEN
+        RAISE EXCEPTION 'FAIL: R137 legacy call did not preserve links';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.expenses e WHERE e.id=current_setting('chronoledger.r137_target_id')::uuid AND e.game_id=current_setting('chronoledger.test_game_id')::uuid AND e.pickup_schedule_id=current_setting('chronoledger.r137_pickup_id')::uuid AND e.schedule_id=(SELECT gs.id FROM public.game_schedules gs WHERE gs.game_id=e.game_id AND gs.schedule_type='VERSION' AND gs.start_date <= e.target_date AND e.target_date <= gs.end_date ORDER BY gs.start_date DESC, gs.id ASC LIMIT 1)) THEN
+        RAISE EXCEPTION 'FAIL: R137 game, matching version or pickup link was not saved';
+    END IF;
+    SELECT jsonb_build_object(
+        'original_price', e.original_price, 'discount_amount', e.discount_amount,
+        'point_discount_amount', e.point_discount_amount, 'used_points', e.used_points,
+        'earned_points', e.earned_points, 'final_amount', e.final_amount,
+        'payment_method', e.payment_method, 'point_platform', e.point_platform,
+        'deduct_from_asset', e.deduct_from_asset,
+        'asset', f.total_asset,
+        'wallet', (SELECT current_balance FROM public.store_wallets WHERE user_id=e.user_id AND platform='GOOGLE_PLAY'),
+        'ledger_count', (SELECT count(*) FROM public.store_point_transactions WHERE user_id=e.user_id)
+    ) INTO v_after FROM public.expenses e JOIN public.user_finances f ON f.user_id=e.user_id WHERE e.id=current_setting('chronoledger.r137_target_id')::uuid;
+    IF v_after IS DISTINCT FROM v_before THEN RAISE EXCEPTION 'FAIL: R137 changed financial fields or ledger state'; END IF;
+END $$;
+SELECT public.update_confirmed_expense_metadata(:'r137_target_id'::uuid,'R137 pickup cleared','게임',NULL,CURRENT_DATE,:'test_game_id'::uuid,NULL,true);
+SELECT public.update_confirmed_expense_metadata(:'r137_target_id'::uuid,'R137 all links cleared','게임',NULL,CURRENT_DATE,NULL,NULL,true);
+SELECT public.update_confirmed_expense_metadata(:'r137_cleanup_id'::uuid,'R137 category changed','식비',NULL,CURRENT_DATE,NULL,NULL,true);
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_target_id')::uuid AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL)
+       OR NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_cleanup_id')::uuid AND category='식비' AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL) THEN
+        RAISE EXCEPTION 'FAIL: R137 link clearing or non-game cleanup failed';
+    END IF;
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_target_id')::uuid,'R137 invalid pickup','게임',NULL,CURRENT_DATE,current_setting('chronoledger.test_game_id')::uuid,current_setting('chronoledger.r137_other_pickup_id')::uuid,true);
+        RAISE EXCEPTION 'FAIL: R137 accepted a pickup from another game';
+    EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_target_id')::uuid,'R137 non-pickup schedule','게임',NULL,CURRENT_DATE,current_setting('chronoledger.test_game_id')::uuid,current_setting('chronoledger.r137_broadcast_id')::uuid,true);
+        RAISE EXCEPTION 'FAIL: R137 accepted a non-PICKUP schedule';
+    EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_target_id')::uuid,'R137 pickup without game','게임',NULL,CURRENT_DATE,NULL,current_setting('chronoledger.r137_pickup_id')::uuid,true);
+        RAISE EXCEPTION 'FAIL: R137 accepted a pickup without a game';
+    EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_target_id')::uuid,'R137 non-game with link','식비',NULL,CURRENT_DATE,current_setting('chronoledger.test_game_id')::uuid,NULL,true);
+        RAISE EXCEPTION 'FAIL: R137 accepted game links for a non-game category';
+    EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_template_expense_id')::uuid,'R137 template game change','게임',NULL,CURRENT_DATE,current_setting('chronoledger.other_game_id')::uuid,NULL,true);
+        RAISE EXCEPTION 'FAIL: R137 allowed a template game change';
+    EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.update_confirmed_expense_metadata(gen_random_uuid(),'R137 anon','게임',NULL,CURRENT_DATE,NULL,NULL,true);
+        RAISE EXCEPTION 'FAIL: R137 anon executed the RPC';
+    EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
+END $$;
+RESET ROLE;
+\echo PASS: R137 single-signature RPC, legacy compatibility, link validation, cleanup, template guard, ledger invariance and grants
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
