@@ -6,7 +6,19 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
-  $Version = Read-Host "Enter release version (X.Y.Z, e.g. 0.3.4)"
+  # Show the version currently in package.json and the next patch version as a hint.
+  $promptText = "Enter release version (X.Y.Z)"
+  try {
+    $packagePath = Join-Path (Split-Path -Parent $PSScriptRoot) "package.json"
+    $currentVersion = (Get-Content -Raw -Encoding UTF8 $packagePath | ConvertFrom-Json).version
+    if ($currentVersion -match '^(\d+)\.(\d+)\.(\d+)$') {
+      $nextPatch = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3] + 1)"
+      $promptText = "Enter release version (current: $currentVersion, next patch: $nextPatch)"
+    }
+  } catch {
+    # Keep the generic prompt when package.json cannot be read.
+  }
+  $Version = Read-Host $promptText
 }
 
 $Version = $Version.Trim()
