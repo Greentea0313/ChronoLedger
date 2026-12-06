@@ -1324,7 +1324,11 @@ describe("DashboardPage summary bar (R105)", () => {
 
 describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim", () => {
   const now = new Date()
+  // 화면의 주차·완료 흐림은 PC 로컬 날짜, 기한 지난 예정 지출 판정은 KST 날짜를 쓴다. 두 날짜가 달라지는 시간대(CI는 UTC)에서도
+  // 예정 지출이 기한 초과로 잡히지 않도록 예정 지출 마감일은 둘 중 늦은 날로 둔다.
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+  const kstToday = new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const plannedDue = today > kstToday ? today : kstToday
 
   beforeEach(() => {
     window.localStorage.clear()
@@ -1351,7 +1355,7 @@ describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim",
       { id: "e-c1", title: "패스 확정", final_amount: 12000, original_price: 12000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: "s-confirmed-direct", pickup_schedule_id: null },
       { id: "e-c2", title: "트럭 확정", final_amount: 119000, original_price: 119000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-confirmed-pickup" },
       { id: "e-c3", title: "혼합 확정분", final_amount: 10000, original_price: 10000, status: "CONFIRMED", target_date: today, end_date: null, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-mixed" },
-      { id: "e-p1", title: "혼합 예정분", final_amount: 33000, original_price: 33000, status: "PLANNED", target_date: today, end_date: today, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-mixed" },
+      { id: "e-p1", title: "혼합 예정분", final_amount: 33000, original_price: 33000, status: "PLANNED", target_date: today, end_date: plannedDue, game_id: "g1", schedule_id: null, pickup_schedule_id: "s-mixed" },
       { id: "e-x1", title: "취소된 지출", final_amount: 5000, original_price: 5000, status: "CANCELLED", target_date: today, end_date: null, game_id: "g1", schedule_id: "s-none", pickup_schedule_id: null },
     ]
 
