@@ -95,10 +95,12 @@
 - [ ] R133. [Run `r133-public-landing-page` 완료 · `main` 병합 `3dd1aee` · 운영 배포 `439a0b0`(데스크톱 0.5.9) · 사용자 확인 2026-12-05 · 색인 요청만 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
   - [x] 사용자 확인: 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드·실제 URL 테스트 정상(2026-12-05)
   - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`)
-- [ ] R134. [Run `r134-admin-user-stats` Step 1~3 완료 · `main` 병합 `b908839`(2026-12-06, 리뷰 P4 2건 비차단) · 사용자 Step 4 대기 · 🐳] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md)
-  - [ ] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
-  - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임, `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지(`R135` 명세 P8에 포함)
-- [ ] R135. [명세 확정 2026-12-06(Gemini 4 Carbon `High`) · Run 등록 대기 · 🐳 신규 경량 테이블·탈퇴 정리·`SECURITY DEFINER` RPC·UI] 유저 통계 접속 수단별(`web` · `desktop` · `mobile_pwa` 3분류) 누적·최근 30일 활성 이용 분포 추가(대시보드 진입 KST 1일 1회 기록, `push_subscriptions` `created_at` 초기 백필, DAU·WAU·MAU 연동, `R134-REV-002` 보완) — [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md)
+- [x] R134. [Run `r134-admin-user-stats` 완료 · `main` 병합 `b908839`(2026-12-06, 리뷰 P4 2건 비차단) · 운영 DB·배포·실화면 확인 완료 · 🐳] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md)
+  - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
+  - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
+  - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
+- [ ] R135. [Run `r135-user-client-platform-stats` Step 1~3 완료 · `main` 병합 `1635998`(2026-12-06, 리뷰 `clean`) · 사용자 Step 4 대기 · 🐳] 유저 통계 접속 수단별(`web` · `desktop` · `mobile_pwa` 3분류) 누적·최근 30일 활성 이용 분포 추가(대시보드 진입 KST 1일 1회 기록, `push_subscriptions` `created_at` 초기 백필, DAU·WAU·MAU 연동, `R134-REV-002` 보완) — [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md)
+  - [ ] 사용자 확인: 운영 DB `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → 대시보드 진입 후 `/admin/stats` 접속 수단 분포 실화면 확인
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
