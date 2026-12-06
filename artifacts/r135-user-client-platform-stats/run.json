@@ -10,7 +10,7 @@
                                 "135-9: tsc, lint, Vitest, next build with CSP pass"
                             ],
     "base_sha":  "57227591deec99eccd740e3a828c21a8042bb1a4",
-    "target_sha":  null,
+    "target_sha":  "71063962d6072699413c63de8002d399e1f0e13f",
     "branch":  "collab/r135-user-client-platform-stats",
     "worktree_path":  ".worktrees/r135-user-client-platform-stats",
     "max_iterations":  3,
