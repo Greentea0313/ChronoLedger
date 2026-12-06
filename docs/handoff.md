@@ -49,6 +49,14 @@
 - **재현 SQL (rollback-only)**: 사용자·게임 A/B·템플릿(게임 A) 생성 → 확정 행 ① 게임 A·카테고리 `정기 구독` ② 게임 A·카테고리 `게임` → 템플릿 게임을 B로 변경 → `authenticated`로 ①에 8인자(`p_game_id` NULL, `true`) 호출, ②에 5인자 제목 수정 호출 시 각각 거부됨.
 - **다음**: Step 3-1 `GPT Codex`(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택`) iteration-02 수정 → Step 3-2 `Claude Opus (High — 도구에서 High 선택)` 재리뷰·병합 → Step 4 사용자.
 
+#### 📝 `r137-confirmed-expense-pickup-edit` Step 3-1 완료 기록 (GPT Codex, Maker iteration-02, 2026-12-07)
+
+- **Target SHA**: `0fc77cd638be5520ed6585ce12623cc4cd28c330` (브랜치 `collab/r137-confirmed-expense-pickup-edit`, 원격 push 안 함).
+- **수정**: `R137-REV-001`은 연결 값 변경 시에만 링크 열을 `UPDATE`해 템플릿 게임 변경 뒤 확정 행의 메타데이터 수정이 참조 트리거에 막히지 않게 함. `R137-REV-002`는 템플릿 행의 비게임 카테고리 수정에서도 기존 게임을 보내고 픽업 연결만 해제하게 함. `R137-REV-003`은 명세 E2에 맞춰 일반 행의 구 호출 비게임 전환 시 게임·버전·픽업을 정리하고 템플릿 행은 보존함. `R137-REV-004` 같은 게임 픽업 연결 양성 테스트 추가함.
+- **변경 파일 (7개)**: `docs/r137-confirmed-expense-pickup-edit-spec.md`, `sql/README.md`, `sql/SCHEMA.sql`, `sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql`, `sql/tests/TESTS.sql`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`임.
+- **검증**: `npx tsc --noEmit`, `npm run lint`, Vitest 111파일·1,389건, `git diff --check` 통과함. 업그레이드·신규 설치 로컬 DB 각각 마이그레이션 2회·전체 `TESTS.sql` rollback-only 2회 통과함. `SCHEMA.sql`과 마이그레이션 RPC 본문 일치 확인함.
+- **남음**: 독립 Step 3-2 `Claude Opus (High — 도구에서 High 선택)` 재리뷰·로컬 DB 2경로 게이트·통합 빌드 후 통과 시 병합임.
+
 #### 📝 `r137-confirmed-expense-pickup-edit` Step 2 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-07)
 
 - **Target SHA**: `13a04f39952de13379185f60372b91ddf043fff1` (브랜치 `collab/r137-confirmed-expense-pickup-edit`, 원격 브랜치: push 안 함)
