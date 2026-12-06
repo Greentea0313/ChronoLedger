@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "r137-confirmed-expense-pickup-edit",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "a3305baacf6b58617555786d1cfa27edb997f5be",
+  "target_sha": "13a04f39952de13379185f60372b91ddf043fff1",
+  "status": "failed",
+  "created_at": "2026-12-06T16:40:00Z",
+  "finished_at": "2026-12-06T17:08:10Z",
+  "sandbox": "docker",
+  "redactions_applied": false,
+  "tests": [
+    {
+      "name": "Local DB upgrade path: Base SCHEMA.sql (1 function, pronargs 5) -> migration x2 -> SEED_GAMES -> TESTS.sql x2 (1 function, pronargs 8, prosecdef, search_path=public, anon false, authenticated true, PUBLIC false, R137-01 PASS, final rollback PASS)",
+      "command": "supabase db reset; psql -f <base>:sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql (x2); psql -f sql/seed/SEED_GAMES.sql; psql -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local DB fresh path: SCHEMA.sql -> migration x2 -> SEED_GAMES -> TESTS.sql x2 (function md5 c99f1a645574a7999c631cfa48afa02d identical to upgrade path, R137-01 PASS, final rollback PASS)",
+      "command": "supabase db reset; psql -f sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql (x2); psql -f sql/seed/SEED_GAMES.sql; psql -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Reviewer repro R137-REV-002: template row, category '정기 구독', 8-arg call with p_game_id NULL (UI payload) is rejected with 23514",
+      "command": "psql -f r137_repro.sql (rollback-only, CASE1)",
+      "status": "failed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Reviewer repro R137-REV-001: confirmed row whose template game changed later; legacy 5-arg and 8-arg title-only edits are rejected by trg_validate_expense_references",
+      "command": "psql -f r137_repro.sql (rollback-only, CASE2/CASE2b)",
+      "status": "failed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "node ../../node_modules/typescript/bin/tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "node ../../node_modules/next/dist/bin/next lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (111 files, 1388 tests)",
+      "command": "node ../../node_modules/vitest/vitest.mjs run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "next build + inject-csp (30 HTML) + check-public-pages (14 game pages)",
+      "command": "node ../../node_modules/next/dist/bin/next build && node scripts/inject-csp.mjs && node scripts/check-public-pages.mjs",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    }
+  ]
+}
