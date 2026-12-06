@@ -9,7 +9,7 @@
                                 "Step 3 (136-1~136-10): Base↔Target 통합 정적 리뷰·1x 합산 항등식·PLANNED→PAY 순서·sql 무변경 확인 후 main 병합"
                             ],
     "base_sha":  "d4db1868f2d8adc00529670f289c7bdfa6541c1e",
-    "target_sha":  null,
+    "target_sha":  "fa36e965bc047e8436082cfcee36a7095c06995d",
     "branch":  "collab/r136-pickup-expense-linking",
     "worktree_path":  ".worktrees/r136-pickup-expense-linking",
     "max_iterations":  3,
