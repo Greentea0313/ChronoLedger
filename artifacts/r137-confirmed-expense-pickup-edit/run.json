@@ -9,7 +9,7 @@
                                 "Step 3 (137-1~137-9): Base↔Target 통합 정적 리뷰, 단일 시그니처 pronargs=8, 원장 불변, 로컬 DB 2경로 재검증 후 main 병합"
                             ],
     "base_sha":  "a3305baacf6b58617555786d1cfa27edb997f5be",
-    "target_sha":  "13a04f39952de13379185f60372b91ddf043fff1",
+    "target_sha":  "0fc77cd638be5520ed6585ce12623cc4cd28c330",
     "branch":  "collab/r137-confirmed-expense-pickup-edit",
     "worktree_path":  ".worktrees/r137-confirmed-expense-pickup-edit",
     "max_iterations":  3,
