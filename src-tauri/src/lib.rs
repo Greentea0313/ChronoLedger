@@ -198,8 +198,9 @@ pub fn run() {
 
         let tray_setup: tauri::Result<()> = (|| {
           let open_item = MenuItem::with_id(app, "open", "가챠노트 열기", true, None::<&str>)?;
+          let restart_item = MenuItem::with_id(app, "restart", "재시작", true, None::<&str>)?;
           let quit_item = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-          let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
+          let menu = Menu::with_items(app, &[&open_item, &restart_item, &quit_item])?;
 
           let mut builder = TrayIconBuilder::with_id("main-tray")
             .tooltip("가챠노트")
@@ -207,6 +208,7 @@ pub fn run() {
             .show_menu_on_left_click(false)
             .on_menu_event(|app_handle, event| match event.id.as_ref() {
               "open" => restore_main_window(app_handle),
+              "restart" => app_handle.restart(),
               "quit" => app_handle.exit(0),
               _ => {}
             })
