@@ -2,17 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Activity, AlertCircle, BarChart3, RefreshCw, Trophy, Users } from "lucide-react"
+import { Activity, AlertCircle, BarChart3, Laptop, RefreshCw, Trophy, Users } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import {
   type AdminUserStats,
   buildWeeklyChartTicks,
+  CLIENT_PLATFORM_LABELS,
   formatKstDateTime,
   formatSharePercent,
   isMissingAdminStatsRpcError,
   MISSING_ADMIN_STATS_RPC_MESSAGE,
+  MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
   parseAdminUserStats,
 } from "@/lib/admin-user-stats"
 import { Button } from "@/components/ui/button"
@@ -176,7 +178,7 @@ export default function AdminStatsPage() {
                   실사용 활성도 (DAU · WAU · MAU)
                 </CardTitle>
                 <p className="text-xs text-content-secondary">
-                  한국 시간(KST) 기준 · 로그인 및 직접 활동(가계부·구독·게임·캐릭터·관심일정·메모·요청·푸시 등록) 통합 집계
+                  한국 시간(KST) 기준 · 로그인·대시보드 접속 및 직접 활동(가계부·구독·게임·캐릭터·관심일정·메모·요청·푸시 등록) 통합 집계
                 </p>
               </CardHeader>
               <CardContent>
@@ -209,6 +211,75 @@ export default function AdminStatsPage() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section aria-label="접속 수단별 이용 분포">
+            <Card className="border-line bg-surface">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Laptop className="h-4 w-4 text-primary" />
+                  접속 수단별 이용 분포
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {stats.client_platforms === null ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{MISSING_CLIENT_PLATFORM_STATS_MESSAGE}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {stats.client_platforms.map((item) => {
+                        const sharePercent =
+                          totalUsers > 0
+                            ? Math.min(100, Math.round((item.total_users / totalUsers) * 100))
+                            : 0
+                        return (
+                          <div
+                            key={item.platform}
+                            className="space-y-2 rounded-lg border border-line bg-surface-2 p-4"
+                          >
+                            <p className="text-xs font-medium text-content-secondary">
+                              {CLIENT_PLATFORM_LABELS[item.platform]}
+                            </p>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-2xl font-bold text-content">{item.total_users}명</span>
+                              <span className="text-xs font-medium text-primary">
+                                {formatSharePercent(item.total_users, totalUsers)}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface">
+                              <div
+                                className="h-full rounded-full bg-primary transition-all"
+                                style={{ width: `${sharePercent}%` }}
+                              />
+                            </div>
+                            <p className="text-xs text-content-secondary">
+                              최근 30일 활성 {item.active_users_30d}명
+                            </p>
+                          </div>
+                        )
+                      })}
+                    </div>
+                    {(() => {
+                      const trackedUsers = stats.summary.tracked_platform_users ?? 0
+                      const untrackedUsers = Math.max(totalUsers - trackedUsers, 0)
+                      return (
+                        <p className="text-xs text-content-secondary">
+                          여러 수단을 함께 쓰는 유저는 각 수단에 중복 집계됨 · 수단 확인 유저 {trackedUsers}명 / 총
+                          가입자 {totalUsers}명
+                          {untrackedUsers > 0 ? ` (업데이트 후 미접속 ${untrackedUsers}명)` : ""}
+                        </p>
+                      )
+                    })()}
+                  </>
+                )}
               </CardContent>
             </Card>
           </section>

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "r135-user-client-platform-stats",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "57227591deec99eccd740e3a828c21a8042bb1a4",
+  "target_sha": "71063962d6072699413c63de8002d399e1f0e13f",
+  "status": "clean",
+  "created_at": "2026-12-06T18:00:00+09:00",
+  "findings": []
+}

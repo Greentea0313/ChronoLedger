@@ -354,6 +354,12 @@ isOneToOne: false
                     { foreignKeyName: "user_characters_character_id_fkey"; columns: ["character_id"]; isOneToOne: false; referencedRelation: "game_characters"; referencedColumns: ["id"] },
                     { foreignKeyName: "user_characters_game_id_fkey"; columns: ["game_id"]; isOneToOne: false; referencedRelation: "games"; referencedColumns: ["id"] }
                   ]
+                },"user_client_platforms": {
+                  Row: { "client_platform": string,"first_seen_at": string,"last_seen_at": string,"user_id": string }
+                  ComputedFields: never
+                  Insert: { "client_platform": string,"first_seen_at"?: string,"last_seen_at"?: string,"user_id": string }
+                  Update: { "client_platform"?: string,"first_seen_at"?: string,"last_seen_at"?: string,"user_id"?: string }
+                  Relationships: []
                 },"user_expense_presets": {
                   Row: {
                     "category": "게임" | "식비" | "교통" | "생활" | "기타","created_at": string,"deduct_from_asset": boolean,"game_id": string | null,"id": string,"original_price": number,"payment_method": "WALLET" | "NAVER_PAY","point_platform": "GOOGLE_PLAY" | "GALAXY_STORE" | null,"sort_order": number,"title": string,"updated_at": string,"user_id": string
@@ -556,6 +562,9 @@ isOneToOne: false
                            },
 "get_admin_user_stats":
 { Args: { "p_reference_at"?: string }; Returns: Json
+                           },
+"record_user_client_platform":
+{ Args: { "p_platform": string }; Returns: undefined
                            },
 "import_confirmed_expenses":
 { Args: { "p_rows": Json }; Returns: Json

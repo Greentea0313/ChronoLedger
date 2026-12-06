@@ -144,6 +144,8 @@
 --                                  total_asset/타인 격리·잘못된 입력·anon·미인증·탈퇴 대기 시 add/adjust 차단.
 --   R134-01 DB fixture / admin      비로그인·일반 사용자 거부(42501), 관리자 성공, 관리자·3종 SIM-BOT·탈퇴대기 배타 제외,
 --                                  KST 신규 가입/활동·30일 배열/게임 구독·보유 캐릭터 집계 및 Zero-PII 반환 확인.
+--   R135-01 authenticated / A       플랫폼 RPC만 허용, 직접 테이블 권한 회수, 열거값·탈퇴대기 가드,
+--                                  upsert 시 최초 시각 유지, 관리자 응답의 3개 플랫폼·활성 집계 확인.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -7543,6 +7545,100 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R134 admin-only Zero-PII stats, exclusions, KST activity and signup series, game ranking
+
+-- R135: platform recording is RPC-only; direct table access stays closed.
+DO $$
+DECLARE
+    v_result JSONB;
+BEGIN
+    IF has_table_privilege('anon', 'public.user_client_platforms', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.user_client_platforms', 'SELECT')
+       OR has_table_privilege('authenticated', 'public.user_client_platforms', 'INSERT')
+       OR has_table_privilege('authenticated', 'public.user_client_platforms', 'UPDATE')
+       OR has_table_privilege('authenticated', 'public.user_client_platforms', 'DELETE')
+       OR has_function_privilege('anon', 'public.record_user_client_platform(character varying)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R135 direct table or anon RPC access was granted';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'block_pending_account_deletion_user_client_platforms' AND NOT tgisinternal)
+       OR position('public.user_client_platforms' IN pg_get_functiondef('public.purge_expired_account_deletion_requests(integer)'::regprocedure)) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R135 deletion trigger/purge link is missing';
+    END IF;
+END $$;
+
+INSERT INTO public.user_client_platforms(user_id, client_platform, first_seen_at, last_seen_at)
+VALUES (current_setting('chronoledger.r134_user_id')::uuid, 'desktop', NOW() - INTERVAL '10 days', NOW() - INTERVAL '1 day');
+SELECT set_config('chronoledger.r135_first_seen', (SELECT first_seen_at::text FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r134_user_id')::uuid AND client_platform = 'desktop'), true);
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r134_user_id'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r134_user_id'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    PERFORM public.record_user_client_platform('desktop');
+    PERFORM pg_sleep(0.002);
+    PERFORM public.record_user_client_platform('desktop');
+    BEGIN
+        PERFORM public.record_user_client_platform('tablet');
+        RAISE EXCEPTION 'FAIL: R135 accepted unknown platform';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    PERFORM public.record_user_client_platform('mobile_pwa');
+END $$;
+RESET ROLE;
+DO $$
+DECLARE
+    v_result JSONB;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r134_user_id')::uuid AND client_platform = 'desktop') THEN
+        RAISE EXCEPTION 'FAIL: R135 authenticated RPC did not record platform';
+    END IF;
+    IF (SELECT first_seen_at FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r134_user_id')::uuid AND client_platform = 'desktop') <> current_setting('chronoledger.r135_first_seen')::timestamptz
+       OR (SELECT last_seen_at FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r134_user_id')::uuid AND client_platform = 'desktop') < NOW() - INTERVAL '1 minute' THEN
+        RAISE EXCEPTION 'FAIL: R135 upsert did not preserve first-seen or refresh last-seen';
+    END IF;
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r134_user_id'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+    SELECT public.get_admin_user_stats(current_setting('chronoledger.r134_reference_at')::timestamptz) INTO v_result;
+    IF jsonb_array_length(v_result->'client_platforms') <> 3
+       OR (v_result->'summary'->>'tracked_platform_users')::INTEGER < 1
+       OR (SELECT count(*) FROM jsonb_array_elements(v_result->'client_platforms')) <> 3 THEN
+        RAISE EXCEPTION 'FAIL: R135 platform summary shape or tracked count is wrong';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_result->'client_platforms') p WHERE p->>'platform' = 'desktop' AND (p->>'total_users')::INTEGER >= 1 AND (p->>'active_users_30d')::INTEGER >= 1) THEN
+        RAISE EXCEPTION 'FAIL: R135 platform activity was not counted';
+    END IF;
+END $$;
+\echo PASS: R135 platform RPC, direct access denial, upsert and admin summary
+
+SELECT set_config('request.jwt.claim.sub', :'r134_pending_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'r134_pending_id', 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.record_user_client_platform('web');
+        RAISE EXCEPTION 'FAIL: R135 allowed a pending-deletion user to record a platform';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R135 pending-deletion RPC denial
+
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.record_user_client_platform('web');
+        RAISE EXCEPTION 'FAIL: R135 anon executed platform RPC';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R135 anonymous RPC denial
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

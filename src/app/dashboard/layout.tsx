@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { unsubscribeCurrentDevicePush } from '@/lib/push-notifications'
 import { syncTauriCloseToTray } from '@/lib/tauri-notifications'
+import { syncUserClientPlatform } from '@/lib/client-platform'
 import { supabase } from '@/lib/supabase/client'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
@@ -12,6 +13,7 @@ import { Topbar } from '@/components/layout/topbar'
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const {
+    user,
     isLoading,
     isAccountDeletionStatusLoading,
     accountDeletionStatus,
@@ -23,6 +25,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     void syncTauriCloseToTray()
   }, [])
+
+  // R135 (P7): 인증된 활성 로그인 유저의 접속 수단을 KST 1일 1회 경량 기록함(게스트·탈퇴대기 제외).
+  useEffect(() => {
+    if (!isLoading && !isAccountDeletionStatusLoading && !accountDeletionStatus && user?.id) {
+      void syncUserClientPlatform(user.id)
+    }
+  }, [isLoading, isAccountDeletionStatusLoading, accountDeletionStatus, user?.id])
 
   const handleLogout = async () => {
     setIsLoggingOut(true)

@@ -142,6 +142,17 @@ CREATE TABLE public.push_subscriptions (
 );
 CREATE INDEX idx_push_subscriptions_user_id ON public.push_subscriptions(user_id, created_at DESC);
 
+-- 1-5a. Zero-PII access-platform summary (R135), at most one row per platform/user.
+CREATE TABLE public.user_client_platforms (
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    client_platform VARCHAR(20) NOT NULL
+        CONSTRAINT chk_user_client_platforms_platform CHECK (client_platform IN ('web', 'desktop', 'mobile_pwa')),
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, client_platform),
+    CONSTRAINT chk_user_client_platforms_seen_order CHECK (last_seen_at >= first_seen_at)
+);
+
 -- 1-6. Web Push 웹훅 비공개 단일 행 설정 (R96-REV-07). PostgREST 모든 역할 접근 차단, DB 소유자/SQL Editor 전용.
 CREATE TABLE public.push_webhook_config (
     id BOOLEAN PRIMARY KEY DEFAULT true
@@ -1826,6 +1837,37 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
 REVOKE ALL ON FUNCTION public.account_deletion_is_pending(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.account_deletion_is_pending(UUID) TO authenticated;
 
+ALTER TABLE public.user_client_platforms ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.user_client_platforms FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.record_user_client_platform(p_platform VARCHAR)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_user_id UUID := auth.uid();
+    v_platform VARCHAR(20) := lower(btrim(coalesce(p_platform, '')));
+    v_now TIMESTAMPTZ := NOW();
+BEGIN
+    IF v_user_id IS NULL OR public.account_deletion_is_pending(v_user_id) THEN
+        RAISE EXCEPTION '인증된 활성 사용자만 접속 수단을 기록할 수 있습니다.' USING ERRCODE = '42501';
+    END IF;
+    IF v_platform NOT IN ('web', 'desktop', 'mobile_pwa') THEN
+        RAISE EXCEPTION '지원하지 않는 접속 수단입니다.' USING ERRCODE = '23514';
+    END IF;
+    INSERT INTO public.user_client_platforms(user_id, client_platform, first_seen_at, last_seen_at)
+    VALUES (v_user_id, v_platform, v_now, v_now)
+    ON CONFLICT (user_id, client_platform) DO UPDATE
+       SET first_seen_at = LEAST(user_client_platforms.first_seen_at, EXCLUDED.first_seen_at),
+           last_seen_at = GREATEST(user_client_platforms.last_seen_at, EXCLUDED.last_seen_at);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.record_user_client_platform(VARCHAR) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_user_client_platform(VARCHAR) TO authenticated;
+
 CREATE POLICY "Block account deletion users from storage"
     ON storage.objects AS RESTRICTIVE FOR ALL TO authenticated
     USING (NOT public.account_deletion_is_pending(auth.uid()))
@@ -1839,7 +1881,7 @@ BEGIN
         'user_finances', 'monthly_budgets', 'game_requests', 'user_games',
         'schedule_requests', 'character_requests', 'user_characters', 'user_character_presets',
         'personal_memos', 'subscription_templates', 'store_wallets', 'expenses', 'store_point_transactions',
-        'incomes', 'feedback_requests', 'notifications', 'notification_settings', 'push_subscriptions', 'user_expense_presets'
+        'incomes', 'feedback_requests', 'notifications', 'notification_settings', 'push_subscriptions', 'user_expense_presets', 'user_client_platforms'
     ] LOOP
         EXECUTE format(
             'CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (NOT public.account_deletion_is_pending(auth.uid())) WITH CHECK (NOT public.account_deletion_is_pending(auth.uid()))',
@@ -1910,6 +1952,7 @@ BEGIN
               AND (name LIKE v_req.user_id || '/%' OR (path_tokens IS NOT NULL AND path_tokens[1] = v_req.user_id::text));
 
             DELETE FROM public.push_subscriptions WHERE user_id = v_req.user_id;
+            DELETE FROM public.user_client_platforms WHERE user_id = v_req.user_id;
             DELETE FROM public.notification_settings WHERE user_id = v_req.user_id;
             DELETE FROM public.notifications WHERE user_id = v_req.user_id;
             DELETE FROM public.feedback_requests WHERE user_id = v_req.user_id;
@@ -2065,7 +2108,7 @@ BEGIN
         'user_finances', 'monthly_budgets', 'game_requests', 'user_games',
         'schedule_requests', 'character_requests', 'user_characters', 'user_character_presets',
         'personal_memos', 'subscription_templates', 'store_wallets', 'expenses', 'store_point_transactions',
-        'incomes', 'feedback_requests', 'notifications', 'notification_settings', 'push_subscriptions', 'user_expense_presets'
+        'incomes', 'feedback_requests', 'notifications', 'notification_settings', 'push_subscriptions', 'user_expense_presets', 'user_client_platforms'
     ] LOOP
         EXECUTE format(
             'CREATE TRIGGER %I BEFORE INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.block_pending_account_data_mutations()',
@@ -4579,7 +4622,7 @@ BEGIN
             au.created_at,
             CASE
                 WHEN pu.role = 'admin' OR au.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin'
-                WHEN coalesce((au.raw_app_meta_data ->> 'is_simulation_bot')::boolean, false)
+                WHEN lower(btrim(coalesce(au.raw_app_meta_data ->> 'is_simulation_bot', ''))) = 'true'
                     OR EXISTS (
                         SELECT 1 FROM public.expenses e
                         WHERE e.user_id = au.id
@@ -4656,6 +4699,12 @@ BEGIN
         UNION ALL
         SELECT ps.user_id, ps.created_at FROM public.push_subscriptions ps
         JOIN eligible_users eu ON eu.id = ps.user_id
+        UNION ALL
+        SELECT ucp.user_id, ucp.first_seen_at FROM public.user_client_platforms ucp
+        JOIN eligible_users eu ON eu.id = ucp.user_id
+        UNION ALL
+        SELECT ucp.user_id, ucp.last_seen_at FROM public.user_client_platforms ucp
+        JOIN eligible_users eu ON eu.id = ucp.user_id
     ),
     latest_activity AS (
         SELECT user_id, max(occurred_at) AS last_active_at
@@ -4694,7 +4743,8 @@ BEGIN
             'wau', (SELECT count(*)::INTEGER FROM latest_activity WHERE (last_active_at AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 6 AND v_today),
             'mau', (SELECT count(*)::INTEGER FROM latest_activity WHERE (last_active_at AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 29 AND v_today),
             'excluded_admins', (SELECT count(*)::INTEGER FROM classified_users WHERE account_class = 'admin'),
-            'excluded_bots', (SELECT count(*)::INTEGER FROM classified_users WHERE account_class = 'bot')
+            'excluded_bots', (SELECT count(*)::INTEGER FROM classified_users WHERE account_class = 'bot'),
+            'tracked_platform_users', (SELECT count(DISTINCT ucp.user_id)::INTEGER FROM public.user_client_platforms ucp JOIN eligible_users eu ON eu.id = ucp.user_id WHERE ucp.first_seen_at <= p_reference_at)
         ),
         'daily_signups_30d', coalesce((
             SELECT jsonb_agg(jsonb_build_object('date', to_char(signup_date, 'YYYY-MM-DD'), 'count', signup_count) ORDER BY signup_date)
@@ -4709,7 +4759,23 @@ BEGIN
                 'character_user_count', character_user_count
             ) ORDER BY subscriber_count DESC, character_user_count DESC, game_name ASC, game_id ASC)
             FROM game_counts
-        ), '[]'::jsonb)
+        ), '[]'::jsonb),
+        'client_platforms', (
+            SELECT jsonb_agg(jsonb_build_object(
+                'platform', platforms.platform,
+                'total_users', coalesce(counts.total_users, 0),
+                'active_users_30d', coalesce(counts.active_users_30d, 0)
+            ) ORDER BY platforms.ordinal)
+            FROM (VALUES ('web', 1), ('desktop', 2), ('mobile_pwa', 3)) AS platforms(platform, ordinal)
+            LEFT JOIN LATERAL (
+                SELECT (count(*) FILTER (WHERE (CASE WHEN ucp.last_seen_at <= p_reference_at THEN ucp.last_seen_at ELSE ucp.first_seen_at END AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 29 AND v_today))::INTEGER AS active_users_30d,
+                       count(*)::INTEGER AS total_users
+                FROM public.user_client_platforms ucp
+                JOIN eligible_users eu ON eu.id = ucp.user_id
+                WHERE ucp.client_platform = platforms.platform
+                  AND ucp.first_seen_at <= p_reference_at
+            ) counts ON true
+        )
     ) INTO v_result;
 
     RETURN v_result;

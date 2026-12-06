@@ -1,3 +1,5 @@
+import type { ClientPlatform } from "@/lib/client-platform"
+
 export interface AdminUserStatsSummary {
   total_users: number
   new_users_today: number
@@ -9,6 +11,13 @@ export interface AdminUserStatsSummary {
   mau: number
   excluded_admins: number
   excluded_bots: number
+  tracked_platform_users: number | null
+}
+
+export interface AdminClientPlatformStat {
+  platform: ClientPlatform
+  total_users: number
+  active_users_30d: number
 }
 
 export interface AdminDailySignupPoint {
@@ -30,10 +39,22 @@ export interface AdminUserStats {
   summary: AdminUserStatsSummary
   daily_signups_30d: AdminDailySignupPoint[]
   games_ranking: AdminGameRankingItem[]
+  client_platforms: AdminClientPlatformStat[] | null
 }
 
 export const MISSING_ADMIN_STATS_RPC_MESSAGE =
   "DB 업데이트(R134) 적용 후 유저 통계를 조회할 수 있습니다."
+
+export const MISSING_CLIENT_PLATFORM_STATS_MESSAGE =
+  "DB 업데이트(R135) 적용 후 접속 수단별 통계를 조회할 수 있습니다."
+
+export const CLIENT_PLATFORM_LABELS: Record<ClientPlatform, string> = {
+  web: "웹 브라우저",
+  desktop: "Windows 데스크톱 앱",
+  mobile_pwa: "모바일 PWA (Android · iOS)",
+}
+
+const CLIENT_PLATFORM_ORDER: ClientPlatform[] = ["web", "desktop", "mobile_pwa"]
 
 function toSafeCount(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value)
@@ -53,6 +74,27 @@ export function parseAdminUserStats(raw: unknown): AdminUserStats | null {
 
   const dailyRaw = Array.isArray(record.daily_signups_30d) ? record.daily_signups_30d : []
   const gamesRaw = Array.isArray(record.games_ranking) ? record.games_ranking : []
+  const platformsRaw = Array.isArray(record.client_platforms) ? record.client_platforms : null
+
+  let parsedPlatforms: AdminClientPlatformStat[] | null = null
+  if (platformsRaw) {
+    const byPlatform = new Map<ClientPlatform, AdminClientPlatformStat>()
+    for (const item of platformsRaw) {
+      if (!item || typeof item !== "object") continue
+      const row = item as Record<string, unknown>
+      const p = row.platform
+      if (p === "web" || p === "desktop" || p === "mobile_pwa") {
+        byPlatform.set(p, {
+          platform: p,
+          total_users: toSafeCount(row.total_users),
+          active_users_30d: toSafeCount(row.active_users_30d),
+        })
+      }
+    }
+    parsedPlatforms = CLIENT_PLATFORM_ORDER.map(
+      (platform) => byPlatform.get(platform) ?? { platform, total_users: 0, active_users_30d: 0 },
+    )
+  }
 
   return {
     generated_at: typeof record.generated_at === "string" ? record.generated_at : "",
@@ -68,6 +110,10 @@ export function parseAdminUserStats(raw: unknown): AdminUserStats | null {
       mau: toSafeCount(s.mau),
       excluded_admins: toSafeCount(s.excluded_admins),
       excluded_bots: toSafeCount(s.excluded_bots),
+      tracked_platform_users:
+        s.tracked_platform_users === undefined || s.tracked_platform_users === null
+          ? null
+          : toSafeCount(s.tracked_platform_users),
     },
     daily_signups_30d: dailyRaw
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
@@ -84,6 +130,7 @@ export function parseAdminUserStats(raw: unknown): AdminUserStats | null {
         subscriber_count: toSafeCount(item.subscriber_count),
         character_user_count: toSafeCount(item.character_user_count),
       })),
+    client_platforms: parsedPlatforms,
   }
 }
 

@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r135-user-client-platform-stats",
+    "created_at":  "2026-12-06T05:44:00.4889791+00:00",
+    "objective":  "R135 user client platform stats (web, desktop, mobile_pwa) tracking and /admin/stats distribution",
+    "acceptance_criteria":  [
+                                "135-1..4: user_client_platforms table, record_user_client_platform RPC, push_subscriptions created_at backfill, and deletion 4-part sync",
+                                "135-5..6: get_admin_user_stats extends client_platforms + tracked_platform_users + R134-REV-002 fix and passes 2-path local Supabase TESTS.sql",
+                                "135-7..8: detectClientPlatform + KST daily sync in DashboardLayout and /admin/stats platform cards with R134 fallback",
+                                "135-9: tsc, lint, Vitest, next build with CSP pass"
+                            ],
+    "base_sha":  "57227591deec99eccd740e3a828c21a8042bb1a4",
+    "target_sha":  "71063962d6072699413c63de8002d399e1f0e13f",
+    "branch":  "collab/r135-user-client-platform-stats",
+    "worktree_path":  ".worktrees/r135-user-client-platform-stats",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
