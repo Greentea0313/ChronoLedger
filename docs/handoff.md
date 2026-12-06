@@ -34,6 +34,14 @@
 | **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` / GPT Codex — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, 단일 시그니처 `pronargs=8`·원장 불변·`template_id` 고정·비게임 정리·미적용 폴백), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r137-confirmed-expense-pickup-edit/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **4** | **`⏳ WAITING`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(`R135`·`R136`과 합쳐 1회 가능) → 과거 확정 지출 게임·픽업 사후 연결 실화면 확인 | 운영 DB 적용을 배포보다 먼저(구 앱은 5인자 호출이라 호환됨) |
 
+#### 📝 `r137-confirmed-expense-pickup-edit` Step 1 완료 기록 (GPT Codex Maker, 2026-12-07)
+
+- **Target SHA**: `0e9e119e1a0840be55bcaeae185adb5421aeb1ee` (브랜치 `collab/r137-confirmed-expense-pickup-edit`, 원격 push 안 함).
+- **변경 파일**: `sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`임.
+- **구현**: 구 5인자 함수를 제거하고 기본값 인자가 있는 단일 8인자 `update_confirmed_expense_metadata`로 교체함. `p_update_links=false`인 구 호출은 기존 연결을 보존함. 새 경로는 `PICKUP` 일정·게임 일치, 버전 자동 재매칭, 게임 연결 해제·비게임 전환 정리, 정기 구독 행의 게임 고정, 소유·확정 상태·탈퇴 대기·호출 권한을 검증함. 금액·포인트·자산·원장 필드는 갱신하지 않음.
+- **검증**: Docker named pipe 권한은 일반 세션에서 거부되어 승인된 관리자 실행에서 엔진·파이프 접근을 확인함. 로컬 업그레이드 경로(기존 5인자 → 마이그레이션 2회) 및 신규 설치 경로(`SCHEMA.sql` → 마이그레이션 2회)에서 함수 1개·`pronargs=8` 확인, 전체 `TESTS.sql` rollback-only 통과함. `npx tsc --noEmit`, `npm run lint`, Vitest 111파일·1,385건, `git diff --check` 통과함. `next build`는 Step 3 게이트로 미실행임.
+- **다음 단계**: Step 2 `Gemini 4 Hydrogen (Medium)`이 상세 모달·호출처를 구현함. `template_id` 지출의 게임 고정과 비게임 카테고리 수정 시에는 `p_update_links=false` 보존 경로와 명세 §2 `E3`·§4 계약을 함께 검토할 것. 운영 DB 적용은 Step 4 사용자 단계임.
+
 #### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
 1. **이해한 요청**: 확정 지출의 `지출 정보 수정` 화면은 항목명·카테고리·결제일·메모만 고칠 수 있어, 과거 결제 기록을 해당 픽업에 연결할 수 없음. 사후 연결을 가능하게 하고자 함(사용자 화면 캡처 제공).

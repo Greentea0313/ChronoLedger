@@ -34,6 +34,7 @@ Supabase
 - 공용 `games` 카탈로그와 `game_schedules`는 인증 사용자가 읽는다. 직접 변경은 관리자만 가능하다. 사용자 제안은 `game_requests`·`schedule_requests`·`character_requests`·`feedback_requests`(기타 건의, 본인 조회·`PENDING` 등록만 허용)에 저장하고 관리자 승인·반려·답변 RPC(`answer_feedback_request` 등)로 반영한다.
 - `public.notifications`는 본인 `SELECT`만 허용하며 직접 쓰기를 원천 차단함. 알림 행은 관리자 승인·반려·건의 답변 RPC 내부에서 같은 트랜잭션으로 생성하고, 읽음 처리는 `mark_notifications_read` `SECURITY DEFINER` RPC만 허용함(R84).
 - 자산·포인트 원장·지갑 설정·확정 지출은 전용 `SECURITY DEFINER` RPC 경로에서 검증 및 원자적으로 변경한다. 함수 실행 권한은 `authenticated`로 제한한다.
+- 확정 지출의 메타데이터·게임·픽업 연결 사후 수정은 `update_confirmed_expense_metadata` 단일 8인자 `SECURITY DEFINER` RPC로 처리함(R137). 기존 5인자 호출은 게임·픽업·버전 연결을 보존하고 새 모달 경로는 대상 소유·확정 상태·게임과 `PICKUP` 일정 일치·탈퇴 대기를 검증함. 금액·포인트·자산 원장은 수정하지 않음.
 - `VERSION`/`PICKUP` 일정의 날짜 변경 트리거는 관련 예정 지출만 동기화한다. 확정 회계 기록은 수정하지 않는다.
 
 ## 3. 클라이언트 모듈 책임
