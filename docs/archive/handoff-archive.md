@@ -7,6 +7,22 @@
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
 
+### 🗂️ 직전 완료 Run 이관: `r133-public-landing-page` *(`R133` 공개 랜딩 페이지 `/`)*
+
+- **워크트리·브랜치**: `.worktrees/r133-public-landing-page`, `collab/r133-public-landing-page` *(매니페스트 `artifacts/r133-public-landing-page/run.json`)*
+- **명세**: [`docs/r133-landing-page-spec.md`](../r133-landing-page-spec.md) §1(`U1`~`U3`)·§2(`L1`~`L8`)·§3(`133-1`~`133-8`)·§4. 결정 커밋 `1315690`.
+- **리뷰 범위**: Base `a022f80a3d9f942ba536a0af56366ee577a57637` ↔ Iteration 02 `3a5c85b8f2147a53d4bfda3a8259b95ae67262c0` *(Step 1 `ba3cd37` 포함)*. DB 변경 없음(🐳 불필요).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: ba3cd37d154c8b8905fbc66c7a02a096b472006f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker (`133-1`~`133-7`): `public/_redirects` `/` 리디렉션 제거(`L1`), `src/app/page.tsx` 정적 서버 랜딩+메타데이터+페인트 전 Tauri/세션 리디렉션 인라인 스크립트(`L2`~`L5`), `src/app/sitemap.ts` 루트 추가(`L6`), `public/sw.js` 오프라인 `/` 점검·필요 시 `SHELL_CACHE` 상향(`L7`), `scripts/check-public-pages.mjs` `out/index.html` 검사 추가(`L8`), `tsc`·`lint`·Vitest·`next build`(CSP 해시 포함)·`check-public-pages.mjs` 통과 | 명세 §2·§4. 허용: `src/app/page.tsx`(+`.test.tsx`, `src/components/landing/**`), `src/app/sitemap.ts`(+테스트), `public/_redirects`, `public/sw.js`(필요 시), `scripts/check-public-pages.mjs`, 루트 운영 문서 |
+| **2** | **`✅ DONE (Iteration 01 리뷰, findings · 산출물 9b0ade4, 병합 보류)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer & Closeout: Base↔Target 정적 리뷰(`review.json`, 데스크톱 시작·로그인 진입·CSP 해시 중점)·검증(`test.json`)·`main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r133-public-landing-page/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **1-2** | **`✅ DONE (SHA: 3a5c85b8f2147a53d4bfda3a8259b95ae67262c0)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot)* | Maker Iteration 02: `R133-REV-001`(P3, 필수) 첫 버튼 `text-on-primary` → `text-primary-foreground`(Tailwind에 없는 클래스라 글자색이 적용되지 않음), `R133-REV-002`(P4, 선택) 테스트가 배포되는 `LANDING_REDIRECT_SCRIPT` 문자열 자체를 가짜 window로 실행해 검증. 라이트·다크 390/900/1280 버튼 대비 확인, `tsc`·`lint`·Vitest·`next build`·`check-public-pages.mjs` 재통과 | 허용: Step 1과 같음. 근거 `artifacts/r133-public-landing-page/iteration-01/review.json`. Target SHA를 이 행에 기록 |
+| **2-2** | **`✅ DONE (SHA: a4bfc19538788be876f074e85d57043967e25cc1, main 병합 3dd1aee)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex)* | Reviewer Iteration 02: Base `a022f80` ↔ Iteration 02 Target 재리뷰(`iteration-02/review.json`·`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | Step 1-2 완료 후 |
+| **3** | **`✅ DONE (2026-12-05, 사용자 확인 · 색인 요청만 할당량으로 대기)`** | **사용자** | `release.bat` 배포·랜딩/로그인 이동/데스크톱 확인·Search Console | `release.bat`로 `release`·`main` 모두 `439a0b0`(데스크톱 0.5.9) 배포. 운영 `/` 200·랜딩 본문·`x-robots-tag` 없음, Preview(`main.`)는 `noindex`(Opus 확인). 로그인 이동·데스크톱 시작·실제 URL 테스트 정상(사용자). Search Console 색인 생성 요청은 하루 할당량 소진으로 대기(`docs/to-do.md` 열린 항목) |
+
+- **Step 2-2 Iteration 02 리뷰·병합 기록 (Claude Opus `High`, 2026-12-05)**: Base `a022f80` ↔ Target `3a5c85b`, 산출물 `a4bfc19`(`clean`), `main` 병합 `3dd1aee`. `R133-REV-001`·`002` 해소, `tsc`·`lint`·Vitest 105파일 1,338개·`next build` 34/34·CSP 29개·`check-public-pages.mjs` 통과.
+
 ### 📐 완료된 설계 이관 기록: `R133` 공개 랜딩 페이지(`/`) *(설계 완료 → Run 등록 완료, 2026-12-05)*
 
 - **계기**: Search Console이 메인 주소를 「색인이 생성되었으나 robots.txt에 의해 차단됨」으로 표시함. `/`가 `/auth`로 302 이동하고 `robots.txt`가 `/auth`를 막기 때문임.
