@@ -1391,6 +1391,60 @@ describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim",
     expect(dialog.textContent).toContain("결제")
   })
 
+  it("does not dim a linked pickup before its start date and shows the linked pickup in the expense detail (R136 K7·K8)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0))
+    try {
+      useAuth.mockReturnValue({ user: { id: "user-1" }, isLoading: false })
+      const finance = createQueryBuilder()
+      finance.maybeSingle.mockResolvedValue({ data: { total_asset: 500000, default_budget: 200000 }, error: null })
+      const budget = createQueryBuilder()
+      budget.maybeSingle.mockResolvedValue({ data: null, error: null })
+
+      const schedulesData = [
+        { id: "s-started", title: "진행 중 픽업", schedule_type: "PICKUP", start_date: "2026-12-09", end_date: "2026-12-12", game_id: "g1", is_official: true },
+        { id: "s-future", title: "시작 전 픽업", schedule_type: "PICKUP", start_date: "2026-12-10", end_date: "2026-12-12", game_id: "g1", is_official: true },
+      ]
+      const expensesData = [
+        { id: "e-started", title: "진행 중 트럭", final_amount: 119000, original_price: 119000, status: "CONFIRMED", target_date: "2026-12-09", end_date: null, game_id: "g1", category: "게임", schedule_id: null, pickup_schedule_id: "s-started" },
+        { id: "e-future", title: "사전 충전", final_amount: 33000, original_price: 33000, status: "CONFIRMED", target_date: "2026-12-09", end_date: null, game_id: "g1", category: "게임", schedule_id: null, pickup_schedule_id: "s-future" },
+      ]
+
+      from.mockImplementation((table: string) => {
+        switch (table) {
+          case "user_finances": return finance
+          case "monthly_budgets": return budget
+          case "game_schedules": return createThenableBuilder(schedulesData)
+          case "expenses": return createThenableBuilder(expensesData)
+          case "user_games": return createThenableBuilder([{ game_id: "g1", games: { name: "테스트 게임", default_icon_url: "" } }])
+          case "games": return createThenableBuilder([{ id: "g1", name: "테스트 게임", default_icon_url: "" }])
+          default: return createThenableBuilder([])
+        }
+      })
+
+      render(<DashboardPage />)
+      expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "주차별 리스트" }))
+      fireEvent.click(within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name: "전체" }))
+
+      const rowsFor = (title: string) => screen.getAllByTestId("timeline-row").filter((el) => el.textContent?.includes(title))
+      expect(rowsFor("진행 중 픽업").some((row) => within(row).getAllByRole("button")[0].getAttribute("data-expense-confirmed") === "true")).toBe(true)
+      expect(rowsFor("시작 전 픽업").length).toBeGreaterThan(0)
+      rowsFor("시작 전 픽업").forEach((row) => {
+        expect(within(row).getAllByRole("button")[0].getAttribute("data-expense-confirmed")).toBeNull()
+      })
+
+      fireEvent.change(screen.getAllByLabelText("선택일 상세 항목 선택")[0], { target: { value: "EXPENSE" } })
+      fireEvent.click(screen.getAllByRole("button", { name: "사전 충전 상세" })[0])
+      const dialog = await screen.findByRole("dialog")
+      expect(within(dialog).getByText("테스트 게임")).toBeTruthy()
+      expect(within(dialog).getByText("연결된 픽업")).toBeTruthy()
+      expect(within(dialog).getByText("시작 전 픽업")).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("keeps schedules undimmed in guest mode", async () => {
     useAuth.mockReturnValue({ user: null, isLoading: false })
     from.mockImplementation((table: string) => {

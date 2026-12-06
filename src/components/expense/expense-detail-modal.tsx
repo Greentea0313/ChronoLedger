@@ -11,6 +11,7 @@ import { useOnlineStatus } from "@/lib/use-online-status"
 import { OFFLINE_WRITE_MESSAGE, isOffline } from "@/lib/offline-guard"
 import { mapPaymentError } from "@/lib/payment-calculations"
 import { insertTabOnKeyDown } from "@/lib/textarea-tab"
+import { stripLegacyPickupTags } from "@/lib/pickup-expense-utils"
 
 export interface ExpenseDetail {
   id: string
@@ -28,6 +29,8 @@ export interface ExpenseDetail {
   point_platform?: string | null
   deduct_from_asset?: boolean
   gameName?: string | null
+  /** R136: title of the linked PICKUP schedule, when known. */
+  pickupTitle?: string | null
   memo?: string | null
   template_id?: string | null
   auto_confirmed_at?: string | null
@@ -115,7 +118,8 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
     setIsSaving(true)
     setError(null)
 
-    const trimmedMemo = editMemo.trim() || null
+    // R136 K5: drop legacy [PICKUPS:...] tags; the pickup link itself (pickup_schedule_id) is not edited here.
+    const trimmedMemo = stripLegacyPickupTags(editMemo.trim())
     const { error: rpcError } = await supabase.rpc("update_confirmed_expense_metadata", {
       p_expense_id: expense.id,
       p_title: trimmedTitle,
@@ -243,6 +247,7 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
             ) : (
               <dl className="grid grid-cols-2 gap-1 text-sm">
                 {expense.gameName && (<><dt className="text-content-secondary">게임</dt><dd>{expense.gameName}</dd></>)}
+                {expense.pickupTitle && (<><dt className="text-content-secondary">연결된 픽업</dt><dd>{expense.pickupTitle}</dd></>)}
                 {expense.category && (<><dt className="text-content-secondary">카테고리</dt><dd>{expense.category}</dd></>)}
                 {expense.original_price !== undefined && (<><dt className="text-content-secondary">정가</dt><dd>{won(expense.original_price)}</dd></>)}
                 {expense.discount_amount !== undefined && (<><dt className="text-content-secondary">할인</dt><dd>{won(expense.discount_amount)}</dd></>)}

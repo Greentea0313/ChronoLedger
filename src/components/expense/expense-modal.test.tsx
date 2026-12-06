@@ -349,25 +349,226 @@ describe("ExpenseModal", () => {
     expect(screen.getByText("3,000 원")).toBeTruthy() // 충전 및 결제 후 예상 잔액 (3000 + 10000 - 10000)
   })
 
-  it("지출 모달에는 픽업 일정 연결 UI가 없고 pickup_schedule_id는 항상 null로 저장된다", async () => {
-    const onCompleted = vi.fn()
-    render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
-    await waitForGameLoaded()
+  describe("R136 pickup linking", () => {
+    async function selectGameWithSchedules() {
+      await waitForGameLoaded()
+      fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
+      await waitForVersionOption("버전 1.0")
+      await waitFor(() => expect(screen.getByLabelText("연결된 픽업 일정")).toBeTruthy())
+    }
 
-    fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
-    await waitForVersionOption("버전 1.0")
-    expect(screen.queryByLabelText("연결된 픽업 일정")).toBeNull()
+    async function waitForPickupOption(name: string) {
+      await waitFor(() => {
+        const trigger = screen.getByLabelText("연결된 픽업 일정")
+        if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger)
+        expect(screen.getByRole("option", { name: new RegExp(name) })).toBeTruthy()
+      })
+      const trigger = screen.getByLabelText("연결된 픽업 일정")
+      if (trigger.getAttribute("aria-expanded") === "true") fireEvent.click(trigger)
+    }
 
-    fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
-    fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
+    it("defaults to 선택 안 함 without auto-selecting the running pickup (136-2)", async () => {
+      const onCompleted = vi.fn()
+      render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      expect((screen.getByLabelText("연결된 픽업 일정") as HTMLSelectElement).value).toBe("")
 
-    await waitFor(() => expect(onCompleted).toHaveBeenCalled())
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      game_id: "g1",
-      schedule_id: "s1",
-      pickup_schedule_id: null,
-      memo: null,
-    }))
+      fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
+      fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ game_id: "g1", schedule_id: "s1", pickup_schedule_id: null, memo: null }))
+    })
+
+    it("saves the chosen pickup on a new planned expense and on an immediate payment without an extra update (136-3)", async () => {
+      rpc.mockResolvedValue({ error: null })
+      const onCompleted = vi.fn()
+      render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "30000" } })
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ game_id: "g1", pickup_schedule_id: "p1", status: "PLANNED" }))
+      expect(update).not.toHaveBeenCalled()
+      expect(rpc).toHaveBeenCalledWith("process_expense_payment", expect.objectContaining({ p_expense_id: "e1" }))
+    })
+
+    it("re-links the pending row before retrying a failed payment with a changed pickup", async () => {
+      rpc.mockResolvedValueOnce({ error: { message: "결제 실패" } }).mockResolvedValueOnce({ error: null })
+      const onCompleted = vi.fn()
+      render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "30000" } })
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+      expect((await screen.findByRole("alert")).textContent).toContain("예정 지출로 저장")
+
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "" } })
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(insert).toHaveBeenCalledTimes(1)
+      expect(update).toHaveBeenCalledWith({ pickup_schedule_id: null })
+      expect(update.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[1])
+    })
+
+    it("disables the pickup field for a version pass and always saves null (136-2)", async () => {
+      const onCompleted = vi.fn()
+      render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.click(screen.getByLabelText(/버전 패스형/))
+      expect(screen.getByLabelText("연결된 픽업 일정")).toHaveProperty("disabled", true)
+
+      fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "25000" } })
+      fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ schedule_id: "s1", pickup_schedule_id: null }))
+    })
+
+    it("clears the selection when the game changes (136-2)", async () => {
+      render(<ExpenseModal open onOpenChange={vi.fn()} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.change(screen.getByLabelText("게임"), { target: { value: "" } })
+      expect(screen.queryByLabelText("연결된 픽업 일정")).toBeNull()
+      fireEvent.change(screen.getByLabelText("게임"), { target: { value: "g1" } })
+
+      await waitFor(() => expect(screen.getByLabelText("연결된 픽업 일정")).toBeTruthy())
+      expect((screen.getByLabelText("연결된 픽업 일정") as HTMLSelectElement).value).toBe("")
+    })
+
+    it("clears the selection when a date change leaves it outside the candidates (136-2)", async () => {
+      const onCompleted = vi.fn()
+      render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+      await selectGameWithSchedules()
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.change(screen.getByLabelText("결제일 / 예정일"), { target: { value: "2030-01-01" } })
+
+      await waitFor(() => expect((screen.getByLabelText("연결된 픽업 일정") as HTMLSelectElement).value).toBe(""))
+      fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
+      fireEvent.click(screen.getByRole("button", { name: "예정 지출로 등록" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ pickup_schedule_id: null, target_date: "2030-01-01" }))
+    })
+
+    it("restores the stored pickup on edit, keeps an out-of-range link while untouched and strips legacy tags (136-3, 136-4)", async () => {
+      const onCompleted = vi.fn()
+      render(
+        <ExpenseModal
+          open
+          onOpenChange={vi.fn()}
+          onCompleted={onCompleted}
+          editingExpense={{
+            id: "exp-edit-pickup",
+            title: "트럭 충전",
+            original_price: 119000,
+            category: "게임",
+            game_id: "g1",
+            target_date: getKstToday(),
+            payment_method: "WALLET",
+            pickup_schedule_id: "p-moved",
+            memo: "[PICKUPS:p-moved,p2] 사용자 메모 [갤스 페이백: 10%]",
+          }}
+        />,
+      )
+
+      await waitFor(() => expect(screen.getByLabelText("연결된 픽업 일정")).toBeTruthy())
+      expect((screen.getByLabelText("연결된 픽업 일정") as HTMLSelectElement).value).toBe("p-moved")
+      fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(update).toHaveBeenCalledWith(expect.objectContaining({
+        pickup_schedule_id: "p-moved",
+        memo: "사용자 메모 [갤스 페이백: 10%]",
+      }))
+    })
+
+    it("writes a changed pickup to the PLANNED row before confirming the payment (136-3, K4)", async () => {
+      rpc.mockResolvedValue({ error: null })
+      const onCompleted = vi.fn()
+      render(
+        <ExpenseModal
+          open
+          onOpenChange={vi.fn()}
+          onCompleted={onCompleted}
+          plannedExpense={{
+            id: "exp-plan-pickup",
+            title: "픽업 예정 과금",
+            original_price: 65000,
+            payment_method: "WALLET",
+            category: "게임",
+            game_id: "g1",
+            target_date: getKstToday(),
+            pickup_schedule_id: null,
+            memo: "[PICKUPS:p1] 사용자 메모",
+          }}
+        />,
+      )
+
+      await waitForPickupOption("신규 캐릭터 픽업")
+      fireEvent.change(screen.getByLabelText("연결된 픽업 일정"), { target: { value: "p1" } })
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(update).toHaveBeenCalledWith({ pickup_schedule_id: "p1" })
+      expect(update.mock.results[0].value.eq).toHaveBeenCalledWith("id", "exp-plan-pickup")
+      expect(update.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0])
+      expect(rpc).toHaveBeenCalledWith("process_expense_payment", expect.objectContaining({
+        p_expense_id: "exp-plan-pickup",
+        p_memo: "사용자 메모",
+      }))
+    })
+
+    it("does not touch the stored pickup when paying an unchanged or game-less planned row", async () => {
+      rpc.mockResolvedValue({ error: null })
+      const onCompleted = vi.fn()
+      const { rerender } = render(
+        <ExpenseModal
+          open
+          onOpenChange={vi.fn()}
+          onCompleted={onCompleted}
+          plannedExpense={{
+            id: "exp-plan-same",
+            title: "연결 유지",
+            original_price: 10000,
+            payment_method: "WALLET",
+            category: "게임",
+            game_id: "g1",
+            target_date: getKstToday(),
+            pickup_schedule_id: "p1",
+          }}
+        />,
+      )
+      await waitForPickupOption("신규 캐릭터 픽업")
+      expect((screen.getByLabelText("연결된 픽업 일정") as HTMLSelectElement).value).toBe("p1")
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+      await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1))
+
+      rerender(
+        <ExpenseModal
+          open
+          onOpenChange={vi.fn()}
+          onCompleted={onCompleted}
+          plannedExpense={{ id: "exp-plan-nogame", title: "게임 정보 없는 예정", original_price: 10000, payment_method: "WALLET", pickup_schedule_id: "p1" }}
+        />,
+      )
+      expect(screen.queryByLabelText("연결된 픽업 일정")).toBeNull()
+      fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+      await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(2))
+
+      expect(update).not.toHaveBeenCalled()
+    })
   })
 
   it("applies Google Play boost multiplier and passes custom earned points and event memo tag", async () => {
