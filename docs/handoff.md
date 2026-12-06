@@ -18,7 +18,21 @@
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 부활 여부·연결 모델(지출당 픽업 1개 선택 / 복수 동시 연결 / 균등 분배)·총액 1회 합산 규칙·예산 귀속(PLANNED 종료월·CONFIRMED 결제월) 정합·레거시 행 처리·영향 화면 범위를 확정하고 명세 작성 | [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) §2~§4 기준으로 Run `r136-pickup-expense-linking` 등록·격리 워크트리 생성·Maker/Reviewer 배정(DB 변경 없음, 사용자 `R135` Step 4 확인 시 `R135` 마감 정리 병행) | `▶ 착수 가능` |
+| **2** | **`✅ DONE (2026-12-06, Run r136-pickup-expense-linking 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) §2~§4 기준으로 Run `r136-pickup-expense-linking` 등록·격리 워크트리 생성·Maker/Reviewer 배정(DB 변경 없음, 사용자 `R135` Step 4 확인 시 `R135` 마감 정리 병행) | Claude Sonnet `Medium`(Fallback 1)이 등록함. `R135` 마감 정리는 사용자 Step 4 확인 후 |
+
+#### 🧩 Run: `r136-pickup-expense-linking` *(`R136` 지출↔픽업 배너 연결 부활 및 픽업별 과금 분석)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1, 2026-12-06 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r136-pickup-expense-linking`, `collab/r136-pickup-expense-linking` *(매니페스트 `artifacts/r136-pickup-expense-linking/run.json`, 커밋 `36bd18a`)*
+- **명세**: [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) §1(`U1`~`U4`)·§2(`K1`~`K11`)·§3(`136-1`~`136-10`)·§4.
+- **리뷰 범위**: Base `d4db1868f2d8adc00529670f289c7bdfa6541c1e` ↔ Step 1 *(Maker 기록 예정)* ↔ Step 2 *(Maker 기록 예정)*.
+- **DB 변경**: 없음(🐳 불필요). `sql/**` 수정 금지, `process_expense_payment` 등 RPC 불변.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High — 도구에서 High 선택` / GPT Codex, Fallback 2: Claude Sonnet `Medium`)* | `R136-A` 순수 유틸·지출 모달·상세·대시보드 (`136-1`~`136-6`): `pickup-expense-utils`(`getCandidatePickupSchedules`·`stripLegacyPickupTags`·`buildPickupSpendBreakdown`), `ExpenseModal` 픽업 선택(기본 `""`·버전 패스 `null`·게임/날짜 변경 초기화·`PLANNED`→`PAY` 직전 `update` 순서), `ExpenseDetailModal` 연결 픽업 표시, 주차별 타임라인 미시작 픽업 조기 흐림 보정 | 명세 §2 `K1`~`K8`·§3. 허용: 신규 `src/lib/pickup-expense-utils.ts`·`.test.ts`, `src/components/expense/expense-modal.tsx`·`.test.tsx`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `R136-B` 게임 상세·지출 관리 픽업 분석 UI (`136-7`~`136-10`): `/dashboard/games` 픽업 카드 `픽업 과금: 확정 X원 · 예정 Y원`, `/dashboard/expenses` 목록 픽업 배지·기존 `게임별 과금 분석` 유지·`픽업별 과금 분석(일반 과금 분리)` 카드 | 명세 §2 `K9`~`K11`·§3. 허용: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex — Step 1·2 Maker와 다른 독립 모델)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **4** | **`⏳ WAITING`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
