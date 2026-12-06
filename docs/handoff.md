@@ -13,6 +13,27 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 `R137` 확정 지출의 픽업 연결 사후 수정 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (2026-12-07, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 결제 완료(`CONFIRMED`) 지출의 `pickup_schedule_id`를 사후에 연결·변경·해제하는 방식과 DB 변경 범위(RPC 시그니처·검증·마이그레이션) 확정, 명세·인수 기준 작성 | [`docs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md) §2~§6 기준으로 Run `r137-confirmed-expense-pickup-edit` 등록·격리 워크트리 생성·Maker/Reviewer 배정(`R135`·`R136` 사용자 Step 4 확인 시 마감 정리 병행) | `▶ 착수 가능` |
+
+#### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
+
+1. **이해한 요청**: 확정 지출의 `지출 정보 수정` 화면은 항목명·카테고리·결제일·메모만 고칠 수 있어, 과거 결제 기록을 해당 픽업에 연결할 수 없음. 사후 연결을 가능하게 하고자 함(사용자 화면 캡처 제공).
+2. **이관 사유**: ① 확정 지출 수정은 `update_confirmed_expense_metadata(UUID, VARCHAR, VARCHAR, TEXT, DATE)` `SECURITY DEFINER` RPC로만 가능하고 직접 `UPDATE` RLS는 `PLANNED`만 허용(`sql/SCHEMA.sql` `Update own planned expenses`)하므로 RPC·마이그레이션 변경이 필요함 ② `R136` 명세 `K1`·`K7`의 "SQL RPC 무변경, 확정 지출 수정은 기존 4필드만" 결정을 뒤집는 열린 설계 결정임(`.agents/rules/collaboration.md` §2·§2.1 `Claude Sonnet` 범위 밖: SQL/RPC·원장 인접).
+3. **Chief Architect가 확정할 것**: ① RPC에 `p_pickup_schedule_id` 인자를 더할지(오버로드·기존 5인자 시그니처 하위 호환, 미적용 DB 폴백) 별도 RPC를 둘지 ② 연결 검증 규칙(같은 게임·`PICKUP` 타입, 게임 변경 시 처리, 해제 허용) ③ 모달에 보일 후보 범위(종료된 픽업 포함 여부 — 현재 `U5`는 결제일이 기간 안이면 허용) ④ 금액·예산 귀속·환불 원장 불변 확인 ⑤ 예정 지출 수정 경로와의 일관성.
+4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `update_confirmed_expense_metadata`, [`src/components/expense/expense-detail-modal.tsx`](../src/components/expense/expense-detail-modal.tsx), [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md) `K1`·`K7`·`U5`, [`sql/README.md`](../sql/README.md).
+
+#### 📝 `R137` Chief Architect 명세 확정 기록 (`2026-12-07`, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md) (`src/**`·`sql/**` 미수정, `r136` 명세 교차 주석 1줄 추가).
+- **확정 결정(U1~U2)**: ① 확정 지출 사후 수정에서 **소속 게임(`game_id` 지정·변경·해제)과 픽업 배너(`pickup_schedule_id` 선택·변경·해제) 모두 허용**하되 `template_id` 정기 구독 행은 템플릿 게임을 고정함 ② 사후 수정 모달에서는 `today` 필터 없이 **결제일이 속한 같은 버전(`VERSION`) 기간과 겹치는 모든 픽업(이미 종료된 과거 전·후반 픽업 포함)**을 후보로 노출함.
+- **핵심 아키텍처(E1~E9)**: 구 5인자 `DROP FUNCTION IF EXISTS` 후 단일 8인자 `update_confirmed_expense_metadata(..., p_game_id, p_pickup_schedule_id, p_update_links DEFAULT false)`로 교체해 `42725` 오버로드 모호성을 원천 방지하고 기존 5인자 호출을 100% 하위 호환함. `PICKUP` 타입·게임 일치 검증, 비게임 카테고리 전환 시 링크 `NULL` 정리, 버전 `schedule_id` 자동 재매칭, 금액·포인트·총자산 원장 불변, 미적용 DB 폴백을 포함함.
+- **권장 Run 구성**: `r137-confirmed-expense-pickup-edit` — Step 1 SQL·RPC·Types Maker(`GPT Codex`, 🐳) → Step 2 `ExpenseDetailModal`·호출처 UI Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳) → Step 4 사용자 운영 DB 적용·`release.bat` 배포·실화면 확인.
+
 #### 📐 `R136` 지출↔픽업 배너 연결 부활 및 픽업별 과금 분석 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
