@@ -27,6 +27,14 @@
 | **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`, Fallback 2: GPT Codex — Maker와 다른 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, 직접 접근 차단·탈퇴 정리 4박자·백필 오염 방지·Zero-PII·구버전 하위 호환 중점), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r135-user-client-platform-stats/**`, 루트 운영 문서. Maker와 다른 모델 |
 | **4** | **`⏳ WAITING`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(웹·데스크톱 동시 배포) → 대시보드 진입 및 `/admin/stats` 접속 수단 분포 실화면 확인 | Step 3 병합 후 안내함 |
 
+#### 📝 `r135-user-client-platform-stats` Step 1 완료 기록
+
+- **Target SHA**: `c527d96c92315360f4d761260cfec594176a16e4` (`collab/r135-user-client-platform-stats`, 원격 브랜치: push 안 함).
+- **변경 파일**: `sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`.
+- **결정·구현**: 3분류 코드만 복합 PK로 저장하고 클라이언트 직접 권한을 모두 회수함. 인증/탈퇴대기 RPC 가드, 공통 탈퇴 정책·트리거 루프와 purge 연결, `push_subscriptions.created_at` 전용 초기 백필(탈퇴대기 제외·멱등), 관리자 플랫폼 누적·30일 활성·DAU/WAU/MAU 반영을 적용함. `R134-REV-002` 비불리언 `is_simulation_bot` 형 변환 오류도 안전 문자열 비교로 보완함.
+- **검증**: R134 업그레이드 경로와 신규 설치 경로 각각에서 마이그레이션 2회 및 전체 `TESTS.sql` 통과함. 업그레이드 백필에서 `web` 1행·`mobile_pwa` 통합 1행, 탈퇴대기 계정 제외 확인함. `npx tsc --noEmit`, `npm run lint`, `npx vitest run`(108파일·1,347테스트), `git diff --check` 통과함.
+- **남음**: Step 2 `Gemini 4 Hydrogen (Medium)`이 클라이언트 분류·KST 1일 스로틀·대시보드 기록·관리자 UI를 구현함. 이후 Step 3 `Claude Opus (High)` 독립 리뷰와 DB 2경로 재검증·병합이 필요함. Maker 커밋은 push하지 않음.
+
 #### 📐 `R135` 유저 통계 접속 수단별(웹·데스크톱 앱·모바일 PWA) 집계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정·Run 등록 완료)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
