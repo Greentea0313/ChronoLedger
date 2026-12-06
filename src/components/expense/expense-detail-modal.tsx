@@ -111,7 +111,7 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
       setEditTitle(expense.title || "")
       setEditCategory(expense.category || "기타")
       setEditDate(expense.target_date || "")
-      setEditMemo(expense.memo || "")
+      setEditMemo(stripLegacyPickupTags(expense.memo) ?? "")
       setEditGameId(expense.game_id ?? "")
       setEditPickupId(expense.pickup_schedule_id ?? "")
       setGameSchedules([])
@@ -198,14 +198,15 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
     return versions[0] ?? null
   }, [gameSchedules, editGameId, editDate])
 
-  // R137 U2: omit `today` so ended pickups in the payment date's version remain selectable.
+  // R137 U2: omit `today` so ended pickups in the payment date's version remain selectable,
+  // while excluding pickups that had already ended before the payment date itself.
   const candidatePickups = useMemo(
     () =>
       getCandidatePickupSchedules(gameSchedules, {
         gameId: editGameId,
         paymentDate: editDate,
         matchingVersion,
-      }),
+      }).filter((p) => !editDate || p.end_date >= editDate),
     [gameSchedules, editGameId, editDate, matchingVersion],
   )
 
@@ -254,7 +255,7 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
     setEditTitle(expense.title || "")
     setEditCategory(expense.category || "기타")
     setEditDate(expense.target_date || "")
-    setEditMemo(expense.memo || "")
+    setEditMemo(stripLegacyPickupTags(expense.memo) ?? "")
     setEditGameId(expense.game_id ?? "")
     setEditPickupId(expense.pickup_schedule_id ?? "")
     setIsEditing(true)
@@ -494,14 +495,18 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
                 {expense.payment_method && (<><dt className="text-content-secondary">결제수단</dt><dd>{METHOD_LABELS[expense.payment_method] ?? expense.payment_method}</dd></>)}
                 <dt className="text-content-secondary">실결제액</dt>
                 <dd>{won(expense.final_amount)}</dd>
-                {expense.memo && (
-                  <>
-                    <dt className="text-content-secondary">메모</dt>
-                    <dd className="col-span-2 text-xs text-content bg-surface-2 border border-line p-2 rounded mt-1 whitespace-pre-wrap">
-                      {expense.memo}
-                    </dd>
-                  </>
-                )}
+                {(() => {
+                  const displayMemo = stripLegacyPickupTags(expense.memo)
+                  if (!displayMemo) return null
+                  return (
+                    <>
+                      <dt className="text-content-secondary">메모</dt>
+                      <dd className="col-span-2 text-xs text-content bg-surface-2 border border-line p-2 rounded mt-1 whitespace-pre-wrap">
+                        {displayMemo}
+                      </dd>
+                    </>
+                  )
+                })()}
               </dl>
             )}
 

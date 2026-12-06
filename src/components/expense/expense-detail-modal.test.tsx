@@ -223,6 +223,7 @@ describe("ExpenseDetailModal", () => {
       />,
     )
     fireEvent.click(screen.getByRole("button", { name: "정보 수정" }))
+    expect((screen.getByLabelText("메모") as HTMLTextAreaElement).value).toBe("[구글 부스트: 2배] 사용자 메모")
     fireEvent.click(screen.getByRole("button", { name: "저장" }))
 
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_confirmed_expense_metadata", expect.objectContaining({
@@ -310,8 +311,9 @@ describe("ExpenseDetailModal", () => {
 
     const pickupSelect = (await screen.findByLabelText("연결된 픽업 일정")) as HTMLButtonElement
     fireEvent.click(pickupSelect)
-    fireEvent.click(await screen.findByRole("option", { name: /전반 픽업 \(종료됨\)/ }))
-    expect(pickupSelect.getAttribute("value")).toBe("p1")
+    expect(screen.queryByRole("option", { name: /전반 픽업 \(종료됨\)/ })).toBeNull()
+    fireEvent.click(await screen.findByRole("option", { name: /후반 픽업 \(종료됨\)/ }))
+    expect(pickupSelect.getAttribute("value")).toBe("p2")
 
     // 게임 변경 시 픽업 선택 초기화
     fireEvent.click(gameSelect)
@@ -320,11 +322,11 @@ describe("ExpenseDetailModal", () => {
       expect(screen.getByLabelText("연결된 픽업 일정").getAttribute("value")).toBe("")
     })
 
-    // 다시 원신 선택 후 전반 픽업 연결 저장
+    // 다시 원신 선택 후 후반 픽업 연결 저장
     fireEvent.click(gameSelect)
     fireEvent.click(await screen.findByRole("option", { name: "원신" }))
     fireEvent.click(screen.getByLabelText("연결된 픽업 일정"))
-    fireEvent.click(await screen.findByRole("option", { name: /전반 픽업 \(종료됨\)/ }))
+    fireEvent.click(await screen.findByRole("option", { name: /후반 픽업 \(종료됨\)/ }))
     fireEvent.click(screen.getByRole("button", { name: "저장" }))
 
     await waitFor(() => expect(onUpdated).toHaveBeenCalled())
@@ -335,13 +337,13 @@ describe("ExpenseDetailModal", () => {
       p_memo: null,
       p_target_date: "2024-09-20",
       p_game_id: "g1",
-      p_pickup_schedule_id: "p1",
+      p_pickup_schedule_id: "p2",
       p_update_links: true,
     })
 
     // 읽기 뷰에 즉시 반영
     expect(screen.getByText("원신")).toBeTruthy()
-    expect(screen.getByText("전반 픽업 (종료됨)")).toBeTruthy()
+    expect(screen.getByText("후반 픽업 (종료됨)")).toBeTruthy()
   })
 
   it("template_id 보유 지출은 게임 선택을 비활성 고정한다 (137-7)", async () => {
