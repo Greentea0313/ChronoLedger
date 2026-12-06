@@ -2,7 +2,10 @@ import "@testing-library/jest-dom/vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { MISSING_ADMIN_STATS_RPC_MESSAGE } from "@/lib/admin-user-stats"
+import {
+  MISSING_ADMIN_STATS_RPC_MESSAGE,
+  MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
+} from "@/lib/admin-user-stats"
 import { OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 
 const { rpcMock, useAuthMock, isOfflineMock } = vi.hoisted(() => ({
@@ -57,6 +60,7 @@ const SAMPLE_STATS = {
     mau: 30,
     excluded_admins: 1,
     excluded_bots: 2,
+    tracked_platform_users: 35,
   },
   daily_signups_30d: Array.from({ length: 30 }, (_, i) => ({
     date: `2026-11-${String(i + 1).padStart(2, "0")}`,
@@ -77,6 +81,11 @@ const SAMPLE_STATS = {
       subscriber_count: 10,
       character_user_count: 4,
     },
+  ],
+  client_platforms: [
+    { platform: "web", total_users: 28, active_users_30d: 20 },
+    { platform: "desktop", total_users: 12, active_users_30d: 9 },
+    { platform: "mobile_pwa", total_users: 6, active_users_30d: 4 },
   ],
 }
 
@@ -114,9 +123,32 @@ describe("AdminStatsPage (134-9)", () => {
     expect(
       screen.getByText(/제외 계정: 관리자 1명 · 시뮬레이션 봇 2명 · 탈퇴 대기 1명/),
     ).toBeInTheDocument()
+    expect(screen.getByText("웹 브라우저")).toBeInTheDocument()
+    expect(screen.getByText("28명")).toBeInTheDocument()
+    expect(screen.getByText("최근 30일 활성 20명")).toBeInTheDocument()
+    expect(
+      screen.getByText(/수단 확인 유저 35명 \/ 총 가입자 40명 \(업데이트 후 미접속 5명\)/),
+    ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
     await waitFor(() => expect(rpcMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("R134 구버전 응답(client_platforms 없음)에서도 기존 섹션을 유지하고 R135 안내 문구를 표시한다", async () => {
+    const legacy = {
+      ...SAMPLE_STATS,
+      summary: { ...SAMPLE_STATS.summary },
+    } as Record<string, unknown>
+    delete legacy.client_platforms
+    rpcMock.mockResolvedValue({ data: legacy, error: null })
+
+    render(<AdminStatsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(MISSING_CLIENT_PLATFORM_STATS_MESSAGE)).toBeInTheDocument()
+    })
+    expect(screen.getByText("40명")).toBeInTheDocument()
+    expect(screen.getByText("원신")).toBeInTheDocument()
   })
 
   it("미적용 RPC(42883 / PGRST202) 오류 시 전용 안내 배너를 표시한다", async () => {

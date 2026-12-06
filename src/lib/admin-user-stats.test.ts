@@ -23,6 +23,7 @@ describe("admin-user-stats helpers (R134)", () => {
         mau: 30,
         excluded_admins: 1,
         excluded_bots: 2,
+        tracked_platform_users: 35,
       },
       daily_signups_30d: [{ date: "2026-12-06", count: 2 }],
       games_ranking: [
@@ -34,16 +35,36 @@ describe("admin-user-stats helpers (R134)", () => {
           character_user_count: 18,
         },
       ],
+      client_platforms: [
+        { platform: "mobile_pwa", total_users: 10, active_users_30d: 8 },
+        { platform: "web", total_users: 30, active_users_30d: 20 },
+      ],
     })
 
     expect(parsed).not.toBeNull()
     expect(parsed?.summary.total_users).toBe(42)
+    expect(parsed?.summary.tracked_platform_users).toBe(35)
     expect(parsed?.daily_signups_30d).toEqual([{ date: "2026-12-06", count: 2 }])
     expect(parsed?.games_ranking[0]).toMatchObject({
       game_name: "원신",
       subscriber_count: 25,
       character_user_count: 18,
     })
+    expect(parsed?.client_platforms).toEqual([
+      { platform: "web", total_users: 30, active_users_30d: 20 },
+      { platform: "desktop", total_users: 0, active_users_30d: 0 },
+      { platform: "mobile_pwa", total_users: 10, active_users_30d: 8 },
+    ])
+  })
+
+  it("R134 구버전 응답(client_platforms 없음)은 null로 하위 호환 파싱한다", () => {
+    const legacy = parseAdminUserStats({
+      generated_at: "2026-12-06T03:20:00.000Z",
+      kst_today: "2026-12-06",
+      summary: { total_users: 8 },
+    })
+    expect(legacy?.client_platforms).toBeNull()
+    expect(legacy?.summary.tracked_platform_users).toBeNull()
   })
 
   it("summary가 누락되거나 비객체면 null을 반환하고 음수·NaN은 0으로 보정한다", () => {
