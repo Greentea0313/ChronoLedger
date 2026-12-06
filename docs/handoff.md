@@ -13,7 +13,21 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **현재 활성 Run 없음** *(직전 `R133` 마감 2026-12-05, 남은 사용자 일: Search Console 색인 생성 요청)*
+#### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 관리자 유저 통계 지표 범위·집계 기준·프라이버시 경계 및 관리자 전용 `SECURITY DEFINER` RPC/RLS 설계·인수 기준 확정 | 명세서 작성 대기 |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 1단계 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Maker/Reviewer 배정 | 1단계 완료 후 |
+
+#### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Gemini 4 Hydrogen `Medium`, 역할 확인: 범위 밖)
+
+1. **이해한 요청**: 관리자 페이지(`/admin`)에 서비스 유저 통계 섹션/탭을 추가하려 하며, 우선 어떤 통계 지표를 제공할지부터 결정하고자 함.
+2. **이관 사유**: ① 승인된 문서에 없는 신규 제품·지표 결정(열린 제품/설계 결정) ② 타 사용자 데이터 전수 집계를 위한 관리자 전용 `SECURITY DEFINER` RPC·RLS 및 개인정보 노출 경계 설계가 포함됨(`.agents/rules/collaboration.md` §2·§2.1 `Gemini 4 Hydrogen` 범위 밖).
+3. **Chief Architect가 확정할 것**: ① 통계 지표 후보(예: 전체/신규 가입자, 활성 사용자 DAU/WAU/MAU 또는 최근 활동, 게임별 구독자 수/인기 게임 순위, 푸시 알림 구독자 수, 탈퇴 요청·게스트 제외 여부 등) ② 개인정보·민감 정보 비노출 원칙(집계 수치만 반환, 개별 지출 금액·이메일 노출 여부) ③ 기존 `/admin` UI 배치(상단 요약 카드 vs 별도 탭) 및 새로고침/캐시 정책 ④ 관리자 전용 `SECURITY DEFINER` RPC(`is_admin()` 검사 + `search_path` 고정 + `anon` 회수) 설계 및 `sql/` 마이그레이션 필요 여부.
+4. **관련 파일·문서**: [`src/app/admin/page.tsx`](../src/app/admin/page.tsx), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`docs/security-and-competitiveness-review.md`](security-and-competitiveness-review.md).
+
+- *(직전 완료 `R133` 마감 2026-12-05, 남은 사용자 일: Search Console 색인 생성 요청)*
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
