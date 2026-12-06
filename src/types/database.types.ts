@@ -554,6 +554,9 @@ isOneToOne: false
 "get_account_deletion_status":
 { Args: { "p_status_token": string }; Returns: Json
                            },
+"get_admin_user_stats":
+{ Args: { "p_reference_at"?: string }; Returns: Json
+                           },
 "import_confirmed_expenses":
 { Args: { "p_rows": Json }; Returns: Json
                            },
