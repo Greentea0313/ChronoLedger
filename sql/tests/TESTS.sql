@@ -185,7 +185,7 @@
 --   R115-03 authenticated / I1·I2 배치 취소는 본인·I1 값 행만(환불 행 포함) 삭제(자산 차감·정가≠실결제액 행 유지), 다른 사용자·NULL 배치 0건, 탈퇴 대기 시 두 RPC 거부.
 --   R117-01 fixture / admin     분류 축 3개 허용·4개 거부(검증 함수·games CHECK)·키 중복 거부·2축 유효, 세 번째 축 아이콘 트리거(없는 선택지 거부),
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
---   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 하위 호환·게임/버전/픽업 연결·해제·검증 거부·정기 구독 게임 고정·원장 불변·anon 거부.
+--   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 호환/비게임 연결 정리·게임/버전/픽업 연결·해제·검증 거부·템플릿 게임/픽업 규칙·템플릿 게임 변경 뒤 메타데이터 수정·원장 불변·anon 거부.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -7677,6 +7677,9 @@ RETURNING id AS r137_legacy_id \gset
 INSERT INTO public.expenses(user_id,game_id,schedule_id,pickup_schedule_id,title,category,status,target_date,original_price,final_amount)
 VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,:'r137_version_id'::uuid,:'r137_pickup_id'::uuid,'R137 category cleanup','게임','CONFIRMED',CURRENT_DATE,10000,10000)
 RETURNING id AS r137_cleanup_id \gset
+INSERT INTO public.expenses(user_id,game_id,schedule_id,pickup_schedule_id,title,category,status,target_date,original_price,final_amount)
+VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,:'r137_version_id'::uuid,:'r137_pickup_id'::uuid,'R137 legacy category cleanup','게임','CONFIRMED',CURRENT_DATE,10000,10000)
+RETURNING id AS r137_legacy_cleanup_id \gset
 INSERT INTO public.subscription_templates(user_id,game_id,title,category,cycle_type,billing_day,default_price)
 VALUES (:'test_user_id'::uuid,:'test_game_id'::uuid,'R137 fixed game template','게임','VERSION_PASS',NULL,10000)
 RETURNING id AS r137_template_id \gset
@@ -7691,6 +7694,7 @@ SELECT set_config('chronoledger.r137_broadcast_id', :'r137_broadcast_id', true);
 SELECT set_config('chronoledger.r137_target_id', :'r137_target_id', true);
 SELECT set_config('chronoledger.r137_legacy_id', :'r137_legacy_id', true);
 SELECT set_config('chronoledger.r137_cleanup_id', :'r137_cleanup_id', true);
+SELECT set_config('chronoledger.r137_legacy_cleanup_id', :'r137_legacy_cleanup_id', true);
 SELECT set_config('chronoledger.r137_template_expense_id', :'r137_template_expense_id', true);
 SELECT set_config('chronoledger.r137_test_game_id', :'test_game_id', true);
 SELECT set_config('chronoledger.r137_other_game_id', :'other_game_id', true);
@@ -7740,11 +7744,24 @@ END $$;
 SELECT public.update_confirmed_expense_metadata(:'r137_target_id'::uuid,'R137 pickup cleared','게임',NULL,CURRENT_DATE,:'test_game_id'::uuid,NULL,true);
 SELECT public.update_confirmed_expense_metadata(:'r137_target_id'::uuid,'R137 all links cleared','게임',NULL,CURRENT_DATE,NULL,NULL,true);
 SELECT public.update_confirmed_expense_metadata(:'r137_cleanup_id'::uuid,'R137 category changed','식비',NULL,CURRENT_DATE,NULL,NULL,true);
+SELECT public.update_confirmed_expense_metadata(:'r137_legacy_cleanup_id'::uuid,'R137 legacy category changed','식비',NULL,CURRENT_DATE);
+-- Template rows may link a pickup within the fixed game; a non-game category preserves game/version and clears pickup.
+SELECT public.update_confirmed_expense_metadata(:'r137_template_expense_id'::uuid,'R137 template pickup','게임',NULL,CURRENT_DATE,:'test_game_id'::uuid,:'r137_pickup_id'::uuid,true);
+-- A same-game pickup link remains editable on template rows, and schedule_id stays fixed.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_template_expense_id')::uuid AND game_id=current_setting('chronoledger.test_game_id')::uuid AND schedule_id IS NULL AND pickup_schedule_id=current_setting('chronoledger.r137_pickup_id')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R137 template pickup edit should preserve game and schedule links';
+    END IF;
+END $$;
+SELECT public.update_confirmed_expense_metadata(:'r137_template_expense_id'::uuid,'R137 template non-game','정기 구독',NULL,CURRENT_DATE,:'test_game_id'::uuid,NULL,true);
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_target_id')::uuid AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL)
-       OR NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_cleanup_id')::uuid AND category='식비' AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL) THEN
-        RAISE EXCEPTION 'FAIL: R137 link clearing or non-game cleanup failed';
+       OR NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_cleanup_id')::uuid AND category='식비' AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL)
+       OR NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_legacy_cleanup_id')::uuid AND category='식비' AND game_id IS NULL AND schedule_id IS NULL AND pickup_schedule_id IS NULL)
+       OR NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_template_expense_id')::uuid AND category='정기 구독' AND game_id=current_setting('chronoledger.test_game_id')::uuid AND schedule_id IS NULL AND pickup_schedule_id IS NULL) THEN
+        RAISE EXCEPTION 'FAIL: R137 link clearing, legacy non-game cleanup, or template non-game behavior failed';
     END IF;
     BEGIN
         PERFORM public.update_confirmed_expense_metadata(current_setting('chronoledger.r137_target_id')::uuid,'R137 invalid pickup','게임',NULL,CURRENT_DATE,current_setting('chronoledger.test_game_id')::uuid,current_setting('chronoledger.r137_other_pickup_id')::uuid,true);
@@ -7768,6 +7785,18 @@ BEGIN
     EXCEPTION WHEN check_violation THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
 END $$;
 RESET ROLE;
+-- Simulate a template game change after confirmation; metadata-only legacy/new calls must not fire UPDATE OF link validation.
+UPDATE public.subscription_templates SET game_id=:'other_game_id'::uuid WHERE id=:'r137_template_id'::uuid;
+SET LOCAL ROLE authenticated;
+SELECT public.update_confirmed_expense_metadata(:'r137_template_expense_id'::uuid,'R137 stale template legacy edit','정기 구독',NULL,CURRENT_DATE);
+SELECT public.update_confirmed_expense_metadata(:'r137_template_expense_id'::uuid,'R137 stale template new edit','정기 구독',NULL,CURRENT_DATE,:'test_game_id'::uuid,NULL,true);
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id=current_setting('chronoledger.r137_template_expense_id')::uuid AND title='R137 stale template new edit' AND game_id=current_setting('chronoledger.test_game_id')::uuid AND schedule_id IS NULL AND pickup_schedule_id IS NULL) THEN
+        RAISE EXCEPTION 'FAIL: R137 metadata-only edits should work after template game changes';
+    END IF;
+END $$;
+RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT set_config('request.jwt.claims', '{}', true);
 SET LOCAL ROLE anon;
@@ -7779,7 +7808,7 @@ BEGIN
     EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF; END;
 END $$;
 RESET ROLE;
-\echo PASS: R137 single-signature RPC, legacy compatibility, link validation, cleanup, template guard, ledger invariance and grants
+\echo PASS: R137 single-signature RPC, legacy compatibility, link validation, cleanup, template pickup/category behavior, stale-template metadata compatibility, ledger invariance and grants
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

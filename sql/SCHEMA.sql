@@ -1697,6 +1697,7 @@ DECLARE
     v_next_pickup_schedule_id UUID;
     v_next_target_date DATE;
     v_pickup_game_id UUID;
+    v_links_changed BOOLEAN;
 BEGIN
     IF v_user_id IS NULL THEN
         RAISE EXCEPTION '인증되지 않은 사용자입니다.';
@@ -1790,17 +1791,36 @@ BEGIN
                 END IF;
             END IF;
         END IF;
+    ELSIF v_expense.template_id IS NULL AND p_category <> '게임' THEN
+        -- E2/E4: keep the legacy RPC behavior except clear stale game links on ordinary expenses.
+        v_next_game_id := NULL;
+        v_next_schedule_id := NULL;
+        v_next_pickup_schedule_id := NULL;
     END IF;
 
-    UPDATE public.expenses
-    SET title = btrim(p_title),
-        category = p_category,
-        memo = p_memo,
-        target_date = v_next_target_date,
-        game_id = v_next_game_id,
-        schedule_id = v_next_schedule_id,
-        pickup_schedule_id = v_next_pickup_schedule_id
-    WHERE id = p_expense_id AND user_id = v_user_id;
+    v_links_changed := ROW(v_next_game_id, v_next_schedule_id, v_next_pickup_schedule_id)
+        IS DISTINCT FROM ROW(v_expense.game_id, v_expense.schedule_id, v_expense.pickup_schedule_id);
+
+    IF v_links_changed THEN
+        UPDATE public.expenses
+        SET title = btrim(p_title),
+            category = p_category,
+            memo = p_memo,
+            target_date = v_next_target_date,
+            game_id = v_next_game_id,
+            schedule_id = v_next_schedule_id,
+            pickup_schedule_id = v_next_pickup_schedule_id
+        WHERE id = p_expense_id AND user_id = v_user_id;
+    ELSE
+        -- Do not mention link columns in UPDATE unless their values change: UPDATE OF triggers
+        -- fire based on the SET list and can reject historical template rows after template edits.
+        UPDATE public.expenses
+        SET title = btrim(p_title),
+            category = p_category,
+            memo = p_memo,
+            target_date = v_next_target_date
+        WHERE id = p_expense_id AND user_id = v_user_id;
+    END IF;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 

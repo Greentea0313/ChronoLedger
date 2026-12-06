@@ -278,10 +278,11 @@ export function ExpenseDetailModal({ expense, onOpenChange, onRefunded, onUpdate
 
     const trimmedMemo = stripLegacyPickupTags(editMemo.trim())
     const isGameCategory = editCategory === "게임"
-    const nextGameId = isGameCategory ? (editGameId || null) : null
-    const nextPickupId = isGameCategory && nextGameId ? (editPickupId || null) : null
     const origGameId = expense.game_id ?? null
     const origPickupId = expense.pickup_schedule_id ?? null
+    const isTemplateLinked = Boolean(expense.template_id)
+    const nextGameId = isTemplateLinked ? origGameId : (isGameCategory ? (editGameId || null) : null)
+    const nextPickupId = isGameCategory && nextGameId ? (editPickupId || null) : null
     const linksChanged = nextGameId !== origGameId || nextPickupId !== origPickupId
 
     const baseParams = {

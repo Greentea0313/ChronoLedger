@@ -373,6 +373,39 @@ describe("ExpenseDetailModal", () => {
     expect(screen.getByText("정기 구독으로 생성된 지출은 소속 게임을 변경할 수 없습니다.")).toBeTruthy()
   })
 
+  it("template_id 지출을 비게임 카테고리로 바꿔도 기존 게임 ID를 RPC에 전달한다 (R137-REV-002)", async () => {
+    rpc.mockResolvedValue({ error: null })
+    from.mockImplementation((table: string) => {
+      if (table === "user_games") {
+        const chain = {
+          select: () => chain,
+          eq: () => Promise.resolve({ data: [{ game_id: "g1", games: { id: "g1", name: "원신" } }], error: null }),
+        }
+        return chain
+      }
+      return { select: () => ({ eq: () => ({ in: () => Promise.resolve({ data: [], error: null }) }) }) }
+    })
+
+    render(
+      <ExpenseDetailModal
+        expense={{ ...confirmed, category: "게임", template_id: "tpl-1", game_id: "g1", gameName: "원신", pickup_schedule_id: "p1" }}
+        onOpenChange={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "정보 수정" }))
+    fireEvent.change(screen.getByLabelText("카테고리"), { target: { value: "정기 구독" } })
+    fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "구독 항목 수정" } })
+    fireEvent.click(screen.getByRole("button", { name: "저장" }))
+
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_confirmed_expense_metadata", expect.objectContaining({
+      p_category: "정기 구독",
+      p_game_id: "g1",
+      p_pickup_schedule_id: null,
+      p_update_links: true,
+    })))
+  })
+
   it("8인자 RPC 미적용 오류 시 링크 변경은 안내 오류를 표시하고, 기존 4필드 수정은 5인자로 폴백 저장한다 (137-8)", async () => {
     from.mockImplementation((table: string) => {
       if (table === "user_games") {
