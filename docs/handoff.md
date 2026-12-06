@@ -13,12 +13,26 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정)*
+#### 🧩 Run: `r134-admin-user-stats` *(`R134` 관리자 페이지 유저 통계(`/admin/stats`) 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-06 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r134-admin-user-stats`, `collab/r134-admin-user-stats` *(매니페스트 `artifacts/r134-admin-user-stats/run.json`)*
+- **명세**: [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
+- **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1·2 Target *(Maker 기록)*.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL·RPC·Types (`134-1`~`134-7`): `MIGRATION_R134_ADMIN_USER_STATS.sql` (`get_admin_user_stats(p_reference_at)` `STABLE SECURITY DEFINER`, 3중 권한 제어 `42501`, 관리자·`[SIM-BOT]`·탈퇴대기 배타 제외, 11종 직접 행동 `GREATEST`, KST 30일·승인 게임 순위, Zero-PII), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R134-01`)·`database.types.ts` 동기화, 로컬 업그레이드(마이그레이션 2회)·신규 설치 `TESTS.sql` 2경로 통과 | 명세 §2·§3. 허용: `sql/migrations/MIGRATION_R134_ADMIN_USER_STATS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/app/**` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | 관리자 UI·차트·Vitest (`134-8`~`134-10`): `src/app/admin/layout.tsx` `유저 통계`(`BarChart3`, `/admin/stats`) 메뉴 추가, `src/app/admin/stats/page.tsx`(가입·유지, DAU/WAU/MAU, 30일 `recharts` 막대차트, 승인 게임 순위, 제외 계정 각주, `[새로고침]`, 오프라인·미적용 RPC `42883`/`PGRST202` 안내) 및 테스트 작성, `tsc`·`lint`·Vitest·`next build`(CSP 포함) 통과 | 명세 §4. 허용: `src/app/admin/layout.tsx`(+`.test.tsx`), `src/app/admin/stats/page.tsx`·`.test.tsx`, 필요 시 `src/lib/admin-user-stats.ts`·`.test.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`, Fallback 2: GPT Codex — Maker와 다른 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, `auth.users` 권한·Zero-PII·크론 오염 차단·차트/반응형 중점), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r134-admin-user-stats/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **4** | **`⏳ WAITING`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위표·`[새로고침]` 실화면 확인 | Step 3 병합 후 안내함 |
+
+#### 📐 `R134` 관리자 페이지 유저 통계 추가 *(`SPEC_NEEDED`, 2026-12-06 접수·명세 확정·Run 등록 완료)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 관리자 유저 통계 지표 범위·집계 기준·프라이버시 경계 및 관리자 전용 `SECURITY DEFINER` RPC/RLS 설계·인수 기준 확정 | [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) §2~§6 기준으로 Run `r134-admin-user-stats` 등록·격리 워크트리 생성·Maker/Reviewer 배정 | `▶ 착수 가능` |
+| **2** | **`✅ DONE (2026-12-06, Run r134-admin-user-stats 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md) §2~§6 기준으로 Run `r134-admin-user-stats` 등록·격리 워크트리 생성·Maker/Reviewer 배정 | `r134-admin-user-stats` 등록 완료 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Gemini 4 Hydrogen `Medium`, 역할 확인: 범위 밖)
 
