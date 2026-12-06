@@ -1166,6 +1166,8 @@ export default function ExpensesPage() {
       payment_method: expense.payment_method,
       point_platform: expense.point_platform,
       deduct_from_asset: expense.deduct_from_asset,
+      game_id: expense.game_id ?? null,
+      pickup_schedule_id: expense.pickup_schedule_id ?? null,
       gameName: expense.games?.name ?? null,
       pickupTitle: getPickupTitle(expense),
       memo: expense.memo ?? null,

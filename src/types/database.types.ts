@@ -624,7 +624,7 @@ isOneToOne: false
 { Args: { "p_default_budget": number,"p_total_asset": number }; Returns: undefined
                            },
 "update_confirmed_expense_metadata":
-{ Args: { "p_category": string,"p_expense_id": string,"p_memo"?: string | null,"p_target_date"?: string | null,"p_title": string }; Returns: undefined
+{ Args: { "p_category": string,"p_expense_id": string,"p_game_id"?: string | null,"p_memo"?: string | null,"p_pickup_schedule_id"?: string | null,"p_target_date"?: string | null,"p_title": string,"p_update_links"?: boolean }; Returns: undefined
                            },
 "update_store_wallet_settings":
 { Args: { "p_earn_rate": number,"p_platform": string,"p_tier": string | null }; Returns: undefined

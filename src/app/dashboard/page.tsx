@@ -1156,6 +1156,7 @@ export default function DashboardPage() {
         expense={detailExpense}
         onOpenChange={(open) => { if (!open) setDetailExpenseId(null) }}
         onRefunded={() => void load()}
+        onUpdated={() => void load()}
       />
       <PaymentPopupDialog
         open={isWeeklyPlannedOpen && payingExpense === null}

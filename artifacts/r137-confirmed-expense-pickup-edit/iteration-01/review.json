@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "run_id": "r137-confirmed-expense-pickup-edit",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "a3305baacf6b58617555786d1cfa27edb997f5be",
+  "target_sha": "13a04f39952de13379185f60372b91ddf043fff1",
+  "status": "findings",
+  "created_at": "2026-12-06T17:06:42Z",
+  "findings": [
+    {
+      "id": "R137-REV-001",
+      "severity": "P2",
+      "file": "sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql",
+      "line": 122,
+      "evidence": "The final UPDATE always sets game_id, schedule_id and pickup_schedule_id (also sql/SCHEMA.sql:1800), even when p_update_links=false or the values are unchanged. trg_validate_expense_references is BEFORE UPDATE OF user_id, game_id, schedule_id, pickup_schedule_id, template_id, so it now fires on every metadata edit; the Base RPC only set title/category/memo/target_date and never fired it. subscription-modal.tsx syncs game_id only to PLANNED rows when a template's game is changed, so older CONFIRMED rows keep the previous game. Local DB repro (rollback-only): template game A, confirmed row game A, template switched to game B, then the legacy 5-arg call update_confirmed_expense_metadata(id,'renamed','게임',NULL,NULL) fails with '지출 게임과 구독 템플릿 게임이 일치해야 합니다.'; the 8-arg call keeping game A fails the same way.",
+      "impact": "Regression versus Base: title/memo/date edits of historical subscription expenses whose template game was later changed are rejected for both the new UI and old clients (the legacy 5-arg compatibility promised by E2/E9 breaks for these rows).",
+      "recommendation": "Only write the link columns when they actually change: keep the metadata UPDATE limited to title/category/memo/target_date and run a second UPDATE of game_id/schedule_id/pickup_schedule_id only when (v_next_game_id, v_next_schedule_id, v_next_pickup_schedule_id) IS DISTINCT FROM the current values (or an equivalent single statement). Mirror in SCHEMA.sql and add a TESTS.sql R137 case: template game changed after confirmation -> legacy 5-arg and 8-arg (unchanged links) title edits succeed."
+    },
+    {
+      "id": "R137-REV-002",
+      "severity": "P2",
+      "file": "src/components/expense/expense-detail-modal.tsx",
+      "line": 281,
+      "evidence": "nextGameId is null whenever editCategory !== '게임', and the call always passes p_update_links=true. For template rows (template_id IS NOT NULL) the RPC rejects any p_game_id different from the stored game_id with 23514 (migration line 66). Templates created before 2026-10-12 (67f84dc) or rows whose category was changed with the Base RPC can have category '정기 구독' with a game_id. Local DB repro: template row game A, category '정기 구독', 8-arg call with p_game_id NULL -> '정기 구독으로 생성된 지출의 소속 게임은 변경할 수 없습니다.'. Changing a template '게임' row to '정기 구독' fails the same way. The E9 fallback does not help because the 8-arg signature exists.",
+      "impact": "Regression versus Base: users cannot edit even the title, memo or date of these subscription-generated expenses; the error message talks about a game change the user did not make.",
+      "recommendation": "Per E3 (template game fixed), when isTemplateLinked send p_game_id = expense.game_id regardless of category and p_pickup_schedule_id = null for non-game categories; compute linksChanged from those values. Add a Vitest case (template row, non-game category, title edit -> RPC receives the stored game_id) and a TESTS.sql case (template row with non-game category, 8-arg call with the stored game_id succeeds and clears only the pickup). Record the E3/E8-3 clarification in the spec."
+    },
+    {
+      "id": "R137-REV-003",
+      "severity": "P3",
+      "file": "sql/migrations/MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql",
+      "line": 64,
+      "evidence": "Spec E2-1 says p_update_links=false keeps links except when template_id IS NULL and p_category <> '게임', where links are cleared per E4. The implementation skips all link logic when p_update_links=false, and sql/README.md states that the legacy call preserves links; TESTS.sql only checks the preserve case.",
+      "impact": "Old clients (before release) changing a game expense to '식비' keep game_id/schedule_id/pickup_schedule_id, so the stale-link inconsistency E4 meant to remove continues until the new UI ships. Low impact, but the code and spec disagree.",
+      "recommendation": "Either clear the links in the p_update_links=false path for template_id IS NULL rows with a non-game category (plus a TESTS.sql case), or amend spec E2 to say the legacy path always preserves links. Pick one in iteration 02 and keep README in sync."
+    },
+    {
+      "id": "R137-REV-004",
+      "severity": "P4",
+      "file": "sql/tests/TESTS.sql",
+      "line": 7767,
+      "evidence": "The R137-01 block checks only the template game-change rejection; E3-2 (pickup link/change/clear allowed within the template's own game) has no positive case.",
+      "impact": "A future change to the template branch could silently block template pickup edits without failing TESTS.sql.",
+      "recommendation": "Add one positive case: template row with a game, 8-arg call with the same game and a PICKUP of that game succeeds and stores pickup_schedule_id; schedule_id unchanged."
+    }
+  ]
+}

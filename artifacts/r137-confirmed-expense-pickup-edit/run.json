@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r137-confirmed-expense-pickup-edit",
+    "created_at":  "2026-12-06T16:08:39.0218558+00:00",
+    "objective":  "R137 확정 지출(CONFIRMED)의 소속 게임·픽업 배너 사후 수정(update_confirmed_expense_metadata 8인자 교체 및 상세 모달 확장), 금액·원장 불변",
+    "acceptance_criteria":  [
+                                "Step 1 (137-1~137-6): docs/r137-confirmed-expense-pickup-edit-spec.md §2 E1~E6·§3 기준 MIGRATION_R137, SCHEMA.sql, README, TESTS.sql, database.types.ts, 로컬 DB 2경로 통과",
+                                "Step 2 (137-7~137-9): 같은 문서 E7~E9·§4 기준 ExpenseDetailModal 게임·픽업 선택, 호출처 game_id·pickup_schedule_id 전달, 미적용 DB 폴백과 Vitest",
+                                "Step 3 (137-1~137-9): Base↔Target 통합 정적 리뷰, 단일 시그니처 pronargs=8, 원장 불변, 로컬 DB 2경로 재검증 후 main 병합"
+                            ],
+    "base_sha":  "a3305baacf6b58617555786d1cfa27edb997f5be",
+    "target_sha":  "0fc77cd638be5520ed6585ce12623cc4cd28c330",
+    "branch":  "collab/r137-confirmed-expense-pickup-edit",
+    "worktree_path":  ".worktrees/r137-confirmed-expense-pickup-edit",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
