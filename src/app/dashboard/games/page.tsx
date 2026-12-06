@@ -111,6 +111,8 @@ interface GameExpenseRow {
   status: "PLANNED" | "CONFIRMED" | "CANCELLED"
   target_date: string
   end_date: string | null
+  /** R136: linked PICKUP schedule (null/absent = 일반 과금). */
+  pickup_schedule_id?: string | null
 }
 
 /** KST date string shifted by `days` (calendar arithmetic on YYYY-MM-DD). */
@@ -134,6 +136,18 @@ function summarizeExpensesInRange(expenses: GameExpenseRow[], startDate: string,
       const due = e.end_date ?? e.target_date
       return e.status === "PLANNED" && due >= startDate && due <= endDate
     }),
+  }
+}
+
+/** R136 K9: CONFIRMED and PLANNED spending linked to one PICKUP schedule; null when nothing is linked. */
+function summarizePickupExpenses(expenses: GameExpenseRow[], scheduleId: string) {
+  const linked = expenses.filter(
+    (e) => e.pickup_schedule_id === scheduleId && (e.status === "CONFIRMED" || e.status === "PLANNED"),
+  )
+  if (linked.length === 0) return null
+  return {
+    confirmed: sumExpenses(linked, (e) => e.status === "CONFIRMED"),
+    planned: sumExpenses(linked, (e) => e.status === "PLANNED"),
   }
 }
 
@@ -178,6 +192,8 @@ function ScheduleTree({
       schedule.schedule_type === "VERSION" && expenses
         ? summarizeExpensesInRange(expenses, schedule.start_date, schedule.end_date)
         : null
+    const pickupExpense =
+      schedule.schedule_type === "PICKUP" && expenses ? summarizePickupExpenses(expenses, schedule.id) : null
     return (
     <div key={schedule.id} className="rounded-lg border border-line bg-surface-2 p-3 space-y-1.5">
       <div className="flex items-start justify-between gap-2.5">
@@ -217,6 +233,11 @@ function ScheduleTree({
       {versionExpense && (
         <p data-testid="version-expense-summary" className="text-xs font-medium text-content-secondary">
           {`확정 ${versionExpense.confirmed.toLocaleString()}원 · 예정 ${versionExpense.planned.toLocaleString()}원`}
+        </p>
+      )}
+      {pickupExpense && (
+        <p data-testid="pickup-expense-summary" className="text-xs font-medium text-content-secondary">
+          {`픽업 과금: 확정 ${pickupExpense.confirmed.toLocaleString()}원 · 예정 ${pickupExpense.planned.toLocaleString()}원`}
         </p>
       )}
       {withCountdown && (
@@ -706,7 +727,7 @@ export default function GamesPage() {
       try {
         const result = await supabase
           .from("expenses")
-          .select("id, title, final_amount, status, target_date, end_date")
+          .select("id, title, final_amount, status, target_date, end_date, pickup_schedule_id")
           .eq("user_id", userId)
           .eq("game_id", selectedGame.id)
         setGameExpenses(!result || result.error || !Array.isArray(result.data) ? [] : (result.data as GameExpenseRow[]))

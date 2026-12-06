@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "r136-pickup-expense-linking",
+  "iteration": 1,
+  "agent": "GPT Codex",
+  "role": "static-review",
+  "base_sha": "d4db1868f2d8adc00529670f289c7bdfa6541c1e",
+  "target_sha": "fa36e965bc047e8436082cfcee36a7095c06995d",
+  "status": "findings",
+  "created_at": "2026-12-06T15:14:36Z",
+  "findings": [
+    {
+      "id": "R136-REV-001",
+      "severity": "P4",
+      "file": "src/app/dashboard/expenses/page.tsx",
+      "line": 1816,
+      "evidence": "픽업 분석의 EmptyState 분기가 pickupAnalysis.breakdown.total === 0을 사용함. buildPickupSpendBreakdown은 최종 금액이 0원인 CONFIRMED 행도 count에는 포함하며, 결제 검증·RPC는 100% 할인으로 final_amount=0인 결제를 허용함.",
+      "impact": "확정된 무료 지출이 있으면 연결 픽업과 건수가 저장돼도 분석 카드가 '확정된 게임 과금 데이터가 없습니다'로 표시되어 실제 기록을 숨김.",
+      "recommendation": "금액 합계 대신 breakdown의 픽업·미지정 count 합계가 0인지 검사해 EmptyState를 결정함."
+    }
+  ]
+}

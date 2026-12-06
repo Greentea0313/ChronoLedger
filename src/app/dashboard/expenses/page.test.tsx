@@ -458,8 +458,8 @@ describe("ExpensesPage", () => {
     expect(within(rankingCard).getByText("10,000 원")).toBeTruthy()
     expect(within(rankingCard).getByText("20% (1건)")).toBeTruthy()
 
-    // 픽업 연결 제거로 game_schedules 조회가 더 이상 발생하지 않음
-    expect(from).not.toHaveBeenCalledWith("game_schedules")
+    // R136: 픽업 연결 부활로 PICKUP 일정 조회가 다시 발생함(제목 매핑·픽업별 과금 분석)
+    expect(from).toHaveBeenCalledWith("game_schedules")
   })
 
   it("지출 내역이 10개를 초과할 경우 10개 단위로 페이지네이션이 동작한다", async () => {
@@ -1162,6 +1162,106 @@ describe("ExpensesPage", () => {
     expect(within(summary).getByText("누적 충전형 3,000 원 (1건)")).toBeTruthy()
   })
 });
+
+describe("ExpensesPage 픽업별 과금 분석 (R136)", () => {
+  const gameExpense = (id: string, amount: number, pickupId: string | null, extra: Record<string, unknown> = {}) => ({
+    id,
+    title: `지출 ${id}`,
+    category: "게임",
+    status: "CONFIRMED",
+    target_date: "2026-10-10",
+    end_date: null,
+    game_id: "game-1",
+    pickup_schedule_id: pickupId,
+    original_price: amount,
+    discount_amount: 0,
+    point_discount_amount: 0,
+    used_points: 0,
+    earned_points: 0,
+    final_amount: amount,
+    payment_method: "WALLET",
+    games: { name: "원신", default_icon_url: null },
+    ...extra,
+  })
+  const pickupRows = [
+    { id: "pk-1", game_id: "game-1", title: "A 캐릭터 픽업", start_date: "2026-10-01", end_date: "2026-10-20", is_rerun: false },
+    { id: "pk-2", game_id: "game-1", title: "B 캐릭터 픽업", start_date: "2026-10-21", end_date: "2026-11-10", is_rerun: false },
+  ]
+
+  function setup(expenses: unknown[], schedules: unknown[] = pickupRows) {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    const scheduleBuilder = createExpenseQueryBuilder(schedules)
+    from.mockImplementation((table: string) => {
+      if (table === "expenses") return createExpenseQueryBuilder(expenses)
+      if (table === "game_schedules") return scheduleBuilder
+      return createExpenseQueryBuilder([])
+    })
+    return scheduleBuilder
+  }
+
+  it("keeps 게임별 과금 분석 and adds 픽업별 과금 분석 whose pickup buckets plus 일반 과금 equal the game total", async () => {
+    const scheduleBuilder = setup([
+      gameExpense("a", 30000, "pk-1"),
+      gameExpense("b", 10000, null),
+      gameExpense("c", 5000, "pk-2"),
+      gameExpense("d", 7000, "pk-1", { status: "PLANNED" }),
+    ])
+    render(<ExpensesPage />)
+
+    const card = await screen.findByTestId("pickup-spend-card")
+    expect(screen.getByText("게임별 과금 분석")).toBeTruthy()
+    expect(within(card).getByText("픽업별 과금 분석")).toBeTruthy()
+
+    const items = await within(card).findAllByTestId("pickup-spend-item")
+    expect(items.map((el) => el.textContent)).toEqual([
+      expect.stringContaining("A 캐릭터 픽업"),
+      expect.stringContaining("B 캐릭터 픽업"),
+    ])
+    expect(items[0].textContent).toContain("30,000 원")
+    expect(items[1].textContent).toContain("5,000 원")
+    expect(within(card).getByTestId("pickup-spend-unassigned").textContent).toContain("10,000 원")
+    // 예정(PLANNED) 지출은 제외하고 합계는 45,000원 = 30,000 + 5,000 + 10,000
+    expect(within(card).getByText("픽업 과금 합계 45,000 원")).toBeTruthy()
+    expect(scheduleBuilder.eq).toHaveBeenCalledWith("schedule_type", "PICKUP")
+    expect(scheduleBuilder.in).toHaveBeenCalledWith("game_id", ["game-1"])
+  })
+
+  it("shows the linked pickup name as a badge in the expense list and treats deleted links as 일반 과금", async () => {
+    setup([gameExpense("a", 30000, "pk-1"), gameExpense("b", 10000, "pk-gone")])
+    render(<ExpensesPage />)
+
+    const badges = await screen.findAllByTestId("expense-pickup-badge")
+    expect(badges.length).toBeGreaterThan(0)
+    badges.forEach((badge) => expect(badge.textContent).toBe("A 캐릭터 픽업"))
+    const card = await screen.findByTestId("pickup-spend-card")
+    expect(within(card).getByTestId("pickup-spend-unassigned").textContent).toContain("10,000 원")
+  })
+
+  it("shows an empty state when the game has no confirmed spending and survives a schedule query failure", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    from.mockImplementation((table: string) => {
+      if (table === "expenses") return createExpenseQueryBuilder([gameExpense("a", 30000, "pk-1")])
+      if (table === "game_schedules") {
+        throw new Error("schedules unavailable")
+      }
+      return createExpenseQueryBuilder([])
+    })
+    render(<ExpensesPage />)
+
+    const card = await screen.findByTestId("pickup-spend-card")
+    // 일정 조회가 실패해도 지출 화면은 유지되고, 연결 픽업은 일반 과금으로 묶인다
+    expect(await within(card).findByTestId("pickup-spend-unassigned")).toBeTruthy()
+    expect(within(card).queryByTestId("pickup-spend-item")).toBeNull()
+  })
+
+  it("shows the empty state when no game spending is confirmed", async () => {
+    setup([gameExpense("a", 30000, null, { status: "PLANNED" })])
+    render(<ExpensesPage />)
+
+    const card = await screen.findByTestId("pickup-spend-card")
+    expect(within(card).getByText("확정된 게임 과금 데이터가 없습니다.")).toBeTruthy()
+  })
+})
 
 describe("ExpensesPage 수익 내역 (R93)", () => {
   const incomeRow = (n: number) => ({

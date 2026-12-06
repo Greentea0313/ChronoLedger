@@ -424,7 +424,7 @@ export default function DashboardPage() {
         supabase.from("expenses").select(EXPENSE_COLUMNS).eq("user_id", user.id).gte("target_date", startDate).lt("target_date", endDateExclusive),
         supabase.from("expenses").select(EXPENSE_COLUMNS).eq("user_id", user.id).eq("status", "PLANNED").gte("end_date", startDate).lt("end_date", endDateExclusive),
         fetchUserGames(),
-        supabase.from("expenses").select("id, title, final_amount, status, target_date, end_date, original_price, template_id, memo").eq("user_id", user.id).eq("status", "PLANNED"),
+        supabase.from("expenses").select("id, title, final_amount, status, target_date, end_date, original_price, template_id, memo, category, game_id, pickup_schedule_id").eq("user_id", user.id).eq("status", "PLANNED"),
         supabase.from("games").select("id, name, default_icon_url"),
         // 설정 조회 실패가 대시보드 전체 로드를 막지 않도록 공식 일정만 표시로 폴백한다
         loadSchedulePreference(user.id).catch((cause: unknown) => {
@@ -862,10 +862,19 @@ export default function DashboardPage() {
 
   const detailExpense = useMemo(() => {
     const expense = expenses.find((item) => item.id === detailExpenseId)
-    return expense
-      ? { ...expense, gameName: expense.game_id ? `게임 ${expense.game_id.slice(0, 4)}` : null }
-      : null
-  }, [detailExpenseId, expenses])
+    if (!expense) return null
+    // R136 K7: real game name and the linked pickup title from the loaded schedules (row hidden when not loaded).
+    const gameInfo = expense.game_id ? (allGamesMap.get(expense.game_id) ?? userGamesMap.get(expense.game_id)) : null
+    const pickup = expense.pickup_schedule_id
+      ? (schedules.find((s) => s.id === expense.pickup_schedule_id) ??
+        summarySchedules.find((s) => s.id === expense.pickup_schedule_id))
+      : undefined
+    return {
+      ...expense,
+      gameName: gameInfo ? gameInfo.name : (expense.game_id ? `게임 ${expense.game_id.slice(0, 4)}` : null),
+      pickupTitle: pickup?.title ?? null,
+    }
+  }, [detailExpenseId, expenses, allGamesMap, userGamesMap, schedules, summarySchedules])
   const expectedExpense = useMemo(
     () => (ready ? calculateExpectedExpense(expenses, { year, month }) : 0),
     [expenses, month, ready, year],
@@ -944,6 +953,10 @@ export default function DashboardPage() {
 
   const confirmedScheduleIds = useMemo<ReadonlySet<string> | undefined>(() => {
     if (!user) return undefined
+    // R136 K8: a schedule that has not started yet is never dimmed, even if a pre-charge is already confirmed.
+    const startDateById = new Map<string, string>()
+    summarySchedules.forEach((s) => startDateById.set(s.id, s.start_date))
+    schedules.forEach((s) => startDateById.set(s.id, s.start_date))
     const counts = new Map<string, { plannedCount: number; confirmedCount: number }>()
     for (const expense of expenses) {
       if (expense.status === "CANCELLED") continue
@@ -959,12 +972,14 @@ export default function DashboardPage() {
     }
     const confirmed = new Set<string>()
     counts.forEach(({ plannedCount, confirmedCount }, scheduleId) => {
+      const startDate = startDateById.get(scheduleId)
+      if (startDate && startDate > todayDate) return
       if (confirmedCount >= 1 && plannedCount === 0) {
         confirmed.add(scheduleId)
       }
     })
     return confirmed
-  }, [expenses, user])
+  }, [expenses, user, schedules, summarySchedules, todayDate])
 
   // R32 summary strip: independent of the viewed month; counts follow the active game filter.
   const { weekRange, weeklyPlannedExpenses, summary } = useMemo(() => {

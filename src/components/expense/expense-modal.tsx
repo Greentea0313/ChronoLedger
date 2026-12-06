@@ -24,6 +24,7 @@ import {
 } from "@/lib/payment-calculations"
 import { calculateNaverPayPayment } from "@/lib/naver-pay-calculations"
 import { createNextIntervalSubscriptionExpense } from "@/lib/subscription-sync"
+import { getCandidatePickupSchedules, stripLegacyPickupTags } from "@/lib/pickup-expense-utils"
 
 export interface PlannedExpenseInput {
   id: string
@@ -79,6 +80,8 @@ export interface ExpensePrefill {
   end_date: string
   /** Set only for VERSION schedules: preferred over date matching while the date stays inside its period. */
   schedule_id?: string
+  /** R136: PICKUP schedule restored as the linked pickup (never chosen automatically). */
+  pickup_schedule_id?: string
 }
 
 /** Multi-day period of a non-pass planned expense, kept on save while the payment date is unchanged. */
@@ -218,6 +221,12 @@ export function ExpenseModal({
   const prevGameIdRef = useRef<string>("")
   const [keptPeriod, setKeptPeriod] = useState<KeptPeriod | null>(null)
   const [preferredScheduleId, setPreferredScheduleId] = useState<string | null>(null)
+  // R136: one explicitly chosen PICKUP per expense ("" = 일반 과금). Restored on edit/pay, never auto-selected.
+  const [pickupSchedules, setPickupSchedules] = useState<ScheduleOption[]>([])
+  const [loadedPickupGameId, setLoadedPickupGameId] = useState("")
+  const [pickupScheduleId, setPickupScheduleId] = useState("")
+  const [isPickupDateTouched, setIsPickupDateTouched] = useState(false)
+  const pendingPickupIdRef = useRef<string | null>(null)
   const titleRef = useRef(title)
   titleRef.current = title
   const [presets, setPresets] = useState<ExpensePreset[]>([])
@@ -247,6 +256,8 @@ export function ExpenseModal({
       setEarnedPointsInput("")
       setIsEarnedPointsManual(false)
       setDeductAsset(true)
+      setIsPickupDateTouched(false)
+      pendingPickupIdRef.current = null
 
       if (editingExpense) {
         setTitle(editingExpense.title ?? "")
@@ -277,6 +288,7 @@ export function ExpenseModal({
             : null,
         )
         setPreferredScheduleId(editingExpense.schedule_id ?? null)
+        setPickupScheduleId(editingExpense.pickup_schedule_id ?? "")
 
         const method = editingExpense.payment_method
         const restoredPlatform = resolveStorePlatform(method, editingExpense.point_platform)
@@ -321,6 +333,9 @@ export function ExpenseModal({
         setIsVersionPass(false)
         setKeptPeriod(null)
         setPreferredScheduleId(null)
+        setPickupSchedules([])
+        setLoadedPickupGameId("")
+        setPickupScheduleId(plannedExpense?.pickup_schedule_id ?? "")
 
         // R35: start from a favourite schedule. A VERSION prefill carries its schedule_id so matchingVersion links
         // that exact schedule (even on a shared boundary day); every prefill keeps the schedule period while the date is unchanged.
@@ -332,6 +347,7 @@ export function ExpenseModal({
           prevGameIdRef.current = prefill.game_id
           setKeptPeriod({ target_date: prefill.target_date, start_date: prefill.start_date, end_date: prefill.end_date })
           setPreferredScheduleId(prefill.schedule_id ?? null)
+          setPickupScheduleId(prefill.pickup_schedule_id ?? "")
         }
       }
     }
@@ -426,6 +442,7 @@ export function ExpenseModal({
     setIsVersionPass(false)
     setKeptPeriod(null)
     setPreferredScheduleId(null)
+    setPickupScheduleId("")
     setPaymentMethod(preset.payment_method)
     setDeductAsset(preset.deduct_from_asset)
   }
@@ -509,6 +526,8 @@ export function ExpenseModal({
   useEffect(() => {
     if (!gameId) {
       setSchedules([])
+      setPickupSchedules([])
+      setLoadedPickupGameId("")
       prevGameIdRef.current = ""
       return
     }
@@ -519,7 +538,7 @@ export function ExpenseModal({
         .from("game_schedules")
         .select("id, game_id, title, schedule_type, start_date, end_date, is_official")
         .eq("game_id", gameId)
-        .in("schedule_type", ["VERSION"])
+        .in("schedule_type", ["VERSION", "PICKUP"])
         .eq("is_official", true)
         .order("start_date")
 
@@ -529,7 +548,7 @@ export function ExpenseModal({
           .from("game_schedules")
           .select("id, game_id, title, schedule_type, start_date, end_date")
           .eq("game_id", gameId)
-          .in("schedule_type", ["VERSION"])
+          .in("schedule_type", ["VERSION", "PICKUP"])
           .order("start_date")
         schedules = ((legacyResult.data ?? []) as Omit<ScheduleOption, "is_official">[]).map((schedule) => ({
           ...schedule,
@@ -541,6 +560,10 @@ export function ExpenseModal({
           (schedule) => schedule.schedule_type === "VERSION" && schedule.is_official !== false,
         )
         setSchedules(versionSchedules)
+        setPickupSchedules(
+          schedules.filter((schedule) => schedule.schedule_type === "PICKUP" && schedule.is_official !== false),
+        )
+        setLoadedPickupGameId(gameId)
         if (isGameChanged && !isEditMode && !isPlannedPayment && paymentDate) {
           const matched = [...versionSchedules].reverse().find(
             (s) => s.start_date <= paymentDate && paymentDate <= s.end_date
@@ -568,6 +591,18 @@ export function ExpenseModal({
     const lastCovering = [...schedules].reverse().find(covers)
     return preferred ?? lastCovering ?? null
   }, [paymentDate, schedules, preferredScheduleId])
+
+  const candidatePickups = useMemo(
+    () => getCandidatePickupSchedules(pickupSchedules, { gameId, paymentDate, matchingVersion }),
+    [pickupSchedules, gameId, paymentDate, matchingVersion],
+  )
+
+  // K3: once the user moves the date, a selection outside the new candidates is cleared. On entry (date untouched)
+  // a restored link stays selectable even if the schedule moved, so it is not lost silently.
+  useEffect(() => {
+    if (!isPickupDateTouched || !pickupScheduleId || loadedPickupGameId !== gameId) return
+    if (!candidatePickups.some((pickup) => pickup.id === pickupScheduleId)) setPickupScheduleId("")
+  }, [isPickupDateTouched, pickupScheduleId, loadedPickupGameId, gameId, candidatePickups])
 
   const updateCalculatedFinal = (orig: number, disc: number, pts: number) => {
     const effectiveDisc = disc > 0 ? disc : pts
@@ -761,9 +796,11 @@ export function ExpenseModal({
     const effectiveDeductAsset = paymentMethod === "NAVER_PAY" ? false : deductAsset
     try {
       const schedule = isGameCategory ? (matchingVersion ?? undefined) : undefined
-      // 예정 지출 수정·결제 시 사용자가 남긴 기존 메모를 보존하고 이벤트 태그만 병합
-      const existingMemo = editingExpense?.memo ?? plannedExpense?.memo ?? null
+      // 예정 지출 수정·결제 시 사용자가 남긴 기존 메모를 보존하고 이벤트 태그만 병합 (R136: 구 [PICKUPS:...] 태그는 제거)
+      const existingMemo = stripLegacyPickupTags(editingExpense?.memo ?? plannedExpense?.memo ?? null)
       const finalMemo = mergeEventMemo(existingMemo, storeEventResult.eventTag)
+      // R136 K3: a version pass or a non-game expense never links a pickup.
+      const effectivePickupId = isGameCategory && gameId && !isVersionPass ? (pickupScheduleId || null) : null
 
       let effectiveStartDate = input.paymentDate
       let effectiveEndDate = input.paymentDate
@@ -797,7 +834,7 @@ export function ExpenseModal({
             deduct_from_asset: effectiveDeductAsset,
             game_id: isGameCategory && gameId ? gameId : null,
             schedule_id: isGameCategory ? (schedule?.id ?? null) : null,
-            pickup_schedule_id: null,
+            pickup_schedule_id: effectivePickupId,
             memo: finalMemo,
           })
           .eq("id", editingExpense.id)
@@ -809,6 +846,7 @@ export function ExpenseModal({
       }
 
       let expenseId = plannedExpense?.id ?? pendingExpenseId.current
+      const isExistingRow = Boolean(expenseId)
       if (!expenseId) {
         const { data, error: insertError } = await supabase
           .from("expenses")
@@ -816,7 +854,7 @@ export function ExpenseModal({
             user_id: user.id,
             game_id: isGameCategory && gameId ? gameId : null,
             schedule_id: schedule?.id ?? null,
-            pickup_schedule_id: null,
+            pickup_schedule_id: effectivePickupId,
             title: title.trim(),
             category,
             status: "PLANNED",
@@ -835,9 +873,26 @@ export function ExpenseModal({
         if (insertError || !data) throw new Error("INSERT_FAILED")
         expenseId = data.id as string
         pendingExpenseId.current = expenseId
+        pendingPickupIdRef.current = effectivePickupId
       }
 
       if (actionType === "PAY") {
+        // R136 K4: clients may update only PLANNED rows (RLS), so a changed pickup link is written before the
+        // payment RPC confirms the row. A planned row opened without its game (no pickup field shown) is left as is.
+        const storedPickupId = plannedExpense ? (plannedExpense.pickup_schedule_id ?? null) : pendingPickupIdRef.current
+        const canSyncPickup = plannedExpense ? Boolean(gameId) : true
+        if (isExistingRow && canSyncPickup && effectivePickupId !== storedPickupId) {
+          const { error: pickupError } = await supabase
+            .from("expenses")
+            .update({ pickup_schedule_id: effectivePickupId })
+            .eq("id", expenseId)
+          if (pickupError) {
+            setError("연결할 픽업을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+            return
+          }
+          if (!plannedExpense) pendingPickupIdRef.current = effectivePickupId
+        }
+
         const customEarnedPoints = toAmount(earnedPointsInput)
         const finalMemo = mergeEventMemo(existingMemo, storeEventResult.eventTag)
 
@@ -881,6 +936,37 @@ export function ExpenseModal({
       setIsSubmitting(false)
     }
   }
+
+  const keptPickup =
+    pickupScheduleId && !candidatePickups.some((pickup) => pickup.id === pickupScheduleId)
+      ? (pickupSchedules.find((pickup) => pickup.id === pickupScheduleId) ?? null)
+      : null
+
+  const pickupField = isGameCategory && gameId ? (
+    <div>
+      <label htmlFor="expense-pickup" className={labelClassName}>연결된 픽업 일정</label>
+      <CustomSelect
+        id="expense-pickup"
+        value={isVersionPass ? "" : pickupScheduleId}
+        disabled={isVersionPass}
+        className={isVersionPass ? "opacity-60 cursor-not-allowed" : undefined}
+        onChange={(event) => setPickupScheduleId(event.target.value)}
+      >
+        <option value="">선택 안 함 (일반 과금/패키지)</option>
+        {candidatePickups.map((pickup) => (
+          <option key={pickup.id} value={pickup.id}>{`${pickup.title} (${pickup.start_date} ~ ${pickup.end_date})`}</option>
+        ))}
+        {pickupScheduleId && !candidatePickups.some((pickup) => pickup.id === pickupScheduleId) && (
+          <option value={pickupScheduleId}>
+            {keptPickup ? `${keptPickup.title} (${keptPickup.start_date} ~ ${keptPickup.end_date})` : "기존에 연결된 픽업 일정"}
+          </option>
+        )}
+      </CustomSelect>
+      {isVersionPass && (
+        <p className="mt-1 text-[11px] text-content-secondary">버전 패스는 픽업 일정에 연결하지 않습니다.</p>
+      )}
+    </div>
+  ) : null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -960,6 +1046,7 @@ export function ExpenseModal({
                     setCategory(newCat)
                     if (newCat !== "게임") {
                       setGameId("")
+                      setPickupScheduleId("")
                       setSchedules([])
                       setPaymentPlatform("OTHER")
                       setUsedPoints("")
@@ -979,7 +1066,14 @@ export function ExpenseModal({
                 <>
                   <div>
                     <label htmlFor="expense-game" className={labelClassName}>게임</label>
-                    <CustomSelect id="expense-game" value={gameId} onChange={(event) => setGameId(event.target.value)}>
+                    <CustomSelect
+                      id="expense-game"
+                      value={gameId}
+                      onChange={(event) => {
+                        setGameId(event.target.value)
+                        setPickupScheduleId("")
+                      }}
+                    >
                       <option value="">게임 선택 안 함</option>
                       {games.map((game) => (
                         <option key={game.id} value={game.id}>{game.name}</option>
@@ -1024,6 +1118,7 @@ export function ExpenseModal({
                         </div>
                       )}
 
+                      {pickupField}
                     </>
                   )}
                 </>
@@ -1037,6 +1132,7 @@ export function ExpenseModal({
           )}
 
           {isPlannedPayment && <p className="text-sm font-semibold">{plannedExpense?.title}</p>}
+          {isPlannedPayment && pickupField}
 
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -1135,7 +1231,16 @@ export function ExpenseModal({
                 ? "지출 예정일"
                 : "결제일 / 예정일"}
             </label>
-            <DatePicker id="expense-date" value={paymentDate} min={isPlannedPayment ? getKstToday() : undefined} onChange={(event) => setPaymentDate(event.target.value)} inputClassName={inputClassName} />
+            <DatePicker
+              id="expense-date"
+              value={paymentDate}
+              min={isPlannedPayment ? getKstToday() : undefined}
+              onChange={(event) => {
+                setPaymentDate(event.target.value)
+                setIsPickupDateTouched(true)
+              }}
+              inputClassName={inputClassName}
+            />
           </div>
 
           {/* 스토어 포인트 적립 및 이벤트 부스트/페이백 설정 */}

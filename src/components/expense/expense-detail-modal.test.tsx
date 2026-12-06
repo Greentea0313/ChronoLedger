@@ -173,4 +173,32 @@ describe("ExpenseDetailModal", () => {
     rerender(<ExpenseDetailModal expense={{ ...confirmed, auto_confirmed_at: null }} onOpenChange={vi.fn()} />)
     expect(screen.queryByTestId("auto-confirmed-badge")).toBeNull()
   })
+
+  it("shows the linked pickup under the game row (K7)", () => {
+    render(<ExpenseDetailModal expense={{ ...confirmed, gameName: "테스트 게임", pickupTitle: "신규 캐릭터 픽업" }} onOpenChange={vi.fn()} />)
+    expect(screen.getByText("연결된 픽업")).toBeTruthy()
+    expect(screen.getByText("신규 캐릭터 픽업")).toBeTruthy()
+  })
+
+  it("hides the pickup row when the expense has no linked pickup", () => {
+    render(<ExpenseDetailModal expense={{ ...confirmed, gameName: "테스트 게임" }} onOpenChange={vi.fn()} />)
+    expect(screen.queryByText("연결된 픽업")).toBeNull()
+  })
+
+  it("drops legacy [PICKUPS:...] tags from the memo when saving metadata (136-4)", async () => {
+    rpc.mockResolvedValue({ error: null })
+    render(
+      <ExpenseDetailModal
+        expense={{ ...confirmed, category: "게임", memo: "[구글 부스트: 2배] 사용자 메모 [PICKUPS:p1,p2]" }}
+        onOpenChange={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "정보 수정" }))
+    fireEvent.click(screen.getByRole("button", { name: "저장" }))
+
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_confirmed_expense_metadata", expect.objectContaining({
+      p_expense_id: "e1",
+      p_memo: "[구글 부스트: 2배] 사용자 메모",
+    })))
+  })
 })

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "run_id": "r136-pickup-expense-linking",
+  "iteration": 1,
+  "agent": "GPT Codex",
+  "role": "dynamic-test",
+  "base_sha": "d4db1868f2d8adc00529670f289c7bdfa6541c1e",
+  "target_sha": "fa36e965bc047e8436082cfcee36a7095c06995d",
+  "status": "passed",
+  "created_at": "2026-12-06T15:14:36Z",
+  "finished_at": "2026-12-06T15:14:36Z",
+  "sandbox": "vm",
+  "redactions_applied": false,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Vitest 전체",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Production build 및 CSP 주입",
+      "command": "npm run build (프로젝트 루트 .env.local의 public Supabase 값 전달)",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Base..Target 범위·sql 무변경·diff whitespace",
+      "command": "git merge-base --is-ancestor <Target> HEAD; git diff --name-only <Target> HEAD -- src sql; git diff --check <Base> <Target>; git diff --name-only <Base> <Target> -- sql",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "390/900/1280px 실화면 및 라이트/다크 테마 확인",
+      "command": "수동 브라우저 레이아웃 확인",
+      "status": "skipped",
+      "exit_code": null
+    }
+  ]
+}

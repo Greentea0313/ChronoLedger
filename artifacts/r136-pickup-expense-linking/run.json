@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r136-pickup-expense-linking",
+    "created_at":  "2026-12-06T14:48:31.0776246+00:00",
+    "objective":  "R136 지출↔픽업 배너 연결 부활(지출당 최대 1개 명시 선택) 및 픽업별 과금 분석. DB 변경 없음",
+    "acceptance_criteria":  [
+                                "Step 1 (136-1~136-6): docs/r136-pickup-expense-linking-spec.md §2 K1~K8·§3 기준 순수 유틸·지출 모달·상세·대시보드 타임라인 보정과 Vitest",
+                                "Step 2 (136-7~136-10): 같은 문서 K9~K11·§3 기준 게임 상세 픽업 과금 요약·지출 관리 픽업별 과금 분석 카드와 표준 게이트",
+                                "Step 3 (136-1~136-10): Base↔Target 통합 정적 리뷰·1x 합산 항등식·PLANNED→PAY 순서·sql 무변경 확인 후 main 병합"
+                            ],
+    "base_sha":  "d4db1868f2d8adc00529670f289c7bdfa6541c1e",
+    "target_sha":  "fa36e965bc047e8436082cfcee36a7095c06995d",
+    "branch":  "collab/r136-pickup-expense-linking",
+    "worktree_path":  ".worktrees/r136-pickup-expense-linking",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
