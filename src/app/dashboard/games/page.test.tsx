@@ -914,7 +914,7 @@ describe("GamesPage", () => {
 
       const scheduleCalls = (queries.game_schedules.gte as ReturnType<typeof vi.fn>).mock.calls
       expect(scheduleCalls).toContainEqual(["end_date", "2026-05-13"])
-      expect(queries.expenses.select).toHaveBeenCalledWith("id, title, final_amount, status, target_date, end_date")
+      expect(queries.expenses.select).toHaveBeenCalledWith("id, title, final_amount, status, target_date, end_date, pickup_schedule_id")
       expect(queries.expenses.eq).toHaveBeenCalledWith("user_id", "test-user-id")
       const gameId = (queries.game_schedules.eq as ReturnType<typeof vi.fn>).mock.calls.find(([column]) => column === "game_id")?.[1]
       expect(gameId).toEqual(expect.any(String))
@@ -994,6 +994,27 @@ describe("GamesPage", () => {
       expect(upcoming.querySelector('[data-testid="version-expense-summary"]')?.textContent).toBe("확정 3,000원 · 예정 2,000원")
       // 버전이 아닌 일정 카드에는 합계가 붙지 않는다
       expect(byTestId("version-expense-summary")).toHaveLength(2)
+    })
+
+    it("shows the linked pickup spending on PICKUP cards only when expenses are linked, leaving VERSION cards unchanged (R136)", async () => {
+      await openSchedules({
+        expenses: [
+          ...expenseRows,
+          { id: "p1", title: "픽업 확정", final_amount: 30000, status: "CONFIRMED", target_date: "2026-11-06", end_date: null, pickup_schedule_id: "air-1" },
+          { id: "p2", title: "픽업 예정", final_amount: 12000, status: "PLANNED", target_date: "2026-11-08", end_date: null, pickup_schedule_id: "air-1" },
+          { id: "p3", title: "픽업 취소", final_amount: 55555, status: "CANCELLED", target_date: "2026-11-07", end_date: null, pickup_schedule_id: "air-1" },
+        ],
+      })
+
+      // 연결 지출이 있는 진행 픽업 카드에만 표시되고, 연결이 없는 지난 픽업(접힘)·다른 일정에는 없다
+      expect(byTestId("pickup-expense-summary").map((el) => el.textContent)).toEqual(["픽업 과금: 확정 30,000원 · 예정 12,000원"])
+      // 버전 요약은 기존 규칙(기간 내 모든 지출) 그대로다
+      expect(byTestId("version-expense-summary")).toHaveLength(1)
+    })
+
+    it("omits the pickup summary when no expense is linked to any pickup (R136)", async () => {
+      await openSchedules({ expenses: expenseRows })
+      expect(byTestId("pickup-expense-summary")).toHaveLength(0)
     })
 
     it("shows 확정 0원 · 예정 0원 on a VERSION card when the game has no expenses (RC-REV-003)", async () => {

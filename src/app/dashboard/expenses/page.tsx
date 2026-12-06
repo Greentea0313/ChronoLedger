@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { CustomSelect } from "@/components/ui/custom-select"
+import { buildPickupSpendBreakdown, type PickupScheduleLike } from "@/lib/pickup-expense-utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { ExpenseModal, type PlannedExpenseInput, type PlannedExpenseEditInput } from "@/components/expense/expense-modal"
@@ -255,6 +256,10 @@ export default function ExpensesPage() {
   const [categoryMonth, setCategoryMonth] = useState<string>(MONTH_CURRENT)
   const [cumulativeMonth, setCumulativeMonth] = useState<string>(MONTH_CURRENT)
   const [gameMonth, setGameMonth] = useState<string>(MONTH_CURRENT)
+  // R136: 픽업별 과금 분석 — PICKUP 일정(제목 매핑·분석 버킷), 선택 게임("" = 확정 과금 1위 게임), 기간(기본 전체)
+  const [pickupSchedules, setPickupSchedules] = useState<PickupScheduleLike[]>([])
+  const [pickupGameId, setPickupGameId] = useState<string>("")
+  const [pickupMonth, setPickupMonth] = useState<string>(MONTH_ALL)
 
   // 사용자 지정 게임 아이콘 URL 맵 (gameId -> objectUrl)
   const [gameIcons, setGameIcons] = useState<Record<string, string>>({})
@@ -331,6 +336,27 @@ export default function ExpensesPage() {
       setExpenses(rows)
       preloadImages(rows.map((e) => e.games?.default_icon_url).filter(Boolean) as string[])
       void loadCustomIconsForGameIds(rows.map((e) => e.game_id).filter(Boolean) as string[])
+
+      // R136 K11: 지출에 등장한 게임의 PICKUP 일정만 최소 열로 조회한다. 실패해도 지출 화면은 막지 않는다.
+      const pickupGameIds = Array.from(new Set(rows.filter((e) => e.game_id).map((e) => e.game_id as string)))
+      if (pickupGameIds.length > 0) {
+        try {
+          const scheduleRes = await supabase
+            .from("game_schedules")
+            .select("id, game_id, title, start_date, end_date, is_rerun")
+            .eq("schedule_type", "PICKUP")
+            .in("game_id", pickupGameIds)
+          setPickupSchedules(
+            !scheduleRes || scheduleRes.error || !Array.isArray(scheduleRes.data)
+              ? []
+              : (scheduleRes.data as unknown as PickupScheduleLike[]),
+          )
+        } catch {
+          setPickupSchedules([])
+        }
+      } else {
+        setPickupSchedules([])
+      }
 
       const confirmedIds = rows.filter((e) => e.status === "CONFIRMED").map((e) => e.id)
       if (confirmedIds.length > 0) {
@@ -797,6 +823,35 @@ export default function ExpensesPage() {
     return { usage, current, previous }
   }, [expenses, gameBudgets, gameMonth, currentMonthKey])
 
+  // R136 K7: 지출 목록·상세에 보일 연결 픽업 제목
+  const pickupTitleById = useMemo(() => {
+    const map = new Map<string, string>()
+    pickupSchedules.forEach((schedule) => map.set(schedule.id, schedule.title))
+    return map
+  }, [pickupSchedules])
+  const getPickupTitle = (expense: ExpenseRow): string | null =>
+    expense.pickup_schedule_id ? pickupTitleById.get(expense.pickup_schedule_id) ?? null : null
+
+  // R136 K10: 픽업별 과금 분석 — 확정 과금 게임 목록(소비액 큰 순)과 선택 게임·기간의 분해
+  const pickupAnalysis = useMemo(() => {
+    const games = new Map<string, { id: string; name: string; amount: number }>()
+    for (const exp of expenses) {
+      if (exp.status !== "CONFIRMED" || exp.category !== "게임" || !exp.game_id) continue
+      const entry = games.get(exp.game_id) ?? { id: exp.game_id, name: exp.games?.name || "게임", amount: 0 }
+      entry.amount += exp.final_amount
+      games.set(exp.game_id, entry)
+    }
+    const gameOptions = Array.from(games.values()).sort((a, b) => b.amount - a.amount)
+    const selectedGameId = gameOptions.some((g) => g.id === pickupGameId) ? pickupGameId : (gameOptions[0]?.id ?? "")
+    const monthFiltered = expenses.filter((exp) => matchesMonth(pickupMonth, exp.target_date, currentMonthKey))
+    const breakdown = selectedGameId
+      ? buildPickupSpendBreakdown(monthFiltered as Parameters<typeof buildPickupSpendBreakdown>[0], pickupSchedules, {
+          gameId: selectedGameId,
+        })
+      : null
+    return { gameOptions, selectedGameId, breakdown }
+  }, [expenses, pickupSchedules, pickupGameId, pickupMonth, currentMonthKey])
+
   // 1. 각 지출의 정렬 및 기간 판정 기준 날짜 (미결제 기간형은 마감일 end_date, 결제 완료 및 특정일은 target_date 기준)
   const getExpenseEffectiveDate = (expense: ExpenseRow): string => {
     if (expense.status === "PLANNED" && expense.end_date) {
@@ -1112,6 +1167,7 @@ export default function ExpensesPage() {
       point_platform: expense.point_platform,
       deduct_from_asset: expense.deduct_from_asset,
       gameName: expense.games?.name ?? null,
+      pickupTitle: getPickupTitle(expense),
       memo: expense.memo ?? null,
       template_id: expense.template_id ?? null,
       auto_confirmed_at: autoConfirmedMap[expense.id] ?? null,
@@ -1733,6 +1789,75 @@ export default function ExpensesPage() {
             </CardContent>
           </Card>
 
+          {/* 픽업별 과금 분석 (R136 K10): 게임별 과금 분석은 그대로 두고, 게임·기간별 픽업 배너 소비를 일반 과금과 분리해 보여 줌 */}
+          <Card className="flex flex-col" data-testid="pickup-spend-card">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 pb-2">
+              <div>
+                <CardTitle>픽업별 과금 분석</CardTitle>
+                <p className="text-xs text-content-secondary mt-1">
+                  확정 결제 기준 선택한 게임의 픽업 배너별 소비액과 일반 과금을 구분해 보여 줍니다.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {pickupAnalysis.gameOptions.length > 0 && (
+                  <CustomSelect
+                    id="pickup-game-select"
+                    aria-label="픽업별 과금 분석 게임 선택"
+                    size="sm"
+                    value={pickupAnalysis.selectedGameId}
+                    onValueChange={setPickupGameId}
+                    options={pickupAnalysis.gameOptions.map((g) => ({ value: g.id, label: g.name }))}
+                  />
+                )}
+                {renderMonthSelect("pickup-month-select", "픽업별 과금 분석 기간 선택", pickupMonth, setPickupMonth, gameMonthOptions)}
+              </div>
+            </CardHeader>
+            <CardContent className="min-h-[160px] pt-4">
+              {!pickupAnalysis.breakdown || pickupAnalysis.breakdown.total === 0 ? (
+                <EmptyState
+                  message="확정된 게임 과금 데이터가 없습니다."
+                  hint="선택한 게임·기간에 확정 지출이 등록되면 픽업별 과금액이 표시됩니다."
+                />
+              ) : (
+                <div className="space-y-3" data-testid="pickup-spend-list">
+                  <div className="flex items-center justify-between border-b border-line pb-2.5 text-xs">
+                    <span className="font-semibold text-content">픽업 배너별 과금</span>
+                    <span className="text-content-secondary">픽업 과금 합계 {pickupAnalysis.breakdown.total.toLocaleString()} 원</span>
+                  </div>
+                  {[...pickupAnalysis.breakdown.pickups, pickupAnalysis.breakdown.unassigned]
+                    .filter((bucket) => bucket.scheduleId !== null || bucket.count > 0)
+                    .map((bucket, index) => {
+                      const color =
+                        bucket.scheduleId === null ? "#64748B" : GAME_CHART_PALETTE[index % GAME_CHART_PALETTE.length].base
+                      const percent = Math.round(bucket.share)
+                      return (
+                        <div
+                          key={bucket.scheduleId ?? "UNASSIGNED"}
+                          data-testid={bucket.scheduleId ? "pickup-spend-item" : "pickup-spend-unassigned"}
+                          className="space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-3 text-xs">
+                            <span className="min-w-0 truncate font-medium text-content" title={bucket.title}>
+                              {bucket.title}
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <span className="font-semibold text-content">{bucket.amount.toLocaleString()} 원</span>
+                              <span className="ml-2 text-[11px] text-content-secondary">
+                                {percent}% ({bucket.count}건)
+                              </span>
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+                            <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: color }} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* 전체 지출 내역 목록 영역 */}
           <Card className="flex flex-col">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
@@ -1951,6 +2076,14 @@ export default function ExpensesPage() {
                                   )
                                 })()}
                                 <span className="font-medium text-content">{expense.title}</span>
+                                {getPickupTitle(expense) && (
+                                  <span
+                                    data-testid="expense-pickup-badge"
+                                    className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                                  >
+                                    {getPickupTitle(expense)}
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="py-3 text-content-secondary">{expense.category}</td>
@@ -2073,6 +2206,14 @@ export default function ExpensesPage() {
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="font-semibold text-content">{expense.title}</p>
+                              {getPickupTitle(expense) && (
+                                <span
+                                  data-testid="expense-pickup-badge"
+                                  className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                                >
+                                  {getPickupTitle(expense)}
+                                </span>
+                              )}
                             </div>
                             <p className="text-xs text-content-secondary mt-0.5">
                               {getExpenseEffectiveDate(expense)} · {expense.category} ·{" "}
