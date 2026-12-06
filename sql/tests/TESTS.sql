@@ -142,6 +142,8 @@
 --                                  빈 배열·NULL/중복·집합 불일치·미인증·anon·타인 격리·탈퇴 대기 거부.
 --   R131-01 DB fixture / C·D       세 지갑 양수 원자 증액·미생성 Google 지갑 기본값·MANUAL_ADD 원장·메모,
 --                                  total_asset/타인 격리·잘못된 입력·anon·미인증·탈퇴 대기 시 add/adjust 차단.
+--   R134-01 DB fixture / admin      비로그인·일반 사용자 거부(42501), 관리자 성공, 관리자·3종 SIM-BOT·탈퇴대기 배타 제외,
+--                                  KST 신규 가입/활동·30일 배열/게임 구독·보유 캐릭터 집계 및 Zero-PII 반환 확인.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
 --                                  일반 사용자·user_metadata 스푸핑 쓰기 거부(INSERT 42501·UPDATE/DELETE 0행)·anon 쓰기 거부,
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
@@ -7397,6 +7399,150 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R131 MANUAL_ADD atomic wallet additions, validation, total_asset isolation, ACL and pending-deletion guards
+
+-- R134: deterministic account classification, activity, KST ranges and Zero-PII response.
+SELECT gen_random_uuid() AS r134_admin_meta_id \gset
+SELECT gen_random_uuid() AS r134_admin_profile_id \gset
+SELECT gen_random_uuid() AS r134_bot_meta_id \gset
+SELECT gen_random_uuid() AS r134_bot_expense_id \gset
+SELECT gen_random_uuid() AS r134_bot_memo_id \gset
+SELECT gen_random_uuid() AS r134_pending_id \gset
+SELECT gen_random_uuid() AS r134_user_id \gset
+SELECT gen_random_uuid() AS r134_cron_user_id \gset
+SELECT set_config('chronoledger.r134_reference_at', TIMESTAMPTZ '2026-12-06 15:05:00+00'::text, true);
+SELECT set_config('chronoledger.r134_user_id', :'r134_user_id', true);
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('chronoledger.test_user_id'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('role', 'admin')
+)::text, true);
+SELECT set_config(
+    'chronoledger.r134_before',
+    (public.get_admin_user_stats(current_setting('chronoledger.r134_reference_at')::timestamptz) -> 'summary')::text,
+    true
+);
+
+INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+VALUES
+    (:'r134_admin_meta_id'::uuid, 'authenticated', 'authenticated', 'r134-admin-meta@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{"nickname":"R134 private admin"}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_admin_profile_id'::uuid, 'authenticated', 'authenticated', 'r134-admin-profile@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{"nickname":"R134 private profile admin"}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_bot_meta_id'::uuid, 'authenticated', 'authenticated', 'r134-bot-meta@example.invalid', '', '{"provider":"email","providers":["email"],"is_simulation_bot":true}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_bot_expense_id'::uuid, 'authenticated', 'authenticated', 'r134-bot-expense@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_bot_memo_id'::uuid, 'authenticated', 'authenticated', 'r134-bot-memo@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_pending_id'::uuid, 'authenticated', 'authenticated', 'r134-pending@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_user_id'::uuid, 'authenticated', 'authenticated', 'r134-user@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{"nickname":"R134 private nickname"}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
+    (:'r134_cron_user_id'::uuid, 'authenticated', 'authenticated', 'r134-cron@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '60 days', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '5 minutes');
+
+UPDATE public.users SET role = 'admin' WHERE id = :'r134_admin_profile_id'::uuid;
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status)
+VALUES (:'r134_pending_id'::uuid, repeat(md5(:'r134_pending_id'), 2), 'PENDING');
+INSERT INTO public.expenses(user_id, title, category, target_date, original_price, final_amount, memo)
+VALUES (:'r134_bot_expense_id'::uuid, '[SIM-BOT] payment-check', '기타', (current_setting('chronoledger.r134_reference_at')::timestamptz AT TIME ZONE 'Asia/Seoul')::date, 0, 0, '[SIM-BOT] roundtrip');
+INSERT INTO public.personal_memos(user_id, memo_date, content, created_at)
+VALUES (:'r134_bot_memo_id'::uuid, (current_setting('chronoledger.r134_reference_at')::timestamptz AT TIME ZONE 'Asia/Seoul')::date, '[SIM-BOT] marker', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
+UPDATE public.user_finances SET total_asset = 987654321 WHERE user_id = :'r134_user_id'::uuid;
+INSERT INTO public.personal_memos(user_id, memo_date, content, created_at)
+VALUES (:'r134_user_id'::uuid, (current_setting('chronoledger.r134_reference_at')::timestamptz AT TIME ZONE 'Asia/Seoul')::date, 'private activity marker', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
+INSERT INTO public.games(name, default_icon_url, created_by)
+VALUES ('R134 Zero-PII test game', 'https://example.invalid/r134.webp', current_setting('chronoledger.test_user_id')::uuid)
+RETURNING id AS r134_game_id \gset
+SELECT set_config('chronoledger.r134_game_id', :'r134_game_id', true);
+INSERT INTO public.user_games(user_id, game_id, created_at, updated_at)
+VALUES (:'r134_user_id'::uuid, :'r134_game_id'::uuid, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
+INSERT INTO public.game_characters(game_id, name, default_icon_url, created_by)
+VALUES (:'r134_game_id'::uuid, 'R134 test character', 'https://example.invalid/r134-character.webp', current_setting('chronoledger.test_user_id')::uuid)
+RETURNING id AS r134_character_id \gset
+INSERT INTO public.user_characters(user_id, game_id, character_id, is_owned, created_at, updated_at)
+VALUES (:'r134_user_id'::uuid, :'r134_game_id'::uuid, :'r134_character_id'::uuid, true, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
+INSERT INTO public.subscription_templates(user_id, title, cycle_type, interval_days, default_price, created_at)
+VALUES (:'r134_cron_user_id'::uuid, 'R134 cron-only template', 'INTERVAL_30', 30, 1000, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '60 days')
+RETURNING id AS r134_template_id \gset
+INSERT INTO public.expenses(user_id, template_id, title, category, target_date, original_price, final_amount, created_at)
+VALUES (:'r134_cron_user_id'::uuid, :'r134_template_id'::uuid, 'R134 cron-generated expense', '정기 구독', (current_setting('chronoledger.r134_reference_at')::timestamptz AT TIME ZONE 'Asia/Seoul')::date, 1000, 1000, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '5 minutes');
+INSERT INTO public.notification_settings(user_id, updated_at)
+VALUES (:'r134_cron_user_id'::uuid, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '5 minutes');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :'r134_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'r134_user_id', 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'user'))::text, true);
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.get_admin_user_stats(current_setting('chronoledger.r134_reference_at')::timestamptz);
+        RAISE EXCEPTION 'FAIL: R134 allowed a regular user to read admin stats';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.get_admin_user_stats(current_setting('chronoledger.r134_reference_at')::timestamptz);
+        RAISE EXCEPTION 'FAIL: R134 exposed admin stats to anon';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+    'sub', current_setting('chronoledger.test_user_id'),
+    'role', 'authenticated',
+    'app_metadata', jsonb_build_object('role', 'admin')
+)::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_before JSONB := current_setting('chronoledger.r134_before')::jsonb;
+    v_result JSONB := public.get_admin_user_stats(current_setting('chronoledger.r134_reference_at')::timestamptz);
+    v_summary JSONB;
+    v_game JSONB;
+    v_text TEXT;
+BEGIN
+    v_summary := v_result -> 'summary';
+    IF (v_summary ->> 'total_users')::INTEGER <> (v_before ->> 'total_users')::INTEGER + 2
+       OR (v_summary ->> 'new_users_today')::INTEGER <> (v_before ->> 'new_users_today')::INTEGER
+       OR (v_summary ->> 'new_users_7d')::INTEGER <> (v_before ->> 'new_users_7d')::INTEGER + 1
+       OR (v_summary ->> 'new_users_30d')::INTEGER <> (v_before ->> 'new_users_30d')::INTEGER + 1
+       OR (v_summary ->> 'dau')::INTEGER <> (v_before ->> 'dau')::INTEGER
+       OR (v_summary ->> 'wau')::INTEGER <> (v_before ->> 'wau')::INTEGER + 1
+       OR (v_summary ->> 'mau')::INTEGER <> (v_before ->> 'mau')::INTEGER + 1
+       OR (v_summary ->> 'excluded_admins')::INTEGER <> (v_before ->> 'excluded_admins')::INTEGER + 2
+       OR (v_summary ->> 'excluded_bots')::INTEGER <> (v_before ->> 'excluded_bots')::INTEGER + 3
+       OR (v_summary ->> 'pending_deletions')::INTEGER <> (v_before ->> 'pending_deletions')::INTEGER + 1 THEN
+        RAISE EXCEPTION 'FAIL: R134 account classification or KST summary counts are incorrect: %', v_summary;
+    END IF;
+    IF jsonb_array_length(v_result -> 'daily_signups_30d') <> 30
+       OR (SELECT sum((item ->> 'count')::INTEGER) FROM jsonb_array_elements(v_result -> 'daily_signups_30d') item) <> (v_summary ->> 'new_users_30d')::INTEGER THEN
+        RAISE EXCEPTION 'FAIL: R134 30-day signup series length or total is incorrect';
+    END IF;
+    SELECT item INTO v_game FROM jsonb_array_elements(v_result -> 'games_ranking') item
+    WHERE item ->> 'game_id' = current_setting('chronoledger.r134_game_id');
+    IF v_game IS NULL OR (v_game ->> 'subscriber_count')::INTEGER <> 1 OR (v_game ->> 'character_user_count')::INTEGER <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R134 game subscription/owned-character counts are incorrect: %', v_game;
+    END IF;
+    v_text := v_result::text;
+    IF position(current_setting('chronoledger.r134_user_id') IN v_text) > 0
+       OR position('r134-user@example.invalid' IN v_text) > 0
+       OR position('R134 private nickname' IN v_text) > 0
+       OR position('987654321' IN v_text) > 0
+       OR v_result ? 'email' OR v_result ? 'nickname' OR v_result ? 'total_asset' THEN
+        RAISE EXCEPTION 'FAIL: R134 response contains private identity or financial data';
+    END IF;
+    IF NOT (SELECT prosecdef AND provolatile = 's' AND proconfig @> ARRAY['search_path=public']
+            FROM pg_proc WHERE oid = 'public.get_admin_user_stats(timestamptz)'::regprocedure)
+       OR has_function_privilege('anon', 'public.get_admin_user_stats(timestamptz)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.get_admin_user_stats(timestamptz)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R134 function security properties or grants are incorrect';
+    END IF;
+END $$;
+RESET ROLE;
+\echo PASS: R134 admin-only Zero-PII stats, exclusions, KST activity and signup series, game ranking
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

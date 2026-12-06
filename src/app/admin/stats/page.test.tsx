@@ -1,0 +1,171 @@
+import "@testing-library/jest-dom/vitest"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import type { ReactNode } from "react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { MISSING_ADMIN_STATS_RPC_MESSAGE } from "@/lib/admin-user-stats"
+import { OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
+
+const { rpcMock, useAuthMock, isOfflineMock } = vi.hoisted(() => ({
+  rpcMock: vi.fn(),
+  useAuthMock: vi.fn(),
+  isOfflineMock: vi.fn(),
+}))
+
+vi.mock("@/lib/supabase/client", () => ({
+  supabase: { rpc: rpcMock },
+}))
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => useAuthMock(),
+}))
+
+vi.mock("@/lib/offline-guard", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/offline-guard")>("@/lib/offline-guard")
+  return {
+    ...actual,
+    isOffline: () => isOfflineMock(),
+  }
+})
+
+vi.mock("@/components/ui/game-icon", () => ({
+  GameIcon: ({ alt }: { alt: string }) => <span data-testid="game-icon">{alt}</span>,
+}))
+
+vi.mock("recharts", async () => {
+  const actual = await vi.importActual<typeof import("recharts")>("recharts")
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactNode }) => (
+      <div style={{ width: 600, height: 240 }}>{children}</div>
+    ),
+  }
+})
+
+import AdminStatsPage from "./page"
+
+const SAMPLE_STATS = {
+  generated_at: "2026-12-06T03:20:00.000Z",
+  kst_today: "2026-12-06",
+  summary: {
+    total_users: 40,
+    new_users_today: 2,
+    new_users_7d: 8,
+    new_users_30d: 16,
+    pending_deletions: 1,
+    dau: 10,
+    wau: 20,
+    mau: 30,
+    excluded_admins: 1,
+    excluded_bots: 2,
+  },
+  daily_signups_30d: Array.from({ length: 30 }, (_, i) => ({
+    date: `2026-11-${String(i + 1).padStart(2, "0")}`,
+    count: i === 29 ? 2 : 0,
+  })),
+  games_ranking: [
+    {
+      game_id: "g1",
+      game_name: "원신",
+      default_icon_url: null,
+      subscriber_count: 25,
+      character_user_count: 15,
+    },
+    {
+      game_id: "g2",
+      game_name: "스타레일",
+      default_icon_url: "/assets/games/star_rail.png",
+      subscriber_count: 10,
+      character_user_count: 4,
+    },
+  ],
+}
+
+describe("AdminStatsPage (134-9)", () => {
+  beforeEach(() => {
+    rpcMock.mockReset()
+    isOfflineMock.mockReset().mockReturnValue(false)
+    useAuthMock.mockReturnValue({
+      user: { id: "admin-1" },
+      role: "admin",
+      isLoading: false,
+    })
+  })
+
+  it("마운트 시 get_admin_user_stats를 1회 호출해 4개 섹션과 제외 계정 각주를 렌더링하고 새로고침으로 재조회한다", async () => {
+    rpcMock.mockResolvedValue({ data: SAMPLE_STATS, error: null })
+
+    render(<AdminStatsPage />)
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledTimes(1)
+      expect(rpcMock).toHaveBeenCalledWith("get_admin_user_stats")
+    })
+
+    expect(screen.getByText("기준: 2026-12-06 12:20 KST")).toBeInTheDocument()
+    expect(screen.getByText("40명")).toBeInTheDocument()
+    expect(screen.getByText("10명")).toBeInTheDocument()
+    expect(screen.getByText("25%")).toBeInTheDocument()
+    expect(screen.getByLabelText("최근 30일 일별 신규 가입 추이 차트")).toBeInTheDocument()
+    expect(screen.getByText("원신")).toBeInTheDocument()
+    expect(screen.getByText("구독 25명 (62.5%)")).toBeInTheDocument()
+    expect(screen.getByText("캐릭터 등록 15명")).toBeInTheDocument()
+    expect(
+      screen.getByText(/제외 계정: 관리자 1명 · 시뮬레이션 봇 2명 · 탈퇴 대기 1명/),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
+    await waitFor(() => expect(rpcMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("미적용 RPC(42883 / PGRST202) 오류 시 전용 안내 배너를 표시한다", async () => {
+    rpcMock.mockResolvedValue({
+      data: null,
+      error: { code: "PGRST202", message: "Could not find the function" },
+    })
+
+    render(<AdminStatsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(MISSING_ADMIN_STATS_RPC_MESSAGE)
+    })
+  })
+
+  it("일반 RPC 오류와 오프라인 상태, 0명/0게임 빈 상태를 안전하게 표시한다", async () => {
+    isOfflineMock.mockReturnValue(true)
+    render(<AdminStatsPage />)
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(OFFLINE_WRITE_MESSAGE)
+    })
+    expect(rpcMock).not.toHaveBeenCalled()
+
+    isOfflineMock.mockReturnValue(false)
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        generated_at: "2026-12-06T03:20:00.000Z",
+        kst_today: "2026-12-06",
+        summary: {
+          total_users: 0,
+          new_users_today: 0,
+          new_users_7d: 0,
+          new_users_30d: 0,
+          pending_deletions: 0,
+          dau: 0,
+          wau: 0,
+          mau: 0,
+          excluded_admins: 0,
+          excluded_bots: 0,
+        },
+        daily_signups_30d: [{ date: "2026-12-06", count: 0 }],
+        games_ranking: [],
+      },
+      error: null,
+    })
+
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
+
+    await waitFor(() => {
+      expect(screen.getByText("승인된 게임이 없습니다.")).toBeInTheDocument()
+      expect(screen.getByText("최근 30일간 신규 가입자가 없습니다.")).toBeInTheDocument()
+    })
+  })
+})
