@@ -31,8 +31,8 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: a16380d2d1b631801433315cb2d3393ed5971f30)`** | ~~Gemini 4 Neon (`High`)~~ ➡️ **Claude Opus (`High` — 도구에서 High 선택)** *(사용자 지시로 Fallback 1 대체 수행, 2026-12-06)* | `R136-A` 순수 유틸·지출 모달·상세·대시보드 (`136-1`~`136-6`): `pickup-expense-utils`(`getCandidatePickupSchedules`·`stripLegacyPickupTags`·`buildPickupSpendBreakdown`), `ExpenseModal` 픽업 선택(기본 `""`·버전 패스 `null`·게임/날짜 변경 초기화·`PLANNED`→`PAY` 직전 `update` 순서), `ExpenseDetailModal` 연결 픽업 표시, 주차별 타임라인 미시작 픽업 조기 흐림 보정 | 명세 §2 `K1`~`K8`·§3. 허용: 신규 `src/lib/pickup-expense-utils.ts`·`.test.ts`, `src/components/expense/expense-modal.tsx`·`.test.tsx`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **2** | **`✅ DONE (SHA: fa36e965bc047e8436082cfcee36a7095c06995d)`** | ~~Gemini 4 Hydrogen (`Medium`)~~ ➡️ **Claude Sonnet (`Medium`)** *(Fallback 1 대체 수행, 2026-12-07)* | `R136-B` 게임 상세·지출 관리 픽업 분석 UI (`136-7`~`136-10`): `/dashboard/games` 픽업 카드 `픽업 과금: 확정 X원 · 예정 Y원`, `/dashboard/expenses` 목록 픽업 배지·기존 `게임별 과금 분석` 유지·`픽업별 과금 분석(일반 과금 분리)` 카드 | 명세 §2 `K9`~`K11`·§3. 허용: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
-| **3** | **`🔄 IN_PROGRESS (main 병합 7d6a720e9375d6c57d4c24beb12ea3b937d0c5a3, 재검증·문서 마감 남음)`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
-| **4** | **`⏳ WAITING`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
+| **3** | **`✅ DONE (SHA: 88c01d9447ab2dcc19134995da0e36e3647ff614)`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
+| **4** | **`▶ READY`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
 
 #### 📝 `r136-pickup-expense-linking` Step 1 완료 기록 (Claude Opus `High`, Maker — Gemini 4 Neon 대체 수행, 2026-12-06)
 
@@ -67,6 +67,14 @@
   - 삭제·미로드 일정에 연결된 지출은 `일반 과금`으로 묶음(명세 `K6`).
 - **검증 결과 (워크트리 기준)**: `tsc --noEmit`·`npm run lint`·Vitest(111파일 1,384건, 신규 games 2건·expenses 4건 포함)·`git diff --check` 통과함. `next build`는 실행하지 않음(Step 3 게이트).
 - **미검증·남은 작업**: 실화면(390/900/1280, 라이트·다크 카드 레이아웃) 확인 안 함. Step 3 `GPT Codex` 독립 리뷰·`main` 병합이 남음.
+
+#### 📝 `r136-pickup-expense-linking` Step 3 완료 기록 (GPT Codex Reviewer & Closeout, 2026-12-07)
+
+- **리뷰 범위**: Base `d4db1868f2d8adc00529670f289c7bdfa6541c1e` ↔ Target `fa36e965bc047e8436082cfcee36a7095c06995d`; 구현 변경을 `main`에 `7d6a720e9375d6c57d4c24beb12ea3b937d0c5a3`로 병합함. 리뷰·테스트 아티팩트 커밋 `88c01d9447ab2dcc19134995da0e36e3647ff614`임.
+- **리뷰 결과**: 차단 결함 없음. P4 `R136-REV-001`: `/dashboard/expenses`의 분석 카드 빈 상태가 금액 합계가 0이면 건수가 있는 0원 확정 지출도 숨김. 후속 선택 수정으로 등록함.
+- **검증**: `tsc --noEmit`, `npm run lint`, Vitest 111파일·1,384건, `npm run build` 및 `git diff --check` 통과함. `next build`에서 `NEXT_PUBLIC_SITE_URL` 미설정 경고가 있었고 sitemap canonical 생략됨. 화면 크기·라이트/다크 실화면 점검은 미실행임. 리뷰·테스트 JSON 스키마 검증 통과함.
+- **배포**: 🚀 배포 필요(웹·데스크톱) — 지출 모달·상세·대시보드, `/dashboard/games`, `/dashboard/expenses` UI 변경임.
+- **다음 단계**: Step 4 사용자 확인임. DB 변경 없음. `release.bat` 배포 후 픽업 연결·게임 상세 과금 요약·지출 관리 픽업 분석 화면을 확인해야 함. `R135` Step 4 배포와 합칠 수 있음.
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
