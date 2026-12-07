@@ -1,4 +1,5 @@
 # 프로젝트 진행 현황
+- **2026-12-07 (`R140` Step 2 리뷰·마감 — Gemini 4 Neon `High`, Reviewer, 인수인계 큐)**: `75ea608..164566c`(5개 규칙·스킬 파일, `src/**`·`sql/**` 무변경) 정적 리뷰 결과 `D1`~`D6` 일치·`Sync-Skills.ps1 -Check`·`git diff --check` 통과, 차단 결함 0건(비차단 P4 2건: 7일 무변경 시 감사 조기 종료 경계, `.agents/skills/**` 링크 변경 시 동기화·`AGENTS.md` 언급). 현재 `docs/` 명세 7건 대조 오작동 없음 확인 후 `R140`을 `handoff-archive.md`로 마감 이관함. 다음: `R138` Step 2(`Claude Sonnet Medium`) 리뷰·병합 및 `R139` `SPEC_NEEDED` 순서 2(`Gemini 4 Hydrogen Medium`) Run 등록.
 - **2026-12-07 (`R140` Step 1 완료 — Claude Opus `High`, Maker, 인수인계 큐)**: 완료 명세 `docs/archive/specs/` 이관 규칙을 설계 결정 D1~D6(`75ea608`)으로 먼저 기록한 뒤 마감·감사 스킬과 문서 위치 규칙에 반영함(`164566c`, `Sync-Skills.ps1 -Check` 통과). 현재 명세 중 새 규칙상 이관 대상 없음. 다음: Step 2 `Gemini 4 Neon (High)` 리뷰(Fallback 1: `Claude Sonnet Medium`).
 
 - **2026-12-07 (직접 요청 — 명세 이관 규칙 스킬 보강 `R140` 인수인계 등록, Claude Sonnet `Medium`, 역할 확인: 스킬 변경은 `범위 밖`이라 구현 없이 접수만)**: 사용자가 마감·감사 스킬 모두에 완료 명세 `docs/archive/specs/` 이관 규칙을 넣기로 결정함. 스킬 수정은 Opus 담당이라 `docs/handoff.md`에 `R140`(Step 1 Opus Maker, Step 2 Neon 리뷰)로 등록함.

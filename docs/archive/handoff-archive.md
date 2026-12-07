@@ -6,6 +6,19 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🛠️ `R140` 완료 명세 문서 `docs/archive/specs/` 이관 규칙 — 마감·감사 스킬 보강 *(완료·마감, 2026-12-07)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 164566c)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` — 도구에서 High 선택)* | `Maker (규칙·스킬 수정만, src/** 수정 금지)` | `.agents/skills/chronoledger-docs-closeout/SKILL.md`·`.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`·`.agents/rules/document_location.md` 수정 및 `.claude/skills/` 동기화 | 설계 결정 `75ea608` → 구현 `164566c`, `Sync-Skills.ps1 -Check` 통과 |
+| **2** | **`✅ DONE (리뷰 통과 · 차단 0건, P4 2건)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet `Medium`)* | `Reviewer` | Opus 구현 커밋(`75ea608..164566c`) 정적 리뷰 및 `progress.md` 기록·마감 | 차단 0건, 비차단 P4 2건(`R140-REV-001`·`002`), `Sync-Skills.ps1 -Check`·`git diff --check` 통과 |
+
+- **설계 결정 요약 (`75ea608`, Claude Opus `High`)**: `D1` `docs/` 바로 아래 R/T 명세·설계(`r*-spec.md`, `r*-design.md`, `t*-spec.md`)만 `docs/archive/specs/` 자동 이관(리뷰·조사·비교 문서는 `확인 필요` 보고만), `D2`·`D3` 모든 R 본항목 `[x]` 또는 선택 후속만 남고 사용자 대기·미결 질문·활성 Run·`SPEC_NEEDED`가 없을 때만 이관, `D4` 이관 파일 내부 링크 및 `docs/**/*.md`·`.agents/**`·`CLAUDE.md` inbound 링크 갱신(`artifacts/**`·`sql/**`·`src/**`·`scripts/**` 제외), `D5` 마감 스킬 같은 커밋 이관 + 감사 스킬 7일 범위 밖 전수 안전망, `D6` `document_location.md` 1줄 추가.
+- **Step 2 정적 리뷰 기록 (2026-12-07, Gemini 4 Neon `High`, Reviewer)**:
+  - **범위**: Base `75ea60858b157b37b5e5f9c5360d39adbdf1bcb8` ↔ Target `164566cf93d705d669b3432afd9f846ef5e624d5`(5개 규칙·스킬 파일만 변경, `src/**`·`sql/**` 무변경, `164566c`는 `HEAD` `feb9c2c` 조상이며 이후 변경은 `docs/handoff.md`·`docs/progress.md`뿐임).
+  - **검증**: `D1`~`D6` 전 항목 구현 일치, `powershell -File scripts/collaboration/Sync-Skills.ps1 -Check` 통과, `git diff --check 75ea608..164566c` 통과. 현재 `docs/` 바로 아래 명세 7건(`r107`·`r133`·`r135`~`r139`) 대조 결과 모두 대기·활성 상태라 오작동 이관 없음 확인(`tsc`/`lint`/`vitest`/`build`는 규칙·스킬 문서 변경만이라 `skipped`).
+  - **비차단 P4 (2건, 조치 보류)**: ① `R140-REV-001` `chronoledger-weekly-doc-audit/SKILL.md` L22가 7일 내 변경 0건이면 즉시 중단하므로 변경 없는 주에는 L32의 7일 밖 명세 전수 판정이 실행되지 않음, ② `R140-REV-002` 링크 갱신 범위에 `.agents/**`가 포함돼 `.agents/skills/**` 링크 수정 시 `Sync-Skills.ps1` 재실행 및 루트 `AGENTS.md` 언급이 빠져 있음(현재 `.agents/`·`CLAUDE.md`·`AGENTS.md` 내 R/T 명세 링크 0건 확인).
+
 ### 📐 `R138` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
 
 - **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 대시보드 `주차별 리스트`에서 시작일이 해당 주차가 아닌 이어지는 일정(`start_date < weekStart`)을 일반 일정과 구분할 수 있도록 분류 요청.
