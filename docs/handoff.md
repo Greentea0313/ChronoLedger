@@ -27,6 +27,15 @@
 | **3** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB + Storage API Gate (`142-9`~`142-10`): 통합 정적 리뷰(`review.json`, 권한 경계·스토리지 재귀/오류·백오프·원자성), 🐳 로컬 Supabase 2경로 + 실제 Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증, `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·`CLAUDE.md` 80행 동기화·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r142-account-deletion-storage/**`, `CLAUDE.md`, 루트 운영 문서. Maker와 다른 독립 모델 |
 | **4** | **`▶ READY`** | **사용자** | 명세 §6.2 5단계 무장애 적용: ① Edge Function 시크릿·배포 선행 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 및 정체 1건(`2026-12-07 05:54 UTC`) `COMPLETED` 확인 ⑤ `release.bat` 배포 | Step 3 병합 후 안내함 |
 
+#### 📝 `r142-account-deletion-storage` Step 1 완료 기록 (GPT Codex, Maker, 2026-12-07)
+
+- **Target SHA**: `97ed7d45e76a61c57bc256b5d4f8c21536cb0362` (`collab/r142-account-deletion-storage`, 원격 push 안 함).
+- **변경 파일 (5개)**: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`.
+- **구현**: Storage 객체 직접 삭제를 제거하고 Edge Function 파이프라인용 웹훅 설정·dispatch·claim·완료 확인·재시도 RPC 및 타입을 반영함. 탈퇴 purge의 21개 테이블·행별 savepoint와 시그니처를 유지하고 cron을 dispatch RPC로 전환함.
+- **검증**: 업그레이드 경로(기준 SCHEMA → R142 migration 2회)와 신규 설치 경로(R142 SCHEMA)에서 전체 `TESTS.sql`을 각각 2회 통과함. 8개 함수 정의의 migration/SCHEMA 해시 일치, `tsc --noEmit`, `npm run lint`, Vitest 112파일·1,410건, `git diff --check` 통과함.
+- **Docker·파이프 확인**: 기본 권한에서 Docker named pipe 접근이 거부됐으나 승인된 읽기 전용 호출에서 Engine 실행을 확인함. 기존 `chronoledger-local`은 기준 스키마가 오래되어 전용 임시 Supabase로 2경로를 검증하고 해당 임시 스택만 중지함. 빠져 있던 `@tauri-apps/plugin-autostart@2.7.0`은 worktree `node_modules`에만 복원했으며 package 파일은 바꾸지 않음.
+- **다음**: Step 2 `Gemini 4 Neon (High — 도구에서 High 선택)`이 Edge Function·클라이언트 문구·Vitest·`architecture.md`를 구현함. 이후 Step 3 `Claude Opus (High — 도구에서 High 선택)` 통합 리뷰·🐳 게이트임.
+
 #### 📐 `R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function(Storage API)으로 이동 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정·Run 등록 완료)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |

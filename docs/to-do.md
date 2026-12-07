@@ -99,9 +99,10 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
-- [ ] R142. [명세 확정(2026-12-07, Carbon) · 순서 2 Hydrogen Run 등록 `▶ READY` · 🐳] 계정 탈퇴 정리 실패 수정 — 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단(`protect_delete()`)으로 실패하던 구조를 개편해 `request_account_deletion` 직후 `pg_net` + 5분 `pg_cron`이 Edge Function(`purge-account-deletions`)으로 `user-icons/{user_id}/**`를 Storage API 삭제·검증한 뒤 DB 21개 개인 테이블 및 `auth.users`를 원자 삭제함(1~30분 백오프 최대 10회 후 `MANUAL_REVIEW`, `MANUAL_REVIEW` 문구 정정) — [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md)
+- [ ] R142. [명세 확정·Run 등록 완료 · Step 1 GPT Codex Maker `97ed7d4` 완료 · Step 2 Gemini 4 Neon `High` `▶ READY` · 🐳] 계정 탈퇴 정리 실패 수정 — 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단(`protect_delete()`)으로 실패하던 구조를 개편해 `request_account_deletion` 직후 `pg_net` + 5분 `pg_cron`이 Edge Function(`purge-account-deletions`)으로 `user-icons/{user_id}/**`를 Storage API 삭제·검증한 뒤 DB 21개 개인 테이블 및 `auth.users`를 원자 삭제함(1~30분 백오프 최대 10회 후 `MANUAL_REVIEW`, `MANUAL_REVIEW` 문구 정정) — [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md)
   - [x] Step 1 명세 확정(`Gemini 4 Carbon High`)
-  - [ ] Step 2 Run `r142-account-deletion-storage` 등록(`Gemini 4 Hydrogen Medium`) · [ ] 구현·리뷰·병합 · [ ] 운영 적용 및 정체된 기존 요청 1건 `COMPLETED` 확인(사용자)
+  - [x] Step 1 SQL·RPC·Cron·Types 구현(`GPT Codex Maker`, `97ed7d4`)
+  - [ ] Step 2 Edge Function·Client Copy·Vitest·아키텍처(`Gemini 4 Neon High`) · [ ] Step 3 리뷰·병합(`Claude Opus High`) · [ ] 운영 적용 및 정체된 기존 요청 1건 `COMPLETED` 확인(사용자)
 - [ ] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 대기] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` Run 블록
   - [x] Step 1 (`Gemini 4 Hydrogen` Maker) · [x] Step 2 (`Claude Opus` 리뷰·병합)
   - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
