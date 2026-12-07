@@ -1,7 +1,7 @@
 # R135 유저 통계 접속 수단별(웹 · 데스크톱 앱 · 모바일 PWA) 집계 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-06. `📐 SPEC_NEEDED`(`R135` 유저 통계 접속 수단별 집계 추가) 산출물임. 명세·프라이버시 경계·테이블/RLS/`SECURITY DEFINER` RPC 규격·인수 기준만 담으며 `src/**`·`sql/**` 구현 파일은 수정하지 않음. Run 등록·격리 워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 선행·관련 문서: [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md), [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수)」, [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/admin-user-stats.ts`](../src/lib/admin-user-stats.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx), [`src/app/dashboard/layout.tsx`](../src/app/dashboard/layout.tsx).
+> 선행·관련 문서: [`docs/r134-admin-user-stats-spec.md`](archive/r134-admin-user-stats-spec.md), [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수)」, [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/admin-user-stats.ts`](../src/lib/admin-user-stats.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx), [`src/app/dashboard/layout.tsx`](../src/app/dashboard/layout.tsx).
 
 ## 0. 범위와 목표
 

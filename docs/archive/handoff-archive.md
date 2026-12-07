@@ -860,8 +860,8 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
-| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
+| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
+| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
 
 #### 📝 요구사항 접수 기록 (2026-11-30)
 
@@ -872,7 +872,7 @@
 
 #### 📝 `R119` Chief Architect 명세 확정 기록 (2026-11-30, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](../r119-galaxy-attendance-and-tauri-tray-spec.md) (`src/**`·`src-tauri/**`·`sql/**`·`supabase/**` 미수정).
+- **산출물**: 신규 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) (`src/**`·`src-tauri/**`·`sql/**`·`supabase/**` 미수정).
 - **확정 결정(U1~U6)**: ① 출석체크 알림은 기본 `OFF`(`DEFAULT false`), 켠 사용자에게만 KST 09:00 일일 1건 발송 ② 설정 화면에서 각 사용자가 삼성 공식 도메인(`https://*.samsung.com`, `https://*.samsungapps.com`) 주간 출석체크 링크를 직접 저장(PC·모바일 편집 허용)하고, 내부 브리지 `/dashboard/open-galaxy-store`가 링크 유무에 따라 주간 출석체크 페이지 또는 `samsungapps://MainPage` 앱을 실행함 ③ 웹 푸시·알림함(벨)·OS 토스트 모두 모바일에서만 동작·표시되도록 DB RPC·Edge Function·클라이언트에서 필터링함 ④ Tauri 데스크톱은 시스템 트레이 상주(`CloseRequested` 시 `window.hide()` 토글 + Rust 60초 백그라운드 폴링 이벤트)와 설정 내 데스크톱 OS 알림 ON/OFF·`[테스트 알림 보내기]` 버튼을 도입함(`autostart` 제외) ⑤ `R116`보다 `R119`를 먼저 착수함.
 - **권장 Run 구성**: 단일 워크트리 `r119-galaxy-attendance-and-tauri-tray` — Step 1 SQL·Edge Function Maker(`GPT Codex`, 🐳) → Step 2 UI·브리지·Tauri 트레이 Maker(`Gemini 4 Neon High`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳 + `cargo check`) → Step 4 사용자 운영 DB·Edge Function 재배포·실기기 확인.
 
@@ -1911,7 +1911,7 @@
 
 ### 🗂️ 직전 완료 Run 기록: `r102-expense-presets`
 
-- **Run ID**: `r102-expense-presets` **(완료, `main` 병합 `9ff2ae6`, 2026-11-24)** *(`R102` 자주 쓰는 과금 프리셋 사용자 DB 저장: `public.user_expense_presets` 최대 20개 + `ExpenseModal` 상단 칩 원클릭 적용·**`[프리셋 저장]`**·삭제 — 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](../r101-r103-budget-presets-shortcuts-spec.md) §3, `r96-web-push`와 병행)*
+- **Run ID**: `r102-expense-presets` **(완료, `main` 병합 `9ff2ae6`, 2026-11-24)** *(`R102` 자주 쓰는 과금 프리셋 사용자 DB 저장: `public.user_expense_presets` 최대 20개 + `ExpenseModal` 상단 칩 원클릭 적용·**`[프리셋 저장]`**·삭제 — 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) §3, `r96-web-push`와 병행)*
 - **Orchestrator**: Gemini 4 Hydrogen *(2026-11-24 등록)*
 - **Worktree 경로**: `.worktrees/r102-expense-presets` (브랜치: `collab/r102-expense-presets`, 매니페스트: `artifacts/r102-expense-presets/run.json`)
 - **Base SHA**: `052e53acdd7d22031bcee020487f91bd37718ad5`

@@ -1073,7 +1073,7 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 ## 2026-11-26 결정 갱신 (데이터 내보내기·게임별 예산·CSV 가져오기·공개 일정 페이지)
 
-- 상세 명세: [`docs/r113-r116-data-budget-public-spec.md`](../r113-r116-data-budget-public-spec.md). 외부 캘린더 구독(C3)은 이번 범위에서 제외함.
+- 상세 명세: [`docs/r113-r116-data-budget-public-spec.md`](../archive/r113-r116-data-budget-public-spec.md). 외부 캘린더 구독(C3)은 이번 범위에서 제외함.
 - `R113` 내보내기: JSON 전체 백업 + 지출·수익 CSV를 기기에 저장함. JSON 백업 복원은 범위 밖임.
 - `R114` 게임별 예산: 게임별 월 한도(매달 동일)는 경고·알림만 하고 등록을 막지 않음. 기존 월 전체 예산과 별개이며, 사용액은 기존 월 예산과 같은 귀속 규칙의 예정+확정 합산(`game_id` 기준, 분류 무관)임.
 - `R115` CSV 가져오기: 가져온 행은 확정 기록으로 저장하되 총자산·포인트에 반영하지 않음(`WALLET`·`deduct_from_asset = false` 고정). 자체 내보내기 CSV는 자동 인식, 그 외 CSV는 열 지정으로 받음.
@@ -1101,7 +1101,7 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 ## 2026-12-01 결정 갱신 (제품 이름 변경)
 
 - 제품 이름을 **가챠노트(GachaNote)**로 바꿈. 화면 이름·웹 주소(`https://gacha-note.pages.dev`)·앱 내부 식별자(데스크톱 `com.gachanote.app`, 딥링크 `gachanote://`, 저장 키 `gachanote:`)까지 변경함(사용자 결정, 현재 사용자 본인뿐·검색 노출 없음).
-- 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록·`pg_cron` 작업 이름)는 유지함. 상세 범위·단계는 [`docs/r125-gachanote-rename-spec.md`](../r125-gachanote-rename-spec.md).
+- 개발 코드명 `ChronoLedger`(저장소·스킬·문서 기록·`pg_cron` 작업 이름)는 유지함. 상세 범위·단계는 [`docs/r125-gachanote-rename-spec.md`](../archive/r125-gachanote-rename-spec.md).
 
 ## 2026-12-01 결정 갱신 (가챠노트 로고 안쪽 외곽선)
 
@@ -1118,7 +1118,7 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 ## 2026-12-05 결정 갱신 (웹 배포 거름망 — `release` 브랜치)
 
-- 상세 명세: [`docs/r132-web-release-branch-spec.md`](../r132-web-release-branch-spec.md).
+- 상세 명세: [`docs/r132-web-release-branch-spec.md`](../archive/r132-web-release-branch-spec.md).
 - Cloudflare Pages 운영(Production) 브랜치를 `release`로 바꿈. `main` push는 Preview만 만들고, 운영 웹은 `release`를 `main`의 fast-forward로 갱신할 때만 배포됨. `release`에는 직접 커밋하지 않음.
 - 운영 배포는 `release.bat`가 웹·데스크톱을 함께 처리함(`main` push → `main:release` → 데스크톱 태그). 운영 DB 마이그레이션·Edge Function 재배포가 있으면 그보다 먼저 함.
 - 작업 모델의 배포 고지는 `🚀 배포 필요(웹·데스크톱)` 하나로 합침. CI 트리거에 `release`는 추가하지 않음.

@@ -61,7 +61,7 @@
 
 ### 2026-11-30 이관 (`R121` 완료)
 
-- [x] R121. [Run `r121-settings-tauri-weekly-and-scrollbar` 완료 · `main` 병합 `310b17e` · Step 3 실기기 확인 완료(사용자, 2026-11-30)] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](../r120-r122-ux-alerts-and-gif-spec.md) §3
+- [x] R121. [Run `r121-settings-tauri-weekly-and-scrollbar` 완료 · `main` 병합 `310b17e` · Step 3 실기기 확인 완료(사용자, 2026-11-30)] 설정(`/dashboard/settings`) `[개인 / 알림]` 2탭 분할(`?tab=notifications`), Tauri 전용 시작 기본 해상도(`720p: 1280×720` / `900p: 1600×900` 기본), 주차별 리스트 지출 예정일(`DD(요일)`)·`[확정]` 모달 호출 및 연결 지출 모두 `CONFIRMED`인 일정 어둡게 표시, 캐릭터 가로 스크롤바 등 전역 캡슐 스크롤바 통일 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §3
 
 ### 2026-11-30 추가 이관 (`R118` 마감)
 

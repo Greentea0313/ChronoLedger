@@ -1,7 +1,7 @@
 # R132 웹 배포 거름망(Cloudflare Pages `release` 브랜치) 명세
 
 > 작성: Claude Opus (`High`), Chief Architect Fallback 1, 2026-12-05. `📐 SPEC_NEEDED`(`R132` 웹 배포 거름망) 산출물임. 결정·규칙·인수 기준만 담으며 `src/**`·`scripts/**`·`.github/**`는 수정하지 않음. 스크립트 변경은 §4 후속 Run(`R132-B`)에서 함.
-> 요구사항 접수 기록은 [`docs/handoff.md`](handoff.md) 「`R132` 요구사항 접수 기록」, 기존 절차는 [`docs/desktop-release.md`](desktop-release.md)임.
+> 요구사항 접수 기록은 [`docs/handoff.md`](../handoff.md) 「`R132` 요구사항 접수 기록」, 기존 절차는 [`docs/desktop-release.md`](../desktop-release.md)임.
 
 ## 0. 배경
 

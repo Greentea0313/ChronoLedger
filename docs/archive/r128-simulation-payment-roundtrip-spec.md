@@ -1,7 +1,7 @@
 # R128 실사용 시뮬레이션 봇 결제 확정·환불 원장 왕복 확장 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-01. `📐 SPEC_NEEDED`(시뮬레이션 봇 결제 확정·환불 왕복 추가 및 `R127` 불변식 개정) 산출물임. 명세·원장 무결성 경계·인수 기준·모델 배정 권고만 담으며 `src/**`·`scripts/**`·`.github/**`·`sql/**` 구현 파일은 수정하지 않음.
-> 선행 문서: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`_process_expense_payment_core`, `process_expense_payment`, `refund_expense_payment`, `cancel_planned_expense`, `set_user_finance_settings`).
+> 선행 문서: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md), [`sql/SCHEMA.sql`](../../sql/SCHEMA.sql) (`_process_expense_payment_core`, `process_expense_payment`, `refund_expense_payment`, `cancel_planned_expense`, `set_user_finance_settings`).
 
 ## 0. 범위 및 목표
 

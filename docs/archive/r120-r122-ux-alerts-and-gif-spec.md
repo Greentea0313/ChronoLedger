@@ -1,7 +1,7 @@
 # R120~R123 알림·건의 제한·모바일 푸시·설정/Tauri/주차별 UX 및 개인 GIF 업로드 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-11-30. `📐 SPEC_NEEDED`(2026-11-30 신규 요구사항 12건 중 사실 확인 완료 1건 제외 설계·판단 대상 11건) 산출물임. 명세·제품 결정·인수 기준만 담으며 `src/**`·`src-tauri/**`·`sql/**`·`public/**`·`supabase/**`는 수정하지 않음. Run 등록·격리 워크트리 생성·모델 배정은 Orchestrator가 이 문서를 근거로 순차 수행함.
-> 선행 기준 문서: [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md), [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §4·§5·§6, [`docs/push-notification-research.md`](push-notification-research.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql).
+> 선행 기준 문서: [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md), [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §4·§5·§6, [`docs/push-notification-research.md`](../push-notification-research.md), [`sql/SCHEMA.sql`](../../sql/SCHEMA.sql).
 
 ## 0. 요구사항 12건 전체 분류 및 Run 분할 개요
 
