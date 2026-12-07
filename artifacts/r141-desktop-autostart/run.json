@@ -1,0 +1,20 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r141-desktop-autostart",
+    "created_at":  "2026-12-07T05:56:38.3767022+00:00",
+    "objective":  "R141: Windows desktop app optional start-on-boot toggle (default off) via tauri-plugin-autostart, launching hidden to tray with --autostart.",
+    "acceptance_criteria":  [
+                                "Step 1: add tauri-plugin-autostart (Rust, desktop only, args --autostart), @tauri-apps/plugin-autostart, and autostart:allow-enable/disable/is-enabled capabilities; no other permissions added",
+                                "Step 1: settings card (Tauri only) shows a start-on-boot toggle, default OFF; state read from OS isEnabled(), no extra stored preference; enable/disable errors shown as Korean message and toggle reverts",
+                                "Step 1: launch with --autostart keeps main window hidden (tray only), normal launch shows it as before; notification poll and single-instance unchanged; Rust unit test for argument detection",
+                                "Step 1: tsc, lint, Vitest, cargo check/test in src-tauri, next build pass; web/PWA show no card and do not import the plugin eagerly; no sql changes",
+                                "Step 2: independent static review (Opus) Base to Target focused on autostart argument handling, tray lifecycle, capability scope; review.json and test.json; merge to main and announce release needed",
+                                "Step 3 (user): run release.bat, install desktop build, toggle on, reboot, confirm tray-only start and notifications; toggle off and confirm no auto start"
+                            ],
+    "base_sha":  "5471703dcbd7c6556e6b519d176b71100872f768",
+    "target_sha":  null,
+    "branch":  "collab/r141-desktop-autostart",
+    "worktree_path":  ".worktrees/r141-desktop-autostart",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
