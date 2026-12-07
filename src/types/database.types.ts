@@ -19,6 +19,12 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"account_deletion_webhook_config": {
+                  Row: { "id": boolean,"secret": string | null,"updated_at": string,"url": string }
+                  ComputedFields: never
+                  Insert: { "id"?: boolean,"secret"?: string | null,"updated_at"?: string,"url": string }
+                  Update: { "id"?: boolean,"secret"?: string | null,"updated_at"?: string,"url"?: string }
+                  Relationships: []
                 },"expenses": {
                   Row: {
                     "auto_confirm_blocked": boolean,"auto_confirmed_at": string | null,"billing_cycle": string | null,"cancellation_kind": string | null,"category": string,"created_at": string | null,"deduct_from_asset": boolean,"discount_amount": number,"earned_points": number,"end_date": string | null,"final_amount": number,"game_id": string | null,"id": string,"import_batch_id": string | null,"memo": string | null,"original_price": number,"payment_method": string,"pickup_schedule_id": string | null,"point_discount_amount": number,"point_platform": string | null,"schedule_id": string | null,"start_date": string | null,"status": string,"target_date": string,"template_id": string | null,"title": string,"used_points": number,"user_id": string
@@ -519,6 +525,18 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"dispatch_due_account_deletions":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"fail_account_deletion_request":
+{ Args: { "p_error_code"?: string,"p_request_id": string,"p_storage_completed"?: boolean }; Returns: string
+                           },
+"invoke_account_deletion_webhook":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mark_account_deletion_storage_completed":
+{ Args: { "p_request_id": string }; Returns: boolean
+                           },
 "claim_pending_push_notifications":
 { Args: { "p_limit"?: number }; Returns: {
               "body": string,
@@ -640,6 +658,9 @@ isOneToOne: false
                            },
 "set_user_finance_settings":
 { Args: { "p_default_budget": number,"p_total_asset": number }; Returns: undefined
+                           },
+"set_account_deletion_webhook_config":
+{ Args: { "p_secret"?: string | null,"p_url": string }; Returns: undefined
                            },
 "update_confirmed_expense_metadata":
 { Args: { "p_category": string,"p_expense_id": string,"p_game_id"?: string | null,"p_memo"?: string | null,"p_pickup_schedule_id"?: string | null,"p_target_date"?: string | null,"p_title": string,"p_update_links"?: boolean }; Returns: undefined
