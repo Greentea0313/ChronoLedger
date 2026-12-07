@@ -13,39 +13,21 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
+#### 🧩 Run: `r139-guest-login-visit-ratio` *(`R139` 게스트·로그인 접속 비율 자체 집계 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+- **워크트리·브랜치**: `.worktrees/r139-guest-login-visit-ratio`, `collab/r139-guest-login-visit-ratio` *(매니페스트 `artifacts/r139-guest-login-visit-ratio/run.json`)*
+- **명세**: [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) §1(`U1`~`U4`)·§2(`G1`~`G9`)·§3~§6(`139-1`~`139-9`).
+- **리뷰 범위**: Base `f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-07, 명세 확정)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 게스트 접속을 익명으로 자체 집계하는 방식(집계 단위·익명 쓰기 RPC·남용 방지·표시 위치)의 명세와 인수 기준을 확정함 | [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) 확정 (`U1`~`U4`, `G1`~`G9`, `139-1`~`139-9`, `src/**`·`sql/**` 미수정) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) §3~§6 근거로 `r139-guest-login-visit-ratio`(🐳, `R138`과 수정 파일 교집합 0건 병행 가능) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step 1~4(`GPT Codex` SQL·RPC·Cron·Types 🐳 → `Gemini 4 Hydrogen Medium` 클라이언트 동기화·`/admin/stats` UI → `Claude Opus High` 🐳 통합 리뷰·병합 → 사용자 운영 DB·배포·확인) 등록 후 이 `SPEC_NEEDED` 기록을 `handoff-archive.md`로 이관함 | `R139` 병행 Run 등록 대기 |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* | `Maker (SQL·RPC·Cron·Types)` 🐳 | 명세 §3 규격 구현: `guest_client_visits`·`guest_visit_daily_rate_limits`, `record_guest_client_visit`·`purge_expired_guest_visits`(`pg_cron` 일일 정리), `record_user_client_platform`(2인자)·`get_admin_user_stats`(`guest_stats`) 확장, `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 동기화, 로컬 DB 2경로·`tsc`·`lint`·Vitest 통과 | `139-1`~`139-6`. 허용: `sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 운영 문서 (`src/**` UI 수정 금지) |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
+| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* | `Reviewer & Local DB Gate` 🐳 | Base↔Target 통합 정적 리뷰(`review.json`, `anon` 쓰기·남용 방어·Zero-PII 감사), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r139-guest-login-visit-ratio/**`, 루트 운영 문서 |
+| **4** | `⏳ WAITING` | **사용자** | `운영 DB·배포·확인` | 운영 Supabase에 `MIGRATION_R139_GUEST_VISIT_STATS.sql` 적용·확인 쿼리 점검 → `release.bat` 배포 → 시크릿 창 `/dashboard` 게스트 진입 후 `/admin/stats` 비율 반영 확인 | Step 3 병합 후 안내 |
 
-##### 📝 `R139` Chief Architect 명세 확정 요약 (2026-12-07, Gemini 4 Carbon `High`)
-
-- **확정 문서**: [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) (`R139`, 🐳 로컬 DB 게이트 필수, `R138` `weekly-schedule-list.tsx`와 파일 충돌 0건 병행 가능, 병합 시 데스크톱 릴리스 대상)
-- **핵심 결정 (`U1`~`U4` · `G1`~`G9`)**:
-  - `U1` (집계 범위): 외부 도구·쿠키 없이 `/dashboard/**`(`DashboardLayout`) 게스트 모드 진입자만 자체 집계해 로그인 활성도(`R135`)와 1:1 비교하고 정적 공개 페이지(`/`, `/games/**`) 검색봇 오염을 원천 차단함.
-  - `U2` (고유 기기 단위 및 로그인 전환 이중 집계 제거): KST 고유 익명 기기 수(오늘·7일·30일)로 집계하며, 같은 기기에서 로그인 시 `record_user_client_platform` 2인자 확장으로 해당 기기의 `guest_client_visits` 해시 행을 즉시 `DELETE`하고 로컬 토큰을 지움(`user_id`와는 일절 연결하지 않음).
-  - `U3` (보안·남용 방어·`90일` 보관): 도메인 분리 `SHA-256` 해시만 저장(원문 IP·UA 미저장) + 봇/자동화 UA 무음 차단 + 일시 IP 해시 기반 동일 회선 하루 최대 `20대` 신규 등록 제한(전역 일일 `5,000건` 서킷 브레이커 병행) + `purge_expired_guest_visits(90)` 및 `pg_cron` 일일 정리 잡으로 `90일` 경과 익명 행·전일 버킷 자동 파기.
-  - `U4` (`/admin/stats` 표시): 오늘(1일)·최근 7일·최근 30일 `[게스트 vs 로그인 활성 유저]` 인원·비율 2색 누적 막대 카드 + 최근 30일 게스트 접속 수단(`web`·`desktop`·`mobile_pwa`) 분포 표시(구버전 RPC 하위 호환 배너 포함).
-
-##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
-
-1. **요청 이해**: 게스트(비로그인) 접속 대비 로그인 사용자 접속 비율을 외부 분석 도구 없이 **자체 집계**로 확인하려 함. 게스트 방문을 익명으로 세어 관리자 통계에서 비율로 볼 수 있어야 함.
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): 익명(anon) 쓰기 RPC·RLS·개인정보·남용 방지 설계가 필요한 보안·DB 결정이며 열린 제품 결정(집계 단위·표시 위치)을 포함함. 승인된 문서로 인수 기준을 확정할 수 없음.
-3. **현재 상태 (조사 결과)**:
-   - 분석 스크립트 없음. CSP(`connect-src`)가 외부 비콘을 막고, 정적 사이트라 서버 로그도 없음.
-   - R135 `user_client_platforms`는 **로그인 사용자만** 기록(web·desktop·mobile_pwa)하고, `/admin/stats`는 게스트를 명시적으로 제외함.
-   - 게스트 진입 경로: `/auth` 게스트 버튼 → `/dashboard`, 루트 `/` 랜딩, 공개 `/games` 페이지. anon은 RLS상 쓰기 불가.
-4. **열린 질문 (Carbon이 질문 카드로 결정)**:
-   - **집계 단위**: 일별 고유 기기(localStorage 익명 ID) vs 세션 vs 페이지뷰.
-   - **게스트 정의**: `/dashboard` 게스트 모드만인지, 랜딩·`/games` 공개 페이지 방문까지 포함할지.
-   - **쓰기 경로**: anon 호출 가능 `SECURITY DEFINER` RPC 설계, 중복 제거·속도 제한·봇/남용 방어, 로그인 사용자와의 이중 집계 방지.
-   - **개인정보·보존**: PII 미수집 원칙, 익명 ID 해시·보존 기간, 동의 고지 필요 여부.
-   - **비율 산출·표시**: 로그인 측은 `user_client_platforms` 기준으로 맞출지, 플랫폼(web·desktop·PWA) 구분 여부, `/admin/stats` 표시 위치·기간.
-   - **오프라인·PWA**: 오프라인 방문 처리, 서비스 워커 캐시와의 관계.
-   - **대안 비교**: Cloudflare Web Analytics(쿠키 없음, CSP 허용 필요) 대비 자체 집계의 범위·비용.
-5. **관련 파일·문서**: `src/app/dashboard/layout.tsx`(`syncUserClientPlatform`), `src/app/admin/stats/page.tsx`, `sql/SCHEMA.sql`(`user_client_platforms`), `src/app/auth/page.tsx`(게스트 버튼), `src/app/page.tsx`, `scripts/inject-csp.mjs`, `public/_headers`.
+> **`R139` 다음 단계**: **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R139` Step 1 SQL·RPC·Cron·Types 구현 및 로컬 DB 2경로 검증(🐳 Docker Desktop 실행 필요)을 진행함.
 
 #### 🧩 Run: `r138-weekly-carried-schedule` *(`R138` 주차별 리스트 「이어지는 일정」 구역 분리)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
@@ -59,7 +41,7 @@
 | **2** | **`✅ DONE (SHA: a2acfce, main 병합 a6e14b2)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
 | **3** | **`▶ READY`** | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-> **다음 단계**: ① **`Claude Sonnet (Medium)`** *(Fallback 1: `GPT Codex`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R138` Step 2 정적 리뷰·`main` 병합을 진행하고, ② **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 으로 위 `R139` `SPEC_NEEDED` 순서 2(`r139-guest-login-visit-ratio` 🐳 Run 등록)를 진행함(두 작업 간 파일 충돌 0건).
+> **다음 단계**: ① `R139` Step 1 🐳 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"` 입력, ② `R138` Step 3 사용자 `release.bat` 배포·실화면 확인(`138-10`).
 
 #### 📝 `r138-weekly-carried-schedule` Step 2 완료 기록 (Claude Sonnet `Medium`, Reviewer, 2026-12-07)
 

@@ -6,6 +6,11 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 📐 `R139` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
+
+- **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 외부 분석 스크립트·쿠키 없이 `/dashboard` 게스트 진입 비율을 자체 집계해 관리자 통계에서 확인 요청.
+- **명세 확정 (2026-12-07, Gemini 4 Carbon `High` — Chief Architect)**: [`docs/r139-guest-visit-ratio-spec.md`](../r139-guest-visit-ratio-spec.md) 작성 완료(`U1`~`U4`, `G1`~`G9`, 인수 기준 `139-1`~`139-9`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r139-guest-login-visit-ratio` Run으로 등록하며 본 기록을 이관함.
+
 ### 🛠️ `R140` 완료 명세 문서 `docs/archive/specs/` 이관 규칙 — 마감·감사 스킬 보강 *(완료·마감, 2026-12-07)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
