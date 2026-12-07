@@ -99,6 +99,8 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
+- [ ] R142. [`📐 SPEC_NEEDED` 접수(2026-12-07) · Step 1 Carbon 명세 `▶ READY` · 🐳] 계정 탈퇴 정리 실패 수정 — 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단 오류로 매번 실패해 탈퇴 요청이 `PENDING`에 정체(운영 1건). 사용자 선택 `A-2`: Edge Function이 Storage API로 `user-icons/{user_id}/**` 삭제 후 DB 정리. 상세는 `docs/handoff.md` `R142` 접수 기록
+  - [ ] Step 1 명세(Chief Architect) · [ ] Step 2 Run 등록(Hydrogen) · [ ] 정체된 기존 요청 1건 처리 확인
 - [ ] R141. [Run `r141-desktop-autostart` 등록(2026-12-07) · Step 1 `▶ READY`] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` Run 블록
   - [ ] Step 1 (`Gemini 4 Hydrogen` Maker) · [ ] Step 2 (`Claude Opus` 리뷰·병합) · [ ] Step 3 (사용자 `release.bat` 배포·재부팅 확인)
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)

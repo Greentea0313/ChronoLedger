@@ -13,6 +13,27 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 `R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function(Storage API)으로 이동 *(`SPEC_NEEDED`, 2026-12-07 접수)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 미결정 사항 확정, 명세·인수 기준 작성 (사용자는 방식 `A-2`를 이미 선택함) | `docs/r142-account-deletion-storage-spec.md` *(작성 예정)* |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | 명세 기준으로 Run `r142-account-deletion-storage` 등록·격리 워크트리 생성·Maker/Reviewer 배정 | Step 1 완료 후 |
+
+#### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
+
+1. **이해한 요청**: 웹에서 계정 탈퇴를 요청하면 "계정 삭제 처리 — 요청을 접수했습니다. 정리 작업을 기다리고 있습니다." 화면에서 넘어가지 않음(사용자 제보). 운영 DB를 읽기 전용으로 조회해 원인을 확인함: `pg_cron` 작업 `chronoledger-account-purge`(5분 주기)가 계속 `failed`이고 오류는 `Direct deletion from storage tables is not allowed. Use the Storage API instead.`(Supabase `protect_delete()` 트리거). `purge_expired_account_deletion_requests`의 `DELETE FROM storage.objects ...`(`sql/SCHEMA.sql` 약 2172행)가 행이 없어도 문장 단위로 차단되어 함수 전체가 롤백되고, 요청은 `PENDING`·`attempt_count = 0`에 머무름. 운영에 정체 요청 1건(2026-12-07 05:54 UTC 접수)이 있음. 사용자가 해결 방식으로 **`A-2` 서버(Edge Function)가 Storage API로 `user-icons` 파일을 삭제한 뒤 DB 정리를 진행**하는 안을 선택함.
+2. **이관 사유**: ① 계정 탈퇴·`auth.users` 삭제·스토리지·`SECURITY DEFINER` RPC·`pg_cron` 보안 경계의 설계 변경임(`Carbon` 승격 조건 ②, `Claude Sonnet` 범위 밖) ② 현재 구조 결정(`CLAUDE.md` Architecture: 계정 삭제는 서버 함수 없이 RPC+`pg_cron`, 옛 Netlify Functions 폐기)을 일부 되돌리는 열린 설계 결정임(조건 ①).
+3. **Chief Architect가 확정할 것**:
+   - ① **오케스트레이션 방식**: Edge Function을 `pg_cron`이 `pg_net`으로 호출할지, 외부 스케줄러가 호출할지, 아니면 클라이언트가 요청 직후 호출할지. 함수 인증(서비스 키 보관 위치·호출자 검증)과 요청 상태 머신(`PENDING` → `STORAGE_CLEANUP` → `DATA_CLEANUP` → `AUTH_DELETE_PENDING` → `COMPLETED`)을 `claim_account_deletion_requests`(이미 존재, `service_role` 전용)와 어떻게 연결할지.
+   - ② **`purge_expired_account_deletion_requests` 처리**: 스토리지 삭제 줄 제거 후 DB 정리만 남길지, 상태 머신을 따라 단계별로 쪼갤지. 단계 사이 실패 시 재시도·`MANUAL_REVIEW` 기준.
+   - ③ **파일 삭제 범위**: `user-icons/{user_id}/**` 전체 목록 조회·삭제(페이지네이션), 삭제 확인 후 다음 단계 진행, 일부 실패 시 처리.
+   - ④ **정체된 기존 요청 1건** 처리(수정 배포 후 자동 처리 vs 수동 조치)와 운영 적용 순서(함수 배포·시크릿 설정 → 마이그레이션).
+   - ⑤ **탈퇴 대기 중 사용자 데이터 차단 정책 유지**(RESTRICTIVE 정책·`account_deletion_is_pending`)와 `EMAIL_PENDING` 상태(옛 완료 안내 메일)의 현재 쓰임 확인.
+   - ⑥ **검증 방식**: 로컬 Supabase에서 Storage API 경로를 어떻게 재현할지(🐳), `TESTS.sql` 보강 범위, 실제 스토리지 객체 삭제 확인 방법.
+4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `account_deletion_requests`·`claim_account_deletion_requests`·`purge_expired_account_deletion_requests`·`request_account_deletion`·`chronoledger-account-purge` cron, [`src/lib/account-deletion.ts`](../src/lib/account-deletion.ts), [`docs/architecture.md`](architecture.md) 계정 삭제 절, [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql)(최신 purge 정의), `docs/archive/handoff-archive.md` 탈퇴·Edge Function 재배포 기록.
+5. **참고**: 정체 요청 계정은 개인 기능·데이터 접근이 차단된 상태이므로 우선순위가 높음. `R141`(자동 실행)과 독립이라 병행 가능함.
+
 #### 🧩 Run: `r141-desktop-autostart` *(`R141` 데스크톱 앱 부팅 시 자동 실행 옵션)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r141-desktop-autostart`, `collab/r141-desktop-autostart` *(매니페스트 `artifacts/r141-desktop-autostart/run.json`, 커밋 `5c83206`)*
