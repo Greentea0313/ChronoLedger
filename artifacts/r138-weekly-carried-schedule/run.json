@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r138-weekly-carried-schedule",
+    "created_at":  "2026-12-07T00:48:10.2644628+00:00",
+    "objective":  "Separate carried-over schedules (start_date \u003c weekStart) into a default-collapsed section below this-week schedules in WeeklyScheduleList (R138).",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, Gemini 4 Hydrogen Medium): Implement W1-W9 in weekly-schedule-list.tsx, update/add tests covering 138-1 through 138-8, sync docs/spec/ChronoLedger_UI_Design_Sheet.md and SPEC.md if applicable, and pass tsc, lint, Vitest, and next build (138-9).",
+                                "Step 2 (Reviewer, Claude Sonnet Medium): Static review of Base..Target diff (review.json) and independent tsc, lint, Vitest, next build verification (test.json), then merge to main, close out docs, and notify web/desktop release.",
+                                "Step 3 (User): Deploy via release.bat and verify responsive/theme layout on live screen (138-10)."
+                            ],
+    "base_sha":  "d0c946c7c357b07fa1595a7f13cfade3e24b71ee",
+    "target_sha":  null,
+    "branch":  "collab/r138-weekly-carried-schedule",
+    "worktree_path":  ".worktrees/r138-weekly-carried-schedule",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
