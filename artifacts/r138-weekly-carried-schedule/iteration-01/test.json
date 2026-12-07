@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "run_id": "r138-weekly-carried-schedule",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "base_sha": "d0c946c7c357b07fa1595a7f13cfade3e24b71ee",
+  "target_sha": "83de0676adc094011dddb49ce02e754702d3eca0",
+  "created_at": "2026-12-07T01:10:00Z",
+  "role": "dynamic-test",
+  "status": "passed",
+  "finished_at": "2026-12-07T01:20:00Z",
+  "sandbox": "vm",
+  "redactions_applied": false,
+  "tests": [
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Vitest 전체 (111파일 1,394건)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Production build",
+      "command": "PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build (워크트리에 .env.local 없어 빈 카탈로그 허용)",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "Base..Target 범위·sql 무변경·diff whitespace",
+      "command": "git merge-base --is-ancestor <Target> HEAD; git diff --name-only <Base> <Target> -- sql; git diff --check <Base> <Target>",
+      "status": "passed",
+      "exit_code": 0
+    },
+    {
+      "name": "390/900/1280px 실화면 및 라이트/다크 확인 (138-10)",
+      "command": "수동 브라우저 레이아웃 확인",
+      "status": "skipped",
+      "exit_code": null
+    }
+  ]
+}

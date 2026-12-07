@@ -9,7 +9,7 @@
                                 "Step 3 (User): Deploy via release.bat and verify responsive/theme layout on live screen (138-10)."
                             ],
     "base_sha":  "d0c946c7c357b07fa1595a7f13cfade3e24b71ee",
-    "target_sha":  null,
+    "target_sha":  "83de0676adc094011dddb49ce02e754702d3eca0",
     "branch":  "collab/r138-weekly-carried-schedule",
     "worktree_path":  ".worktrees/r138-weekly-carried-schedule",
     "max_iterations":  3,
