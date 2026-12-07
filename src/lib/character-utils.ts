@@ -10,7 +10,7 @@ export const BREAKTHROUGH_HARD_LIMIT = 12
 
 /** Filter value that matches values missing from the current game schema (spec §7.3.4). */
 export const OTHER_FILTER_VALUE = "__other__"
-export const OTHER_FILTER_LABEL = "기타"
+export const OTHER_FILTER_LABEL = "미분류"
 
 /** Dimming applied to icons of characters the user does not own. */
 export const UNOWNED_ICON_CLASS = "brightness-50 saturate-50 opacity-65"
@@ -229,12 +229,12 @@ function isAxisUnmapped(character: GameCharacter, axis: ClassificationAxis): boo
   return !value || !axis.options.includes(value)
 }
 
-/** True when the rarity chip group needs a `기타` chip. */
+/** True when the rarity chip group needs a `미분류` chip. */
 export function hasOtherRarity(characters: GameCharacter[], schema: ClassificationSchema): boolean {
   return schema.rarities.length > 0 && characters.some((character) => isRarityUnmapped(character, schema))
 }
 
-/** True when the given axis chip group needs a `기타` chip. */
+/** True when the given axis chip group needs a `미분류` chip. */
 export function hasOtherAxisValue(characters: GameCharacter[], axis: ClassificationAxis): boolean {
   return axis.options.length > 0 && characters.some((character) => isAxisUnmapped(character, axis))
 }

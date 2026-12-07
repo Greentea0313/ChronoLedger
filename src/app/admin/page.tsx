@@ -52,6 +52,7 @@ import {
   isCharacterTemplateActive,
   normalizeClassificationSchema,
   normalizeMaxBreakthrough,
+  OTHER_FILTER_LABEL,
   sortCharactersByClassification,
   splitCommaList,
   validateClassificationTemplate,
@@ -955,16 +956,7 @@ export default function AdminPage() {
         setCharacterFormError("선택한 등급이 해당 게임 설정에 없습니다.")
         return
       }
-      // Ranks are required only once the game has a rank list (NR-09); legacy games without ranks stay editable.
-      if (schema.rarities.length >= 1 && !characterFormRarity) {
-        setCharacterFormError(`${characterLabel} 등급을 선택해 주세요.`)
-        return
-      }
-      const missingAxis = schema.axes.find((axis) => !characterFormAttributes[axis.key]?.trim())
-      if (missingAxis) {
-        setCharacterFormError(`${missingAxis.label}을(를) 선택해 주세요.`)
-        return
-      }
+      // 등급·분류는 비워 두면 미정(`미분류`)으로 저장·표시한다(2026-12-08 사용자 결정).
     }
     const attributes = Object.fromEntries(
       Object.entries(characterFormAttributes).filter(([, value]) => value.trim()),
@@ -1171,7 +1163,7 @@ export default function AdminPage() {
       if (editingGame) {
         const removedUsage = describeRemovedOptionUsage(editingGame, rarities, axes)
         if (removedUsage.length > 0) {
-          const warning = `제거되는 분류 값을 사용 중인 캐릭터가 있음: ${removedUsage.join(", ")}. 해당 캐릭터의 값은 그대로 남으며 로스터에서 '기타'로 표시됨. 계속하려면 [수정 저장]을 다시 누름.`
+          const warning = `제거되는 분류 값을 사용 중인 캐릭터가 있음: ${removedUsage.join(", ")}. 해당 캐릭터의 값은 그대로 남으며 로스터에서 '미분류'로 표시됨. 계속하려면 [수정 저장]을 다시 누름.`
           if (acknowledgedRemovalWarning !== warning) {
             setGameFormError(null)
             setGameFormWarning(warning)
@@ -3416,17 +3408,17 @@ export default function AdminPage() {
                     </div>
                   )}
                   {showClassification && <div>
-                    <label htmlFor="character-form-rarity" className="mb-1 block text-sm font-medium">{formSchema.rarities.length >= 1 ? "등급 *" : "등급"}</label>
+                    <label htmlFor="character-form-rarity" className="mb-1 block text-sm font-medium">등급</label>
                     <CustomSelect id="character-form-rarity" value={characterFormRarity} onChange={(event) => setCharacterFormRarity(event.target.value)}>
-                      <option value="">{formSchema.rarities.length >= 1 ? "등급 선택" : "등급 없음"}</option>
+                      <option value="">{formSchema.rarities.length >= 1 ? OTHER_FILTER_LABEL : "등급 없음"}</option>
                       {formSchema.rarities.map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
                     </CustomSelect>
                   </div>}
                   {showClassification && formSchema.axes.map((axis) => (
                     <div key={axis.key}>
-                      <label htmlFor={`character-form-axis-${axis.key}`} className="mb-1 block text-sm font-medium">{`${axis.label} *`}</label>
+                      <label htmlFor={`character-form-axis-${axis.key}`} className="mb-1 block text-sm font-medium">{axis.label}</label>
                       <CustomSelect id={`character-form-axis-${axis.key}`} value={characterFormAttributes[axis.key] ?? ""} onChange={(event) => setCharacterFormAttributes((current) => ({ ...current, [axis.key]: event.target.value }))}>
-                        <option value="">{`${axis.label} 선택`}</option>
+                        <option value="">{OTHER_FILTER_LABEL}</option>
                         {axis.options.map((option) => <option key={option} value={option}>{option}</option>)}
                       </CustomSelect>
                     </div>

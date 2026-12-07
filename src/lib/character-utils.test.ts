@@ -106,12 +106,12 @@ describe("filterCharacters", () => {
     expect(run({ ownership: "unowned" })).toEqual(["c2", "c4"])
   })
 
-  it("filters by rarity and groups unmapped rarities under 기타", () => {
+  it("filters by rarity and groups unmapped rarities under 미분류", () => {
     expect(run({ rarity: "5★" })).toEqual(["c1"])
     expect(run({ rarity: OTHER_FILTER_VALUE })).toEqual(["c3", "c4"])
   })
 
-  it("filters by classification axis and groups unmapped options under 기타", () => {
+  it("filters by classification axis and groups unmapped options under 미분류", () => {
     expect(run({ axes: { element: "화염" } })).toEqual(["c2"])
     expect(run({ axes: { element: OTHER_FILTER_VALUE } })).toEqual(["c3", "c4"])
   })
@@ -123,15 +123,15 @@ describe("filterCharacters", () => {
   })
 })
 
-describe("기타 chip visibility", () => {
-  it("shows 기타 only when unmapped values exist", () => {
+describe("미분류 chip visibility", () => {
+  it("shows 미분류 only when unmapped values exist", () => {
     expect(hasOtherRarity(characters, schema)).toBe(true)
     expect(hasOtherRarity([characters[0], characters[1]], schema)).toBe(false)
     expect(hasOtherAxisValue(characters, schema.axes[0])).toBe(true)
     expect(hasOtherAxisValue([characters[0], characters[1]], schema.axes[0])).toBe(false)
   })
 
-  it("does not show 기타 when the game defines no rarities", () => {
+  it("does not show 미분류 when the game defines no rarities", () => {
     expect(hasOtherRarity(characters, { rarities: [], axes: [] })).toBe(false)
   })
 })

@@ -63,7 +63,7 @@ function FilterRow({ label, stacked, testId, children }: { label: string; stacke
 }
 
 interface CharacterFilterBarProps {
-  /** Full catalog of the selected game; used only to decide whether a `기타` chip is needed. */
+  /** Full catalog of the selected game; used only to decide whether a `미분류` chip is needed. */
   characters: GameCharacter[]
   schema: ClassificationSchema
   filters: CharacterFilters

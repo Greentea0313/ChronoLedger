@@ -530,7 +530,7 @@ describe("RequestSubmissionModal", () => {
     })
   })
 
-  it("drops prefilled values that are no longer in the game classification schema so they must be re-selected", async () => {
+  it("drops prefilled values that are no longer in the game classification schema so they fall back to 미분류 until re-selected", async () => {
     await openModal()
     await change("#request-kind", "character")
     await change("#character-request-mode", "UPDATE")
@@ -539,10 +539,6 @@ describe("RequestSubmissionModal", () => {
 
     expect((document.body.querySelector("#character-rarity") as HTMLSelectElement).value).toBe("")
     expect((document.body.querySelector("#character-axis-element") as HTMLSelectElement).value).toBe("")
-    await submit()
-    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("캐릭터 등급을 선택해 주세요.")
-    expect(insertCharacter).not.toHaveBeenCalled()
-
     await change("#character-rarity", "4★")
     await change("#character-axis-element", "물")
     await submit()
@@ -616,35 +612,23 @@ describe("RequestSubmissionModal", () => {
     expect(insertCharacter).not.toHaveBeenCalled()
   })
 
-  it("requires rank and every classification axis before a character request is submitted", async () => {
+  it("submits an unfilled rank and classification as null/empty so they display as 미분류 (2026-12-08)", async () => {
     await openModal()
     await change("#request-kind", "character")
     await change("#character-game", "game-1")
     await change("#character-name", "Bob")
-    await submit()
-    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("캐릭터 등급을 선택해 주세요.")
-
-    await change("#character-rarity", "5★")
-    await submit()
-    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("속성을(를) 선택해 주세요.")
-
-    // Resetting an axis to "no selection" blocks the submission again.
-    await change("#character-axis-element", "물")
-    await change("#character-axis-element", "")
-    await submit()
-    expect(insertCharacter).not.toHaveBeenCalled()
-
-    await change("#character-axis-element", "물")
+    expect(document.body.querySelector("#character-rarity")?.textContent).toContain("미분류")
+    expect(document.body.querySelector("#character-axis-element")?.textContent).toContain("미분류")
     await submit()
     expect(insertCharacter).toHaveBeenCalledWith(expect.objectContaining({
       target_character_id: null,
       name: "Bob",
-      rarity: "5★",
-      attributes: { element: "물" },
+      rarity: null,
+      attributes: {},
     }))
   })
 
-  it("requires and submits all three classification axes (R117)", async () => {
+  it("submits all three classification axes and omits an unselected one (R117)", async () => {
     from.mockImplementation((table: string) => {
       const q = createQuery(table)
       if (table === "games") {
@@ -674,15 +658,10 @@ describe("RequestSubmissionModal", () => {
     await change("#character-axis-element", "물")
     await change("#character-axis-weapon", "활")
     await submit()
-    expect(document.body.querySelector('[role="alert"]')?.textContent).toContain("역할을(를) 선택해 주세요.")
-    expect(insertCharacter).not.toHaveBeenCalled()
-
-    await change("#character-axis-role", "힐러")
-    await submit()
     expect(insertCharacter).toHaveBeenCalledWith(expect.objectContaining({
       name: "Cleric",
       rarity: "5★",
-      attributes: { element: "물", weapon: "활", role: "힐러" },
+      attributes: { element: "물", weapon: "활" },
     }))
   })
 
@@ -727,7 +706,7 @@ describe("RequestSubmissionModal", () => {
     await change("#character-game", "game-1")
 
     expect(document.body.querySelector('label[for="character-name"]')?.textContent).toBe("공명자 이름 *")
-    expect(document.body.querySelector('label[for="character-rarity"]')?.textContent).toBe("등급 *")
+    expect(document.body.querySelector('label[for="character-rarity"]')?.textContent).toBe("등급")
   })
 
   describe("pickup characters and new character proposals (R52 A1)", () => {

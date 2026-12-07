@@ -583,30 +583,30 @@ describe("CharactersPage", () => {
       expect(cardByName("칼리").querySelector("img")?.getAttribute("src")).toBe("https://example.com/c2.png")
     })
 
-    it("filters by rarity, groups removed schema values under 기타 and filters by axis", async () => {
+    it("filters by rarity, groups removed schema values under 미분류 and filters by axis", async () => {
       await renderPage()
 
       await click(chip("roster-rarity-filter", "5★"))
       expect(cardNames().sort()).toEqual(["라이덴", "아케론"])
 
-      expect(chip("roster-rarity-filter", "기타")).toBeTruthy()
-      await click(chip("roster-rarity-filter", "기타"))
+      expect(chip("roster-rarity-filter", "미분류")).toBeTruthy()
+      await click(chip("roster-rarity-filter", "미분류"))
       expect(cardNames()).toEqual(["구캐릭터"])
 
       await click(chip("roster-rarity-filter", "전체"))
       await click(chip("roster-axis-element", "화염"))
       expect(cardNames().sort()).toEqual(["라이덴", "칼리"])
 
-      await click(chip("roster-axis-element", "기타"))
+      await click(chip("roster-axis-element", "미분류"))
       expect(cardNames()).toEqual(["구캐릭터"])
     })
 
-    it("hides the 기타 chip when every value is mapped", async () => {
+    it("hides the 미분류 chip when every value is mapped", async () => {
       db.characters["game-a"] = [character("c1", "아케론", "5★", "얼음")]
       await renderPage()
 
-      expect(chip("roster-rarity-filter", "기타")).toBeUndefined()
-      expect(chip("roster-axis-element", "기타")).toBeUndefined()
+      expect(chip("roster-rarity-filter", "미분류")).toBeUndefined()
+      expect(chip("roster-axis-element", "미분류")).toBeUndefined()
     })
 
     it("filters by ownership and name search", async () => {

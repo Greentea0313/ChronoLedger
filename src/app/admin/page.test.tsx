@@ -1662,8 +1662,8 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
 
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }))
     fireEvent.change(screen.getByLabelText("캐릭터 이름 *"), { target: { value: "신규" } })
-    fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "5★" } })
-    fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "물" } })
+    fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5★" } })
+    fireEvent.change(screen.getByLabelText("속성"), { target: { value: "물" } })
     expect(screen.getByText("캐릭터 아이콘 (선택)")).toBeTruthy()
     expect(screen.queryByText("캐릭터 아이콘 *")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "저장" }))
@@ -1689,8 +1689,8 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
 
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }))
     fireEvent.change(screen.getByLabelText("캐릭터 이름 *"), { target: { value: "신규" } })
-    fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "5★" } })
-    fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "물" } })
+    fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5★" } })
+    fireEvent.change(screen.getByLabelText("속성"), { target: { value: "물" } })
     fireEvent.click(screen.getByRole("button", { name: "저장" }))
 
     expect((await screen.findByRole("alert")).textContent).toContain("업데이트 적용 전에는 아이콘이 필요합니다.")
@@ -1702,8 +1702,8 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
 
     fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }))
     fireEvent.change(screen.getByLabelText("캐릭터 이름 *"), { target: { value: "신규" } })
-    fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "5★" } })
-    fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "물" } })
+    fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5★" } })
+    fireEvent.change(screen.getByLabelText("속성"), { target: { value: "물" } })
     await registerImageInDialog({ url: "https://example.com/new.png" })
     fireEvent.click(screen.getByRole("button", { name: "저장" }))
 
@@ -2164,7 +2164,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       })
       expect(await screen.findByRole("heading", { name: "신규게임 오퍼레이터 추가" })).toBeTruthy()
       expect(screen.getByLabelText("오퍼레이터 이름 *")).toBeTruthy()
-      expect(screen.getByLabelText("직군 *")).toBeTruthy()
+      expect(screen.getByLabelText("직군")).toBeTruthy()
     })
 
     it("템플릿 모달은 게임 이름·아이콘 입력 없이 템플릿 컬럼만 저장하고, 상대 경로 아이콘 게임도 저장된다", async () => {
@@ -2530,14 +2530,12 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
         selectGame("game-1")
         fireEvent.click(await screen.findByRole("button", { name: "픽업 전용 캐릭 수정" }))
 
-        expect(screen.queryByLabelText("등급 *")).toBeNull()
+        expect(screen.queryByLabelText("등급")).toBeNull()
         fireEvent.click(screen.getByLabelText(/정식 캐릭터로 승격/))
-        fireEvent.click(screen.getByRole("button", { name: "저장" }))
-        expect(await screen.findByText("공명자 등급을 선택해 주세요.")).toBeTruthy()
 
-        fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "4성" } })
-        fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "기류" } })
-        fireEvent.change(screen.getByLabelText("무기 *"), { target: { value: "권총" } })
+        fireEvent.change(screen.getByLabelText("등급"), { target: { value: "4성" } })
+        fireEvent.change(screen.getByLabelText("속성"), { target: { value: "기류" } })
+        fireEvent.change(screen.getByLabelText("무기"), { target: { value: "권총" } })
         fireEvent.click(screen.getByRole("button", { name: "저장" }))
 
         await waitFor(() => expect(charactersBuilder.update).toHaveBeenCalled())
@@ -2576,9 +2574,9 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       selectGame("game-1")
       fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
       fireEvent.change(screen.getByLabelText("공명자 이름 *"), { target: { value: "큰 이미지" } })
-      fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "5성" } })
-      fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "기류" } })
-      fireEvent.change(screen.getByLabelText("무기 *"), { target: { value: "직검" } })
+      fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5성" } })
+      fireEvent.change(screen.getByLabelText("속성"), { target: { value: "기류" } })
+      fireEvent.change(screen.getByLabelText("무기"), { target: { value: "직검" } })
       const imageDialog = await openImageDialog()
       fireEvent.change(within(imageDialog).getByPlaceholderText("https://... 또는 이미지 붙여넣기"), { target: { value: "data:image/webp;base64,big" } })
       fireEvent.click(within(imageDialog.closest('[role="dialog"]') as HTMLElement).getByRole("button", { name: "등록" }))
@@ -2597,35 +2595,24 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       expect((await screen.findByText("게임 필터:")).className).toContain("whitespace-nowrap")
     })
 
-    it("등급이 정의된 게임은 등급과 분류를 필수로 선택해야 저장된다", async () => {
+    it("등급·분류를 비워 두면 미분류(미정)로 저장된다 (2026-12-08)", async () => {
       charactersBuilder.insert.mockResolvedValue({ error: null })
       await openCharacterTabWith([labeledGame], labeledCharacters)
       selectGame("game-1")
       fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
 
       expect(screen.getByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
+      expect(screen.getByLabelText("등급").textContent).toContain("미분류")
+      expect(screen.getByLabelText("속성").textContent).toContain("미분류")
       fireEvent.change(screen.getByLabelText("공명자 이름 *"), { target: { value: "신규" } })
       await registerImageInDialog({ url: "https://example.com/new.png" })
-      fireEvent.click(screen.getByRole("button", { name: "저장" }))
-      expect(await screen.findByText("공명자 등급을 선택해 주세요.")).toBeTruthy()
-
-      fireEvent.change(screen.getByLabelText("등급 *"), { target: { value: "5성" } })
-      fireEvent.click(screen.getByRole("button", { name: "저장" }))
-      expect(await screen.findByText("속성을(를) 선택해 주세요.")).toBeTruthy()
-
-      fireEvent.change(screen.getByLabelText("속성 *"), { target: { value: "기류" } })
-      fireEvent.click(screen.getByRole("button", { name: "저장" }))
-      expect(await screen.findByText("무기을(를) 선택해 주세요.")).toBeTruthy()
-      expect(charactersBuilder.insert).not.toHaveBeenCalled()
-
-      fireEvent.change(screen.getByLabelText("무기 *"), { target: { value: "직검" } })
       fireEvent.click(screen.getByRole("button", { name: "저장" }))
       await waitFor(() => {
         expect(charactersBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({
           game_id: "game-1",
           name: "신규",
-          rarity: "5성",
-          attributes: { element: "기류", weapon: "직검" },
+          rarity: null,
+          attributes: {},
         }))
       })
     })

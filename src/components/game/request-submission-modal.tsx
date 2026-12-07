@@ -22,7 +22,7 @@ import {
   stripScheduleTimeFields,
 } from "@/lib/schedule-time"
 import { convertIconSourceToDataUrlWithUpscale, isDesktopAiUpscaleAvailable, isLowResolutionFile } from "@/lib/image-upscaler"
-import { isCharacterTemplateActive, normalizeClassificationSchema, type ClassificationSchema } from "@/lib/character-utils"
+import { isCharacterTemplateActive, normalizeClassificationSchema, OTHER_FILTER_LABEL, type ClassificationSchema } from "@/lib/character-utils"
 import { getKstToday } from "@/lib/dashboard-date"
 import { validateGameRequest, validateScheduleRequest } from "./request-validation"
 
@@ -445,8 +445,6 @@ export function RequestSubmissionModal({
         : (!gameId ? "게임을 선택해 주세요."
           : characterRequestMode === "UPDATE" && !targetCharacterId ? "수정할 캐릭터를 선택해 주세요."
           : !characterName.trim() || characterName.trim().length > 100 ? `${characterLabel} 이름을 1~100자로 입력해 주세요.`
-          : (characterSchema?.rarities.length ?? 0) >= 1 && !characterRarity ? `${characterLabel} 등급을 선택해 주세요.`
-          : (characterSchema?.axes ?? []).find((axis) => !characterAttributes[axis.key]?.trim()) ? `${(characterSchema?.axes ?? []).find((axis) => !characterAttributes[axis.key]?.trim())?.label}을(를) 선택해 주세요.`
           : characterMemo.length > 500 ? "메모는 500자 이내로 입력해 주세요."
           : null)
     // R85: times are optional; a start/end pair must be in order.
@@ -726,17 +724,17 @@ export function RequestSubmissionModal({
                     <Input id="character-name" value={characterName} maxLength={100} onChange={(event) => setCharacterName(event.target.value)} />
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="character-rarity" className="text-sm font-medium text-content">{(characterSchema?.rarities.length ?? 0) >= 1 ? "등급 *" : "등급"}</label>
+                    <label htmlFor="character-rarity" className="text-sm font-medium text-content">등급</label>
                     <CustomSelect id="character-rarity" value={characterRarity} onChange={(event) => setCharacterRarity(event.target.value)}>
-                      <option value="">{(characterSchema?.rarities.length ?? 0) >= 1 ? "등급 선택" : "선택하지 않음"}</option>
+                      <option value="">{(characterSchema?.rarities.length ?? 0) >= 1 ? OTHER_FILTER_LABEL : "선택하지 않음"}</option>
                       {(characterSchema?.rarities ?? []).map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
                     </CustomSelect>
                   </div>
                   {(characterSchema?.axes ?? []).map((axis) => (
                     <div className="space-y-2" key={axis.key}>
-                      <label htmlFor={`character-axis-${axis.key}`} className="text-sm font-medium text-content">{`${axis.label} *`}</label>
+                      <label htmlFor={`character-axis-${axis.key}`} className="text-sm font-medium text-content">{axis.label}</label>
                       <CustomSelect id={`character-axis-${axis.key}`} value={characterAttributes[axis.key] ?? ""} onChange={(event) => { const { value } = event.target; setCharacterAttributes((current) => ({ ...current, [axis.key]: value })) }}>
-                        <option value="">{`${axis.label} 선택`}</option>
+                        <option value="">{OTHER_FILTER_LABEL}</option>
                         {axis.options.map((option) => <option key={option} value={option}>{option}</option>)}
                       </CustomSelect>
                     </div>
