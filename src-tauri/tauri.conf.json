@@ -1,5 +1,6 @@
 {
   "productName": "GachaNote",
+  "mainBinaryName": "GachaNote",
   "version": "../package.json",
   "identifier": "com.gachanote.app",
   "build": {

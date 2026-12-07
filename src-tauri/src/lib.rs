@@ -142,6 +142,85 @@ where
   args.into_iter().any(|arg| arg.as_ref() == AUTOSTART_ARG)
 }
 
+#[cfg(any(all(windows, not(debug_assertions)), test))]
+fn autostart_command_exe(command: &str) -> Option<&str> {
+  let trimmed = command.trim();
+  if trimmed.is_empty() {
+    return None;
+  }
+  if let Some(rest) = trimmed.strip_prefix('"') {
+    let end = rest.find('"')?;
+    let exe = &rest[..end];
+    return (!exe.is_empty()).then_some(exe);
+  }
+  trimmed.split_whitespace().next()
+}
+
+#[cfg(any(all(windows, not(debug_assertions)), test))]
+fn autostart_command_matches_exe(command: &str, exe_path: &str) -> bool {
+  autostart_command_exe(command)
+    .is_some_and(|parsed| parsed.eq_ignore_ascii_case(exe_path))
+}
+
+#[cfg(any(all(windows, not(debug_assertions)), test))]
+fn build_autostart_command(exe_path: &str) -> String {
+  format!("\"{exe_path}\" {AUTOSTART_ARG}")
+}
+
+#[cfg(all(windows, not(debug_assertions)))]
+fn repair_autostart_path(app: &tauri::AppHandle) {
+  const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+  let value_name = &app.package_info().name;
+
+  let Ok(read_key) = windows_registry::CURRENT_USER.open(RUN_SUBKEY) else {
+    return;
+  };
+  let Ok(existing) = read_key.get_string(value_name) else {
+    return;
+  };
+
+  let exe_path = match std::env::current_exe() {
+    Ok(path) => path,
+    Err(err) => {
+      log::warn!("Failed to resolve current executable for autostart repair: {err}");
+      return;
+    }
+  };
+  let Some(exe_str) = exe_path.to_str() else {
+    log::warn!("Current executable path is not valid UTF-8; skipping autostart repair");
+    return;
+  };
+  if exe_str.contains('"') {
+    log::warn!("Current executable path contains double quote; skipping autostart repair");
+    return;
+  }
+
+  if autostart_command_matches_exe(&existing, exe_str) {
+    return;
+  }
+
+  let write_key = match windows_registry::CURRENT_USER
+    .options()
+    .read()
+    .write()
+    .open(RUN_SUBKEY)
+  {
+    Ok(key) => key,
+    Err(err) => {
+      log::warn!("Failed to open HKCU Run key for autostart repair: {err}");
+      return;
+    }
+  };
+
+  let updated = build_autostart_command(exe_str);
+  if let Err(err) = write_key.set_string(value_name, &updated) {
+    log::warn!("Failed to update autostart path in HKCU Run key: {err}");
+  }
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn repair_autostart_path(_app: &tauri::AppHandle) {}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default()
@@ -218,6 +297,8 @@ pub fn run() {
             let _ = window.hide();
           }
         }
+
+        repair_autostart_path(app.handle());
 
         let tray_setup: tauri::Result<()> = (|| {
           let open_item = MenuItem::with_id(app, "open", "가챠노트 열기", true, None::<&str>)?;
@@ -322,5 +403,52 @@ mod tests {
     assert!(has_autostart_arg(["GachaNote.exe", "--foo", "--autostart", "--bar"]));
     assert!(!has_autostart_arg(["GachaNote.exe", "--autostart=false"]));
     assert!(!has_autostart_arg(["GachaNote.exe", "autostart"]));
+  }
+
+  #[test]
+  fn autostart_command_exe_parses_quoted_unquoted_and_invalid_commands() {
+    assert_eq!(
+      autostart_command_exe(r#""C:\Program Files\GachaNote\GachaNote.exe" --autostart"#),
+      Some(r"C:\Program Files\GachaNote\GachaNote.exe")
+    );
+    assert_eq!(
+      autostart_command_exe(r"C:\GachaNote\app.exe --autostart"),
+      Some(r"C:\GachaNote\app.exe")
+    );
+    assert_eq!(
+      autostart_command_exe(r"  C:\GachaNote\app.exe  "),
+      Some(r"C:\GachaNote\app.exe")
+    );
+    assert_eq!(
+      autostart_command_exe(r#""C:\GachaNote\GachaNote.exe --autostart"#),
+      None
+    );
+    assert_eq!(autostart_command_exe(""), None);
+    assert_eq!(autostart_command_exe("   "), None);
+    assert_eq!(autostart_command_exe(r#""""#), None);
+  }
+
+  #[test]
+  fn autostart_command_matches_exe_compares_case_insensitively() {
+    assert!(!autostart_command_matches_exe(
+      r#""C:\Program Files\GachaNote\app.exe" --autostart"#,
+      r"C:\Program Files\GachaNote\GachaNote.exe"
+    ));
+    assert!(autostart_command_matches_exe(
+      r#""c:\program files\gachanote\gachanote.exe" --autostart"#,
+      r"C:\Program Files\GachaNote\GachaNote.exe"
+    ));
+    assert!(!autostart_command_matches_exe(
+      r#""C:\Program Files\GachaNote\GachaNote.exe"#,
+      r"C:\Program Files\GachaNote\GachaNote.exe"
+    ));
+  }
+
+  #[test]
+  fn build_autostart_command_formats_quoted_path_with_arg() {
+    assert_eq!(
+      build_autostart_command(r"C:\Program Files\GachaNote\GachaNote.exe"),
+      r#""C:\Program Files\GachaNote\GachaNote.exe" --autostart"#
+    );
   }
 }
