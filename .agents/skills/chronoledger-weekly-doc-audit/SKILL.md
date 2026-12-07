@@ -29,6 +29,7 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
      - `docs/handoff.md` must keep only the active Run table(s), handover checkpoint, reservation/agenda summary, and **one** latest finished Run record.
      - `docs/progress.md` and `docs/changelog.md` should keep roughly two weeks of entries; flag older entries for `docs/archive/` migration.
      - Flag fully completed `R` items in `docs/to-do.md` (with no open children) that are ready for `docs/archive/to-do-archive.md`.
+     - **Finished spec documents (R140, outside the 7-day scope)**: list every R/T spec or design document directly under `docs/` (`r*-spec.md`, `r*-design.md`, `t*-spec.md`) and judge each against `docs/to-do.md` / `docs/archive/to-do-archive.md` with the `chronoledger-docs-closeout` §2 rule (every covered R item `[x]` or open only for optional follow-ups; no user wait, open question, active Run or `📐 SPEC_NEEDED` row). Those that qualify are archive candidates for `docs/archive/specs/`. List review/research documents (`*-review.md`, `*-research.md`, `competitive-analysis-*.md`) whose topic looks finished as `확인 필요` only.
      - Flag `sql/migrations/*.sql` files that have been applied to production for 7+ days without pending local/production checks (`⚠️ LOCAL_DB_DEFERRED` etc.) as candidates to move to `sql/archive/` (along with their `sql/README.md` Table B rows to `sql/archive/README.md`).
    - **Git SHA & worktree reality check**:
      - Verify cited commit SHAs in the 7-day doc diff exist (`git cat-file -t <sha>`). If a SHA is missing, check whether the doc says its branch was not pushed (`원격 미push`, `push 안 함`); report that case as "다른 PC에만 있음(push 필요)", not as a broken SHA.
@@ -46,7 +47,8 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
 
 3. **Apply archive moves (the only automatic edit)**:
    - Move the archive candidates found in step 2 following `chronoledger-docs-closeout` §2: extra finished Run records from `docs/handoff.md` to the top of `docs/archive/handoff-archive.md`, entries older than about two weeks from `docs/progress.md` / `docs/changelog.md` to their archive files, and finished `R` items with no open child from `docs/to-do.md` to `docs/archive/to-do-archive.md`. Cut and paste only; never reword, merge or drop text.
-   - Skip the moves (report them as candidates instead) when any of `docs/handoff.md`, `docs/progress.md`, `docs/changelog.md`, `docs/to-do.md` or `docs/archive/*` already has uncommitted changes, because another session or the user may be editing them.
+   - Move qualifying finished spec documents with `git mv` to `docs/archive/specs/` and fix their links as `chronoledger-docs-closeout` §2 describes (links inside the moved file, inbound links in `docs/**/*.md`, `.agents/**`, `CLAUDE.md`; never `artifacts/**`, `sql/**`, `src/**`, `scripts/**`). Then re-run the markdown link check on the moved files and every file whose links changed, and list each move in the report.
+   - Skip the moves (report them as candidates instead) when any of `docs/handoff.md`, `docs/progress.md`, `docs/changelog.md`, `docs/to-do.md`, `docs/archive/*` or a spec document to be moved (or a file whose links would change) already has uncommitted changes, because another session or the user may be editing them.
    - Every other finding (inconsistency, broken link, style, SHA, worktree, SQL sync) stays report-only; fixing those needs judgment and is done only when the user asks.
 
 4. **Write the report and the user notice, then commit**:
