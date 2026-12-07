@@ -13,6 +13,31 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 게스트 접속을 익명으로 자체 집계하는 방식(집계 단위·익명 쓰기 RPC·남용 방지·표시 위치)의 명세와 인수 기준을 확정함 | `⏳ 명세 대기` |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 확정 명세로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+
+##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
+
+1. **요청 이해**: 게스트(비로그인) 접속 대비 로그인 사용자 접속 비율을 외부 분석 도구 없이 **자체 집계**로 확인하려 함. 게스트 방문을 익명으로 세어 관리자 통계에서 비율로 볼 수 있어야 함.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): 익명(anon) 쓰기 RPC·RLS·개인정보·남용 방지 설계가 필요한 보안·DB 결정이며 열린 제품 결정(집계 단위·표시 위치)을 포함함. 승인된 문서로 인수 기준을 확정할 수 없음.
+3. **현재 상태 (조사 결과)**:
+   - 분석 스크립트 없음. CSP(`connect-src`)가 외부 비콘을 막고, 정적 사이트라 서버 로그도 없음.
+   - R135 `user_client_platforms`는 **로그인 사용자만** 기록(web·desktop·mobile_pwa)하고, `/admin/stats`는 게스트를 명시적으로 제외함.
+   - 게스트 진입 경로: `/auth` 게스트 버튼 → `/dashboard`, 루트 `/` 랜딩, 공개 `/games` 페이지. anon은 RLS상 쓰기 불가.
+4. **열린 질문 (Carbon이 질문 카드로 결정)**:
+   - **집계 단위**: 일별 고유 기기(localStorage 익명 ID) vs 세션 vs 페이지뷰.
+   - **게스트 정의**: `/dashboard` 게스트 모드만인지, 랜딩·`/games` 공개 페이지 방문까지 포함할지.
+   - **쓰기 경로**: anon 호출 가능 `SECURITY DEFINER` RPC 설계, 중복 제거·속도 제한·봇/남용 방어, 로그인 사용자와의 이중 집계 방지.
+   - **개인정보·보존**: PII 미수집 원칙, 익명 ID 해시·보존 기간, 동의 고지 필요 여부.
+   - **비율 산출·표시**: 로그인 측은 `user_client_platforms` 기준으로 맞출지, 플랫폼(web·desktop·PWA) 구분 여부, `/admin/stats` 표시 위치·기간.
+   - **오프라인·PWA**: 오프라인 방문 처리, 서비스 워커 캐시와의 관계.
+   - **대안 비교**: Cloudflare Web Analytics(쿠키 없음, CSP 허용 필요) 대비 자체 집계의 범위·비용.
+5. **관련 파일·문서**: `src/app/dashboard/layout.tsx`(`syncUserClientPlatform`), `src/app/admin/stats/page.tsx`, `sql/SCHEMA.sql`(`user_client_platforms`), `src/app/auth/page.tsx`(게스트 버튼), `src/app/page.tsx`, `scripts/inject-csp.mjs`, `public/_headers`.
+
 #### 📐 `R138` 주차별 일정 목록 「시작일이 해당 주차가 아닌 일정」 분류 *(`SPEC_NEEDED`, 2026-12-07 접수)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |

@@ -1226,6 +1226,27 @@ describe("ExpensesPage 픽업별 과금 분석 (R136)", () => {
     expect(scheduleBuilder.in).toHaveBeenCalledWith("game_id", ["game-1"])
   })
 
+  it("orders the 픽업별 과금 분석 game select by the user's subscribed game order, not by spend", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    const expenses = [
+      gameExpense("a", 90000, null),
+      gameExpense("b", 1000, null, { game_id: "game-2", games: { name: "스타레일", default_icon_url: null } }),
+    ]
+    const userGames = [
+      { game_id: "game-2", monthly_budget: null, sort_order: 1, games: { name: "스타레일" } },
+      { game_id: "game-1", monthly_budget: null, sort_order: 2, games: { name: "원신" } },
+    ]
+    from.mockImplementation((table: string) => {
+      if (table === "expenses") return createExpenseQueryBuilder(expenses)
+      if (table === "user_games") return createExpenseQueryBuilder(userGames)
+      return createExpenseQueryBuilder([])
+    })
+    render(<ExpensesPage />)
+
+    const select = await screen.findByRole("combobox", { name: "픽업별 과금 분석 게임 선택" })
+    await waitFor(() => expect(select.textContent).toContain("스타레일"))
+  })
+
   it("shows the linked pickup name as a badge in the expense list and treats deleted links as 일반 과금", async () => {
     setup([gameExpense("a", 30000, "pk-1"), gameExpense("b", 10000, "pk-gone")])
     render(<ExpensesPage />)

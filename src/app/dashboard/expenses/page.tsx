@@ -267,6 +267,7 @@ export default function ExpensesPage() {
   const [monthlyBudgetMap, setMonthlyBudgetMap] = useState<Record<string, number>>({})
   // R114: 게임별 월 예산. 열이 없는 DB(마이그레이션 미적용)면 빈 목록으로 두어 예산 영역을 숨긴다.
   const [gameBudgets, setGameBudgets] = useState<GameBudgetRow[]>([])
+  const [gameOrderIds, setGameOrderIds] = useState<string[]>([])
 
   const userId = user?.id
 
@@ -422,6 +423,7 @@ export default function ExpensesPage() {
         })
       }
       const orderedIds = effective.orderedIds.length > 0 ? effective.orderedIds : loadGameOrder(userId)
+      setGameOrderIds(orderedIds)
       const budgets = rows
         .filter((row) => typeof row.monthly_budget === "number" && row.monthly_budget > 0)
         .map((row) => ({ game_id: row.game_id, monthly_budget: Number(row.monthly_budget), name: row.games?.name || "게임" }))
@@ -832,7 +834,7 @@ export default function ExpensesPage() {
   const getPickupTitle = (expense: ExpenseRow): string | null =>
     expense.pickup_schedule_id ? pickupTitleById.get(expense.pickup_schedule_id) ?? null : null
 
-  // R136 K10: 픽업별 과금 분석 — 확정 과금 게임 목록(소비액 큰 순)과 선택 게임·기간의 분해
+  // R136 K10: 픽업별 과금 분석 — 확정 과금 게임 목록(내 구독 게임 순서)과 선택 게임·기간의 분해
   const pickupAnalysis = useMemo(() => {
     const games = new Map<string, { id: string; name: string; amount: number }>()
     for (const exp of expenses) {
@@ -841,7 +843,7 @@ export default function ExpensesPage() {
       entry.amount += exp.final_amount
       games.set(exp.game_id, entry)
     }
-    const gameOptions = Array.from(games.values()).sort((a, b) => b.amount - a.amount)
+    const gameOptions = sortByGameOrder(Array.from(games.values()), gameOrderIds, (g) => g.id, (g) => g.name)
     const selectedGameId = gameOptions.some((g) => g.id === pickupGameId) ? pickupGameId : (gameOptions[0]?.id ?? "")
     const monthFiltered = expenses.filter((exp) => matchesMonth(pickupMonth, exp.target_date, currentMonthKey))
     const breakdown = selectedGameId
@@ -850,7 +852,7 @@ export default function ExpensesPage() {
         })
       : null
     return { gameOptions, selectedGameId, breakdown }
-  }, [expenses, pickupSchedules, pickupGameId, pickupMonth, currentMonthKey])
+  }, [expenses, pickupSchedules, pickupGameId, pickupMonth, currentMonthKey, gameOrderIds])
 
   // 1. 각 지출의 정렬 및 기간 판정 기준 날짜 (미결제 기간형은 마감일 end_date, 결제 완료 및 특정일은 target_date 기준)
   const getExpenseEffectiveDate = (expense: ExpenseRow): string => {
