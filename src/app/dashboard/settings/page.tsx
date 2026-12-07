@@ -12,6 +12,7 @@ import { UserRequestsCard } from "@/components/game/user-requests-card"
 import { ProfileAvatarCard } from "@/components/profile/profile-avatar-card"
 import { ProfileNicknameCard } from "@/components/profile/profile-nickname-card"
 import { DataExportCard } from "@/components/settings/data-export-card"
+import { DesktopAutostartCard } from "@/components/settings/desktop-autostart-card"
 import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { useAuth } from "@/lib/auth-context"
@@ -153,6 +154,7 @@ export default function SettingsPage() {
           <ProfileAvatarCard />
           <ProfileNicknameCard />
           <DesktopResolutionCard />
+          <DesktopAutostartCard />
 
           <FinanceSettingsCard />
 

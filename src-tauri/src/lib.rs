@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Emitter, Manager};
 
 const DESKTOP_PREFS_FILE_NAME: &str = "desktop-prefs.json";
+const AUTOSTART_ARG: &str = "--autostart";
 const RESOLUTION_720P: &str = "720p";
 const RESOLUTION_900P: &str = "900p";
 const DEFAULT_STARTUP_RESOLUTION: &str = RESOLUTION_900P;
@@ -133,9 +134,17 @@ fn restore_main_window(app: &tauri::AppHandle) {
   }
 }
 
+fn has_autostart_arg<I, S>(args: I) -> bool
+where
+  I: IntoIterator<Item = S>,
+  S: AsRef<str>,
+{
+  args.into_iter().any(|arg| arg.as_ref() == AUTOSTART_ARG)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default()
     .manage(CloseToTrayState(AtomicBool::new(true)))
     // single-instance must be registered before deep-link so secondary instance argv URLs
     // are forwarded to the primary instance's deep-link onOpenUrl listener.
@@ -147,7 +156,15 @@ pub fn run() {
     .plugin(tauri_plugin_shell::init())
     // R110: signed self-update from GitHub Releases (latest.json) and restart after install.
     .plugin(tauri_plugin_updater::Builder::new().build())
-    .plugin(tauri_plugin_process::init())
+    .plugin(tauri_plugin_process::init());
+
+  #[cfg(desktop)]
+  let builder = builder.plugin(tauri_plugin_autostart::init(
+    tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+    Some(vec![AUTOSTART_ARG]),
+  ));
+
+  builder
     .invoke_handler(tauri::generate_handler![
       set_close_to_tray,
       get_close_to_tray,
@@ -194,6 +211,12 @@ pub fn run() {
         let startup_resolution = read_startup_resolution(app.handle());
         if startup_resolution == RESOLUTION_720P {
           apply_startup_resolution_to_main(app.handle(), &startup_resolution);
+        }
+
+        if has_autostart_arg(std::env::args()) {
+          if let Some(window) = app.get_webview_window("main") {
+            let _ = window.hide();
+          }
         }
 
         let tray_setup: tauri::Result<()> = (|| {
@@ -290,5 +313,14 @@ mod tests {
     );
     assert_eq!(parse_startup_resolution_json("not-json"), "900p");
     assert_eq!(parse_startup_resolution_json("{}"), "900p");
+  }
+
+  #[test]
+  fn has_autostart_arg_detects_exact_flag() {
+    assert!(!has_autostart_arg(["GachaNote.exe"]));
+    assert!(has_autostart_arg(["GachaNote.exe", "--autostart"]));
+    assert!(has_autostart_arg(["GachaNote.exe", "--foo", "--autostart", "--bar"]));
+    assert!(!has_autostart_arg(["GachaNote.exe", "--autostart=false"]));
+    assert!(!has_autostart_arg(["GachaNote.exe", "autostart"]));
   }
 }

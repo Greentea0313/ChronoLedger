@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r141-desktop-autostart",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "5471703dcbd7c6556e6b519d176b71100872f768",
+  "target_sha": "32be51e3db851f6f642ccc79d01bc02f33378837",
+  "status": "findings",
+  "created_at": "2026-12-07T15:00:00+09:00",
+  "findings": [
+    {
+      "id": "R141-REV-001",
+      "severity": "P4",
+      "file": "src-tauri/src/lib.rs",
+      "line": 216,
+      "evidence": "The main window comes from tauri.conf.json with the default visible=true and is hidden in the setup hook only after startup resolution is applied. Tauri creates config windows before the user setup closure runs, so an --autostart launch can show the window briefly before window.hide().",
+      "impact": "A short window flash at boot is possible; functionally the app still ends up tray-only. The Run allowed this fallback (setup-time hide) and Step 1 recorded it.",
+      "recommendation": "Check for a flash in user Step 3. If it is visible, follow up by setting visible=false in tauri.conf.json and calling show() in setup for non-autostart launches."
+    },
+    {
+      "id": "R141-REV-002",
+      "severity": "P4",
+      "file": "src-tauri/src/lib.rs",
+      "line": 259,
+      "evidence": "The window is hidden for --autostart before the tray is built (line 216). If tray creation fails, the error is only logged and the app keeps running with a hidden window and no tray icon.",
+      "impact": "Rare: the user cannot see or reach the running instance except by launching the app again (single-instance then calls restore_main_window) or via Task Manager.",
+      "recommendation": "Optional: when tray setup fails on an --autostart launch, show the main window instead of leaving it hidden."
+    }
+  ]
+}
