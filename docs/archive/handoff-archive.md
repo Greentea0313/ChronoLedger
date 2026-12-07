@@ -6,6 +6,11 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 📐 `R138` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
+
+- **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 대시보드 `주차별 리스트`에서 시작일이 해당 주차가 아닌 이어지는 일정(`start_date < weekStart`)을 일반 일정과 구분할 수 있도록 분류 요청.
+- **명세 확정 (2026-12-07, Claude Opus `High` — Carbon Fallback 1)**: [`docs/r138-weekly-carried-schedule-spec.md`](../r138-weekly-carried-schedule-spec.md) 작성 완료(U1~U4, W1~W9, 인수 기준 `138-1`~`138-10`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r138-weekly-carried-schedule` Run으로 등록하며 본 기록을 이관함.
+
 
 ### 🗂️ 예약·보류·안건 표 완료 행 이관 (2026-12-06, 사용자 지시)
 

@@ -38,34 +38,19 @@
    - **대안 비교**: Cloudflare Web Analytics(쿠키 없음, CSP 허용 필요) 대비 자체 집계의 범위·비용.
 5. **관련 파일·문서**: `src/app/dashboard/layout.tsx`(`syncUserClientPlatform`), `src/app/admin/stats/page.tsx`, `sql/SCHEMA.sql`(`user_client_platforms`), `src/app/auth/page.tsx`(게스트 버튼), `src/app/page.tsx`, `scripts/inject-csp.mjs`, `public/_headers`.
 
-#### 📐 `R138` 주차별 일정 목록 「시작일이 해당 주차가 아닌 일정」 분류 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
+#### 🧩 Run: `r138-weekly-carried-schedule` *(`R138` 주차별 리스트 「이어지는 일정」 구역 분리)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+- **워크트리·브랜치**: `.worktrees/r138-weekly-carried-schedule`, `collab/r138-weekly-carried-schedule` *(매니페스트 `artifacts/r138-weekly-carried-schedule/run.json`)*
+- **명세**: [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) §2~§5(`138-1`~`138-10`). DB 변경 없음(🐳 불필요).
+- **리뷰 범위**: Base `d0c946c7c357b07fa1595a7f13cfade3e24b71ee` ↔ Step 1 Target SHA*(완료 시 기록)*.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-07, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 주차별 일정 목록에서 `전체` 필터 시 시작일이 해당 주차가 아닌 일정의 분류 방식(명칭·구분·정렬·필터 상호작용)과 인수 기준·모델 배정을 `docs/` 명세로 확정함 | Claude Opus `High`(Fallback 1)가 [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) §3~§5 기준으로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | ⏳ Run 등록 대기 |
+| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* | `Maker` | 명세 §2 `W1`~`W9` 구현(`weekly-schedule-list.tsx`), `138-1`~`138-8` Vitest·`138-9`(`tsc`·`lint`·Vitest·`next build`) 검증, §3 문서 동기화 | 허용: `src/components/calendar/weekly-schedule-list.tsx`·`.test.tsx`, `docs/spec/ChronoLedger_UI_Design_Sheet.md`, `docs/spec/SPEC.md`, 루트 운영 문서 (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**` 수정 금지) |
+| **2** | `⏳ WAITING` | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
+| **3** | `⏳ WAITING` | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
-
-1. **요청 이해**: 대시보드 `주차별 리스트`에서 유형 필터를 `전체`로 두면 시작일이 그 주에 속하지 않는 일정(이전 주에 시작해 이어지는 일정)이 섞여 나옴. 이를 시작일이 이번 주인 일정과 구분하는 분류가 필요함(사용자 표현: "시작일이 해당 주차가 아닌 일정들에 대한 분류 필요").
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): 열린 UI·제품 설계 결정(분류 명칭·구분 방식·필터 상호작용). 승인된 문서로 인수 기준을 확정할 수 없음.
-3. **현재 동작 (코드 확인함, `src/components/calendar/weekly-schedule-list.tsx`)**:
-   - `전체`(유형 `ALL`)에서는 주와 기간이 겹치는 일정(`start_date <= 주 끝 && end_date >= 주 시작`)이 전부 나옴. 이전 주에 시작한 일정은 `carried`로 보고 **그 주 첫날(일요일) 행에 `진행 중` 칩**을 달고 같은 날짜 안에서 맨 앞으로 정렬함(`ongoing-chip`).
-   - 픽업 `신규`·`복각` 하위 필터는 `start_date`가 그 주 안인 것만 보여 이어지는 일정을 제외하고, `진행 중` 하위 필터는 진행 중 상태 전체를 보임.
-   - 따라서 이어지는 일정은 이미 `진행 중` 칩으로 표시되지만 칩 이름이 상태 필터명 `진행 중`과 같아 「이전 주에 시작함」이라는 의미가 드러나지 않고, 목록은 하나로 섞여 있음.
-4. **열린 질문 (Carbon이 질문 카드로 결정)**:
-   - **의도**: 이어지는 일정을 (a) 표시만 더 분명히 구분(예: 「N일 전 시작」·「이어짐」 칩·흐림), (b) 별도 구역으로 분리(예: 「이어지는 일정」 접이식 섹션), (c) `전체`에서는 숨기고 필요할 때만 보기(토글) 중 무엇을 원하는지.
-   - **대상 범위**: 유형 `전체`만인지, 버전·콘텐츠·방송 등 모든 유형에 같은 분류를 쓸지. 시작일이 이번 주 **이후**(주 안에 시작하지만 종료가 다음 주)인 일정은 구분 대상에 포함할지.
-   - **표시 기준**: 일정 날짜 표기(첫날 앵커 `11/08(일)` 유지 vs 원래 시작일 노출), 정렬 순서, 지출 합계(`주간 예정·확정`)·`확정 지출 일정 어둡게`와의 관계.
-   - **필터 상호작용**: 픽업 `신규`/`복각`/`진행 중`과의 관계, `D-n` 배지·즐겨찾기 동작 영향.
-5. **관련 파일·문서**: `src/components/calendar/weekly-schedule-list.tsx`(필터·`carried`·`ongoing-chip`)·`.test.tsx`(`marks schedules carried over from a previous week...`), `src/lib/schedule-status.ts`, `docs/spec/revisions_and_decisions.md`(주차별 리스트 R85·R91·R121 결정 이력), `docs/spec/ChronoLedger_UI_Design_Sheet.md`.
-
-##### `R138` Chief Architect 명세 확정 기록 (2026-12-07, Claude Opus `High`, Carbon Fallback 1)
-
-- **산출물**: 신규 [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) (`src/**` 미수정).
-- **사용자 결정(U1~U4, 질문 카드)**: ① 이어지는 일정(`start_date < weekStart`)은 별도 구역으로 분리 ② 구역은 이번 주 시작 일정 아래·모든 주차 기본 접힘 ③ 모든 유형 필터에 적용(픽업 `신규`·`복각`은 현행대로 제외) ④ `진행 중` 칩 유지.
-- **핵심 설계(W1~W9)**: 표시 대상 집합·필터 규칙은 그대로 두고 두 목록으로 나누기만 함. 구역은 지출 구역과 같은 접이식 패턴(`carried-section`·`carried-section-header`·`carried-timeline`), 구역 행은 날짜 열·`TODAY` 없음, `end_date` 오름차순. 지출 소계·필터 UI·대시보드 props 불변. DB 변경 없음, 🐳 불필요.
-- **권장 Run**: Step 1 Maker `Gemini 4 Hydrogen (Medium)` → Step 2 Reviewer `Claude Sonnet (Medium)`(Maker와 다른 모델) → Step 3 사용자 배포·실화면.
+> **`R138` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R138` Step 1 구현·테스트를 진행함(`R139` `SPEC_NEEDED`는 `Gemini 4 Carbon High`로 별도 진행).
 
 #### 📐 `R137` 확정 지출의 픽업 연결 사후 수정 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
