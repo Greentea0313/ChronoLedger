@@ -13,12 +13,26 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 `R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function(Storage API)으로 이동 *(`SPEC_NEEDED`, 2026-12-07 접수)*
+#### 🧩 Run: `r142-account-deletion-storage` *(`R142` 계정 탈퇴 스토리지·DB 정리 파이프라인 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
+
+- **워크트리·브랜치**: `.worktrees/r142-account-deletion-storage`, `collab/r142-account-deletion-storage` *(매니페스트 `artifacts/r142-account-deletion-storage/run.json`)*
+- **명세**: [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2(`D1`~`D10`)·§3(DB·RPC·Cron)·§4(Edge Function·문구·아키텍처)·§5(`142-1`~`142-10`)·§6.
+- **리뷰 범위**: Base `445582844ef8649fc4641ccdd778bad78f62df45` ↔ Step 1·2 Target *(Maker 기록)*.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·RPC·Cron·Types (`142-1`~`142-7`): `MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(`account_deletion_webhook_config`, `set_account_deletion_webhook_config`·`invoke_account_deletion_webhook`·`dispatch_due_account_deletions`, `claim`·`mark_storage_completed`·`fail` RPC, `purge_expired_account_deletion_requests` 1인자·21테이블·savepoint 유지 + `DELETE FROM storage.objects` 제거, `request_account_deletion` 재호출 방어, `pg_cron` 교체), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R142-01`~`04`)·`database.types.ts` 동기화, 로컬 2경로 통과 | 명세 §3·§5. 허용: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`supabase/**`·`src/lib/**` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High — 도구에서 High 선택` / GPT Codex)* | Edge Function·Client Copy·Vitest·Docs (`142-8`, `142-10`): 무의존성 `supabase/functions/purge-account-deletions/index.ts`(상수 시간 `x-webhook-secret`, BFS Storage API `user-icons` 삭제·재조회 검증, `claim`→`mark_storage`→`purge` 루프, Zero-PII 로깅), Vitest 단위 테스트, `src/lib/account-deletion.ts`·`.test.ts`(`MANUAL_REVIEW` 문구 정정), `docs/architecture.md` 갱신, `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §4·§5. 허용: `supabase/functions/purge-account-deletions/index.ts`(신규), `supabase/functions/purge-account-deletions/index.test.ts` 또는 `src/lib/purge-account-deletions.test.ts`(신규), `src/lib/account-deletion.ts`·`.test.ts`, `docs/architecture.md`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`CLAUDE.md` 수정 금지) |
+| **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB + Storage API Gate (`142-9`~`142-10`): 통합 정적 리뷰(`review.json`, 권한 경계·스토리지 재귀/오류·백오프·원자성), 🐳 로컬 Supabase 2경로 + 실제 Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증, `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·`CLAUDE.md` 80행 동기화·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r142-account-deletion-storage/**`, `CLAUDE.md`, 루트 운영 문서. Maker와 다른 독립 모델 |
+| **4** | **`⏳ WAITING`** | **사용자** | 명세 §6.2 5단계 무장애 적용: ① Edge Function 시크릿·배포 선행 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 및 정체 1건(`2026-12-07 05:54 UTC`) `COMPLETED` 확인 ⑤ `release.bat` 배포 | Step 3 병합 후 안내함 |
+
+#### 📐 `R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function(Storage API)으로 이동 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정·Run 등록 완료)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (2026-12-07, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 미결정 사항 확정, 명세·인수 기준 작성 (사용자는 방식 `A-2`를 이미 선택함) | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2~§6 기준으로 Run `r142-account-deletion-storage`(🐳) 등록·격리 워크트리 생성·Maker/Reviewer 배정 | 차기 실행 대상 |
+| **2** | **`✅ DONE (2026-12-07, Run r142-account-deletion-storage 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2~§6 기준으로 Run `r142-account-deletion-storage`(🐳) 등록·격리 워크트리 생성·Maker/Reviewer 배정 | `r142-account-deletion-storage` 등록 완료 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
