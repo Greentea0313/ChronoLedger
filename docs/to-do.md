@@ -104,7 +104,7 @@
   - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
   - [x] 사용자 확인 2부 ①(2026-12-08): 재부팅 후 부팅 직후 트레이에 아이콘 표시됨
   - [ ] 사용자 확인 2부 ②: 창 깜빡임 여부·알림 폴링 확인 → 토글 끄고 재부팅해 자동 실행 안 됨 확인
-- [ ] R143. [Run `r143-desktop-exe-rename` Step 1~3 완료 · `main` 병합 `bacf147`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 대기 · `R141` 후속] 데스크톱 실행 파일명 `GachaNote.exe` 변경(`tauri.conf.json` `mainBinaryName`) 및 업데이트 후 Windows 릴리스 시작 시 `HKCU\...\Run` 자동 실행 경로 자동 복구(`repair_autostart_path`, 작업 관리자 비활성 상태 보존) — [`docs/r143-desktop-exe-rename-spec.md`](r143-desktop-exe-rename-spec.md)
+- [x] R143. [Run `r143-desktop-exe-rename` Step 1~3 완료 · `main` 병합 `bacf147`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-08) · `R141` 후속] 데스크톱 실행 파일명 `GachaNote.exe` 변경(`tauri.conf.json` `mainBinaryName`) 및 업데이트 후 Windows 릴리스 시작 시 `HKCU\...\Run` 자동 실행 경로 자동 복구(`repair_autostart_path`, 작업 관리자 비활성 상태 보존) — [`docs/archive/specs/r143-desktop-exe-rename-spec.md`](archive/specs/r143-desktop-exe-rename-spec.md)
   - [x] Step 1 (`Claude Opus High` 명세 `b74da11`) · [x] Step 2 (`Gemini 4 Hydrogen Medium` 구현 `e6fb85b`) · [x] Step 3 (`Gemini 4 Carbon High` 리뷰 `164735c`·`main` 병합 `bacf147`)
   - [x] 사용자 확인(`143-8`, 2026-12-08, 앱 안 업데이트 후 설치 폴더 `GachaNote.exe` 단독 존재·`Run` 경로 `GachaNote.exe` 갱신(레지스트리 직접 확인)·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 변경 확인함; 마감 정리 대기) — 원 항목: `release.bat` 배포 → 자동 실행이 켜진 기존 설치본 앱 안 업데이트 → 설치 폴더 `GachaNote.exe` 단독 존재·`HKCU\...\Run` 경로 갱신·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 `GachaNote`(항목 1개)·바로 가기·설정 토글·로그인 딥링크 확인
   - [ ] 후속(P4, 선택): `R143-REV-001` 관리자 권한 실행 상태에서 자동 실행을 켠 경우 `auto-launch` `Dynamic` 모드가 `HKLM\...\Run`에 등록해 비승격 `HKCU` 복구 대상에서 제외됨(토글 끄기→켜기로 해소)

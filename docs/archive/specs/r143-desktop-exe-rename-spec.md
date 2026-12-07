@@ -2,7 +2,7 @@
 
 > 작성: Claude Opus (`High`), Chief Architect(Step 1), 2026-12-07. 구현은 Step 2 Maker, 리뷰는 명세 작성자와 다른 모델(Step 3)이 맡음(`collaboration.md` §2.1 5항).
 > 근거 조사: 설치본 `0.6.7` 레지스트리·버전 리소스 조사(handoff 예약·보류·안건 표 `R143` 행), 잠금 버전 소스 확인 — `@tauri-apps/cli` 2.12.1 NSIS 템플릿, `tauri-utils` 2.10.1(`mainBinaryName`), `tauri-plugin-autostart` 2.7.0·`auto-launch` 0.6.1(Windows), `tauri-plugin-updater` 2.14.1, `tauri-plugin-single-instance` 2.5.3.
-> 관련 파일: [`src-tauri/tauri.conf.json`](../src-tauri/tauri.conf.json), [`src-tauri/Cargo.toml`](../src-tauri/Cargo.toml), [`src-tauri/src/lib.rs`](../src-tauri/src/lib.rs), [`src/components/settings/desktop-autostart-card.tsx`](../src/components/settings/desktop-autostart-card.tsx), [`docs/desktop-release.md`](desktop-release.md).
+> 관련 파일: [`src-tauri/tauri.conf.json`](../../../src-tauri/tauri.conf.json), [`src-tauri/Cargo.toml`](../../../src-tauri/Cargo.toml), [`src-tauri/src/lib.rs`](../../../src-tauri/src/lib.rs), [`src/components/settings/desktop-autostart-card.tsx`](../../../src/components/settings/desktop-autostart-card.tsx), [`docs/desktop-release.md`](../../desktop-release.md).
 
 ---
 
