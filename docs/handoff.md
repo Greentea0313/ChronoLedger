@@ -13,12 +13,21 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수)*
+#### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 게스트 접속을 익명으로 자체 집계하는 방식(집계 단위·익명 쓰기 RPC·남용 방지·표시 위치)의 명세와 인수 기준을 확정함 | `⏳ 명세 대기` |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 확정 명세로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+| **1** | `✅ DONE (2026-12-07, 명세 확정)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 게스트 접속을 익명으로 자체 집계하는 방식(집계 단위·익명 쓰기 RPC·남용 방지·표시 위치)의 명세와 인수 기준을 확정함 | [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) 확정 (`U1`~`U4`, `G1`~`G9`, `139-1`~`139-9`, `src/**`·`sql/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) §3~§6 근거로 `r139-guest-login-visit-ratio`(🐳, `R138`과 수정 파일 교집합 0건 병행 가능) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step 1~4(`GPT Codex` SQL·RPC·Cron·Types 🐳 → `Gemini 4 Hydrogen Medium` 클라이언트 동기화·`/admin/stats` UI → `Claude Opus High` 🐳 통합 리뷰·병합 → 사용자 운영 DB·배포·확인) 등록 후 이 `SPEC_NEEDED` 기록을 `handoff-archive.md`로 이관함 | `R139` 병행 Run 등록 대기 |
+
+##### 📝 `R139` Chief Architect 명세 확정 요약 (2026-12-07, Gemini 4 Carbon `High`)
+
+- **확정 문서**: [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) (`R139`, 🐳 로컬 DB 게이트 필수, `R138` `weekly-schedule-list.tsx`와 파일 충돌 0건 병행 가능, 병합 시 데스크톱 릴리스 대상)
+- **핵심 결정 (`U1`~`U4` · `G1`~`G9`)**:
+  - `U1` (집계 범위): 외부 도구·쿠키 없이 `/dashboard/**`(`DashboardLayout`) 게스트 모드 진입자만 자체 집계해 로그인 활성도(`R135`)와 1:1 비교하고 정적 공개 페이지(`/`, `/games/**`) 검색봇 오염을 원천 차단함.
+  - `U2` (고유 기기 단위 및 로그인 전환 이중 집계 제거): KST 고유 익명 기기 수(오늘·7일·30일)로 집계하며, 같은 기기에서 로그인 시 `record_user_client_platform` 2인자 확장으로 해당 기기의 `guest_client_visits` 해시 행을 즉시 `DELETE`하고 로컬 토큰을 지움(`user_id`와는 일절 연결하지 않음).
+  - `U3` (보안·남용 방어·`90일` 보관): 도메인 분리 `SHA-256` 해시만 저장(원문 IP·UA 미저장) + 봇/자동화 UA 무음 차단 + 일시 IP 해시 기반 동일 회선 하루 최대 `20대` 신규 등록 제한(전역 일일 `5,000건` 서킷 브레이커 병행) + `purge_expired_guest_visits(90)` 및 `pg_cron` 일일 정리 잡으로 `90일` 경과 익명 행·전일 버킷 자동 파기.
+  - `U4` (`/admin/stats` 표시): 오늘(1일)·최근 7일·최근 30일 `[게스트 vs 로그인 활성 유저]` 인원·비율 2색 누적 막대 카드 + 최근 30일 게스트 접속 수단(`web`·`desktop`·`mobile_pwa`) 분포 표시(구버전 RPC 하위 호환 배너 포함).
 
 ##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
 
@@ -50,7 +59,7 @@
 | **2** | `⏳ WAITING` | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
 | **3** | `⏳ WAITING` | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-> **`R138` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R138` Step 1 구현·테스트를 진행함(`R139` `SPEC_NEEDED`는 `Gemini 4 Carbon High`로 별도 진행).
+> **다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 에서 위 `R139` `SPEC_NEEDED` 순서 2(`r139-guest-login-visit-ratio` 🐳 병행 Run 등록 → Step 1 `GPT Codex` 배정) 및 `R138` Step 1(`weekly-schedule-list.tsx` 구현, 두 과제 간 파일 충돌 0건)을 순서대로 진행함.
 
 #### 📐 `R137` 확정 지출의 픽업 연결 사후 수정 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
