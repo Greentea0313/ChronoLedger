@@ -10,7 +10,7 @@
                                 "Step 4 (User): Apply MIGRATION_R139_GUEST_VISIT_STATS.sql on production DB, deploy via release.bat, and verify guest visit ratio in /admin/stats."
                             ],
     "base_sha":  "f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4",
-    "target_sha":  null,
+    "target_sha":  "00e57617b7f9f0292c89059ff0f3205fc842ae71",
     "branch":  "collab/r139-guest-login-visit-ratio",
     "worktree_path":  ".worktrees/r139-guest-login-visit-ratio",
     "max_iterations":  3,
