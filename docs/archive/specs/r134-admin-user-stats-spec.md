@@ -1,7 +1,7 @@
 # R134 관리자 페이지 유저 통계(`/admin/stats`) 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-06. `📐 SPEC_NEEDED`(관리자 페이지 유저 통계 추가) 산출물임. 명세·프라이버시 경계·`SECURITY DEFINER` RPC 규격·인수 기준만 담으며 `src/**`·`sql/**` 구현 파일은 수정하지 않음. Run 등록·격리 워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 관련 문서: [`docs/handoff.md`](../handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수)」, [`sql/SCHEMA.sql`](../../sql/SCHEMA.sql), [`src/app/admin/layout.tsx`](../../src/app/admin/layout.tsx), [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md), [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md).
+> 관련 문서: [`docs/handoff.md`](../../handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수)」, [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`src/app/admin/layout.tsx`](../../../src/app/admin/layout.tsx), [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md), [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md).
 
 ## 0. 범위와 목표
 

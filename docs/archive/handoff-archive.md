@@ -17,8 +17,8 @@
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
 | `R96` | 완료 · 운영 배포 1~5단계 완료 | 운영 DB 마이그레이션·Edge Function·시크릿·`R96-REV-07` 웹훅 설정(`set_push_webhook_config`)·`NEXT_PUBLIC_VAPID_PUBLIC_KEY` 적용 완료, Windows Chrome·안드로이드 실기기 수신 확인(`SENT`, 2026-11-25). 안드로이드 상태 표시줄 흰 사각형은 투명 배지 `badge-96.png`로 `main` 직접 수정함(배포 후 재확인 필요) | `docs/archive/to-do-archive.md` R96, [`docs/push-notification-research.md`](push-notification-research.md) §11.5 |
-| `R110` | **완료 · 최신 릴리스 `desktop-v0.4.0`(2026-11-30, `R119` 트레이 포함)** | Tauri 데스크톱 앱 자동 업데이트(GitHub Releases·서명). Run `r110-desktop-auto-update` 마감. `0.2.2`(아이콘)에 이어 `0.3.0`(`R113`~`R117` 포함), `0.3.1`(기본 창 16:9 1600×900·최소 960×540), `0.4.0`(`R119` 시스템 트레이·OS 알림) 릴리스 완료(사용자 확인) | 보관 문서 「이전 Run 기록 (완료): `r110-desktop-auto-update`」 절, [`docs/archive/r110-desktop-auto-update-spec.md`](archive/r110-desktop-auto-update-spec.md) §4 |
-| `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](archive/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
+| `R110` | **완료 · 최신 릴리스 `desktop-v0.4.0`(2026-11-30, `R119` 트레이 포함)** | Tauri 데스크톱 앱 자동 업데이트(GitHub Releases·서명). Run `r110-desktop-auto-update` 마감. `0.2.2`(아이콘)에 이어 `0.3.0`(`R113`~`R117` 포함), `0.3.1`(기본 창 16:9 1600×900·최소 960×540), `0.4.0`(`R119` 시스템 트레이·OS 알림) 릴리스 완료(사용자 확인) | 보관 문서 「이전 Run 기록 (완료): `r110-desktop-auto-update`」 절, [`docs/archive/r110-desktop-auto-update-spec.md`](specs/r110-desktop-auto-update-spec.md) §4 |
+| `T1`~`T4` | **완료·종료** (`t1-t4-desktop-and-followups` `main` 병합 `5e63007`, `t4-rust-build-and-lock` `main` 병합 `2829bb7`, `R110` 자동 업데이트 `main` 병합 `a83503a`) | Windows Tauri 데스크톱 통합(PKCE 단일 콜백·딥링크·`single-instance`) 병합, Rust 빌드·`Cargo.lock` 갱신, 운영 DB·Redirect URL 등록, 사용자 Windows 실기기 확인(로그인 복귀·`single-instance`·캘린더·결제) 모두 2026-11-26까지 완료함. 남은 일 없음 | [`docs/archive/t1-t4-desktop-and-followups-spec.md`](specs/t1-t4-desktop-and-followups-spec.md) §4, 기록 상세는 `docs/archive/handoff-archive.md`, `docs/archive/to-do-archive.md` |
 
 ### 🗂️ 직전 완료 Run 이관: `r133-public-landing-page` *(`R133` 공개 랜딩 페이지 `/`)*
 
@@ -49,10 +49,10 @@
 ### 🗂️ 직전 완료 Run 이관: `r129-user-game-sort-order` *(`R129` 내 구독 게임 정렬 순서 DB 영구 저장)*
 
 - **워크트리·브랜치**: `.worktrees/r129-user-game-sort-order`, `collab/r129-user-game-sort-order` *(매니페스트 `artifacts/r129-user-game-sort-order/run.json`)*
-- **명세**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
+- **명세**: [`docs/r129-user-game-sort-order-spec.md`](specs/r129-user-game-sort-order-spec.md) §2~§5(`129-1`~`129-9`).
 - **리뷰 범위**: Base `a719a490ddb6af3138369219b9dc75967399dd2a` ↔ Step 1 `323ee1767499ffdc4e418524e7e161ef119bab85` ↔ Step 2 `7abceb017aef595e636a63467d49fe1dcb4c7070`.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R129_USER_GAME_SORT_ORDER.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`). 🐳 **Docker Desktop 필요**(Step 1·3).
-- **병행·후속 Run**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 완료 — 비충돌 1차 `R130-A`는 병행 Run으로 진행하고, 겹치는 2개 화면(`games`·`expenses`) `R130-B`는 `R129`·`R130-A` `main` 병합 후 착수함.
+- **병행·후속 Run**: [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) 확정 완료 — 비충돌 1차 `R130-A`는 병행 Run으로 진행하고, 겹치는 2개 화면(`games`·`expenses`) `R130-B`는 `R129`·`R130-A` `main` 병합 후 착수함.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -92,7 +92,7 @@
 ### 🗂️ 직전 완료 Run 이관: `r131-wallet-delta-addition` *(`R131` 스토어 지갑 `+N` 포인트·잔액 추가)*
 
 - **워크트리·브랜치**: `.worktrees/r131-wallet-delta-addition`, `collab/r131-wallet-delta-addition` *(매니페스트 `artifacts/r131-wallet-delta-addition/run.json`)*
-- **명세**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2(DB·RPC)·§3(UI)·§4(인수 기준 131-1~131-6)·§5(모델 배정). 결정 `U1`~`U4`(3개 지갑 공통·총자산 비차감, 2단 탭·양수 전용, `MANUAL_ADD` 원장 분리, 포인트·지갑 도메인 소유 규칙)는 명세를 따름.
+- **명세**: [`docs/r131-wallet-delta-addition-spec.md`](specs/r131-wallet-delta-addition-spec.md) §2(DB·RPC)·§3(UI)·§4(인수 기준 131-1~131-6)·§5(모델 배정). 결정 `U1`~`U4`(3개 지갑 공통·총자산 비차감, 2단 탭·양수 전용, `MANUAL_ADD` 원장 분리, 포인트·지갑 도메인 소유 규칙)는 명세를 따름.
 - **리뷰 범위**: Base `4d3761a72bbcbe9a5751458464e807c87bce74b0` ↔ Step 1 `c85d5eac634f00a7166da7b65d417825b6e8ec2f` ↔ Step 2 `841f5da991b84be4ff8da8f12dec742f43babf72`. Step 1·2 Target을 합쳐 Step 3에서 통합 리뷰함.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R131_WALLET_ADD_BALANCE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3). 결제·환불 RPC·`payment-calculations.ts` 변경 금지.
 
@@ -131,7 +131,7 @@
 ### 🗂️ 직전 완료 Run 이관: `r132b-release-bat-web-deploy` *(`R132-B` `release.bat` 웹·데스크톱 동시 배포)*
 
 - **워크트리·브랜치**: `.worktrees/r132b-release-bat-web-deploy`, `collab/r132b-release-bat-web-deploy` *(매니페스트 `artifacts/r132b-release-bat-web-deploy/run.json`)*
-- **명세**: [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
+- **명세**: [`docs/r132-web-release-branch-spec.md`](specs/r132-web-release-branch-spec.md) §4(`release.bat` 배포 흐름·수용 기준 1~6).
 - **리뷰 범위**: Base `1de7afa1141ca3c5922226f9890f2c0686d9c8a6` ↔ Step 1 `72ead2b746b559925b1efccc170bc3fe0ba4e836`. DB·외부 패키지·`src/**` 변경 없음(🐳 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -158,7 +158,7 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 질문 카드 2건(U2 `release.bat`가 웹·데스크톱 함께 배포, U3 고지 `🚀 배포 필요(웹·데스크톱)` 통합)으로 명세 [`docs/r132-web-release-branch-spec.md`](r132-web-release-branch-spec.md) 확정(결정 커밋 `8f219af`). 규칙·문서 갱신: `CLAUDE.md`·`AGENTS.md`·`handoff`·`chronoledger-docs-closeout` 스킬·`docs/desktop-release.md` §1.1·§2(2.1 `release` 규칙·2.2 Preview·2.3 첫 설정)·`docs/architecture.md`·`docs/known-pitfalls.md` #58~60 | CI에 `release` 미추가(D5). `release.bat` 변경은 후속 `R132-B`(명세 §4) |
+| **1** | **`✅ DONE (2026-12-05, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` / Gemini 4 Neon `High`)* | `Chief Architect (규칙·문서만, src/** 수정 금지)` | 질문 카드 2건(U2 `release.bat`가 웹·데스크톱 함께 배포, U3 고지 `🚀 배포 필요(웹·데스크톱)` 통합)으로 명세 [`docs/r132-web-release-branch-spec.md`](specs/r132-web-release-branch-spec.md) 확정(결정 커밋 `8f219af`). 규칙·문서 갱신: `CLAUDE.md`·`AGENTS.md`·`handoff`·`chronoledger-docs-closeout` 스킬·`docs/desktop-release.md` §1.1·§2(2.1 `release` 규칙·2.2 Preview·2.3 첫 설정)·`docs/architecture.md`·`docs/known-pitfalls.md` #58~60 | CI에 `release` 미추가(D5). `release.bat` 변경은 후속 `R132-B`(명세 §4) |
 | **2** | **`✅ DONE (2026-12-05, Run r132b-release-bat-web-deploy 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 명세 §4로 Run `R132-B`(`release.bat`가 `main` push → `main:release` → 태그 순서로 배포, fast-forward 거부 시 태그 중단, `-DryRun` 안내) 등록·Maker/Reviewer 배정 | `r132b-release-bat-web-deploy` 등록 완료 (Maker: Gemini 4 Hydrogen `Medium`, Reviewer: Claude Opus `High`) |
 | **3** | **`✅ DONE (2026-12-05, 사용자 설정·확인)`** | **사용자** | `Cloudflare·Supabase 설정 (1회)` | `release` 생성(원격 `main`·`release` 모두 `dd72e3c`)·프로덕션 분기 `release` 변경(사용자). 다음 `main` push(`f5b7c79`)가 Preview로만 배포되고 Production은 `dd72e3c` 유지됨(사용자 화면). Opus가 `https://main.gacha-note.pages.dev` 점검: `x-robots-tag: noindex`, canonical이 운영 주소(`https://gacha-note.pages.dev/...`), Preview JS에 VAPID 키 포함(값 미출력 비교) | Supabase Redirect URL(Preview 로그인)은 필요할 때만 추가 |
 
@@ -174,7 +174,7 @@
 ### 🗂️ 직전 완료 Run 이관: `r130b-games-expenses-ui-unification` *(`R130-B` `games`·`expenses` 커스텀 UI 통일·`R129` 후속·전역 위젯 가드, `R130` 최종 마감)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **완료, `main` 병합 `01c0c37` (2026-12-02)**
 
 - **워크트리·브랜치**: `.worktrees/r130b-games-expenses-ui-unification`, `collab/r130b-games-expenses-ui-unification` *(매니페스트 `artifacts/r130b-games-expenses-ui-unification/run.json`)*
-- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3.2·§4(`130B-1`~`130B-4`)·§5.2.
+- **명세**: [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) §3.2·§4(`130B-1`~`130B-4`)·§5.2.
 - **리뷰 범위**: Base `7b884dc14aa051d937be94df69f121c1afad59cc` ↔ Step 1 Target `bac4392ed2100e0c3df809f175c447c44a8659d8`. DB·외부 패키지 변경 없음(🐳 불필요).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -203,12 +203,12 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-03)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 스토어 지갑 단순 `+N` 포인트·잔액 추가 스키마·원장/RPC·모드 전환 UI·내역 배지 구분 및 Step별 인수 기준을 명세함 (`origin/main` `R130-B`·`0.5.7` 병합 동기화 포함) | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) 확정 (`U1`~`U4`, `131-1`~`131-6`, `src/**`·`sql/**` 미수정) |
-| **2** | **`✅ DONE (2026-12-03, Run 등록: Claude Sonnet `Medium` 대체)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) §2~§5 근거로 `r131-wallet-delta-addition`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·RPC·타입 🐳 → Step 2 `Gemini 4 Neon High` 지갑 위젯·내역 모달·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 DB·배포·릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | ✅ Run `r131-wallet-delta-addition` 등록 완료 |
+| **1** | `✅ DONE (2026-12-03)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 스토어 지갑 단순 `+N` 포인트·잔액 추가 스키마·원장/RPC·모드 전환 UI·내역 배지 구분 및 Step별 인수 기준을 명세함 (`origin/main` `R130-B`·`0.5.7` 병합 동기화 포함) | [`docs/r131-wallet-delta-addition-spec.md`](specs/r131-wallet-delta-addition-spec.md) 확정 (`U1`~`U4`, `131-1`~`131-6`, `src/**`·`sql/**` 미수정) |
+| **2** | **`✅ DONE (2026-12-03, Run 등록: Claude Sonnet `Medium` 대체)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r131-wallet-delta-addition-spec.md`](specs/r131-wallet-delta-addition-spec.md) §2~§5 근거로 `r131-wallet-delta-addition`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·RPC·타입 🐳 → Step 2 `Gemini 4 Neon High` 지갑 위젯·내역 모달·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 DB·배포·릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | ✅ Run `r131-wallet-delta-addition` 등록 완료 |
 
 #### 📝 `R131` Chief Architect 명세 확정 요약 (2026-12-03, Gemini 4 Carbon `High`)
 
-- **확정 문서**: [`docs/r131-wallet-delta-addition-spec.md`](r131-wallet-delta-addition-spec.md) (`R131`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
+- **확정 문서**: [`docs/r131-wallet-delta-addition-spec.md`](specs/r131-wallet-delta-addition-spec.md) (`R131`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
 - **핵심 결정**:
   - `U1` (3개 지갑 공통·총자산 비차감): `GOOGLE_PLAY`(`P`)·`GALAXY_STORE`(`P`)·`NAVER_PAY`(`원`) 공통으로 `+N` 추가를 지원하며 `user_finances.total_asset`은 차감하지 않음.
   - `U2` (2단 모드 탭·양수 전용): `포인트/잔액 추가` [기본 탭, `>= 1` 정수 + 추가 후 잔액 미리보기] ↔ `목표 잔액 맞추기` [보조 탭, 기존 `adjust_wallet_balance` 보존]. 미적용 RPC(`PGRST202`/`42883`) 시 Lost Update 방지를 위해 `adjust_wallet_balance` 임의 폴백 없이 안내 메시지 노출.
@@ -229,7 +229,7 @@
 ### 🗂️ 완료 Run 기록: `r130a-custom-ui-foundation-and-modals` *(`R130-A` 공용 UI 프리미티브·모달·위젯·관리자 폼 통일 개편)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` · **완료, `main` 병합 `06f9f5d` (2026-12-02)**
 
 - **워크트리·브랜치**: `.worktrees/r130a-custom-ui-foundation-and-modals`, `collab/r130a-custom-ui-foundation-and-modals` *(매니페스트 `artifacts/r130a-custom-ui-foundation-and-modals/run.json`)*
-- **명세**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §2~§5(`130A-1`~`130A-7`). DB·외부 패키지 변경 없음(🐳 불필요).
+- **명세**: [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) §2~§5(`130A-1`~`130A-7`). DB·외부 패키지 변경 없음(🐳 불필요).
 - **리뷰 범위**: Base `d6f7c3de29e0f8cedbdafc8c98a69559948c6fa6` ↔ Step 1 `fb60345433af8dacca94cdf9de3b485eabf7003d` ↔ Step 2 `5bcbb79ead3a8d1fad05fd32629e4b6592b50e8f` ↔ Step 3 `73e2d43faabb797a98f608eca16dc044faa509c4`.
 - **`R129` 비충돌 경계 (`130A-1`)**: `game-order-storage*.ts`, `game-onboarding-modal*.tsx`, `dashboard/games/page*.tsx`, `dashboard/page*.tsx`, `dashboard/characters/page*.tsx`, `dashboard/expenses/page*.tsx` 수정 금지(`R130-B`에서 처리).
 
@@ -299,7 +299,7 @@
 - **Worktree 경로**: `.worktrees/r128-simulation-payment-roundtrip` (브랜치 `collab/r128-simulation-payment-roundtrip`, 매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)
 - **Base / Target**: `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` *(산출물 `37225e8`, `main` 병합 `75750fa`)*
 - **후속 Run**: `r128-p4-followups`(`main` 직접) — Base `a0fa679` ↔ Target `5848c68`(GPT Codex), 리뷰 clean(Claude Opus), `R128-REV-001·002` 해소.
-- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md). Step 기록 상세는 `docs/archive/handoff-archive.md`로 옮김.
+- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md). Step 기록 상세는 `docs/archive/handoff-archive.md`로 옮김.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -318,12 +318,12 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) 확정 (`U1`~`U4`, `130A-1`~`7`·`130B-1`~`4`, `src/**` 미수정) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) §3~§5 근거로 `R129`와 파일 충돌이 0건인 1차 병행 Run `r130a-custom-ui-foundation-and-modals` 격리 워크트리(`New-CollaborationRun.ps1`) 및 Step 1~4(`Gemini 4 Neon High` 프리미티브 → `Gemini 4 Hydrogen Medium` 모달·위젯 → `Claude Sonnet Medium` admin·건의 폼 → `Claude Opus High` 리뷰·병합)를 등록하고, 2차 `R130-B`(`games`·`expenses`, `R129`·`R130-A` 병합 후 착수)를 예약 요약표에 기재한 뒤 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R130-A` 병행 Run 등록 대기 |
+| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`(웹 기본 CSS/UI 통일 개편)의 범위·단계 분할·컴포넌트 교체 방식 및 `R129`와의 파일 비충돌 병행/후속 Run 구성을 명세함 | [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) 확정 (`U1`~`U4`, `130A-1`~`7`·`130B-1`~`4`, `src/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) §3~§5 근거로 `R129`와 파일 충돌이 0건인 1차 병행 Run `r130a-custom-ui-foundation-and-modals` 격리 워크트리(`New-CollaborationRun.ps1`) 및 Step 1~4(`Gemini 4 Neon High` 프리미티브 → `Gemini 4 Hydrogen Medium` 모달·위젯 → `Claude Sonnet Medium` admin·건의 폼 → `Claude Opus High` 리뷰·병합)를 등록하고, 2차 `R130-B`(`games`·`expenses`, `R129`·`R130-A` 병합 후 착수)를 예약 요약표에 기재한 뒤 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | `R130-A` 병행 Run 등록 대기 |
 
 #### 📝 `R130` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
 
-- **확정 문서**: [`docs/r130-custom-ui-unification-spec.md`](r130-custom-ui-unification-spec.md) (`R130-A` 비충돌 병행 Run + `R130-B` 후속 Run, DB·외부 패키지 변경 없음, 각 병합 시 데스크톱 릴리스 대상)
+- **확정 문서**: [`docs/r130-custom-ui-unification-spec.md`](specs/r130-custom-ui-unification-spec.md) (`R130-A` 비충돌 병행 Run + `R130-B` 후속 Run, DB·외부 패키지 변경 없음, 각 병합 시 데스크톱 릴리스 대상)
 - **핵심 결정**:
   - `U1` (2단계 병행·후속 분할): `R129`와 겹치는 파일이 `games/page.tsx`·`expenses/page.tsx` 단 2개뿐임을 실측해, 비충돌 공용 UI+14개 화면·모달(`R130-A`)을 먼저 병행 진행하고 `R129`·`R130-A` 병합 직후 나머지 2개 화면+전역 위젯 0건 회귀 테스트(`R130-B`)로 마감함.
   - `U2` (`<select>` 42건): 열림 목록까지 가챠노트 커스텀 팝오버(`CustomSelect`)로 전면 교체해 OS 기본 `<option>` 메뉴를 제거함(빈 값 `""` 지원, 키보드 탐색, 기존 Vitest 호환 브리지 포함).
@@ -352,12 +352,12 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 아래 `요구사항 접수 기록`의 구독 게임 정렬 순서 DB 저장 스키마·RLS/RPC·기존 `localStorage` 이관·다른 화면 적용 범위 및 수용 기준을 명세함 | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) 확정 (`U1`~`U3`·`A1`, `129-1`~`129-9`, `src/**`·`sql/**` 미수정) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) §4·§5 근거로 `r129-user-game-sort-order`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·타입 🐳 → Step 2 `Gemini 4 Hydrogen Medium` 공용 헬퍼·4개 화면·온보딩·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 적용·데스크톱 릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | Run 등록 대기 |
+| **1** | `✅ DONE (2026-12-02)` | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·sql/** 수정 금지)` | 아래 `요구사항 접수 기록`의 구독 게임 정렬 순서 DB 저장 스키마·RLS/RPC·기존 `localStorage` 이관·다른 화면 적용 범위 및 수용 기준을 명세함 | [`docs/r129-user-game-sort-order-spec.md`](specs/r129-user-game-sort-order-spec.md) 확정 (`U1`~`U3`·`A1`, `129-1`~`129-9`, `src/**`·`sql/**` 미수정) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | [`docs/r129-user-game-sort-order-spec.md`](specs/r129-user-game-sort-order-spec.md) §4·§5 근거로 `r129-user-game-sort-order`(🐳) 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Step별 모델 배정(Step 1 `GPT Codex` SQL·타입 🐳 → Step 2 `Gemini 4 Hydrogen Medium` 공용 헬퍼·4개 화면·온보딩·테스트 → Step 3 `Claude Opus High` 🐳 통합 리뷰·병합 → Step 4 사용자 운영 적용·데스크톱 릴리스)을 등록하고 이 `SPEC_NEEDED` 절을 `handoff-archive.md`로 이관함 | Run 등록 대기 |
 
 #### 📝 `R129` Chief Architect 명세 확정 요약 (2026-12-02, Gemini 4 Carbon `High`)
 
-- **확정 문서**: [`docs/r129-user-game-sort-order-spec.md`](r129-user-game-sort-order-spec.md) (`R129`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
+- **확정 문서**: [`docs/r129-user-game-sort-order-spec.md`](specs/r129-user-game-sort-order-spec.md) (`R129`, 🐳 로컬 DB 게이트 필수, 병합 시 데스크톱 릴리스 대상)
 - **핵심 결정**:
   - `U1` (적용 화면 4곳 통일): `/dashboard/games`(카드·이동), `/dashboard`(달력 필터 드롭다운·타일 아이콘), `/dashboard/characters`(구독 게임 가로 막대), `/dashboard/expenses`(게임별 월 예산 목록 — `budget-calculations.ts` 무변경).
   - `U2` (1회 자동 이관·캐시 병행): 구독 게임 전원 `sort_order IS NULL`이고 `localStorage`에 유효 순서가 있을 때만 1회 `reorder_user_games`로 백그라운드 이관함. 1건이라도 `sort_order IS NOT NULL`이면 DB 순서로 로컬 캐시를 갱신함(로그아웃 시 로컬 정리 유지).
@@ -380,7 +380,7 @@
 #### 🧩 Run: `r128-simulation-payment-roundtrip` *(`R128` 봇 결제 확정·환불 원장 왕복 확장)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-01 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r128-simulation-payment-roundtrip`, `collab/r128-simulation-payment-roundtrip` *(매니페스트 `artifacts/r128-simulation-payment-roundtrip/run.json`)*
-- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2~§4(`128-1`~`128-8`). `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 수정 불필요·금지함.
+- **명세**: [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md) §2~§4(`128-1`~`128-8`). `src/**`·`sql/**`·`src-tauri/**`·`.github/**` 수정 불필요·금지함.
 - **리뷰 범위**: Base `ff34bfee07dce5b778a1aec801ec70119d434739` ↔ Step 1 Target `4b9dcb19c033d4d58292ac60a0131deccebb9d7c` ↔ Step 2 Target SHA*(완료 시 기록)*.
 - **DB 변경**: 없음(🐳 Docker 불필요).
 
@@ -412,7 +412,7 @@
 
 - **작업 위치**: `main` 직접 *(사유: 주 작업 트리에 다른 세션의 커밋 전 변경 `src/components/calendar/*`·`docs/progress.md`가 있어 `New-CollaborationRun.ps1`이 거부함 — 사용자가 `main` 등록을 선택, 2026-12-01)*. `run.json` 없음. Maker는 허용 파일만 스테이징·커밋하고 다른 변경은 건드리지 않음.
 - **리뷰 범위**: Base `a0fa679db94414cd787782765eb378fac7c5e41f` ↔ Target *(Step 1 완료 시 기록)*.
-- **근거**: [`artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json`](../artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json) `R128-REV-001`·`002`, 명세 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §2.4·§2.5. DB 변경 없음(🐳 불필요).
+- **근거**: [`artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json`](../artifacts/r128-simulation-payment-roundtrip/iteration-01/review.json) `R128-REV-001`·`002`, 명세 [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md) §2.4·§2.5. DB 변경 없음(🐳 불필요).
 - **수용 기준**: ① `finally`의 `refund_expense_payment`·`cancel_planned_expense` 결과에 `error`가 있으면 던지지 않고 `step=payment_cleanup status=failed reason=<sanitizeReason 결과>` 경고를 남김(원래 예외·`signOut` 흐름 불변) ② 정리 성공 시 기존처럼 조용히 진행 ③ 허용 RPC 테스트가 코드 안 `.rpc(` 개수와 이름을 직접 쓴 호출 개수가 같은지 확인해 변수 이름 호출을 실패로 잡음 ④ 두 동작 각각 Vitest 추가 ⑤ `tsc`·`lint`·Vitest·`next build` 통과, `src`·`sql`·`src-tauri`·`.github` 변경 0건.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -443,7 +443,7 @@
 - **Run ID**: `r127-usage-simulation-bot` **(완료, `main` 병합 `817f2e7`, Step 3 수동 실행 확인 2026-12-01)** · **Orchestrator·Maker**: Gemini 4 Hydrogen `Medium` · **Reviewer**: Claude Opus `High`
 - **Worktree 경로**: `.worktrees/r127-usage-simulation-bot` (브랜치 `collab/r127-usage-simulation-bot`, 매니페스트 `artifacts/r127-usage-simulation-bot/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `838cdd20b7392e3b4e9caafd7b5401fb0a9cf7cb` ↔ `2d8da7216e36fbc98ce5fdbadef26452a5e3e1fd` *(Step 2 산출물 `01a6c70`, `main` 병합 `817f2e7`, 후속 수정 `7c58eb3`)*
-- **명세**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -462,37 +462,37 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) §3·§4 근거로 Run `r128-simulation-payment-roundtrip` 등록·격리 워크트리 생성·Step별 모델 배정(`Step 1 GPT Codex` → `Step 2 Claude Opus High`, `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/**·scripts/** 수정 금지)` | 아래 `요구사항 접수 기록`의 봇 결제·환불 왕복 확장 범위를 사용자 질문 카드로 결정하고, 원장·포인트·`expenses` 무결성 경계와 구현 명세(`R128` 등) 및 모델 배정 권고를 확정함 | [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md) §3·§4 근거로 Run `r128-simulation-payment-roundtrip` 등록·격리 워크트리 생성·Step별 모델 배정(`Step 1 GPT Codex` → `Step 2 Claude Opus High`, `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
 
 #### 📝 `R128` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r128-simulation-payment-roundtrip-spec.md`](r128-simulation-payment-roundtrip-spec.md) 확정 및 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 상단 개정 포인터 추가(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
+- **산출물**: 신규 [`docs/r128-simulation-payment-roundtrip-spec.md`](specs/r128-simulation-payment-roundtrip-spec.md) 확정 및 [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) 상단 개정 포인터 추가(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
 - **확정 결정(`U1`~`U4`)**: ① 전체 원장 왕복(`PLANNED` 생성 → `process_expense_payment` 내 지갑 자산 차감 `-1,000원`·구글플레이 포인트 `+10P` 적립·`CONFIRMED` 단언 → 즉시 `refund_expense_payment`로 `CANCELLED`/`PAYMENT_REFUND` 및 총자산·포인트 전후 일치 `before === after` 단언) ② `R123` 홍보용 더미 데이터 공유 계정 보호(`user_finances` 기존 행 존재 시 `set_user_finance_settings` 미호출로 기존 자산·예산 무손상 보존, `title = "[SIM-BOT] payment-check"` + `memo = "[SIM-BOT] roundtrip"` 이중 일치 행만 복구 대상으로 격리) ③ `pre_cleanup` 및 `finally` 이중 자동 복구(`CONFIRMED` 자동 환불·`PLANNED` 자동 취소) ④ 허용 4종 RPC 화이트리스트(`set_user_finance_settings`·`process_expense_payment`·`refund_expense_payment`·`cancel_planned_expense`) 불변식 개정 및 `R127-REV-002` 실패 콘솔 로그 정화 동시 반영.
 - **권장 Run 구성**: `r128-simulation-payment-roundtrip`(DB 변경 없음·🐳 불필요) — Step 1 Maker `GPT Codex`(Fallback: `Gemini 4 Neon High` / `Claude Opus High`) → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)`(Fallback: `Gemini 4 Carbon High`) → Step 3 사용자 수동 실행 1회 확인.
 
 #### 📝 요구사항 접수 기록 (2026-12-01, Gemini 4 Hydrogen `Medium`)
 
 1. **요청 이해**: 기존 실사용 시뮬레이션 봇(`R127`, 현재 `personal_memos`·`user_favorite_schedules` 왕복만 수행)에 **결제 확정 및 환불 왕복**을 추가하고 싶음.
-2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 금전·원장·포인트·`expenses` 금액/상태 전이 및 `SECURITY DEFINER` RPC(`process_expense_payment`, `refund_expense_payment`) 경계 설계, ② 기존 승인 명세 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`(모든 `SECURITY DEFINER` RPC 호출 및 `expenses` 쓰기 금지) 개정 및 열린 제품 결정 포함.
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2·§2.1): ① 금전·원장·포인트·`expenses` 금액/상태 전이 및 `SECURITY DEFINER` RPC(`process_expense_payment`, `refund_expense_payment`) 경계 설계, ② 기존 승인 명세 [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`(모든 `SECURITY DEFINER` RPC 호출 및 `expenses` 쓰기 금지) 개정 및 열린 제품 결정 포함.
 3. **열린 질문 (Carbon이 사용자 질문 카드로 결정)**:
    - **계정 분리 vs 더미 계정 공유**: `expenses`는 물리 삭제가 금지되어 환불 후에도 `CANCELLED` 행과 포인트 원장 이력이 남을 수 있음 — 홍보용 더미 CSV 계정과 분리해 전용 봇 계정을 쓸지 여부.
    - **결제 수단 및 자산·포인트 영향**: `WALLET`(`deduct_from_asset = false`)으로 총자산 변동을 막을지, 또는 `deduct_from_asset = true` / 스토어 포인트 적립·환불 회수까지 검증할지.
    - **결제 대상 지출 및 정리 규칙**: 봇이 매 실행마다 `PLANNED` 1건을 생성 → `process_expense_payment` → `refund_expense_payment`로 `CANCELLED` 마감할지(이때 `127-5` 정적 불변식 개정 필요), 월간 리포트/예산 집계에 미치는 영향은 없는지.
    - **결제 후 환불 실패 시 복구**: 중간 실패 시 `finally` 환불 재시도 및 실패 알림 정책.
-4. **관련 문서·코드**: [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, `sql/SCHEMA.sql` (`process_expense_payment`, `refund_expense_payment`, `expenses` RLS).
+4. **관련 문서·코드**: [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) §1 `U1` · §2.6 `B6`, `scripts/ops/usage-simulation-core.mjs`, `scripts/ops/usage-simulation.test.ts`, `sql/SCHEMA.sql` (`process_expense_payment`, `refund_expense_payment`, `expenses` RLS).
 
 ### 📐 완료된 설계 이관 기록: `R127` 실사용 시뮬레이션 봇 (`SPEC_NEEDED`, 2026-12-01 이관)
 
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 확정 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) §3·§4 근거로 Run `r127-usage-simulation-bot` 등록·격리 워크트리 생성·Step별 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+| **1** | **`✅ DONE (2026-12-01, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (No Direct src/**)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 실사용 시뮬레이션 봇(GitHub Actions 예약 워크플로)의 명세·보안 경계·단계별 인수 기준·모델 배정 권고를 `docs/` 명세로 확정함. `src/**`·`.github/**` 구현은 하지 않음 | [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) §3·§4 근거로 Run `r127-usage-simulation-bot` 등록·격리 워크트리 생성·Step별 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
 
 #### 📝 `R127` Chief Architect 명세 확정 기록 (2026-12-01, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r127-usage-simulation-bot-spec.md`](r127-usage-simulation-bot-spec.md) 작성 완료(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
+- **산출물**: 신규 [`docs/r127-usage-simulation-bot-spec.md`](specs/r127-usage-simulation-bot-spec.md) 작성 완료(`src/**`·`scripts/**`·`.github/**`·`sql/**` 직접 수정 없음).
 - **확정 결정(`U1`~`U6`)**: ① 원장 무오염 왕복(Auth 로그인 + 대시보드·지출 등 5종 조회 + `personal_memos`·`user_favorite_schedules` 생성·수정·즉시 물리 삭제; 모든 `SECURITY DEFINER` RPC 및 `expenses` 쓰기 금지) ② 봇 전용 별도 테스트 계정 신설 및 `notification_settings` 전체 `false` 격리(홍보용 `R123` 계정과 분리) ③ 시작일 기준 30일 운영(`DEFAULT_SIMULATION_UNTIL = "2026-12-31"` + `SIMULATION_UNTIL` 변수로 무코드 연장·조기 skip 종료) ④ 하루 1회 예약 실행(`'17 5 * * *'` UTC = 14:17 KST + 최대 3분 랜덤 지터) 및 `workflow_dispatch` 지원(`pull_request` 트리거 및 `service_role` 키 금지, 관리자 계정 오연결 차단, `::add-mask::` 적용) ⑤ 경량 Node 스크립트 + GitHub 기본 실패 알림 + Discord/Slack 인커밍 웹훅(`SIMULATION_ALERT_WEBHOOK_URL`, 허용 호스트 화이트리스트) ⑥ 병행 세션의 테스트 커밋(`39313fe`·`7bd16ba`) diff 직접 검토 완료(단위 테스트 격리·제한 시간 보정으로 별도 리뷰 단계 불필요).
 - **권장 Run 구성**: `r127-usage-simulation-bot`(🐳 불필요) — Step 1 Maker `Gemini 4 Hydrogen (Medium)` → Step 2 Reviewer `Claude Opus (High — 도구에서 High 선택)` → Step 3 사용자 전용 계정·Repository Secrets 등록 및 수동 1회 실행 확인.
 
@@ -509,14 +509,14 @@
    - **실행 방식**: Node/`curl` REST 호출 vs Playwright 브라우저 E2E, 실패 알림(GitHub 메일 vs 웹훅 Secret).
    - **Supabase 플랜·휴면 정책**(사용자 확인 필요): 무료 플랜이면 휴면 방지 ping(구성 A)을 봇에 포함할지, 유료면 불필요.
    - **공개 저장소 보안**: Secrets 노출 방지를 위해 `schedule`·`workflow_dispatch`만 사용하고 `pull_request` 트리거 금지, 예약 워크플로 60일 자동 중지 대응, 호출량 상한·이용 정책.
-4. **관련 문서·파일**: `.github/workflows/ci.yml`·`desktop-release.yml`(기존 워크플로·Secrets 사용 예), `sql/SCHEMA.sql`(`expenses` RLS·INSERT 정책), [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §5(`import_confirmed_expenses`·`delete_import_batch` 설계 I1~I6), `scripts/generate_dummy_expenses.py`(R123 더미 계정 데이터), `docs/known-pitfalls.md` 47번, 사용자와의 대화에서 제시한 구성 A(휴면 방지)·B(실사용 시뮬레이션)·C(E2E 감시) 설명.
+4. **관련 문서·파일**: `.github/workflows/ci.yml`·`desktop-release.yml`(기존 워크플로·Secrets 사용 예), `sql/SCHEMA.sql`(`expenses` RLS·INSERT 정책), [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) §5(`import_confirmed_expenses`·`delete_import_batch` 설계 I1~I6), `scripts/generate_dummy_expenses.py`(R123 더미 계정 데이터), `docs/known-pitfalls.md` 47번, 사용자와의 대화에서 제시한 구성 A(휴면 방지)·B(실사용 시뮬레이션)·C(E2E 감시) 설명.
 
 ### 🗂️ 이전 Run 기록 (완료): `r125-gachanote-rename` *(`R125` 앱 이름 변경 ChronoLedger → 가챠노트(GachaNote))*
 
 - **Run ID**: `r125-gachanote-rename` **(완료, `main` 병합 `3395b91`, Step 3 전환 완료 2026-12-01)** · **Orchestrator·Reviewer**: Claude Opus `High` · **Maker**: Claude Sonnet `Medium`
 - **Worktree 경로**: `.worktrees/r125-gachanote-rename` (브랜치 `collab/r125-gachanote-rename`, 매니페스트 `artifacts/r125-gachanote-rename/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `8145932e672c2bd607eabeab5cd5a3a23c49fef8` ↔ `b49d43d16381c2b350c3703a2991a87558163b27` *(Step 2 산출물 `a830e34`, `main` 병합 `3395b91`)*
-- **명세**: [`docs/r125-gachanote-rename-spec.md`](r125-gachanote-rename-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r125-gachanote-rename-spec.md`](specs/r125-gachanote-rename-spec.md). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 - **운영 결과**: 웹 주소 `https://gacha-note.pages.dev`(`gachanote`는 선점돼 변경), 데스크톱 `desktop-v0.5.0`(`com.gachanote.app`, 버전 커밋 `4bbaa62`), 옛 Pages 프로젝트 `chronoledger` 삭제(배포 207개 정리 후), Supabase·Search Console 옛 설정 정리.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -609,7 +609,7 @@
 - **Run ID**: `r116-public-game-pages` **(완료, `main` 병합 `7be4ae1`, Step 3 배포 확인·sitemap 제출 2026-12-01)** · **Maker**: Claude Sonnet `Medium` · **Reviewer**: Claude Opus `High`
 - **Worktree 경로**: `.worktrees/r116-public-game-pages` (브랜치 `collab/r116-public-game-pages`, 매니페스트 `artifacts/r116-public-game-pages/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `fde294e049f05c74fdd36a62b3cd9d6068919f4d` ↔ `8aa65dbe29f46c3a19695891cfe2259256a8fab3` *(Step 2 산출물 `0243b2b`, `main` 병합 `7be4ae1`)*
-- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §6(P1~P13, 116-1~116-8). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) §6(P1~P13, 116-1~116-8). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 - **DB 변경**: 없음. 운영 환경 변수 `NEXT_PUBLIC_SITE_URL=https://chronoledger.pages.dev` 설정(사용자). Search Console 소유 확인 파일 `public/google54fb4e9ae6e3d010.html`(`58370e6`).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -653,7 +653,7 @@
 - **Run ID**: `r122-personal-gif-uploads` **(완료, `main` 병합 `dac4af6`, Step 4 사용자 확인 2026-12-01)** · **Orchestrator**: Gemini 4 Hydrogen `Medium`
 - **Worktree 경로**: `.worktrees/r122-personal-gif-uploads` (브랜치 `collab/r122-personal-gif-uploads`, 매니페스트 `artifacts/r122-personal-gif-uploads/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `336d9f8459f4d2bc18cafd04274465ef789d0919` ↔ `5e66648fbcae9bf0267c03ee818920243dbed101` *(Step 3 산출물 `4a31cff`, `main` 병합 `dac4af6`, P4 보완 `058abfe`)*
-- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §4(`122-1`~`122-8`). Step 1~4 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) §4(`122-1`~`122-8`). Step 1~4 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 - **DB 변경**: 있음(`MIGRATION_R122_PERSONAL_GIF_ICONS.sql`). 운영 적용·배포 후 개인 이미지 4종 GIF 확인 완료(사용자, 2026-12-01).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -712,7 +712,7 @@
 - **Run ID**: `r121-settings-tauri-weekly-and-scrollbar` **(완료, `main` 병합 `310b17edbad17fd64625a1a1406883934873d668`, Step 3 사용자 실기기 확인 2026-11-30)** · **Orchestrator**: Gemini 4 Hydrogen `Medium`
 - **Worktree 경로**: `.worktrees/r121-settings-tauri-weekly-and-scrollbar` (브랜치 `collab/r121-settings-tauri-weekly-and-scrollbar`, 매니페스트 `artifacts/r121-settings-tauri-weekly-and-scrollbar/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `63c0765e2e065becd023451da2376c6d03ac87f6` ↔ `ebcea6fd62b5931b495885767e7692cd21c04074` *(Step 2 산출물 `5a59c46`, `main` 병합 `310b17e`)*
-- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §3(`121-1`~`121-8`). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) §3(`121-1`~`121-8`). Step 1~2 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 - **DB 변경**: 없음. **Rust 변경**: 있음(`src-tauri/src/lib.rs`). 웹 배포·데스크톱 릴리스 및 실기기 확인(`121-8`) 완료(사용자, 2026-11-30).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -733,7 +733,7 @@
 - **Run ID**: `r120-alerts-feedback-limit-and-sw` **(완료, `main` 병합 `0ab7a50`, Step 4 사용자 실기기 확인 2026-11-30)** · **Orchestrator**: Claude Sonnet `Medium` *(등록)* · 마감: Gemini 4 Hydrogen `Medium`
 - **Worktree 경로**: `.worktrees/r120-alerts-feedback-limit-and-sw` (브랜치 `collab/r120-alerts-feedback-limit-and-sw`, 매니페스트 `artifacts/r120-alerts-feedback-limit-and-sw/run.json`, 미삭제·원격 미push)
 - **Base / Target**: `67a23292007e4d5a5aadc024aa08b7c96b66aa3c` ↔ Step 1 `14d46e194a8fe83827c8b0baec3b8dbaa3578b65` ↔ Step 2 `2d0af835690191350fd5807ceb91899aba340e83` *(Step 3 산출물 `7b6870d`, `main` 병합 `0ab7a50`)*
-- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2(`R120-A`~`R120-D`, `120-1`~`120-9`). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
+- **명세**: [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) §2(`R120-A`~`R120-D`, `120-1`~`120-9`). Step 1~3 상세 기록은 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md)로 옮김.
 - **DB·배포**: `MIGRATION_R120_ALERTS_AND_FEEDBACK_LIMIT.sql` 운영 적용·확인 쿼리 일치, 웹 배포 및 모바일 실기기 푸시 알림 탭 포그라운드 실행(`120-9`) 확인 완료(사용자, 2026-11-30).
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
@@ -775,7 +775,7 @@
 - **Run ID**: `r119-galaxy-attendance-and-tauri-tray` **(완료, `main` 병합 `f53605b`(Iteration 01)·`e7b63a8d16decd056956525c890468ea4dead26b`(Iteration 02), Step 7 사용자 확인 2026-11-30)** · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(등록)* · 마감: Claude Opus `High`
 - **Worktree 경로**: `.worktrees/r119-galaxy-attendance-and-tauri-tray` (브랜치 `collab/r119-galaxy-attendance-and-tauri-tray`, 매니페스트 `artifacts/r119-galaxy-attendance-and-tauri-tray/run.json`, 미삭제·원격 미push)
 - **Base / Target**: Iteration 01 `e449e8fc613958905ee8e41069fdddd60e67e55f` ↔ `ea7c38453749394c90ac62db942be9ac77f201f9`(산출물 `3a8f2a5`), Iteration 02 `1f46ff6b850fe707287f54d1c0f4dd62f13924be` ↔ `3360631c7a8ba99d8cf9e66e942b95ed710379f4`(산출물 `00e7e48`)
-- **명세**: [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §0~§6, A10-R1(저장 주간 링크는 자동 이동 대신 `[출석체크 열기]` 버튼). Step 상세 기록·요구사항 접수·명세 확정 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **명세**: [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](specs/r119-galaxy-attendance-and-tauri-tray-spec.md) §0~§6, A10-R1(저장 주간 링크는 자동 이동 대신 `[출석체크 열기]` 버튼). Step 상세 기록·요구사항 접수·명세 확정 기록은 `docs/archive/handoff-archive.md`로 옮김.
 - **DB·배포**: `MIGRATION_R119_GALAXY_ATTENDANCE_ALERT.sql` 운영 적용·확인 쿼리 일치, `send-notifications` Edge Function 재배포, 웹 배포, 데스크톱 `desktop-v0.4.0` 릴리스 완료(사용자, 2026-11-30).
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
@@ -825,12 +825,12 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(2026-11-30, 12건 중 확인 완료 1건 제외 설계·판단 대상 11건)의 미결 제품 결정과 수용 기준을 명세함(질문 카드로 제품 결정 확정, `R116`과의 우선순위 포함) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) 확정 |
-| **2** | **`✅ DONE (2026-11-30, Run 1 등록: Claude Sonnet `Medium` 대체)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) §2·§6 근거로 **Run 1 (`R120`: `r120-alerts-feedback-limit-and-sw`)** 등록·격리 워크트리 생성·Step별 모델 배정 수행(`R120` 마감 후 `R121` → `R122` 순차 등록 뒤 `R116` 재개; Run 등록 시 위 `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | ✅ Run `r120-alerts-feedback-limit-and-sw` 등록 완료 |
+| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` / Gemini 4 Neon `High`; 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(2026-11-30, 12건 중 확인 완료 1건 제외 설계·판단 대상 11건)의 미결 제품 결정과 수용 기준을 명세함(질문 카드로 제품 결정 확정, `R116`과의 우선순위 포함) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) 확정 |
+| **2** | **`✅ DONE (2026-11-30, Run 1 등록: Claude Sonnet `Medium` 대체)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) §2·§6 근거로 **Run 1 (`R120`: `r120-alerts-feedback-limit-and-sw`)** 등록·격리 워크트리 생성·Step별 모델 배정 수행(`R120` 마감 후 `R121` → `R122` 순차 등록 뒤 `R116` 재개; Run 등록 시 위 `SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | ✅ Run `r120-alerts-feedback-limit-and-sw` 등록 완료 |
 
 #### 📝 `R120`~`R123` Chief Architect 명세 확정 기록 (2026-11-30, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r120-r122-ux-alerts-and-gif-spec.md`](r120-r122-ux-alerts-and-gif-spec.md) 확정 및 원격 `origin/main`(`R119` 완료본) 로컬 문서 동기화 병합 `a4e7191` 완료(`src/**`·`src-tauri/**`·`sql/**`·`public/**` 직접 수정 없음).
+- **산출물**: 신규 [`docs/r120-r122-ux-alerts-and-gif-spec.md`](specs/r120-r122-ux-alerts-and-gif-spec.md) 확정 및 원격 `origin/main`(`R119` 완료본) 로컬 문서 동기화 병합 `a4e7191` 완료(`src/**`·`src-tauri/**`·`sql/**`·`public/**` 직접 수정 없음).
 - **확정 결정(`U1`~`U8`)**: ① 설정 단일 페이지 내 `[개인 / 알림]` 2탭 분할(`?tab=notifications` 지원, `UserRequestsCard`는 `[개인]` 배치) ② Tauri 전용 시작 기본 해상도 `720p (1280×720)` / `900p (1600×900 기본)`(웹/PWA 비표시, 즉시 리사이즈·재시작 유지) ③ 개인 이미지 4종(프로필·커스텀 게임/캐릭터 아이콘·캘린더 배경) GIF 원본 허용(최대 `2 MiB`, 공용 카탈로그는 정적 WebP 유지) ④ 홍보용 더미 CSV(`R123`)는 예시 CSV 직접 제공 시 생성하는 후순위 보류로 분리 ⑤ 주차별 지출 행 `DD(요일)`·`[확정]`(결제 확정 모달 호출) 및 연결 지출이 모두 `CONFIRMED`인 일정 어둡게 표시 ⑥ 게임 월 예산 알림은 `CONFIRMED` 기준으로만 집계·80% 폐지·100% 월 1회 단일화 ⑦ `feedback_requests`만 KST 1일 최대 3건 트리거·UI 제한(관리자 무제한) ⑧ `R120` → `R121` → `R122`를 `R116`보다 우선 진행함.
 - **권장 Run 분할**: Run 1 `R120`(`r120-alerts-feedback-limit-and-sw`, 🐳 SQL·크론·트리거 + SW 클릭 + 건의 UI) → Run 2 `R121`(`r121-settings-tauri-weekly-and-scrollbar`, 설정 탭·Tauri 해상도·주차별 확정/흐림·스크롤바) → Run 3 `R122`(`r122-personal-gif-uploads`, 🐳 `user-icons` GIF 2MB·경로 확장) → 이후 `R116` 재개.
 
@@ -860,8 +860,8 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
-| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
+| **1** | **`✅ DONE (2026-11-30, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), 그 외 설계 권한 fallback 없음)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 요구사항 접수 기록(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 앱 내 푸시/OS 알림 검토)의 미결 제품·아키텍처 결정과 수용 기준을 명세함 | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](specs/r119-galaxy-attendance-and-tauri-tray-spec.md) 확정 |
+| **2** | **`✅ DONE (Run 등록, Base e449e8fc613958905ee8e41069fdddd60e67e55f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](specs/r119-galaxy-attendance-and-tauri-tray-spec.md) §3~§6 근거로 Run `r119-galaxy-attendance-and-tauri-tray` 등록·worktree 생성·Step별 모델 배정 수행(완료된 `R118`은 직전 완료 Run으로 내리고 기존 `r117`은 `handoff-archive.md`로 이관, `R116`은 `R119` 완료 후 재개 유지) | Run block 참조 |
 
 #### 📝 요구사항 접수 기록 (2026-11-30)
 
@@ -872,7 +872,7 @@
 
 #### 📝 `R119` Chief Architect 명세 확정 기록 (2026-11-30, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](r119-galaxy-attendance-and-tauri-tray-spec.md) (`src/**`·`src-tauri/**`·`sql/**`·`supabase/**` 미수정).
+- **산출물**: 신규 [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](specs/r119-galaxy-attendance-and-tauri-tray-spec.md) (`src/**`·`src-tauri/**`·`sql/**`·`supabase/**` 미수정).
 - **확정 결정(U1~U6)**: ① 출석체크 알림은 기본 `OFF`(`DEFAULT false`), 켠 사용자에게만 KST 09:00 일일 1건 발송 ② 설정 화면에서 각 사용자가 삼성 공식 도메인(`https://*.samsung.com`, `https://*.samsungapps.com`) 주간 출석체크 링크를 직접 저장(PC·모바일 편집 허용)하고, 내부 브리지 `/dashboard/open-galaxy-store`가 링크 유무에 따라 주간 출석체크 페이지 또는 `samsungapps://MainPage` 앱을 실행함 ③ 웹 푸시·알림함(벨)·OS 토스트 모두 모바일에서만 동작·표시되도록 DB RPC·Edge Function·클라이언트에서 필터링함 ④ Tauri 데스크톱은 시스템 트레이 상주(`CloseRequested` 시 `window.hide()` 토글 + Rust 60초 백그라운드 폴링 이벤트)와 설정 내 데스크톱 OS 알림 ON/OFF·`[테스트 알림 보내기]` 버튼을 도입함(`autostart` 제외) ⑤ `R116`보다 `R119`를 먼저 착수함.
 - **권장 Run 구성**: 단일 워크트리 `r119-galaxy-attendance-and-tauri-tray` — Step 1 SQL·Edge Function Maker(`GPT Codex`, 🐳) → Step 2 UI·브리지·Tauri 트레이 Maker(`Gemini 4 Neon High`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳 + `cargo check`) → Step 4 사용자 운영 DB·Edge Function 재배포·실기기 확인.
 
@@ -926,7 +926,7 @@
 - **Run ID**: `r118-payment-notification-popup` **(완료, `main` 병합 `df6af75d3d745fe8dbd88bfc5752b692dd43ea82`, Step 4 사용자 확인 2026-11-29)** · **Orchestrator**: GPT Codex *(등록)*
 - **Worktree 경로**: `.worktrees/r118-payment-notification-popup` (브랜치 `collab/r118-payment-notification-popup`, 매니페스트 `artifacts/r118-payment-notification-popup/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `bbf5114be937578e4db7b89da69e1aa32cf70238` · **Target SHA**: `af624ea6fc2419096f51d969f90231191e23e01b` *(Iteration 02, 산출물 `1f6291f264fcc846e6ac44bb7601cef5a720c2bd`, `main` 병합 `df6af75`)*
-- **명세**: [`docs/archive/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §0~§8.
+- **명세**: [`docs/archive/r118-payment-notification-report-popup-spec.md`](specs/r118-payment-notification-report-popup-spec.md) §0~§8.
 - **구현 요약**: 전날 결제 예정 알림(`EXPENSE_D1`)을 사용자·결제일당 1건(`내일 결제 예정 N건`)으로 요약(`MIGRATION_R118_EXPENSE_D1_SUMMARY.sql`), 알림함 결제/월간 리포트 읽기 전용 팝업(1,000행 단위 페이지 조회), 월간 카테고리 비교 막대·지출 페이지 일별 누적 확정 지출 꺾은선 추가함.
 - **리뷰·검증·마감**: Step 3 독립 정적 리뷰 `clean`, 🐳 업그레이드·신규 2경로 migration 2회·`TESTS.sql` 64개 PASS, `tsc`·`lint`·Vitest 1,169건·`build`(16/16) 통과 후 `main` 병합. Step 4 운영 DB 적용·배포·실화면 확인 완료(2026-11-29).
 
@@ -1016,7 +1016,7 @@
 - **Run ID**: `r115-csv-import` **(완료, `main` 병합 `35f446188b4971059e83c492b03d9b46949e4e05`, 문서 마감 2026-11-27)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
 - **Worktree 경로**: `.worktrees/r115-csv-import` (브랜치 `collab/r115-csv-import`, 매니페스트 `artifacts/r115-csv-import/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `a04237f3da787e33dd37a6ca80e4d97322c575cc` · **Target SHA**: `a01d312dbaf835d33c27b21beb3bd0c32094240e` *(Iteration 02, `main` 병합 `35f4461`)*
-- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §5. Step 1~2 상세 완료·검토 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) §5. Step 1~2 상세 완료·검토 기록은 `docs/archive/handoff-archive.md`로 옮김.
 - **DB 변경**: 있음 (`sql/migrations/MIGRATION_R115_EXPENSE_IMPORT.sql`, `SCHEMA.sql`). **운영 DB 적용·확인 쿼리·배포·실제 가져오기·취소 확인 완료(사용자, 2026-11-27)**.
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
@@ -1076,7 +1076,7 @@
 - **Run ID**: `r114-game-budgets` **(완료, `main` 병합 `b161592`, 문서 마감 2026-11-26)** · **Orchestrator**: Claude Sonnet `Medium` *(등록·마감)*
 - **Worktree 경로**: `.worktrees/r114-game-budgets` (브랜치 `collab/r114-game-budgets`, 매니페스트 `artifacts/r114-game-budgets/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `85d8adcb294bcd4622eb90df3bb826b94a4445d6` · **Target SHA**: `f577f6d5fb3fabcb7c777905dfea5402cc070c81` *(Iteration 02, 산출물 `e47928f`, `main` 병합 `b161592`)*
-- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §4. Step 1~2 상세 완료·검토 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) §4. Step 1~2 상세 완료·검토 기록은 `docs/archive/handoff-archive.md`로 옮김.
 - **DB 변경**: 있음 (`sql/migrations/MIGRATION_R114_GAME_BUDGETS.sql`, `SCHEMA.sql`). **운영 DB 적용·확인 쿼리 3종·배포·실기기 예산 목록 확인 완료(사용자, 2026-11-26)**.
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
@@ -1135,13 +1135,13 @@
 
 - **Run ID**: `r113-data-export` **(완료, `main` 병합 `7f2e4d9`, 후속 정렬 수정 `e0e3f84`, 문서 마감 2026-11-26)** · **Orchestrator**: Claude Sonnet `Medium` *(등록)* · Claude Opus `High` *(Step 2 대체·마감)*
 
-- **`✅ DONE (2026-11-26, Claude Opus High)` — 기능 후보 4종 명세(`R113`~`R116`)**: 명세 [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) 작성함(사용자 질문 카드 결정 8건, 결정표·단계별 인수 기준·모델 배정 권고·위험). Run 순서는 `R113` 내보내기 → `R114` 게임별 예산 🐳 → `R115` CSV 가져오기 🐳 → `R116` 공개 일정 페이지임.
+- **`✅ DONE (2026-11-26, Claude Opus High)` — 기능 후보 4종 명세(`R113`~`R116`)**: 명세 [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) 작성함(사용자 질문 카드 결정 8건, 결정표·단계별 인수 기준·모델 배정 권고·위험). Run 순서는 `R113` 내보내기 → `R114` 게임별 예산 🐳 → `R115` CSV 가져오기 🐳 → `R116` 공개 일정 페이지임.
 - **`✅ DONE (2026-11-26, Claude Sonnet Medium)` — `R113-REG` Run 등록**: Run `r113-data-export` 워크트리 생성·Step 배정 완료(Gemini 4 Hydrogen 대체). `R114`~`R116`은 `R113` 마감 뒤 차례로 등록함(사용자가 순서를 바꾸면 그에 따름).
 
 #### 🧩 Run: `r113-data-export` *(`R113` 데이터 내보내기·백업)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-11-26 등록, Gemini 한도 소진으로 Hydrogen 대체)*
 
 - **워크트리·브랜치**: `.worktrees/r113-data-export`, `collab/r113-data-export` *(매니페스트 `artifacts/r113-data-export/run.json`)*
-- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §3(결정 E1~E7·JSON/CSV 형식·인수 기준 113-1~113-7)·§7(모델 배정). 세부는 명세를 따름.
+- **명세**: [`docs/r113-r116-data-budget-public-spec.md`](specs/r113-r116-data-budget-public-spec.md) §3(결정 E1~E7·JSON/CSV 형식·인수 기준 113-1~113-7)·§7(모델 배정). 세부는 명세를 따름.
 - **리뷰 범위**: Base `57c76645d4595348d865af321c447b6adcd84464` ↔ Target `773af3702f1c0cad0628499246f1e41fcc670790` *(Step 1)*.
 - **모델 배정 근거**: 명세 §7 원안대로 Step 2는 `GPT Codex`임(다른 계정으로 로그인해 사용 가능, 사용자 확인 2026-11-26). Gemini 한도는 소진 상태라 Step 1은 Sonnet임.
 - 🐳 Docker 불필요(DB 변경 없음). Tauri 플러그인·Rust 변경 없음(E7).
@@ -1199,7 +1199,7 @@
 ### 🗂️ 이전 Run 기록 (완료): `r110-desktop-auto-update` *(`R110` 데스크톱 자동 업데이트, 완료)* · **Orchestrator**: Claude Sonnet `Medium` *(2026-11-26 등록, Gemini 주간 한도 소진으로 Hydrogen 대체)*
 
 - **워크트리·브랜치**: `.worktrees/r110-desktop-auto-update`, `collab/r110-desktop-auto-update`
-- **명세**: [`docs/r110-desktop-auto-update-spec.md`](r110-desktop-auto-update-spec.md) §4(단계별 인수 기준)·§5(모델 배정 권고). Step별 핵심 검사만 아래에 두고 세부는 명세를 따름.
+- **명세**: [`docs/r110-desktop-auto-update-spec.md`](specs/r110-desktop-auto-update-spec.md) §4(단계별 인수 기준)·§5(모델 배정 권고). Step별 핵심 검사만 아래에 두고 세부는 명세를 따름.
 - **Run 결과**: Target `4030220`(Step 2·3), `main` 병합 `a83503a`, 후속 수정 `f33e067`(deep-link 버전 정합)·`b8a35ac`·`76eb703`(프로젝트 아이콘 적용, 둥근 사각형 투명 모서리). 릴리스 `desktop-v0.2.0`·`desktop-v0.2.1` 완료, 아이콘 변경분은 `0.2.2` 태그 배포 예정.
 - **리뷰 범위**: Base `9096cd10d30188f7cb850cdffebbdab4609e05f4` ↔ Target `29e94dad5f1fb327d610fa256c01743903f300ba` *(Step 2)*.
 - **모델 배정 근거**: Gemini 한도가 리셋되지 않았으므로 명세 §5의 Gemini 배정을 Fallback으로 바꿈. 리셋이 확인되면 아직 시작하지 않은 Step에 한해 §5 원안으로 되돌릴 수 있음.
@@ -1445,12 +1445,12 @@
 - **Run ID**: `r109-icon-storage-migration` **(완료, `main` 병합 `7f54ef1`, 문서 마감 2026-11-25)** · **Orchestrator**: Gemini 4 Hydrogen *(등록)* · Claude Sonnet `Medium` *(Step 4 마감 대체 실행)*
 - **Worktree 경로**: `.worktrees/r109-icon-storage-migration` (브랜치 `collab/r109-icon-storage-migration`, 매니페스트 `artifacts/r109-icon-storage-migration/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `358fd4b61713638d94ff7c7c0c5383a351600ca6` · **Target SHA**: `8dfd5f1e288a80ef627019a52c4df13cce92f030` *(Step 1 `5b44d15`, 산출물 `fe7fbc7`, `main` 병합 `7f54ef1`)*
-- **명세**: [`docs/r109-icon-storage-migration-spec.md`](r109-icon-storage-migration-spec.md) §2~§4. Step 1~3 상세 완료 기록과 명세 확정 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **명세**: [`docs/r109-icon-storage-migration-spec.md`](specs/r109-icon-storage-migration-spec.md) §2~§4. Step 1~3 상세 완료 기록과 명세 확정 기록은 `docs/archive/handoff-archive.md`로 옮김.
 - **DB 변경**: 있음 (`sql/migrations/MIGRATION_R109_GAME_ASSETS_STORAGE.sql`, `SCHEMA.sql`). **운영 DB 적용·확인 쿼리 검증, 배포, `/admin` 일괄 이전(`data:%` 잔여 games 0·characters 0), REST 응답 크기 감소 확인 완료(사용자, 2026-11-25)**.
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **0** | **`✅ DONE (SHA: 358fd4b, 2026-11-25)`** *(원 상태 `📐 SPEC_NEEDED`)* | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Chief Architect` | [`docs/r109-icon-storage-migration-spec.md`](r109-icon-storage-migration-spec.md) 명세·사용자 질문 카드(`D1`~`D4`)·Step 1~4 수용 기준 확정(`src/**`·`sql/**` 미수정) | ✅ `358fd4b` 명세 작성 및 Row 2 `▶ READY` 반환 |
+| **0** | **`✅ DONE (SHA: 358fd4b, 2026-11-25)`** *(원 상태 `📐 SPEC_NEEDED`)* | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High`) / Gemini 4 Neon (`High`), Fallback 2: Gemini 4 Hydrogen (`Medium`))* | `Chief Architect` | [`docs/r109-icon-storage-migration-spec.md`](specs/r109-icon-storage-migration-spec.md) 명세·사용자 질문 카드(`D1`~`D4`)·Step 1~4 수용 기준 확정(`src/**`·`sql/**` 미수정) | ✅ `358fd4b` 명세 작성 및 Row 2 `▶ READY` 반환 |
 | **1** | **`✅ DONE (Base 358fd4b)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback: Claude Sonnet (`Medium`) / GitHub Copilot)* | `Orchestrator (R109 Run 등록 및 워크트리 생성)` | `New-CollaborationRun.ps1 -RunId "r109-icon-storage-migration"`로 격리 워크트리 생성 및 Step 1~4 큐 등록 | `✅` `.worktrees/r109-icon-storage-migration`(`collab/r109-icon-storage-migration`, `run.json`) 생성 및 Step 1 `▶ READY` 전환 |
 | **2 (Step 1)** | **`✅ DONE (SHA: 5b44d156afaf5d0ef061230f8a4c090301f1d48b)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Neon (`High` — 도구에서 High 선택) / GPT Codex)* | `Maker (Storage 버킷·RLS·승인 RPC SQL & 타입)` | 🐳 **Docker Desktop 필요** (Docker 미설치 PC면 `⚠️ LOCAL_DB_DEFERRED` 기록 후 Step 3 이관). 명세 §2.1~§2.2 및 §3 Step 1 수용 기준 수행. 허용 파일: 신규 `sql/migrations/MIGRATION_R109_GAME_ASSETS_STORAGE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, `CLAUDE.md`, 루트 `docs/handoff.md`, `docs/progress.md` | ✅ 아래 Step 1 완료 기록 |
 | **3 (Step 2)** | **`✅ DONE (SHA: 8dfd5f1e288a80ef627019a52c4df13cce92f030)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Sonnet (`Medium`), Fallback 2: GitHub Copilot)* | `Maker (공용 업로드 모듈·관리자 쓰기/일괄 이전·SW 캐시 & Vitest)` | Step 1 완료 후 착수. 명세 §2.3~§2.5 및 §3 Step 2 수용 기준 수행(허용 파일 목록은 명세 §3 표 참고) | ✅ 아래 Step 2 완료 기록 |
@@ -1487,12 +1487,12 @@
 - **Run ID**: `t1-t4-desktop-and-followups` **(완료, `main` 병합 `5e63007`, 문서 마감 2026-11-25)** · **Orchestrator**: Gemini 4 Hydrogen *(등록)* · Claude Opus `High` *(Step 3 리뷰·병합·마감)*
 - **Worktree 경로**: `.worktrees/t1-t4-desktop-and-followups` (브랜치 `collab/t1-t4-desktop-and-followups`, 매니페스트 `artifacts/t1-t4-desktop-and-followups/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `64c431752a972f5af4925653e710ac4126c8f28b` · **Target SHA**: `277dbdce667837700bdf5c64fd7d5c0ef805713a` *(산출물 `b3467ba`, `main` 병합 `5e63007`)*
-- **명세·결정**: [`docs/t1-t4-desktop-and-followups-spec.md`](t1-t4-desktop-and-followups-spec.md) §1(`D1`~`D5`)~§4. 명세 확정·요구사항 접수 기록은 `docs/archive/handoff-archive.md`로 옮김.
+- **명세·결정**: [`docs/t1-t4-desktop-and-followups-spec.md`](specs/t1-t4-desktop-and-followups-spec.md) §1(`D1`~`D5`)~§4. 명세 확정·요구사항 접수 기록은 `docs/archive/handoff-archive.md`로 옮김.
 - **DB 변경**: 있음 (`sql/migrations/MIGRATION_R106_REV002_COMPLETE_PUSH_QUIET.sql`, `SCHEMA.sql`). **운영 DB 적용 및 확인 쿼리 검증 완료(사용자, 2026-11-25)**.
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **0** | **`✅ DONE (SHA: 64c4317, 2026-11-25)`** *(원 상태 `📐 SPEC_NEEDED`)* | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback: Claude Opus (`High`) / Gemini 4 Neon (`High`))* | `Chief Architect (T1~T4 인증·딥링크 명세 및 선택 후속 정책 확정)` | [`docs/t1-t4-desktop-and-followups-spec.md`](t1-t4-desktop-and-followups-spec.md) 명세·사용자 질문 카드(`D1`~`D5`)·Step 1~3 수용 기준 확정(`src/**`·`sql/**` 미수정) | ✅ `64c4317` 명세 작성 및 Row 2 `▶ READY` 반환 |
+| **0** | **`✅ DONE (SHA: 64c4317, 2026-11-25)`** *(원 상태 `📐 SPEC_NEEDED`)* | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback: Claude Opus (`High`) / Gemini 4 Neon (`High`))* | `Chief Architect (T1~T4 인증·딥링크 명세 및 선택 후속 정책 확정)` | [`docs/t1-t4-desktop-and-followups-spec.md`](specs/t1-t4-desktop-and-followups-spec.md) 명세·사용자 질문 카드(`D1`~`D5`)·Step 1~3 수용 기준 확정(`src/**`·`sql/**` 미수정) | ✅ `64c4317` 명세 작성 및 Row 2 `▶ READY` 반환 |
 | **1** | **`✅ DONE (Base 64c4317)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback: Claude Sonnet (`Medium`))* | `Orchestrator (t1-t4-desktop-and-followups Run 등록)` | `New-CollaborationRun.ps1 -RunId "t1-t4-desktop-and-followups"`로 격리 워크트리 생성 및 Step 1~3 큐 등록 | `✅` `.worktrees/t1-t4-desktop-and-followups`(`collab/t1-t4-desktop-and-followups`, `run.json`) 생성 및 Step 1 `▶ READY` 전환 |
 | **2 (Step 1)** | **`✅ DONE (SHA: 57acd67b0bbf625ee2df5801628d7b3f93aba84e)`** | **~~GPT Codex~~ ➡️ Gemini 4 Neon (`High`)** *(Fallback 1 대체 실행; Fallback 1: Claude Opus (`High`))* | `Maker (SQL & 도메인 계산)` | 🐳 **Docker Desktop 필요** (Docker 미설치 PC면 `⚠️ LOCAL_DB_DEFERRED` 기록 후 Step 3 이관). 명세 §2.4(`R101-REV-001`) + §2.6(`R106-REV-002`) 및 §3 Step 1 수용 기준 수행. 허용 파일: 신규 `sql/migrations/MIGRATION_R106_REV002_COMPLETE_PUSH_QUIET.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/lib/budget-calculations.ts`·`.test.ts`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`, `docs/progress.md` | `✅` 워크트리 커밋 `57acd67b0bbf625ee2df5801628d7b3f93aba84e`(8파일). 🐳 로컬 2경로 2회 멱등·확인 쿼리·`TESTS.sql` 49개 PASS·`git diff --check`·`tsc`·`lint`·Vitest 76파일/1039개 통과 |
 | **3 (Step 2)** | **`✅ DONE (SHA: 277dbdce667837700bdf5c64fd7d5c0ef805713a)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus (`High` — 도구에서 High 선택), Fallback 2: GitHub Copilot)* | `Maker (T1~T4 Auth·Tauri·알림 UI & 빌드)` | Step 1 완료 후 착수. 명세 §2.1~§2.3(`T1`~`T4`) + §2.5(`R106-REV-001`) 및 §3 Step 2 수용 기준 수행(허용 파일 목록은 명세 §3 표 참고) | `✅` 워크트리 커밋 `277dbdce667837700bdf5c64fd7d5c0ef805713a`(19파일). `git diff --check`·`tsc`·`lint`·Vitest 77파일/1050개·`next build`(16페이지) 통과. ⚠️ 현 PC Rust 미설치로 `cargo check`·`tauri build`·`Cargo.lock` 갱신 미실행 |
@@ -1911,7 +1911,7 @@
 
 ### 🗂️ 직전 완료 Run 기록: `r102-expense-presets`
 
-- **Run ID**: `r102-expense-presets` **(완료, `main` 병합 `9ff2ae6`, 2026-11-24)** *(`R102` 자주 쓰는 과금 프리셋 사용자 DB 저장: `public.user_expense_presets` 최대 20개 + `ExpenseModal` 상단 칩 원클릭 적용·**`[프리셋 저장]`**·삭제 — 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) §3, `r96-web-push`와 병행)*
+- **Run ID**: `r102-expense-presets` **(완료, `main` 병합 `9ff2ae6`, 2026-11-24)** *(`R102` 자주 쓰는 과금 프리셋 사용자 DB 저장: `public.user_expense_presets` 최대 20개 + `ExpenseModal` 상단 칩 원클릭 적용·**`[프리셋 저장]`**·삭제 — 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md) §3, `r96-web-push`와 병행)*
 - **Orchestrator**: Gemini 4 Hydrogen *(2026-11-24 등록)*
 - **Worktree 경로**: `.worktrees/r102-expense-presets` (브랜치: `collab/r102-expense-presets`, 매니페스트: `artifacts/r102-expense-presets/run.json`)
 - **Base SHA**: `052e53acdd7d22031bcee020487f91bd37718ad5`
@@ -1997,12 +1997,12 @@
 
 | 순서 | 상태 | 담당 모델 (대체 Fallback 체인) | 역할 | 수행 과제 및 허용 파일 범위 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-11-24)`** | **Gemini 4 Argon** *(Fallback: Claude Opus / Gemini 4 Neon)* | `Chief Architect (R101·R102·R103 명세·RLS·수용 기준 확정 및 R104 검토 정리)` | 아래 **요구사항 접수 기록**을 바탕으로 `R101`(2개월 예산 비교)·`R102`(DB 저장 과금 프리셋 테이블·RLS·탈퇴 정리)·`R103`(단축키·선택형 시작 안내) 공식 명세·Step별 수용 기준 확정 및 `R104`(게임별 천장 계산기) 검토 방향 정리 (`src/**` 직접 수정 금지). 허용 파일: 신규 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md), `docs/handoff.md`, `docs/to-do.md`, `docs/progress.md` | `✅` 질문 카드 4건 확정: ① DB 변경 없는 1차 Run(`R101`+`R103`) 우선 착수 후 2차 Run(`R102`) 분리, ② `R101` 익월 미생성 `MONTHLY_DAY` 정기 구독 고정비 포함 비교, ③ `R102` 지출 모달 칩 + **`[프리셋 저장]`** 버튼(최대 20개), ④ `R104` `⏸️ 보류`. 명세서 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) 작성 완료 |
-| **2** | **`✅ DONE (2026-11-24)`** | **Gemini 4 Hydrogen** *(Fallback: Claude Sonnet)* | `Orchestrator (1차 Run r101-r103-two-month-budget-and-shortcuts 등록)` | [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) §2.3에 따라 DB 변경 없는 1차 Run **`r101-r103-two-month-budget-and-shortcuts`** 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Dispatch Queue(Step 1 `Gemini 4 Hydrogen` `▶ READY`, Step 2 `Claude Sonnet` `⏳ WAITING`) 등록 수행 (`r96-web-push`는 Docker PC 검증 대기 상태로 병행 유지) | `✅` `.worktrees/r101-r103-two-month-budget-and-shortcuts`(Base `4fbf67f`) 생성 및 아래 병행 Run 등록 완료 |
+| **1** | **`✅ DONE (2026-11-24)`** | **Gemini 4 Argon** *(Fallback: Claude Opus / Gemini 4 Neon)* | `Chief Architect (R101·R102·R103 명세·RLS·수용 기준 확정 및 R104 검토 정리)` | 아래 **요구사항 접수 기록**을 바탕으로 `R101`(2개월 예산 비교)·`R102`(DB 저장 과금 프리셋 테이블·RLS·탈퇴 정리)·`R103`(단축키·선택형 시작 안내) 공식 명세·Step별 수용 기준 확정 및 `R104`(게임별 천장 계산기) 검토 방향 정리 (`src/**` 직접 수정 금지). 허용 파일: 신규 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md), `docs/handoff.md`, `docs/to-do.md`, `docs/progress.md` | `✅` 질문 카드 4건 확정: ① DB 변경 없는 1차 Run(`R101`+`R103`) 우선 착수 후 2차 Run(`R102`) 분리, ② `R101` 익월 미생성 `MONTHLY_DAY` 정기 구독 고정비 포함 비교, ③ `R102` 지출 모달 칩 + **`[프리셋 저장]`** 버튼(최대 20개), ④ `R104` `⏸️ 보류`. 명세서 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md) 작성 완료 |
+| **2** | **`✅ DONE (2026-11-24)`** | **Gemini 4 Hydrogen** *(Fallback: Claude Sonnet)* | `Orchestrator (1차 Run r101-r103-two-month-budget-and-shortcuts 등록)` | [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md) §2.3에 따라 DB 변경 없는 1차 Run **`r101-r103-two-month-budget-and-shortcuts`** 격리 워크트리(`New-CollaborationRun.ps1`) 생성 및 Dispatch Queue(Step 1 `Gemini 4 Hydrogen` `▶ READY`, Step 2 `Claude Sonnet` `⏳ WAITING`) 등록 수행 (`r96-web-push`는 Docker PC 검증 대기 상태로 병행 유지) | `✅` `.worktrees/r101-r103-two-month-budget-and-shortcuts`(Base `4fbf67f`) 생성 및 아래 병행 Run 등록 완료 |
 
 #### 📝 `R101` · `R102` · `R103` · `R104` Chief Architect 명세 확정 기록 (Gemini 4 Argon, 2026-11-24)
 
-1. **확정 명세 문서**: [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md)
+1. **확정 명세 문서**: [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md)
 2. **사용자 질문 카드 결정 (2026-11-24)**:
    - **Run 분할**: DB 변경이 없어 현재 PC(Docker 미설치 환경)에서 병합까지 즉시 완결 가능한 **`R101` + `R103`을 1차 Run (`r101-r103-two-month-budget-and-shortcuts`)**으로 먼저 진행하고, DB/RLS 마이그레이션이 필요한 **`R102`는 2차 Run (`r102-expense-presets`)**으로 분리함.
    - **`R101` 익월 산출 기준**: 익월 예산(미설정 시 `default_budget` 폴백) 대비 이미 등록된 익월 귀속 지출과 아직 익월 `PLANNED` 행이 생성되지 않은 활성 `MONTHLY_DAY` 정기 구독 예상 고정비(중복 템플릿 제외)를 합산해 당월·익월의 고정비·예정 지출·예상 잔여 예산을 나란히 비교함.
@@ -2023,7 +2023,7 @@
 | **1** | **`✅ DONE (SHA: 8a53990e0407f79170f401fd7e021802ac35c01a)`** | **Gemini 4 Hydrogen** *(Fallback 1: Claude Sonnet, Fallback 2: GitHub Copilot)* | `Maker (R101 2개월 예산 비교 + R103 단축키·빠른 시작 안내 & Vitest)` | 아래 **Step 1 수용 기준** 수행. 허용 파일: `src/lib/budget-calculations.ts`·`test.ts`, 신규 `src/components/finance/two-month-budget-card.tsx`·테스트, `src/app/dashboard/expenses/page.tsx`·`test.tsx`, 신규 `src/components/calendar/quick-start-guide.tsx`·테스트, `src/app/dashboard/page.tsx`·`test.tsx`, `docs/to-do.md`, 루트 `docs/handoff.md`, `docs/progress.md` | `✅ 8a53990`: `budget-calculations.ts`·`TwoMonthBudgetCard`·`expenses/page.tsx` + `QuickStartGuide`·`dashboard/page.tsx` 단축키 구현. `tsc`·`lint`·`diff-check`·Vitest 74파일/977개 통과 (아래 Step 1 완료 기록 참고) |
 | **2** | **`✅ DONE (SHA: ef645b6)`** | **Claude Sonnet** *(Fallback 1: Gemini 4 Neon / Claude Opus)* | `Reviewer & Orchestrator` | Step 1 완료 후 착수. Base(`4fbf67f2a1e2ac47f0945aaa72011734f347e333`) $\leftrightarrow$ Target SHA 정적 리뷰(`review.json`)·검증(`test.json`, `tsc`·`lint`·`vitest`·`next build`)·`main` 병합·문서 마감 | `✅ ef645b6`: P4 1건(비차단)·산출물 검증 통과, `main` 병합 `c942e1e` (아래 Step 2 완료 기록 참고) |
 
-#### 📋 `r101-r103-two-month-budget-and-shortcuts` Step 1 수용 기준 ([`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) §2)
+#### 📋 `r101-r103-two-month-budget-and-shortcuts` Step 1 수용 기준 ([`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md) §2)
 
 1. **`R101` 2개월 예산·고정비 계산 및 UI**: `budget-calculations.ts`(`getNextMonthKey`·`calculateMonthBudgetBreakdown`·`calculateTwoMonthBudgetComparison` — 미생성 활성 `MONTHLY_DAY` 템플릿 중복 제외 합산, `INTERVAL_30`/`VERSION_PASS` 미생성분 제외) 및 `/dashboard/expenses` 상단 `TwoMonthBudgetCard` 2열 비교 뷰·테스트.
 2. **`R103` 빠른 시작 & 키보드 단축키**: `/dashboard` 상단 접이식 `QuickStartGuide`(`localStorage` 저장·`?` 토글, `FR-001` 비차단 준수) 및 단축키(`[`, `]`, `T`, `V`, `N`, `?` + 입력란·모달·IME 포커스 가드)·테스트.
@@ -2040,7 +2040,7 @@
 
 #### 📝 `r101-r103-two-month-budget-and-shortcuts` Step 2 완료 기록 (Claude Sonnet, 2026-11-24)
 
-- **리뷰 범위**: Base `4fbf67f2a1e2ac47f0945aaa72011734f347e333` ↔ Target `8a53990e0407f79170f401fd7e021802ac35c01a`(범위 확인: Target이 워크트리 `HEAD`의 조상이고 `src`·`sql` 차이 없음). 구현 10개 파일(+`run.json`·`README`)이며 `sql/` 변경이 없어 로컬 DB 게이트 대상이 아님. 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](r101-r103-budget-presets-shortcuts-spec.md) §2와 대조함.
+- **리뷰 범위**: Base `4fbf67f2a1e2ac47f0945aaa72011734f347e333` ↔ Target `8a53990e0407f79170f401fd7e021802ac35c01a`(범위 확인: Target이 워크트리 `HEAD`의 조상이고 `src`·`sql` 차이 없음). 구현 10개 파일(+`run.json`·`README`)이며 `sql/` 변경이 없어 로컬 DB 게이트 대상이 아님. 명세 [`docs/r101-r103-budget-presets-shortcuts-spec.md`](specs/r101-r103-budget-presets-shortcuts-spec.md) §2와 대조함.
 - **정적 리뷰 (`findings`, P4 1건·비차단)**: `getNextMonthKey`·`calculateMonthBudgetBreakdown`·`calculateTwoMonthBudgetComparison`은 명세 §2.1과 일치함(귀속 월은 기존 `getBudgetDate`, 확정/고정/일반 분리, 미생성 활성 `MONTHLY_DAY`만 합산, 예산 0원이면 초과 판정 `false`). 소비 페이지 예산 조회는 `try/catch`로 비차단이고 월 예산 0이면 기본 예산을 씀. 대시보드 단축키는 `Ctrl/Meta/Alt`·IME·입력창·`[role="dialog"]`·모달/드로어·온보딩 모달 가드와 게스트·오프라인 `N` 가드를 모두 갖췄고, 빠른 시작은 비차단 접이식(`FR-001`)임. `R101-REV-001`(P4): `CANCELLED` 지출은 `isBudgetCounted` 필터에서 먼저 제외돼 그 달 템플릿이 "생성됨"으로 인정되지 않으므로, 활성 템플릿의 그 달 회차를 취소하면(재생성 안 됨) 고정 구독 예정액이 `default_price`로 다시 더해져 예상 총 지출이 과대·잔여 예산이 과소 표시될 수 있음(표시 전용, 원장 영향 없음). 명세·테스트와는 일치해 선택 후속으로 `to-do.md`에 등록함.
 - **검증 (리뷰어가 Target에서 직접 재실행)**: `tsc --noEmit`·`npm run lint`·`git diff --check` 통과, Vitest 74파일 977개 통과, `npm run build` 통과(워크트리에 `.env.local`이 없어 더미 Supabase 환경변수로 실행). 실브라우저 육안 확인은 하지 않음(`skipped`).
 - **산출물**: `artifacts/r101-r103-two-month-budget-and-shortcuts/iteration-01/review.json`·`test.json`(스키마 검증 통과)과 `run.json` `target_sha` 갱신, 산출물 커밋 `ef645b6`. `main` 병합 `c942e1e`(`--no-ff`, 병합 후 관련 테스트 317개·`tsc` 재확인, 미push).
@@ -2136,7 +2136,7 @@
 
 ### 🗂️ 이전 Run 기록 (완료): `r85-schedule-times`
 
-- **Run ID**: `r85-schedule-times` **(완료, `main` 병합 `6204346`, 2026-11-21)** *(2026-11-21 등록 · `R85`: 일정 시각 `start_at`·`end_at`·예상 표시 + 게임별 서버 초기화 시각 `games.daily_reset_time` · 설계 [`docs/r85-schedule-time-design.md`](r85-schedule-time-design.md) §4~§8, §10)*
+- **Run ID**: `r85-schedule-times` **(완료, `main` 병합 `6204346`, 2026-11-21)** *(2026-11-21 등록 · `R85`: 일정 시각 `start_at`·`end_at`·예상 표시 + 게임별 서버 초기화 시각 `games.daily_reset_time` · 설계 [`docs/r85-schedule-time-design.md`](specs/r85-schedule-time-design.md) §4~§8, §10)*
 - **Orchestrator & Reviewer**: Gemini 4 Hydrogen *(2026-11-21 등록)* → Claude Opus *(Step 3 리뷰·병합 마감)*
 - **Worktree 경로**: `.worktrees/r85-schedule-times` (브랜치: `collab/r85-schedule-times`, 매니페스트: `artifacts/r85-schedule-times/run.json`, 미삭제·원격 미push)
 - **Base SHA**: `be4b43fd752a15185d584f035f9692d7181e064b`

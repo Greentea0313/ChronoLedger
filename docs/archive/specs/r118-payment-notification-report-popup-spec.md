@@ -1,7 +1,7 @@
 # R118 결제 예정 알림 요약·월간 리포트 차트·알림 팝업 명세
 
 > 작성: Claude Opus (High), Chief Architect Fallback 1, 2026-11-27. `📐 SPEC_NEEDED`(결제 예정 알림·월간 리포트 그래프·알림 팝업) 산출물임. 명세·결정·인수 기준만 담으며 `src/**`·`sql/**`는 수정하지 않음. Run 등록·워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 요구사항 접수 기록은 [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (2026-11-27)」, 관련 명세는 [`docs/r107-recurring-expense-automation-spec.md`](r107-recurring-expense-automation-spec.md) §4, [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §4(B7·B9·B11)임.
+> 요구사항 접수 기록은 [`docs/handoff.md`](../../handoff.md) 「요구사항 접수 기록 (2026-11-27)」, 관련 명세는 [`docs/r107-recurring-expense-automation-spec.md`](../../r107-recurring-expense-automation-spec.md) §4, [`docs/r113-r116-data-budget-public-spec.md`](r113-r116-data-budget-public-spec.md) §4(B7·B9·B11)임.
 
 ## 0. 범위와 ID
 

@@ -2,7 +2,7 @@
 
 - **작성일**: 2026-11-25
 - **작성 주체**: Gemini 4 Carbon (`High`, Chief Architect — `📐 SPEC_NEEDED` 산출물, `src/**`·`sql/**` 미수정)
-- **선행 검토 문서**: [`docs/icon-storage-migration-review.md`](icon-storage-migration-review.md)
+- **선행 검토 문서**: [`docs/icon-storage-migration-review.md`](../icon-storage-migration-review.md)
 - **관련 항목**: `R109` (공용 카탈로그 아이콘 `game-assets` Storage 이전, 관리자 쓰기·승인 전환, `/admin` 일괄 이전 도구, `public/sw.js` 오프라인 이미지 캐시), 후속 `R109-CLEANUP` (전체 이전 완료 후 DB `https://` 전용 CHECK 잠금 — 사용자 지목 시)
 
 ---

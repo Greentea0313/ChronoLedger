@@ -1,6 +1,6 @@
 # 배포·데스크톱 릴리스 절차 (desktop-release.md)
 
-운영 웹(`release` 브랜치)과 Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 웹 배포 거름망 결정은 [`r132-web-release-branch-spec.md`](archive/r132-web-release-branch-spec.md) 참조. 결정 근거는 [`r110-desktop-auto-update-spec.md`](r110-desktop-auto-update-spec.md) 참조.
+운영 웹(`release` 브랜치)과 Windows Tauri 앱의 서명 릴리스·자동 업데이트 운영 절차임. 웹 배포 거름망 결정은 [`r132-web-release-branch-spec.md`](archive/specs/r132-web-release-branch-spec.md) 참조. 결정 근거는 [`r110-desktop-auto-update-spec.md`](archive/specs/r110-desktop-auto-update-spec.md) 참조.
 
 ## 1. 구성 요약
 

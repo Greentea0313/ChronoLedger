@@ -1,7 +1,7 @@
 # R136 지출↔픽업 배너 연결 부활 및 픽업별 과금 분석 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-06. `📐 SPEC_NEEDED`(`R136` 지출↔픽업 연결 부활 검토) 산출물임. 명세·회계 합산 불변식·인수 기준·모델 배정 권고만 담으며 `src/**`·`sql/**` 구현 파일은 수정하지 않음. Run 등록·격리 워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 관련 문서: [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수, `R136`)」, [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`expenses.pickup_schedule_id`, `idx_expenses_pickup_schedule_id`, `validate_expense_references`), [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/r120-r122-ux-alerts-and-gif-spec.md) `121-5`, [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) `R36`.
+> 관련 문서: [`docs/handoff.md`](handoff.md) 「요구사항 접수 기록 (`2026-12-06` 접수, `R136`)」, [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) (`expenses.pickup_schedule_id`, `idx_expenses_pickup_schedule_id`, `validate_expense_references`), [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/specs/r120-r122-ux-alerts-and-gif-spec.md) `121-5`, [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) `R36`.
 > **개정 주석 (2026-12-07, `R137`)**: 아래 §2 `K1`·`K7` 중 확정(`CONFIRMED`) 지출의 게임·픽업 연결 사후 수정 범위와 `update_confirmed_expense_metadata` RPC 시그니처는 후속 명세 [`docs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md)로 확장 개정됨(원장·결제·환불 RPC 불변 및 1x 합산 원칙은 그대로 유효함).
 
 ## 0. 배경 및 범위 요약

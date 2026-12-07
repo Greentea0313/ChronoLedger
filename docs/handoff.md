@@ -211,7 +211,7 @@
 1. **이해한 요청**: Phase 12.21(R11, `e9a7017`)에서 제거한 지출↔픽업 배너(`pickup_schedule_id`) 연결을 되살리고자 함. 제거 사유는 동일 기간 복수 픽업 연결 문제로 잠정 제한한 것이라는 사용자 설명(2026-12-05 홍보글 검수 세션)이 유일한 근거이며, 부활 방식은 논의된 적 없음.
 2. **이관 사유**: ① 지출 금액·총액 합산 규칙·예산 귀속에 걸린 열린 제품 결정 ② 과금 분석·`R36` 게임 상세·일정 타임라인 지출 완료 표시 등 3개 이상 모듈에 걸친 구조 영향(`.agents/rules/collaboration.md` §2·§2.1 `Claude Sonnet` 범위 밖).
 3. **Chief Architect가 확정할 것**: ① 부활 여부와 목적(픽업별 과금 분석 복원 vs 일정 연결 편의) ② 복수 배너 연결 모델과 총액 1회(1x) 합산·자산 차감 정합 ③ 예산 귀속 규칙과의 관계 ④ 기존 `pickup_schedule_id` 행·`[PICKUPS:...]` 태그 처리 ⑤ `SCHEMA.sql`의 기존 컬럼·인덱스·게임 일치 트리거 재사용 여부(스키마 변경 필요 여부) ⑥ `R36` 설계 보정 되돌림 여부.
-4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `expenses.pickup_schedule_id`·`idx_expenses_pickup_schedule_id`·게임 일치 트리거, [`src/components/expense/expense-modal.tsx`](../src/components/expense/expense-modal.tsx), [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) R36, [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/r120-r122-ux-alerts-and-gif-spec.md) `121-5`, `docs/archive/handoff-archive.md` Phase 12.21·Phase 11.4 기록.
+4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `expenses.pickup_schedule_id`·`idx_expenses_pickup_schedule_id`·게임 일치 트리거, [`src/components/expense/expense-modal.tsx`](../src/components/expense/expense-modal.tsx), [`docs/competitive-analysis-pickupgg.md`](competitive-analysis-pickupgg.md) R36, [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/specs/r120-r122-ux-alerts-and-gif-spec.md) `121-5`, `docs/archive/handoff-archive.md` Phase 12.21·Phase 11.4 기록.
 
 #### 📝 `R136` Chief Architect 명세 확정 기록 (`2026-12-06`, Gemini 4 Carbon `High`)
 
@@ -269,7 +269,7 @@
 1. **이해한 요청**: `/admin/stats` 유저 통계에 접속 수단별(웹, 데스크톱 앱, 안드로이드 PWA 등) 유저 분포 통계를 추가로 보고자 함.
 2. **이관 사유**: ① 현재 DB(`push_subscriptions`만 웹 푸시 동의 유저의 `web`/`ios_pwa`/`android_pwa`를 보유하고 데스크톱·미동의 웹/PWA 유저 기록 없음)에 접속 수단 추적 테이블·RPC가 없어 신규 DB 스키마·RLS·`SECURITY DEFINER` RPC 설계가 필요함 ② 한 사용자가 여러 수단을 쓸 때의 집계 기준 등 열린 제품 결정이 포함됨(`.agents/rules/collaboration.md` §2·§2.1 `Gemini 4 Hydrogen` 범위 밖).
 3. **Chief Architect가 확정할 것**: ① 추적 대상 수단 범위(`web`, `desktop`, `android_pwa`, `ios_pwa` 포함 여부) 및 클라이언트 판별·기록 주기(예: 대시보드 진입 시 1일 1회 `upsert`) ② 집계 기준(수단별 중복 허용 이용자 수 vs 최근 접속 주 수단 1개, 전체 누적 vs 최근 30일 활성 기준) ③ 신규 경량 테이블·RLS·기록 RPC 및 `get_admin_user_stats` 확장 규격(관리자·`[SIM-BOT]`·탈퇴 대기 제외, Zero-PII 유지) ④ `/admin/stats` UI 카드 배치 및 미적용 DB 호환 처리.
-4. **관련 파일·문서**: [`docs/r134-admin-user-stats-spec.md`](archive/r134-admin-user-stats-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
+4. **관련 파일·문서**: [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
 
 #### 📝 `R135` Chief Architect 명세 확정 기록 (`2026-12-06`, Gemini 4 Carbon `High`)
 
@@ -288,9 +288,9 @@
 
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
-| `R123` | **CSV 생성 완료 · 삽입은 사용자 수행** (2026-12-01) | 홍보용 9~11월 더미 지출 CSV 123건을 사용자 예시 CSV(R113 자체 형식)로 다운로드 폴더의 `gachanote-expenses-20261201.csv`에 덮어써 생성함(확정 행만, 새 ID, 개인 메모 없음, 파서 검증 통과). 남음: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입(실행 취소는 `가져오기 취소` 1클릭) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/r120-r122-ux-alerts-and-gif-spec.md) §5 |
+| `R123` | **CSV 생성 완료 · 삽입은 사용자 수행** (2026-12-01) | 홍보용 9~11월 더미 지출 CSV 123건을 사용자 예시 CSV(R113 자체 형식)로 다운로드 폴더의 `gachanote-expenses-20261201.csv`에 덮어써 생성함(확정 행만, 새 ID, 개인 메모 없음, 파서 검증 통과). 남음: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입(실행 취소는 `가져오기 취소` 1클릭) | [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/specs/r120-r122-ux-alerts-and-gif-spec.md) §5 |
 | `R107` | `R107-A·B` 운영 적용 완료 · **`R107-C` `main` 병합 (`9268bf0`)·운영 DB 적용 완료** | 정기·반복 지출 자동화: `R107-A`·`R107-B` 운영 적용 완료 → `R107-C` 자동 확정·원자 환불 롤백 `main` 병합 완료, 운영 `MIGRATION_R107C_AUTO_CONFIRM.sql` 적용·확인 쿼리 검증 완료(2026-11-26), 앱 배포·구독 모달 동작 1회 확인은 사용자 수행. 후속: `R107C-REV-001·002`(P4), `R107-A-CLEANUP`(1주 관찰 후) | [`docs/r107-recurring-expense-automation-spec.md`](r107-recurring-expense-automation-spec.md) §6, `docs/to-do.md` `R107` |
-| `R109` | **운영 적용·일괄 이전 완료** | 아이콘 Storage 이전(공용 `game-assets` 버킷). 운영 적용·배포·일괄 이전 검증 완료(2026-11-25). `R109-REV-001·002`는 `p4-followups-r108-r109`(`main` 병합 `c52705c`)에서 완료, `R109-REV-003`(P4 선택)·`R109-CLEANUP`은 사용자 지목 시 | [`docs/archive/r109-icon-storage-migration-spec.md`](archive/r109-icon-storage-migration-spec.md) §4, `docs/to-do.md` R109 |
+| `R109` | **운영 적용·일괄 이전 완료** | 아이콘 Storage 이전(공용 `game-assets` 버킷). 운영 적용·배포·일괄 이전 검증 완료(2026-11-25). `R109-REV-001·002`는 `p4-followups-r108-r109`(`main` 병합 `c52705c`)에서 완료, `R109-REV-003`(P4 선택)·`R109-CLEANUP`은 사용자 지목 시 | [`docs/archive/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) §4, `docs/to-do.md` R109 |
 | `R111` | **`main` 커밋 · 운영 DB 적용·확인 쿼리 완료 · `⚠️ LOCAL_DB_DEFERRED`** | 보안 상위 3건(S1 `users` 노출 축소 마이그레이션, S2 CSP·HSTS, S3 CI) `main` 작업 트리 구현. 운영 DB `MIGRATION_USERS_PROFILE_PRIVACY.sql` 적용·README 확인 쿼리 확인(사용자, 2026-11-26). 로컬 DB 통과 전 `main` 커밋은 사용자 지시에 따른 예외임. 남음: 🐳 로컬 `TESTS.sql`(`PRIV-01`) 실행, 배포, 데스크톱 CSP 확인. 나머지 항목은 `R112` 후보 | `docs/to-do.md` `R111`·`R112`, [`docs/security-and-competitiveness-review.md`](security-and-competitiveness-review.md) |
 | `R50` | `📝 AGENDA` | 인증 보안 설정 점검(읽기 전용). 사용자 요청 시에만 착수 | 보관 문서 「병행 검토 안건: 인증 보안 설정 점검」 절 |
 | `R90` | `⏸️ 잠정 보류` | 일정 후보 수집. **사용자가 직접 호출할 때만 재개, 재개 추천 금지** | `docs/dcinside-schedule-crawling-review.md` §6, 보관 문서 「보류 Run 기록」 절 |
@@ -300,7 +300,7 @@
 ### 🗂️ 직전 완료 Run 기록: `r134-admin-user-stats` *(`R134` 관리자 페이지 유저 통계 `/admin/stats`)*
 
 - **워크트리·브랜치**: `.worktrees/r134-admin-user-stats`, `collab/r134-admin-user-stats` *(매니페스트 `artifacts/r134-admin-user-stats/run.json`)*
-- **명세**: [`docs/r134-admin-user-stats-spec.md`](archive/r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
+- **명세**: [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
 - **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1 `227909c843a184b26bf2c1daf9928d325424d629` ↔ Step 2 `413e792e1d62522343efaf019fab2e1041c11a73`.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |

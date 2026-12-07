@@ -1,7 +1,7 @@
 # R119 갤럭시 스토어 출석체크 모바일 알림·Tauri 시스템 트레이 상주 및 데스크톱 알림 명세
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-11-30. `📐 SPEC_NEEDED`(갤럭시 스토어 출석체크 KST 09:00 알림·Tauri 데스크톱 푸시/OS 알림 검토) 산출물임. 명세·결정·인수 기준만 담으며 `src/**`·`src-tauri/**`·`sql/**`·`supabase/**`는 수정하지 않음. Run 등록·워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 요구사항 접수 기록은 [`docs/handoff.md`](../handoff.md) 「요구사항 접수 기록 (2026-11-30)」, 기존 알림·푸시 기준 문서는 [`docs/push-notification-research.md`](../push-notification-research.md) §3·§5·§8·§11 및 [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)임.
+> 요구사항 접수 기록은 [`docs/handoff.md`](../../handoff.md) 「요구사항 접수 기록 (2026-11-30)」, 기존 알림·푸시 기준 문서는 [`docs/push-notification-research.md`](../../push-notification-research.md) §3·§5·§8·§11 및 [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md)임.
 
 ## 0. 범위와 ID
 
@@ -36,7 +36,7 @@
 
 ### 2.2 Tauri 데스크톱 푸시/OS 알림 기술 검토 결과
 
-- **종료 상태 원격 푸시 불가 사유**: Windows Tauri(WebView2)는 브라우저 제조사의 백그라운드 푸시 데몬 연결이 없어 앱 프로세스가 완전히 종료된 상태에서는 표준 Web Push(`PushManager`)를 수신할 수 없음([`docs/push-notification-research.md`](../push-notification-research.md) §3). 별도 Windows WNS 인증서·클라우드 중계 서버 도입은 개인 프로젝트 규모 대비 과도함.
+- **종료 상태 원격 푸시 불가 사유**: Windows Tauri(WebView2)는 브라우저 제조사의 백그라운드 푸시 데몬 연결이 없어 앱 프로세스가 완전히 종료된 상태에서는 표준 Web Push(`PushManager`)를 수신할 수 없음([`docs/push-notification-research.md`](../../push-notification-research.md) §3). 별도 Windows WNS 인증서·클라우드 중계 서버 도입은 개인 프로젝트 규모 대비 과도함.
 - **실용 해법 (시스템 트레이 상주 + 백그라운드 폴링)**:
   - 현재 `src-tauri`에는 이미 `tauri-plugin-notification = "2.0.0"`과 `NotificationBell`의 60초 폴링(`notifyNewTauriNotifications`)이 구현되어 있음.
   - 창 닫기(`X`) 클릭 시 프로세스를 종료하는 대신 **시스템 트레이 아이콘으로 숨기고(`window.hide()`)**, 숨김 상태의 WebView2 JS 타이머 스로틀링을 막기 위해 **Rust 백그라운드 스레드가 60초마다 폴링 이벤트를 발행**하면, 앱 창을 닫아 둔 채로도 매일 KST 09:00 정기 알림과 요청 결과 알림을 Windows 네이티브 토스트로 즉시 받을 수 있음.

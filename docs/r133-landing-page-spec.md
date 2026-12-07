@@ -1,7 +1,7 @@
 # R133 공개 랜딩 페이지(`/`) 명세
 
 > 작성: Claude Opus (`High`), Chief Architect Fallback 1, 2026-12-05. 사용자 직접 지시(Search Console 「색인이 생성되었으나 robots.txt에 의해 차단됨」 해결)로 작성한 설계·결정·인수 기준 문서임. `src/**`·`public/**`는 수정하지 않음. Run 등록·워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서로 수행함.
-> 관련: [`docs/r113-r116-data-budget-public-spec.md`](archive/r113-r116-data-budget-public-spec.md) §6(`R116` 공개 페이지·robots·sitemap), [`docs/r132-web-release-branch-spec.md`](archive/r132-web-release-branch-spec.md)(배포 흐름).
+> 관련: [`docs/r113-r116-data-budget-public-spec.md`](archive/specs/r113-r116-data-budget-public-spec.md) §6(`R116` 공개 페이지·robots·sitemap), [`docs/r132-web-release-branch-spec.md`](archive/specs/r132-web-release-branch-spec.md)(배포 흐름).
 
 ## 0. 문제
 
