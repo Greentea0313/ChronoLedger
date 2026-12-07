@@ -103,7 +103,7 @@
   - [x] Step 1 (`Gemini 4 Hydrogen` Maker) · [x] Step 2 (`Claude Opus` 리뷰·병합)
   - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
   - [ ] 사용자 확인 2부: 재부팅해 트레이만 상주·알림 확인(부팅 직후 창 깜빡임 여부 포함) → 토글 끄고 재부팅해 자동 실행 안 됨 확인
-- [ ] R143. [🧩 Run `r143-desktop-exe-rename` 등록 (2026-12-07, Step 1 Opus 설계 `▶ READY`) · `R141` 후속] 작업 관리자 `시작 앱`에 자동 실행 항목이 `app`으로 보이는 표시 이름을 제품명 `GachaNote`로 개선 검토 — 조사 결과 레지스트리 이름·`FileDescription`은 이미 `GachaNote`, 실행 파일명만 `app.exe`. 화면 위치 재확인 후 exe 이름 변경(자동 실행 경로·업데이터 영향) 여부 결정
+- [ ] R143. [🧩 Run `r143-desktop-exe-rename` 등록 (2026-12-07) · Step 1 명세 확정 `b74da11`(Claude Opus) · Step 2 `Gemini 4 Hydrogen` 구현 `▶ READY` · `R141` 후속] 작업 관리자 `시작 앱`에 자동 실행 항목이 `app`으로 보이는 표시 이름을 제품명 `GachaNote`로 개선 검토 — 조사 결과 레지스트리 이름·`FileDescription`은 이미 `GachaNote`, 실행 파일명만 `app.exe`. 화면 위치 재확인 후 exe 이름 변경(자동 실행 경로·업데이터 영향) 여부 결정 — [`docs/r143-desktop-exe-rename-spec.md`](r143-desktop-exe-rename-spec.md)
   - 단서: `src-tauri/Cargo.toml` `name = "app"`·`description = "A Tauri App"`, `tauri.conf.json` `productName: "GachaNote"`. 표시 이름 출처(실행 파일 속성 `FileDescription` vs 자동 실행 플러그인의 등록 이름)는 미확인임
   - [ ] 원인 확인(Windows 레지스트리 `Run` 값 이름·실행 파일 속성 확인) → 수정 범위 결정 → Run 등록
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
