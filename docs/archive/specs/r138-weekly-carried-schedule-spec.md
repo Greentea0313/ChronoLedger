@@ -1,7 +1,7 @@
 # R138 주차별 리스트 「이어지는 일정」 구역 분리 명세
 
 > 작성: Claude Opus (`High`), Chief Architect Fallback 1(Gemini 4 Carbon 대체), 2026-12-07. `📐 SPEC_NEEDED`(`R138` 주차별 일정 목록 「시작일이 해당 주차가 아닌 일정」 분류) 산출물임. `src/**`는 수정하지 않음. Run 등록·격리 워크트리 생성·모델 최종 배정은 Orchestrator가 이 문서를 근거로 수행함.
-> 관련 문서: [`docs/handoff.md`](handoff.md) 「`R138` 요구사항 접수 기록」, [`src/components/calendar/weekly-schedule-list.tsx`](../src/components/calendar/weekly-schedule-list.tsx), [`docs/spec/SRS.md`](spec/SRS.md) `FR-023`.
+> 관련 문서: [`docs/handoff.md`](../../handoff.md) 「`R138` 요구사항 접수 기록」, [`src/components/calendar/weekly-schedule-list.tsx`](../../../src/components/calendar/weekly-schedule-list.tsx), [`docs/spec/SRS.md`](../../spec/SRS.md) `FR-023`.
 
 ## 0. 범위와 목표
 

@@ -9,7 +9,7 @@
 ### 📐 `R139` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
 
 - **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 외부 분석 스크립트·쿠키 없이 `/dashboard` 게스트 진입 비율을 자체 집계해 관리자 통계에서 확인 요청.
-- **명세 확정 (2026-12-07, Gemini 4 Carbon `High` — Chief Architect)**: [`docs/r139-guest-visit-ratio-spec.md`](../r139-guest-visit-ratio-spec.md) 작성 완료(`U1`~`U4`, `G1`~`G9`, 인수 기준 `139-1`~`139-9`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r139-guest-login-visit-ratio` Run으로 등록하며 본 기록을 이관함.
+- **명세 확정 (2026-12-07, Gemini 4 Carbon `High` — Chief Architect)**: [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](specs/r139-guest-visit-ratio-spec.md) 작성 완료(`U1`~`U4`, `G1`~`G9`, 인수 기준 `139-1`~`139-9`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r139-guest-login-visit-ratio` Run으로 등록하며 본 기록을 이관함.
 
 ### 🛠️ `R140` 완료 명세 문서 `docs/archive/specs/` 이관 규칙 — 마감·감사 스킬 보강 *(완료·마감, 2026-12-07)*
 
@@ -27,7 +27,7 @@
 ### 📐 `R138` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
 
 - **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 대시보드 `주차별 리스트`에서 시작일이 해당 주차가 아닌 이어지는 일정(`start_date < weekStart`)을 일반 일정과 구분할 수 있도록 분류 요청.
-- **명세 확정 (2026-12-07, Claude Opus `High` — Carbon Fallback 1)**: [`docs/r138-weekly-carried-schedule-spec.md`](../r138-weekly-carried-schedule-spec.md) 작성 완료(U1~U4, W1~W9, 인수 기준 `138-1`~`138-10`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r138-weekly-carried-schedule` Run으로 등록하며 본 기록을 이관함.
+- **명세 확정 (2026-12-07, Claude Opus `High` — Carbon Fallback 1)**: [`docs/archive/specs/r138-weekly-carried-schedule-spec.md`](specs/r138-weekly-carried-schedule-spec.md) 작성 완료(U1~U4, W1~W9, 인수 기준 `138-1`~`138-10`). `Gemini 4 Hydrogen (Medium)` Orchestrator가 `r138-weekly-carried-schedule` Run으로 등록하며 본 기록을 이관함.
 
 
 ### 🗂️ 예약·보류·안건 표 완료 행 이관 (2026-12-06, 사용자 지시)
@@ -1817,10 +1817,10 @@
 #### 📥 요구사항 접수 기록 (알림 직접 삭제 기능 — `Gemini 4 Hydrogen` 접수, 2026-11-25)
 
 1. **요청 요지**:
-   - 사용자가 앱 내 알림함([notification-bell.tsx](file:///c:/Users/inha/Desktop/Project/ChronoLedger/src/components/layout/notification-bell.tsx))에서 수신한 알림을 직접 삭제할 수 있는 버튼을 추가해 달라고 요청함.
+   - 사용자가 앱 내 알림함([notification-bell.tsx](file:/c:/Users/inha/Desktop/Project/ChronoLedger/src/components/layout/notification-bell.tsx))에서 수신한 알림을 직접 삭제할 수 있는 버튼을 추가해 달라고 요청함.
 2. **에스컬레이션 사유 (`collaboration.md` §2)**:
-   - 현재 `public.notifications`([SCHEMA.sql](file:///c:/Users/inha/Desktop/Project/ChronoLedger/sql/SCHEMA.sql#L1964-L1968))는 `authenticated` 역할에 `SELECT`만 허용(`REVOKE ALL ...; GRANT SELECT ...`)하고 있어 `DELETE` 권한/RLS 정책 또는 삭제용 `SECURITY DEFINER` RPC 설계·추가가 필수임(`Argon` 승격 조건 ②: RLS/`SECURITY DEFINER` RPC/보안 경계 설계).
-   - 삭제 범위(개별 삭제 vs 전체/읽은 알림 일괄 삭제) 및 하드 `DELETE` 시 예약 알림(`scheduled_for`, `idx_notifications_user_scheduled_unique`) 재발송 여부 등 승인 문서([push-notification-research.md](file:///c:/Users/inha/Desktop/Project/ChronoLedger/docs/push-notification-research.md))에 미확정된 제품·설계 결정이 있음.
+   - 현재 `public.notifications`([SCHEMA.sql](file:/c:/Users/inha/Desktop/Project/ChronoLedger/sql/SCHEMA.sql#L1964-L1968))는 `authenticated` 역할에 `SELECT`만 허용(`REVOKE ALL ...; GRANT SELECT ...`)하고 있어 `DELETE` 권한/RLS 정책 또는 삭제용 `SECURITY DEFINER` RPC 설계·추가가 필수임(`Argon` 승격 조건 ②: RLS/`SECURITY DEFINER` RPC/보안 경계 설계).
+   - 삭제 범위(개별 삭제 vs 전체/읽은 알림 일괄 삭제) 및 하드 `DELETE` 시 예약 알림(`scheduled_for`, `idx_notifications_user_scheduled_unique`) 재발송 여부 등 승인 문서([push-notification-research.md](file:/c:/Users/inha/Desktop/Project/ChronoLedger/docs/push-notification-research.md))에 미확정된 제품·설계 결정이 있음.
 3. **검토·결정 필요 사항**:
    - ① **삭제 방식 및 보안 경계**: `DELETE` RLS 정책(`auth.uid() = user_id` + `account_deletion_is_pending` 차단) vs `mark_notifications_read(UUID[])`와 대칭인 `SECURITY DEFINER` RPC(`delete_notifications(p_notification_ids UUID[] DEFAULT NULL)`) 선택.
    - ② **예약 알림 중복 방지 정합성**: `scheduled_for`가 있는 일정 알림을 하드 `DELETE`할 경우 크론이 동일 `(user_id, kind, source_id, scheduled_for)` 알림을 재삽입할 수 있는지 여부(소프트 삭제 컬럼 `deleted_at` vs 하드 `DELETE` 허용 범위).

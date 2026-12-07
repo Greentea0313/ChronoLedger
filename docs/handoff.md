@@ -16,7 +16,7 @@
 #### 🧩 Run: `r139-guest-login-visit-ratio` *(`R139` 게스트·로그인 접속 비율 자체 집계 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r139-guest-login-visit-ratio`, `collab/r139-guest-login-visit-ratio` *(매니페스트 `artifacts/r139-guest-login-visit-ratio/run.json`)*
-- **명세**: [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) §1(`U1`~`U4`)·§2(`G1`~`G9`)·§3~§6(`139-1`~`139-9`).
+- **명세**: [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md) §1(`U1`~`U4`)·§2(`G1`~`G9`)·§3~§6(`139-1`~`139-9`).
 - **리뷰 범위**: Base `f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4` ↔ Step 1 Target SHA ↔ Step 2 Target `00e57617b7f9f0292c89059ff0f3205fc842ae71`.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
 
@@ -25,9 +25,9 @@
 | **1** | **`✅ DONE (SHA: 06d3a7e24ff6fafb29d12c76ffd369861667f0a5)`** | **GPT Codex** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* | `Maker (SQL·RPC·Cron·Types)` 🐳 | 명세 §3 규격 구현 및 로컬 DB 2경로·`tsc`·`lint`·Vitest 통과 | `139-1`~`139-6`. 허용 파일 외 변경 없음 |
 | **2** | **`✅ DONE (SHA: 00e57617b7f9f0292c89059ff0f3205fc842ae71)`** | **~~Gemini 4 Hydrogen (`Medium`)~~ ➡️ Claude Sonnet (`Medium`, Fallback 1 대행)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
 | **3** | **`✅ DONE (SHA: 6fcdc11, main 병합 71359c0)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* | `Reviewer & Local DB Gate` 🐳 | Base↔Target 통합 정적 리뷰(`review.json`, `anon` 쓰기·남용 방어·Zero-PII 감사), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r139-guest-login-visit-ratio/**`, 루트 운영 문서 |
-| **4** | **`▶ READY`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase에 `MIGRATION_R139_GUEST_VISIT_STATS.sql` 적용·확인 쿼리 점검 → `release.bat` 배포 → 시크릿 창 `/dashboard` 게스트 진입 후 `/admin/stats` 비율 반영 확인 | Step 3 병합 후 안내 |
+| **4** | **`✅ DONE (2026-12-07, 사용자 확인: 운영 DB 적용·확인 쿼리·배포·/admin/stats 실화면 확인 완료 — guest_visit_daily_rate_limits 행 확인은 미실행)`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase에 `MIGRATION_R139_GUEST_VISIT_STATS.sql` 적용·확인 쿼리 점검 → `release.bat` 배포 → 시크릿 창 `/dashboard` 게스트 진입 후 `/admin/stats` 비율 반영 확인 | Step 3 병합 후 안내 |
 
-> **`R139` 다음 단계**: **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 Step 3 통합 정적 리뷰·🐳 로컬 DB 게이트·`main` 병합을 진행함. Docker Desktop 엔진 실행 필요.
+> **`R139` 다음 단계**: 사용자 Step 4 확인 완료. 남은 항목은 선택 후속(`R139-REV-001`·`002`)뿐임.
 
 #### 📝 `r139-guest-login-visit-ratio` Step 3 리뷰·병합 기록 (Claude Opus `High`, Reviewer & 🐳 Local DB Gate, 2026-12-07)
 
@@ -58,16 +58,16 @@
 #### 🧩 Run: `r138-weekly-carried-schedule` *(`R138` 주차별 리스트 「이어지는 일정」 구역 분리)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r138-weekly-carried-schedule`, `collab/r138-weekly-carried-schedule` *(매니페스트 `artifacts/r138-weekly-carried-schedule/run.json`)*
-- **명세**: [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) §2~§5(`138-1`~`138-10`). DB 변경 없음(🐳 불필요).
+- **명세**: [`docs/archive/specs/r138-weekly-carried-schedule-spec.md`](archive/specs/r138-weekly-carried-schedule-spec.md) §2~§5(`138-1`~`138-10`). DB 변경 없음(🐳 불필요).
 - **리뷰 범위**: Base `d0c946c7c357b07fa1595a7f13cfade3e24b71ee` ↔ Step 1 `83de0676adc094011dddb49ce02e754702d3eca0`.
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 83de0676adc094011dddb49ce02e754702d3eca0)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* | `Maker` | 명세 §2 `W1`~`W9` 구현(`weekly-schedule-list.tsx`), `138-1`~`138-8` Vitest·`138-9`(`tsc`·`lint`·Vitest·`next build`) 검증, §3 문서 동기화 | 허용: `src/components/calendar/weekly-schedule-list.tsx`·`.test.tsx`, `docs/spec/ChronoLedger_UI_Design_Sheet.md`, `docs/spec/SPEC.md`, 루트 운영 문서 (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**` 수정 금지) |
 | **2** | **`✅ DONE (SHA: a2acfce, main 병합 a6e14b2)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
-| **3** | **`▶ READY`** | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
+| **3** | **`✅ DONE (2026-12-07, 사용자 확인: 배포·라이트/다크 실화면 확인 완료 — 390/900px 가로 넘침은 미확인)`** | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-> **다음 단계**: ① `R139` Step 2 **`Gemini 4 Hydrogen (Medium)`** 로 `"인수인계 문서를 확인해"` 입력, ② `R138` Step 3 사용자 `release.bat` 배포·실화면 확인(`138-10`).
+> **다음 단계**: `R138` Step 3 사용자 확인 완료. 큐에 자동 착수 대상 없음.
 
 #### 📝 `r138-weekly-carried-schedule` Step 2 완료 기록 (Claude Sonnet `Medium`, Reviewer, 2026-12-07)
 
@@ -245,7 +245,7 @@
 #### 🧩 Run: `r135-user-client-platform-stats` *(`R135` 유저 통계 접속 수단별(웹·데스크톱·모바일 PWA) 집계 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-06 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r135-user-client-platform-stats`, `collab/r135-user-client-platform-stats` *(매니페스트 `artifacts/r135-user-client-platform-stats/run.json`)*
-- **명세**: [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md) §1(`U1`~`U3`)·§2(`P1`~`P9`)·§3(DB·RPC)·§4(UI)·§5(`135-1`~`135-9`)·§6.
+- **명세**: [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md) §1(`U1`~`U3`)·§2(`P1`~`P9`)·§3(DB·RPC)·§4(UI)·§5(`135-1`~`135-9`)·§6.
 - **리뷰 범위**: Base `57227591deec99eccd740e3a828c21a8042bb1a4` ↔ Step 1 `c527d96c92315360f4d761260cfec594176a16e4` ↔ Step 2 `71063962d6072699413c63de8002d399e1f0e13f`.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
 
@@ -254,7 +254,7 @@
 | **1** | **`✅ DONE (SHA: c527d96c92315360f4d761260cfec594176a16e4)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`, Fallback 2: Gemini 4 Hydrogen `Medium`)* | 🐳 SQL·RPC·Types (`135-1`~`135-6`): `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`(`user_client_platforms` 복합 PK 테이블·직접 접근 차단·탈퇴 차단/정리 4박자·`push_subscriptions` `created_at` 백필, `record_user_client_platform` `SECURITY DEFINER`, `get_admin_user_stats` `client_platforms`·`tracked_platform_users` 확장 및 `R134-REV-002` 보완), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R135-01`)·`database.types.ts` 동기화, 로컬 업그레이드(마이그레이션 2회)·신규 설치 `TESTS.sql` 2경로 통과 | 명세 §2·§3. 허용: `sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/**` UI 수정 금지) |
 | **2** | **`✅ DONE (SHA: 71063962d6072699413c63de8002d399e1f0e13f)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | 플랫폼 기록·관리자 UI·Vitest (`135-7`~`135-9`): `src/lib/client-platform.ts`·`.test.ts`(`detectClientPlatform`, `syncUserClientPlatform` KST 1일 1회 스로틀), `src/app/dashboard/layout.tsx`(+테스트) 연동, `src/lib/admin-user-stats.ts`·`.test.ts`(`client_platforms` 파싱·`R134` 구버전 하위 호환), `src/app/admin/stats/page.tsx`·`.test.tsx`(접속 수단별 이용 분포 3카드·미적용 안내) 작성, `tsc`·`lint`·Vitest·`next build`(CSP 포함) 통과 | 명세 §4. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`✅ DONE (SHA: 75e0d1027ef2d015bc7c2d56b1cdc2872a9e8dad, main 병합 1635998)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`, Fallback 2: GPT Codex — Maker와 다른 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, 직접 접근 차단·탈퇴 정리 4박자·백필 오염 방지·Zero-PII·구버전 하위 호환 중점), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r135-user-client-platform-stats/**`, 루트 운영 문서. Maker와 다른 모델 |
-| **4** | **`▶ READY`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(웹·데스크톱 동시 배포) → 대시보드 진입 및 `/admin/stats` 접속 수단 분포 실화면 확인 | `main` 병합 `1635998` 반영 후 진행(미push) |
+| **4** | **`✅ DONE (2026-12-07, 사용자 확인: 운영 DB·README 확인 쿼리·`/admin/stats` 접속 수단 분포 확인 완료)`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R135_USER_CLIENT_PLATFORMS.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(웹·데스크톱 동시 배포) → 대시보드 진입 및 `/admin/stats` 접속 수단 분포 실화면 확인 | `main` 병합 `1635998` 반영 후 진행(미push) |
 
 #### 📝 `r135-user-client-platform-stats` Step 3 리뷰·병합 기록 (Claude Opus `High`, Reviewer & Local DB Gate, 2026-12-06)
 
@@ -284,8 +284,8 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 접속 수단 판별·경량 기록 테이블/RPC·집계 기준(중복 허용 vs 주 수단 1개, 기간 범위)·Zero-PII·`get_admin_user_stats` 확장 및 `/admin/stats` UI 규격 확정 | [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md) 확정 |
-| **2** | **`✅ DONE (2026-12-06, Run r135-user-client-platform-stats 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md) §2~§6 기준으로 Run `r135-user-client-platform-stats` 등록·격리 워크트리 생성·Maker/Reviewer 배정(운영 배포·확인 완료된 `R134`는 직전 완료 Run으로 내리고 기존 `r133`은 `handoff-archive.md`로 이관) | `r135-user-client-platform-stats` 등록 및 `R134` 마감 완료 |
+| **1** | **`✅ DONE (2026-12-06, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 질문 카드 등으로 접속 수단 판별·경량 기록 테이블/RPC·집계 기준(중복 허용 vs 주 수단 1개, 기간 범위)·Zero-PII·`get_admin_user_stats` 확장 및 `/admin/stats` UI 규격 확정 | [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md) 확정 |
+| **2** | **`✅ DONE (2026-12-06, Run r135-user-client-platform-stats 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md) §2~§6 기준으로 Run `r135-user-client-platform-stats` 등록·격리 워크트리 생성·Maker/Reviewer 배정(운영 배포·확인 완료된 `R134`는 직전 완료 Run으로 내리고 기존 `r133`은 `handoff-archive.md`로 이관) | `r135-user-client-platform-stats` 등록 및 `R134` 마감 완료 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-06` 접수, Gemini 4 Hydrogen `Medium`, 역할 확인: 범위 밖)
 
@@ -296,7 +296,7 @@
 
 #### 📝 `R135` Chief Architect 명세 확정 기록 (`2026-12-06`, Gemini 4 Carbon `High`)
 
-- **산출물**: 신규 [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md) (`src/**`·`sql/**` 미수정).
+- **산출물**: 신규 [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md) (`src/**`·`sql/**` 미수정).
 - **확정 결정(U1~U3)**: ① 접속 수단 **3분류(`web` 웹 브라우저 · `desktop` Windows 데스크톱 앱 · `mobile_pwa` Android·iOS 모바일 PWA 통합)** ② **수단별 중복 허용 집계** + 각 수단의 전체 누적 이용자 수와 최근 30일 활성 이용자 수를 함께 표시(`summary.tracked_platform_users` 및 미접속 차이 병기) ③ 배포 이후 대시보드 진입 시 KST 1일 1회 경량 기록 + 기존 `push_subscriptions`(`created_at` 한정, 워커 `last_success_at` 오염 제외) 초기 백필 + DAU·WAU·MAU 활성 판정(`activity_events`) 연동.
 - **핵심 아키텍처(P1~P9)**: 복합 PK 테이블 `public.user_client_platforms`(직접 접근 전면 회수, 탈퇴 대기 차단 정책·트리거 및 `purge_expired_account_deletion_requests` 정리 4박자 반영, Zero-PII), 쓰기 RPC `record_user_client_platform(p_platform)`, `get_admin_user_stats` 확장(`client_platforms` 3원소 배열·`tracked_platform_users` 및 `R134-REV-002` 비불리언 메타데이터 안전 문자열 비교 보완), `R134` 구버전 응답 하위 호환(`client_platforms: null`).
 - **권장 Run 구성**: `r135-user-client-platform-stats` — Step 1 SQL·RPC·Types Maker(`GPT Codex`, 🐳) → Step 2 클라이언트 플랫폼 기록·관리자 UI Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳) → Step 4 사용자 운영 DB 적용·`release.bat` 배포·실화면 확인.

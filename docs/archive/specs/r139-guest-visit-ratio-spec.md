@@ -1,7 +1,7 @@
 # R139 게스트·로그인 접속 비율 자체 집계 명세서 (`r139-guest-login-visit-ratio`)
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-07. `📐 SPEC_NEEDED`(`R139` 게스트·로그인 접속 비율 자체 집계) 산출물임. 명세·프라이버시/보안 경계·테이블/RLS/`SECURITY DEFINER` RPC/`pg_cron` 규격·인수 기준만 담으며 `src/**`·`sql/**` 구현 파일은 직접 수정하지 않음.
-> 선행·관련 문서: [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`docs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/dashboard/layout.tsx`](../src/app/dashboard/layout.tsx), [`src/lib/admin-user-stats.ts`](../src/lib/admin-user-stats.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
+> 선행·관련 문서: [`docs/r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md), [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md), [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../../../src/lib/client-platform.ts), [`src/app/dashboard/layout.tsx`](../../../src/app/dashboard/layout.tsx), [`src/lib/admin-user-stats.ts`](../../../src/lib/admin-user-stats.ts), [`src/app/admin/stats/page.tsx`](../../../src/app/admin/stats/page.tsx).
 
 ---
 
