@@ -242,3 +242,8 @@
    - 증상: 화면에서는 Docker Desktop이 실행 중인데 기본 셸 `docker version`이 `dockerDesktopLinuxEngine` 파이프 권한 거부로 실패함.
    - 원인: 호출 프로세스에 Docker named pipe 접근 권한이 없을 수 있음.
    - 방어책: Docker 상태를 판정할 때 `docker version`과 엔진 파이프 권한을 함께 확인함. 권한 오류면 승격된 읽기 전용 `docker version`을 재시도하고, `Server` 섹션 응답 여부로 엔진 상태를 판정함.
+
+62. **SQL에서 `storage.objects` 직접 삭제가 트랜잭션 전체를 롤백 (R142)**
+   - 증상: 탈퇴 정리 크론이 매번 실패해 요청이 `PENDING`·`attempt_count = 0`에 멈춤. 파일이 없어도 같음.
+   - 원인: Supabase Storage의 `storage.protect_delete()` 트리거가 `DELETE FROM storage.objects` 문장 자체를 거부함(`Use the Storage API instead`).
+   - 방어책: Storage 객체는 Storage API(Edge Function의 `DELETE /storage/v1/object/<bucket>`)로만 지우고, SQL은 `storage.objects`를 읽기만 함(빈 상태 확인). 상태·시도 횟수는 별도 트랜잭션으로 먼저 커밋해 실패해도 롤백되지 않게 함.
