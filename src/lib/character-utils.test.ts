@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   EMPTY_CHARACTER_FILTERS,
-  OTHER_FILTER_VALUE,
   filterCharacters,
-  hasOtherAxisValue,
-  hasOtherRarity,
   isCharacterSupported,
   isCharacterTemplateActive,
   buildCharacterSections,
@@ -98,7 +95,6 @@ describe("filterCharacters", () => {
       filterCharacters(characters, { ...EMPTY_CHARACTER_FILTERS, axes }, threeAxis, () => false).map((c) => c.id)
     expect(ids({ class3: "힐러" })).toEqual(["a", "c"])
     expect(ids({ class1: "물", class2: "활", class3: "힐러" })).toEqual(["a"])
-    expect(ids({ class3: OTHER_FILTER_VALUE })).toEqual(["d"])
   })
 
   it("filters by ownership", () => {
@@ -106,33 +102,18 @@ describe("filterCharacters", () => {
     expect(run({ ownership: "unowned" })).toEqual(["c2", "c4"])
   })
 
-  it("filters by rarity and groups unmapped rarities under 미분류", () => {
+  it("filters by rarity", () => {
     expect(run({ rarity: "5★" })).toEqual(["c1"])
-    expect(run({ rarity: OTHER_FILTER_VALUE })).toEqual(["c3", "c4"])
   })
 
-  it("filters by classification axis and groups unmapped options under 미분류", () => {
+  it("filters by classification axis", () => {
     expect(run({ axes: { element: "화염" } })).toEqual(["c2"])
-    expect(run({ axes: { element: OTHER_FILTER_VALUE } })).toEqual(["c3", "c4"])
   })
 
   it("combines filters and searches by name", () => {
     expect(run({ ownership: "owned", axes: { role: "딜러" } })).toEqual(["c1", "c3"])
     expect(run({ query: "  칼리 " })).toEqual(["c2"])
     expect(run({ query: "없는이름" })).toEqual([])
-  })
-})
-
-describe("미분류 chip visibility", () => {
-  it("shows 미분류 only when unmapped values exist", () => {
-    expect(hasOtherRarity(characters, schema)).toBe(true)
-    expect(hasOtherRarity([characters[0], characters[1]], schema)).toBe(false)
-    expect(hasOtherAxisValue(characters, schema.axes[0])).toBe(true)
-    expect(hasOtherAxisValue([characters[0], characters[1]], schema.axes[0])).toBe(false)
-  })
-
-  it("does not show 미분류 when the game defines no rarities", () => {
-    expect(hasOtherRarity(characters, { rarities: [], axes: [] })).toBe(false)
   })
 })
 

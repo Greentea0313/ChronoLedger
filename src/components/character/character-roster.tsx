@@ -436,7 +436,6 @@ export function CharacterRoster({
     <div className="space-y-4">
       <CharacterFilterBar
         idPrefix="roster"
-        characters={characters}
         schema={schema}
         filters={filters}
         onChange={setFilters}

@@ -333,7 +333,7 @@ export function PresetBoard({ gameId, presets, maxSlots, characters, schema, sta
         <div className="grid grid-cols-[240px_minmax(0,1fr)] items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]" data-testid="preset-board-layout">
           <Sidebar>
             <h3 className="text-sm font-semibold text-content">캐릭터</h3>
-            <CharacterFilterBar idPrefix="board" stacked characters={characters} schema={schema} filters={filters} onChange={setFilters} />
+            <CharacterFilterBar idPrefix="board" stacked schema={schema} filters={filters} onChange={setFilters} />
             {CHARACTER_SECTIONS.map(({ key, label }) => {
               const items = sections[key]
               if (items.length === 0) return null

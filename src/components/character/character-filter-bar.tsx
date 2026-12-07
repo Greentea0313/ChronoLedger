@@ -3,13 +3,8 @@
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
-  OTHER_FILTER_LABEL,
-  OTHER_FILTER_VALUE,
-  hasOtherAxisValue,
-  hasOtherRarity,
   type CharacterFilters,
   type ClassificationSchema,
-  type GameCharacter,
   type OwnershipFilter,
 } from "@/lib/character-utils"
 import { ClassificationOptionIcon, type ClassificationIconMap } from "./classification-option-icon"
@@ -63,8 +58,6 @@ function FilterRow({ label, stacked, testId, children }: { label: string; stacke
 }
 
 interface CharacterFilterBarProps {
-  /** Full catalog of the selected game; used only to decide whether a `미분류` chip is needed. */
-  characters: GameCharacter[]
   schema: ClassificationSchema
   filters: CharacterFilters
   onChange: (next: CharacterFilters) => void
@@ -79,8 +72,7 @@ interface CharacterFilterBarProps {
  * Ownership, rarity, classification-axis and name filters shared by the roster and the preset picker.
  * Pressing an already selected chip again resets that group to `전체`.
  */
-export function CharacterFilterBar({ characters, schema, filters, onChange, idPrefix, classificationIcons, stacked = false }: CharacterFilterBarProps) {
-  const showOtherRarity = hasOtherRarity(characters, schema)
+export function CharacterFilterBar({ schema, filters, onChange, idPrefix, classificationIcons, stacked = false }: CharacterFilterBarProps) {
   const setRarity = (value: string) => onChange({ ...filters, rarity: filters.rarity === value ? "" : value })
 
   return (
@@ -105,14 +97,6 @@ export function CharacterFilterBar({ characters, schema, filters, onChange, idPr
               {rarity}
             </Chip>
           ))}
-          {showOtherRarity && (
-            <Chip
-              active={filters.rarity === OTHER_FILTER_VALUE}
-              onClick={() => setRarity(OTHER_FILTER_VALUE)}
-            >
-              {OTHER_FILTER_LABEL}
-            </Chip>
-          )}
         </FilterRow>
       )}
 
@@ -131,11 +115,6 @@ export function CharacterFilterBar({ characters, schema, filters, onChange, idPr
                 </span>
               </Chip>
             ))}
-            {hasOtherAxisValue(characters, axis) && (
-              <Chip active={selected === OTHER_FILTER_VALUE} onClick={() => setAxis(OTHER_FILTER_VALUE)}>
-                {OTHER_FILTER_LABEL}
-              </Chip>
-            )}
           </FilterRow>
         )
       })}

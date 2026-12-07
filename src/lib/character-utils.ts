@@ -9,7 +9,6 @@ export const DEFAULT_MAX_BREAKTHROUGH = 6
 export const BREAKTHROUGH_HARD_LIMIT = 12
 
 /** Filter value that matches values missing from the current game schema (spec §7.3.4). */
-export const OTHER_FILTER_VALUE = "__other__"
 export const OTHER_FILTER_LABEL = "미분류"
 
 /** Dimming applied to icons of characters the user does not own. */
@@ -51,9 +50,9 @@ export type OwnershipFilter = "all" | "owned" | "unowned"
 
 export type CharacterFilters = {
   ownership: OwnershipFilter
-  /** "" = all, OTHER_FILTER_VALUE = unmapped, otherwise a rarity label. */
+  /** "" = all, otherwise a rarity label. */
   rarity: string
-  /** axis key -> "" (all) | OTHER_FILTER_VALUE | option. */
+  /** axis key -> "" (all) | option. */
   axes: Record<string, string>
   query: string
 }
@@ -220,25 +219,6 @@ export function normalizeCharacterRow(row: {
   }
 }
 
-function isRarityUnmapped(character: GameCharacter, schema: ClassificationSchema): boolean {
-  return !character.rarity || !schema.rarities.includes(character.rarity)
-}
-
-function isAxisUnmapped(character: GameCharacter, axis: ClassificationAxis): boolean {
-  const value = character.attributes[axis.key]
-  return !value || !axis.options.includes(value)
-}
-
-/** True when the rarity chip group needs a `미분류` chip. */
-export function hasOtherRarity(characters: GameCharacter[], schema: ClassificationSchema): boolean {
-  return schema.rarities.length > 0 && characters.some((character) => isRarityUnmapped(character, schema))
-}
-
-/** True when the given axis chip group needs a `미분류` chip. */
-export function hasOtherAxisValue(characters: GameCharacter[], axis: ClassificationAxis): boolean {
-  return axis.options.length > 0 && characters.some((character) => isAxisUnmapped(character, axis))
-}
-
 export function filterCharacters(
   characters: GameCharacter[],
   filters: CharacterFilters,
@@ -251,20 +231,12 @@ export function filterCharacters(
     if (filters.ownership === "unowned" && isOwned(character.id)) return false
     if (query && !character.name.toLowerCase().includes(query)) return false
     if (filters.rarity) {
-      if (filters.rarity === OTHER_FILTER_VALUE) {
-        if (!isRarityUnmapped(character, schema)) return false
-      } else if (character.rarity !== filters.rarity) {
-        return false
-      }
+      if (character.rarity !== filters.rarity) return false
     }
     for (const axis of schema.axes) {
       const selected = filters.axes[axis.key]
       if (!selected) continue
-      if (selected === OTHER_FILTER_VALUE) {
-        if (!isAxisUnmapped(character, axis)) return false
-      } else if (character.attributes[axis.key] !== selected) {
-        return false
-      }
+      if (character.attributes[axis.key] !== selected) return false
     }
     return true
   })

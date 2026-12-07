@@ -12,7 +12,7 @@ const schema = {
 describe("CharacterFilterBar", () => {
   it("keeps the label in its own column and wraps only the chips (inline layout)", () => {
     render(
-      <CharacterFilterBar characters={[]} schema={schema} filters={EMPTY_CHARACTER_FILTERS} onChange={vi.fn()} idPrefix="roster" />,
+      <CharacterFilterBar schema={schema} filters={EMPTY_CHARACTER_FILTERS} onChange={vi.fn()} idPrefix="roster" />,
     )
     const row = screen.getByTestId("roster-rarity-filter")
     const [label, chips] = Array.from(row.children) as HTMLElement[]
@@ -34,7 +34,7 @@ describe("CharacterFilterBar", () => {
       ],
     }
     const onChange = vi.fn()
-    render(<CharacterFilterBar characters={[]} schema={threeAxis} filters={EMPTY_CHARACTER_FILTERS} onChange={onChange} idPrefix="roster" />)
+    render(<CharacterFilterBar schema={threeAxis} filters={EMPTY_CHARACTER_FILTERS} onChange={onChange} idPrefix="roster" />)
 
     expect(screen.getByTestId("roster-axis-class1")).toBeTruthy()
     expect(screen.getByTestId("roster-axis-class2")).toBeTruthy()
@@ -47,7 +47,7 @@ describe("CharacterFilterBar", () => {
   it("resets a group to 전체 when its selected chip is pressed again", () => {
     const onChange = vi.fn()
     const selected = { ...EMPTY_CHARACTER_FILTERS, ownership: "owned" as const, rarity: "5★", axes: { class1: "냉기" } }
-    render(<CharacterFilterBar characters={[]} schema={schema} filters={selected} onChange={onChange} idPrefix="roster" />)
+    render(<CharacterFilterBar schema={schema} filters={selected} onChange={onChange} idPrefix="roster" />)
 
     fireEvent.click(screen.getByRole("button", { name: "보유" }))
     expect(onChange).toHaveBeenLastCalledWith({ ...selected, ownership: "all" })
