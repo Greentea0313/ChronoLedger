@@ -3,6 +3,13 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-07 이관 (`R142` 완료)
+
+- [x] R142. [Run `r142-account-deletion-storage` Step 1~4 완료 · Step 1 `97ed7d4`(GPT Codex)·Step 2 `44ebcd5`(Gemini 4 Neon)·Step 3 리뷰 `clean`·`main` 병합 `a13ed9e`(Claude Opus) · 사용자 운영 적용·정체 1건 `COMPLETED`·`release.bat` 배포 완료(2026-12-07) · 🐳] 계정 탈퇴 정리 실패 수정 — 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단(`protect_delete()`)으로 실패하던 구조를 개편해 `request_account_deletion` 직후 `pg_net` + 5분 `pg_cron`이 Edge Function(`purge-account-deletions`)으로 `user-icons/{user_id}/**`를 Storage API 삭제·검증한 뒤 DB 21개 개인 테이블 및 `auth.users`를 원자 삭제함(1~30분 백오프 최대 10회 후 `MANUAL_REVIEW`, `MANUAL_REVIEW` 문구 정정) — [`docs/r142-account-deletion-storage-spec.md`](specs/r142-account-deletion-storage-spec.md)
+  - [x] Step 1 명세 확정(`Gemini 4 Carbon High`)
+  - [x] Step 1 SQL·RPC·Cron·Types 구현(`GPT Codex Maker`, `97ed7d4`)
+  - [x] Step 2 Edge Function·Client Copy·Vitest·아키텍처(`Gemini 4 Neon High`, `44ebcd5`) · [x] Step 3 리뷰·병합(`Claude Opus High`, `a13ed9e`) · [x] 운영 적용 및 정체된 기존 요청 1건 `COMPLETED` 확인(사용자, 2026-12-07)
+
 ### 2026-12-07 이관 (`R136` 완료)
 
 - [x] R136. [Run `r136-pickup-expense-linking` Step 1~3 완료 · `main` 병합 `7d6a720`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/archive/specs/r136-pickup-expense-linking-spec.md`](archive/specs/r136-pickup-expense-linking-spec.md)

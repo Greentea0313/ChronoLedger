@@ -6,6 +6,19 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🗂️ 직전 완료 Run 이관: `r134-admin-user-stats` *(`R134` 관리자 페이지 유저 통계 `/admin/stats`)*
+
+- **워크트리·브랜치**: `.worktrees/r134-admin-user-stats`, `collab/r134-admin-user-stats` *(매니페스트 `artifacts/r134-admin-user-stats/run.json`)*
+- **명세**: [`docs/r134-admin-user-stats-spec.md`](specs/r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
+- **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1 `227909c843a184b26bf2c1daf9928d325424d629` ↔ Step 2 `413e792e1d62522343efaf019fab2e1041c11a73`.
+
+| Step | 상태 | 담당 모델 | 작업 | 비고 |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: 227909c843a184b26bf2c1daf9928d325424d629)`** | **GPT Codex** | 🐳 SQL·RPC·Types (`134-1`~`134-7`): `get_admin_user_stats` 및 스키마·테스트·타입 동기화 | 로컬 2경로 통과 |
+| **2** | **`✅ DONE (SHA: 413e792e1d62522343efaf019fab2e1041c11a73)`** | **Gemini 4 Hydrogen (`Medium`)** | 관리자 UI·차트·Vitest (`134-8`~`134-10`): `/admin/stats` 및 `AdminLayout` 탭 구현 | 후속 `d05f5ca`·`d420e3c` 포함 |
+| **3** | **`✅ DONE (SHA: 3cbdf857defd9b7b4bf0cad2b0f024f6b9f1a39a, main 병합 b908839)`** | **Claude Opus (`High`)** | 🐳 Reviewer & Local DB Gate: 정적 리뷰·로컬 DB 2경로·빌드 검증·병합 | 차단 0건, P4 2건 |
+| **4** | **`✅ DONE (2026-12-06, 운영 DB·배포·실화면 확인 완료)`** | **사용자** | 운영 DB 적용·`release.bat` 배포·`/admin/stats` 실화면 확인 완료 | `R134` 마감 |
+
 ### 📐 `R139` `SPEC_NEEDED` 및 명세 확정 기록 (2026-12-07)
 
 - **요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`)**: 외부 분석 스크립트·쿠키 없이 `/dashboard` 게스트 진입 비율을 자체 집계해 관리자 통계에서 확인 요청.

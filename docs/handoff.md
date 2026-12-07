@@ -13,79 +13,6 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 🧩 Run: `r142-account-deletion-storage` *(`R142` 계정 탈퇴 스토리지·DB 정리 파이프라인 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
-
-- **워크트리·브랜치**: `.worktrees/r142-account-deletion-storage`, `collab/r142-account-deletion-storage` *(매니페스트 `artifacts/r142-account-deletion-storage/run.json`)*
-- **명세**: [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2(`D1`~`D10`)·§3(DB·RPC·Cron)·§4(Edge Function·문구·아키텍처)·§5(`142-1`~`142-10`)·§6.
-- **리뷰 범위**: Base `445582844ef8649fc4641ccdd778bad78f62df45` ↔ Step 1 `97ed7d45e76a61c57bc256b5d4f8c21536cb0362` ↔ Step 2 `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10`.
-- **DB 변경**: 있음(`sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
-
-| Step | 상태 | 담당 모델 | 작업 | 비고 |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 97ed7d45e76a61c57bc256b5d4f8c21536cb0362)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·RPC·Cron·Types (`142-1`~`142-7`): `MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(`account_deletion_webhook_config`, `set_account_deletion_webhook_config`·`invoke_account_deletion_webhook`·`dispatch_due_account_deletions`, `claim`·`mark_storage_completed`·`fail` RPC, `purge_expired_account_deletion_requests` 1인자·21테이블·savepoint 유지 + `DELETE FROM storage.objects` 제거, `request_account_deletion` 재호출 방어, `pg_cron` 교체), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R142-01`~`04`)·`database.types.ts` 동기화, 로컬 2경로 통과 | 명세 §3·§5. 허용: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`supabase/**`·`src/lib/**` 수정 금지) |
-| **2** | **`✅ DONE (SHA: 44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High — 도구에서 High 선택` / GPT Codex)* | Edge Function·Client Copy·Vitest·Docs (`142-8`, `142-10`): 무의존성 `supabase/functions/purge-account-deletions/index.ts`(상수 시간 `x-webhook-secret`, BFS Storage API `user-icons` 삭제·재조회 검증, `claim`→`mark_storage`→`purge` 루프, Zero-PII 로깅), Vitest 단위 테스트, `src/lib/account-deletion.ts`·`.test.ts`(`MANUAL_REVIEW` 문구 정정), `docs/architecture.md` 갱신, `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §4·§5. 허용: `supabase/functions/purge-account-deletions/index.ts`(신규), `supabase/functions/purge-account-deletions/index.test.ts` 또는 `src/lib/purge-account-deletions.test.ts`(신규), `src/lib/account-deletion.ts`·`.test.ts`, `docs/architecture.md`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`CLAUDE.md` 수정 금지) |
-| **3** | **`✅ DONE (SHA: 14b2f44, main 병합 a13ed9e)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB + Storage API Gate (`142-9`~`142-10`): 통합 정적 리뷰(`review.json`, 권한 경계·스토리지 재귀/오류·백오프·원자성), 🐳 로컬 Supabase 2경로 + 실제 Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증, `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·`CLAUDE.md` 80행 동기화·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r142-account-deletion-storage/**`, `CLAUDE.md`, 루트 운영 문서. Maker와 다른 독립 모델 |
-| **4** | **`🔄 IN_PROGRESS (①~④ 사용자 확인 완료 2026-12-07: 정체 요청 `7d48c242` `COMPLETED`·attempt 1·user/storage/data 정리·오류 없음, ⑤ `release.bat` 남음)`** | **사용자** | 명세 §6.2 5단계 무장애 적용: ① Edge Function 시크릿·배포 선행 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 및 정체 1건(`2026-12-07 05:54 UTC`) `COMPLETED` 확인 ⑤ `release.bat` 배포 | Step 3 병합 후 안내함 |
-
-#### 📝 `r142-account-deletion-storage` Step 3 (Reviewer & 🐳 Local DB + Storage API Gate) 완료 기록 (Claude Opus `High`, 2026-12-07)
-
-- **범위·산출물**: Base `445582844ef8649fc4641ccdd778bad78f62df45` ↔ Target `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10`(Target이 `HEAD` 조상, `git diff Target HEAD -- src sql supabase` 비어 있음 확인). 산출물 `14b2f44`(`iteration-01/review.json` `clean`·`test.json` `passed`, `run.json` `target_sha` 기록, 스키마 검증 통과). `main` 병합 `a13ed9e`(`--no-ff`, 충돌 없음, 미push).
-- **정적 리뷰 (`clean`)**: SQL 어디에도 `DELETE FROM storage.objects` 없음. 21개 테이블 삭제 목록·1인자 시그니처 유지, 행별 savepoint, 클레임 별도 트랜잭션(`attempt_count`·5분 임대 커밋), 지수 백오프(1→30분)·10회 `MANUAL_REVIEW`, 중복 요청 시 상태 보존, 웹훅 설정 테이블·설정/호출 함수의 `anon`·`authenticated`·`service_role` 차단, 워커 RPC는 `service_role` 전용 모두 명세 §3대로임. Edge Function은 무의존성·상수 시간 시크릿 비교·UUID 선검증·`{user_id}/` 접두사 강제·BFS 페이지네이션·재조회 0건 확인·Zero-PII 로그로 명세 §4.1과 일치하고, 기존 `send-notifications`와 같은 `SUPABASE_SERVICE_ROLE_KEY`·`--no-verify-jwt` 구조임.
-- **검증**: 🐳 업그레이드(Base `SCHEMA.sql` → 마이그레이션 2회)·신규(`SCHEMA.sql`) 두 경로 모두 `TESTS.sql` 2회 PASS(`R142` 블록 포함), 탈퇴 관련 함수 10개의 md5·실행 권한이 두 경로에서 동일, 크론 `chronoledger-account-purge`(`*/5`, `dispatch_due_account_deletions()`) 1개. **실제 로컬 Storage API 왕복**: 관리자 API로 사용자 2명 생성, 대상 `profile.webp`·`characters/<cid>.webp`와 다른 사용자 `profile.webp` 업로드 → 틀린 시크릿 `401` → 핸들러 실행 `200 {claimed:1, storageCleaned:1, completed:1, failed:0}` → 대상 객체 2→0, `auth.users`·`public.users` 삭제, 요청 `COMPLETED`(user_id NULL·타임스탬프·임대 해제), 다른 사용자 객체·계정은 그대로임. 워크트리 `tsc`·lint·Vitest 113파일 1,418건·`next build`(35/35)·`inject-csp`(30 HTML)·`check-public-pages`(14개) 통과. 병합 후 `main` `tsc`·lint·Vitest 113파일 1,418건(루트 `node_modules`에 R141 의존성이 빠져 있어 lock 기준 `npm install` 후) 통과.
-- **미검증**: 탈퇴 요청 직후 `pg_net` → 배포된 Edge Function 즉시 호출 경로는 로컬에서 Edge 런타임을 띄우지 않아 확인 못 함. 사용자 Step 4 운영 확인 대상임.
-- **참고**: 워크트리에 자체 `node_modules`가 있어 루트 바이너리로 돌리면 React가 두 벌 로드돼 Vitest·build가 실패함(`known-pitfalls` 기존 항목). 워크트리 바이너리로 재실행해 통과함.
-- **다음**: Step 4 사용자 — 명세 §6.2 순서(① Edge Function 시크릿·배포 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 후 정체 1건 `COMPLETED` 확인 ⑤ `release.bat`).
-
-#### 📝 `r142-account-deletion-storage` Step 2 완료 기록 (Gemini 4 Neon `High`, Maker, 2026-12-07)
-
-- **Target SHA**: `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10` (`collab/r142-account-deletion-storage`, 원격 push 안 함).
-- **변경 파일 (5개, 허용 범위 준수)**: 신규 `supabase/functions/purge-account-deletions/index.ts`, 신규 `src/lib/purge-account-deletions.test.ts`, `src/lib/account-deletion.ts`, `src/lib/account-deletion.test.ts`, `docs/architecture.md` (`sql/**`·`CLAUDE.md`·`run.json` 미수정).
-- **구현 요약**:
-  - 외부 의존성 0개 순수 `fetch` 기반 `purge-account-deletions` Edge Function 작성(`405`·`503`·상수 시간 `x-webhook-secret` `401` 검증, UUID 선검증 및 `${userId}/` 접두사·경로 탈출 차단, `user-icons` 루트 및 `characters/` 등 하위 폴더 BFS 페이지네이션 스캔·100개 청크 삭제·재조회 0건 검증, `claim_account_deletion_requests` → `mark_account_deletion_storage_completed` → `purge_expired_account_deletion_requests` 루프 및 실패 시 `fail_account_deletion_request` 백오프 기록, `request_id`·`code`만 남기는 Zero-PII 로깅).
-  - `src/lib/account-deletion.ts`의 `MANUAL_REVIEW` 문구를 명세 §4.2(`"정리 작업 재시도 한도를 초과해 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다."`)로 정정하고 `src/lib/account-deletion.test.ts`에 전체 상태 문구 단위 테스트 추가함.
-  - `src/lib/purge-account-deletions.test.ts`(7건)로 인증/설정 거절, 빈 클레임, 루트+`characters/`+100건 초과 페이지네이션·재조회 검증, 비정상 `user_id`·경로 탈출 차단, Storage 오류·잔존 파일(`STORAGE_NOT_EMPTY`)·Zero-PII 로그, 기완료 행 Storage 생략 및 `DB_PURGE_RPC_FAILED` 백오프 기록 검증함.
-  - `docs/architecture.md`의 아키텍처 다이어그램·구 Netlify Functions 설명·계정 삭제 절을 R142 파이프라인으로 동기화함.
-- **검증 결과 (워크트리 기준)**: `git diff --check` 통과, `npx.cmd tsc --noEmit` 통과, `npm.cmd run lint` 경고·오류 0건 통과, `npx.cmd vitest run` 113개 파일·1,418개 테스트 전원 통과(`purge-account-deletions.test.ts` 7건·`account-deletion.test.ts` 5건 포함), 루트 `.env.local` 공개 키 메모리 주입 기준 `npm.cmd run build`(정적 페이지 35/35, `postbuild` CSP 30 HTML) 및 `node scripts/check-public-pages.mjs`(14개 게임 페이지 통과, `NEXT_PUBLIC_SITE_URL` 미설정으로 sitemap/canonical 점검 스킵) 통과함.
-- **미검증**: 실제 Deno 런타임·로컬 Supabase Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증은 Step 3 🐳 게이트에서 수행함.
-- **다음**: Step 3 **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`, 🐳 Docker Desktop 필요)* 통합 정적 리뷰·로컬 DB + Storage API 왕복 게이트·`main` 병합·`CLAUDE.md` 80행 동기화·문서 마감임.
-
-#### 📝 `r142-account-deletion-storage` Step 1 완료 기록 (GPT Codex, Maker, 2026-12-07)
-
-- **Target SHA**: `97ed7d45e76a61c57bc256b5d4f8c21536cb0362` (`collab/r142-account-deletion-storage`, 원격 push 안 함).
-- **변경 파일 (5개)**: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`.
-- **구현**: Storage 객체 직접 삭제를 제거하고 Edge Function 파이프라인용 웹훅 설정·dispatch·claim·완료 확인·재시도 RPC 및 타입을 반영함. 탈퇴 purge의 21개 테이블·행별 savepoint와 시그니처를 유지하고 cron을 dispatch RPC로 전환함.
-- **검증**: 업그레이드 경로(기준 SCHEMA → R142 migration 2회)와 신규 설치 경로(R142 SCHEMA)에서 전체 `TESTS.sql`을 각각 2회 통과함. 8개 함수 정의의 migration/SCHEMA 해시 일치, `tsc --noEmit`, `npm run lint`, Vitest 112파일·1,410건, `git diff --check` 통과함.
-- **Docker·파이프 확인**: 기본 권한에서 Docker named pipe 접근이 거부됐으나 승인된 읽기 전용 호출에서 Engine 실행을 확인함. 기존 `chronoledger-local`은 기준 스키마가 오래되어 전용 임시 Supabase로 2경로를 검증하고 해당 임시 스택만 중지함. 빠져 있던 `@tauri-apps/plugin-autostart@2.7.0`은 worktree `node_modules`에만 복원했으며 package 파일은 바꾸지 않음.
-- **다음**: Step 2 `Gemini 4 Neon (High — 도구에서 High 선택)`이 Edge Function·클라이언트 문구·Vitest·`architecture.md`를 구현함. 이후 Step 3 `Claude Opus (High — 도구에서 High 선택)` 통합 리뷰·🐳 게이트임.
-
-#### 📐 `R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function(Storage API)으로 이동 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정·Run 등록 완료)*
-
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
-| :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (2026-12-07, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 미결정 사항 확정, 명세·인수 기준 작성 (사용자는 방식 `A-2`를 이미 선택함) | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) 확정 |
-| **2** | **`✅ DONE (2026-12-07, Run r142-account-deletion-storage 등록)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2~§6 기준으로 Run `r142-account-deletion-storage`(🐳) 등록·격리 워크트리 생성·Maker/Reviewer 배정 | `r142-account-deletion-storage` 등록 완료 |
-
-#### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
-
-1. **이해한 요청**: 웹에서 계정 탈퇴를 요청하면 "계정 삭제 처리 — 요청을 접수했습니다. 정리 작업을 기다리고 있습니다." 화면에서 넘어가지 않음(사용자 제보). 운영 DB를 읽기 전용으로 조회해 원인을 확인함: `pg_cron` 작업 `chronoledger-account-purge`(5분 주기)가 계속 `failed`이고 오류는 `Direct deletion from storage tables is not allowed. Use the Storage API instead.`(Supabase `protect_delete()` 트리거). `purge_expired_account_deletion_requests`의 `DELETE FROM storage.objects ...`(`sql/SCHEMA.sql` 약 2172행)가 행이 없어도 문장 단위로 차단되어 함수 전체가 롤백되고, 요청은 `PENDING`·`attempt_count = 0`에 머무름. 운영에 정체 요청 1건(2026-12-07 05:54 UTC 접수)이 있음. 사용자가 해결 방식으로 **`A-2` 서버(Edge Function)가 Storage API로 `user-icons` 파일을 삭제한 뒤 DB 정리를 진행**하는 안을 선택함.
-2. **이관 사유**: ① 계정 탈퇴·`auth.users` 삭제·스토리지·`SECURITY DEFINER` RPC·`pg_cron` 보안 경계의 설계 변경임(`Carbon` 승격 조건 ②, `Claude Sonnet` 범위 밖) ② 현재 구조 결정(`CLAUDE.md` Architecture: 계정 삭제는 서버 함수 없이 RPC+`pg_cron`, 옛 Netlify Functions 폐기)을 일부 되돌리는 열린 설계 결정임(조건 ①).
-3. **Chief Architect가 확정할 것**:
-   - ① **오케스트레이션 방식**: Edge Function을 `pg_cron`이 `pg_net`으로 호출할지, 외부 스케줄러가 호출할지, 아니면 클라이언트가 요청 직후 호출할지. 함수 인증(서비스 키 보관 위치·호출자 검증)과 요청 상태 머신(`PENDING` → `STORAGE_CLEANUP` → `DATA_CLEANUP` → `AUTH_DELETE_PENDING` → `COMPLETED`)을 `claim_account_deletion_requests`(이미 존재, `service_role` 전용)와 어떻게 연결할지.
-   - ② **`purge_expired_account_deletion_requests` 처리**: 스토리지 삭제 줄 제거 후 DB 정리만 남길지, 상태 머신을 따라 단계별로 쪼갤지. 단계 사이 실패 시 재시도·`MANUAL_REVIEW` 기준.
-   - ③ **파일 삭제 범위**: `user-icons/{user_id}/**` 전체 목록 조회·삭제(페이지네이션), 삭제 확인 후 다음 단계 진행, 일부 실패 시 처리.
-   - ④ **정체된 기존 요청 1건** 처리(수정 배포 후 자동 처리 vs 수동 조치)와 운영 적용 순서(함수 배포·시크릿 설정 → 마이그레이션).
-   - ⑤ **탈퇴 대기 중 사용자 데이터 차단 정책 유지**(RESTRICTIVE 정책·`account_deletion_is_pending`)와 `EMAIL_PENDING` 상태(옛 완료 안내 메일)의 현재 쓰임 확인.
-   - ⑥ **검증 방식**: 로컬 Supabase에서 Storage API 경로를 어떻게 재현할지(🐳), `TESTS.sql` 보강 범위, 실제 스토리지 객체 삭제 확인 방법.
-4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `account_deletion_requests`·`claim_account_deletion_requests`·`purge_expired_account_deletion_requests`·`request_account_deletion`·`chronoledger-account-purge` cron, [`src/lib/account-deletion.ts`](../src/lib/account-deletion.ts), [`docs/architecture.md`](architecture.md) 계정 삭제 절, [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql)(최신 purge 정의), `docs/archive/handoff-archive.md` 탈퇴·Edge Function 재배포 기록.
-5. **참고**: 정체 요청 계정은 개인 기능·데이터 접근이 차단된 상태이므로 우선순위가 높음. `R141`(자동 실행)과 독립이라 병행 가능함.
-
-#### 📝 `R142` Chief Architect 명세 확정 기록 (`2026-12-07`, Gemini 4 Carbon `High`)
-
-- **산출물**: 신규 [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) (`src/**`·`sql/**`·`supabase/**` 미수정).
-- **확정 결정(`U0`~`U3`)**: ① `A-2` 채택 — Edge Function(`purge-account-deletions`)이 Storage API로 `user-icons/{user_id}/**` 비공개 객체를 삭제한 뒤 DB 개인 데이터 및 `auth.users`를 정리함 ② `request_account_deletion` 직후 `pg_net` 즉시 비동기 호출(수 초 내 완료) + 5분 주기 `pg_cron`(`dispatch_due_account_deletions`, 대기 행 있을 때만 웹훅 호출) 이중 트리거 ③ 실패 시 지수 백오프(`1분`~`30분` 상한)로 최대 `10회` 자동 재시도 후 `MANUAL_REVIEW` 전환(개인 데이터 차단 유지) ④ 운영 적용 직후 정체된 기존 요청 1건(`2026-12-07 05:54 UTC`)을 수동 개입 없이 자동 영구 삭제(`COMPLETED`)하고 클라이언트 `MANUAL_REVIEW` 옛 메일 안내 문구를 함께 정정함.
-- **핵심 아키텍처(`D1`~`D10`)**: 도메인 분리 비공개 싱글톤 `account_deletion_webhook_config`(`R96-REV-07` 패턴, `service_role` 포함 직접 접근 전면 회수) + 상수 시간 `x-webhook-secret` 검증, 클레임 트랜잭션 분리(`attempt_count` 내구성 보장), UUID 형식·접두사 검증 기반 `user-icons` 다단계(`characters/` 포함 `id === null` 폴더) BFS 페이지네이션 삭제·재조회 0건 확인, SQL `DELETE FROM storage.objects` 완전 제거 및 읽기 전용 `SELECT EXISTS (... FROM storage.objects ...)` 빈 스토리지 이중 교차 검증(`mark_account_deletion_storage_completed` + `purge_expired_account_deletion_requests(integer)` 시그니처·21개 개인 테이블 삭제 목록·행별 Savepoint 유지로 기존 `TESTS.sql` 7곳 정적 검사 무회귀), `request_account_deletion` 중복 호출 잠금/백오프 우회 방어.
-- **권장 Run 및 운영 순서**: `r142-account-deletion-storage` — Step 1 SQL·RPC·Cron·Types Maker(`GPT Codex`, 🐳) → Step 2 Edge Function(외부 의존성 0개 순수 `fetch` 모듈)·Vitest·클라이언트 문구·`architecture.md` Maker(`Gemini 4 Neon High`) → Step 3 독립 Reviewer & 🐳 로컬 DB + Storage API 왕복 게이트(`Claude Opus High`, `CLAUDE.md` 동기화 포함) → Step 4 사용자(Edge Function 시크릿·배포 선행 → 마이그레이션 → `set_account_deletion_webhook_config` → `dispatch_due_account_deletions()`로 정체 1건 `COMPLETED` 확인 → `release.bat`).
-
 #### 🧩 Run: `r141-desktop-autostart` *(`R141` 데스크톱 앱 부팅 시 자동 실행 옵션)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r141-desktop-autostart`, `collab/r141-desktop-autostart` *(매니페스트 `artifacts/r141-desktop-autostart/run.json`, 커밋 `5c83206`)*
@@ -426,15 +353,54 @@
 | `R104` | `⏸️ 보류` | 단기 픽업 재화·과금 계산기 (2026-11-24 사용자 결정으로 보류, 직접 호출 시에만 재검토) | `docs/to-do.md` `R104` |
 | `R40`·`R75`·`R99`·후속 | 후속 · 우선 낮음 | `R40`(다중 파티)·`R75`(①·④ 완료 `35d43b6`, `R75-REV-001`은 `p4-followups-r107c-r109-r75`에서 완료, `R75-REV-002`는 비승인 게임 상태 도입 시까지 보류)·`R99`(건의 첨부 🐳) (`R101-REV-001`·`R106-REV-001·002`는 `T1`~`T4` Run, `R108-REV-001`은 `p4-followups-r108-r109` Run에서 완료) | `docs/to-do.md` 해당 항목 |
 
-### 🗂️ 직전 완료 Run 기록: `r134-admin-user-stats` *(`R134` 관리자 페이지 유저 통계 `/admin/stats`)*
+### 🗂️ 직전 완료 Run 기록: `r142-account-deletion-storage` *(`R142` 계정 탈퇴 스토리지·DB 정리 파이프라인 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록·마감)*
 
-- **워크트리·브랜치**: `.worktrees/r134-admin-user-stats`, `collab/r134-admin-user-stats` *(매니페스트 `artifacts/r134-admin-user-stats/run.json`)*
-- **명세**: [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md) §1(`U1`~`U4`)·§2(`S1`~`S10`)·§3(DB·RPC)·§4(UI)·§5(`134-1`~`134-10`)·§6.
-- **리뷰 범위**: Base `abc3ae3c9244dfbcc62afefa3553023144d1aa80` ↔ Step 1 `227909c843a184b26bf2c1daf9928d325424d629` ↔ Step 2 `413e792e1d62522343efaf019fab2e1041c11a73`.
+- **워크트리·브랜치**: `.worktrees/r142-account-deletion-storage`, `collab/r142-account-deletion-storage` *(매니페스트 `artifacts/r142-account-deletion-storage/run.json`)*
+- **명세**: [`docs/r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md) §2(`D1`~`D10`)·§3(DB·RPC·Cron)·§4(Edge Function·문구·아키텍처)·§5(`142-1`~`142-10`)·§6.
+- **리뷰 범위**: Base `445582844ef8649fc4641ccdd778bad78f62df45` ↔ Step 1 `97ed7d45e76a61c57bc256b5d4f8c21536cb0362` ↔ Step 2 `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10`.
+- **DB 변경**: 있음(`sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
+- **설계 경위(요약)**: 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단(`protect_delete()`)으로 계속 실패해 탈퇴 요청 1건이 `PENDING`에 정체됨(Claude Sonnet 접수, 사용자 `A-2` 선택). Gemini 4 Carbon `High`가 명세 확정(`U0`~`U3`, `D1`~`D10`: Edge Function Storage API 삭제 + `pg_net` 즉시 호출·5분 `pg_cron` 이중 트리거, 1~30분 백오프 10회 후 `MANUAL_REVIEW`)하고 Gemini 4 Hydrogen이 Run 등록함. 상세는 명세 문서 참조.
 
 | Step | 상태 | 담당 모델 | 작업 | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 227909c843a184b26bf2c1daf9928d325424d629)`** | **GPT Codex** | 🐳 SQL·RPC·Types (`134-1`~`134-7`): `get_admin_user_stats` 및 스키마·테스트·타입 동기화 | 로컬 2경로 통과 |
-| **2** | **`✅ DONE (SHA: 413e792e1d62522343efaf019fab2e1041c11a73)`** | **Gemini 4 Hydrogen (`Medium`)** | 관리자 UI·차트·Vitest (`134-8`~`134-10`): `/admin/stats` 및 `AdminLayout` 탭 구현 | 후속 `d05f5ca`·`d420e3c` 포함 |
-| **3** | **`✅ DONE (SHA: 3cbdf857defd9b7b4bf0cad2b0f024f6b9f1a39a, main 병합 b908839)`** | **Claude Opus (`High`)** | 🐳 Reviewer & Local DB Gate: 정적 리뷰·로컬 DB 2경로·빌드 검증·병합 | 차단 0건, P4 2건 |
-| **4** | **`✅ DONE (2026-12-06, 운영 DB·배포·실화면 확인 완료)`** | **사용자** | 운영 DB 적용·`release.bat` 배포·`/admin/stats` 실화면 확인 완료 | `R134` 마감 |
+| **1** | **`✅ DONE (SHA: 97ed7d45e76a61c57bc256b5d4f8c21536cb0362)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택` / Claude Opus `High — 도구에서 High 선택`)* | 🐳 SQL·RPC·Cron·Types (`142-1`~`142-7`): `MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(`account_deletion_webhook_config`, `set_account_deletion_webhook_config`·`invoke_account_deletion_webhook`·`dispatch_due_account_deletions`, `claim`·`mark_storage_completed`·`fail` RPC, `purge_expired_account_deletion_requests` 1인자·21테이블·savepoint 유지 + `DELETE FROM storage.objects` 제거, `request_account_deletion` 재호출 방어, `pg_cron` 교체), `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R142-01`~`04`)·`database.types.ts` 동기화, 로컬 2경로 통과 | 명세 §3·§5. 허용: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`supabase/**`·`src/lib/**` 수정 금지) |
+| **2** | **`✅ DONE (SHA: 44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High — 도구에서 High 선택` / GPT Codex)* | Edge Function·Client Copy·Vitest·Docs (`142-8`, `142-10`): 무의존성 `supabase/functions/purge-account-deletions/index.ts`(상수 시간 `x-webhook-secret`, BFS Storage API `user-icons` 삭제·재조회 검증, `claim`→`mark_storage`→`purge` 루프, Zero-PII 로깅), Vitest 단위 테스트, `src/lib/account-deletion.ts`·`.test.ts`(`MANUAL_REVIEW` 문구 정정), `docs/architecture.md` 갱신, `tsc`·`lint`·Vitest·`next build` 통과 | 명세 §4·§5. 허용: `supabase/functions/purge-account-deletions/index.ts`(신규), `supabase/functions/purge-account-deletions/index.test.ts` 또는 `src/lib/purge-account-deletions.test.ts`(신규), `src/lib/account-deletion.ts`·`.test.ts`, `docs/architecture.md`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`CLAUDE.md` 수정 금지) |
+| **3** | **`✅ DONE (SHA: 14b2f44, main 병합 a13ed9e)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB + Storage API Gate (`142-9`~`142-10`): 통합 정적 리뷰(`review.json`, 권한 경계·스토리지 재귀/오류·백오프·원자성), 🐳 로컬 Supabase 2경로 + 실제 Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증, `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·`CLAUDE.md` 80행 동기화·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r142-account-deletion-storage/**`, `CLAUDE.md`, 루트 운영 문서. Maker와 다른 독립 모델 |
+| **4** | **`✅ DONE (2026-12-07, 사용자 확인: Edge Function 배포·운영 DB·웹훅 등록·정체 요청 COMPLETED·release.bat 배포 완료)`** | **사용자** | 명세 §6.2 5단계 무장애 적용: ① Edge Function 시크릿·배포 선행 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 및 정체 1건(`2026-12-07 05:54 UTC`) `COMPLETED` 확인 ⑤ `release.bat` 배포 | `R142` 마감 |
+
+#### 📝 `r142-account-deletion-storage` Step 4 (사용자 운영 적용) 완료 기록 (2026-12-07, Claude Opus `High` 기록)
+
+- **운영 적용**: 명세 §6.2 순서대로 ① Edge Function `purge-account-deletions` 시크릿·배포(`--no-verify-jwt`) ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 ⑤ `release.bat` 배포(데스크톱 0.6.7, `35226bb`) 모두 완료함.
+- **확인**: 정체 요청 `7d48c242`(2026-12-07 05:54 UTC 접수)가 1회 시도로 `COMPLETED`, 사용자·스토리지·데이터 정리 완료, 오류 코드 없음(사용자 조회 화면 확인).
+- **남은 것**: 없음. `R142` 마감.
+
+#### 📝 `r142-account-deletion-storage` Step 3 (Reviewer & 🐳 Local DB + Storage API Gate) 완료 기록 (Claude Opus `High`, 2026-12-07)
+
+- **범위·산출물**: Base `445582844ef8649fc4641ccdd778bad78f62df45` ↔ Target `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10`(Target이 `HEAD` 조상, `git diff Target HEAD -- src sql supabase` 비어 있음 확인). 산출물 `14b2f44`(`iteration-01/review.json` `clean`·`test.json` `passed`, `run.json` `target_sha` 기록, 스키마 검증 통과). `main` 병합 `a13ed9e`(`--no-ff`, 충돌 없음, 미push).
+- **정적 리뷰 (`clean`)**: SQL 어디에도 `DELETE FROM storage.objects` 없음. 21개 테이블 삭제 목록·1인자 시그니처 유지, 행별 savepoint, 클레임 별도 트랜잭션(`attempt_count`·5분 임대 커밋), 지수 백오프(1→30분)·10회 `MANUAL_REVIEW`, 중복 요청 시 상태 보존, 웹훅 설정 테이블·설정/호출 함수의 `anon`·`authenticated`·`service_role` 차단, 워커 RPC는 `service_role` 전용 모두 명세 §3대로임. Edge Function은 무의존성·상수 시간 시크릿 비교·UUID 선검증·`{user_id}/` 접두사 강제·BFS 페이지네이션·재조회 0건 확인·Zero-PII 로그로 명세 §4.1과 일치하고, 기존 `send-notifications`와 같은 `SUPABASE_SERVICE_ROLE_KEY`·`--no-verify-jwt` 구조임.
+- **검증**: 🐳 업그레이드(Base `SCHEMA.sql` → 마이그레이션 2회)·신규(`SCHEMA.sql`) 두 경로 모두 `TESTS.sql` 2회 PASS(`R142` 블록 포함), 탈퇴 관련 함수 10개의 md5·실행 권한이 두 경로에서 동일, 크론 `chronoledger-account-purge`(`*/5`, `dispatch_due_account_deletions()`) 1개. **실제 로컬 Storage API 왕복**: 관리자 API로 사용자 2명 생성, 대상 `profile.webp`·`characters/<cid>.webp`와 다른 사용자 `profile.webp` 업로드 → 틀린 시크릿 `401` → 핸들러 실행 `200 {claimed:1, storageCleaned:1, completed:1, failed:0}` → 대상 객체 2→0, `auth.users`·`public.users` 삭제, 요청 `COMPLETED`(user_id NULL·타임스탬프·임대 해제), 다른 사용자 객체·계정은 그대로임. 워크트리 `tsc`·lint·Vitest 113파일 1,418건·`next build`(35/35)·`inject-csp`(30 HTML)·`check-public-pages`(14개) 통과. 병합 후 `main` `tsc`·lint·Vitest 113파일 1,418건(루트 `node_modules`에 R141 의존성이 빠져 있어 lock 기준 `npm install` 후) 통과.
+- **미검증**: 탈퇴 요청 직후 `pg_net` → 배포된 Edge Function 즉시 호출 경로는 로컬에서 Edge 런타임을 띄우지 않아 확인 못 함. 사용자 Step 4 운영 확인 대상임.
+- **참고**: 워크트리에 자체 `node_modules`가 있어 루트 바이너리로 돌리면 React가 두 벌 로드돼 Vitest·build가 실패함(`known-pitfalls` 기존 항목). 워크트리 바이너리로 재실행해 통과함.
+- **다음**: Step 4 사용자 — 명세 §6.2 순서(① Edge Function 시크릿·배포 ② 운영 DB 마이그레이션·확인 쿼리 ③ `set_account_deletion_webhook_config` 등록 ④ `dispatch_due_account_deletions()` 실행 후 정체 1건 `COMPLETED` 확인 ⑤ `release.bat`).
+
+#### 📝 `r142-account-deletion-storage` Step 2 완료 기록 (Gemini 4 Neon `High`, Maker, 2026-12-07)
+
+- **Target SHA**: `44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10` (`collab/r142-account-deletion-storage`, 원격 push 안 함).
+- **변경 파일 (5개, 허용 범위 준수)**: 신규 `supabase/functions/purge-account-deletions/index.ts`, 신규 `src/lib/purge-account-deletions.test.ts`, `src/lib/account-deletion.ts`, `src/lib/account-deletion.test.ts`, `docs/architecture.md` (`sql/**`·`CLAUDE.md`·`run.json` 미수정).
+- **구현 요약**:
+  - 외부 의존성 0개 순수 `fetch` 기반 `purge-account-deletions` Edge Function 작성(`405`·`503`·상수 시간 `x-webhook-secret` `401` 검증, UUID 선검증 및 `${userId}/` 접두사·경로 탈출 차단, `user-icons` 루트 및 `characters/` 등 하위 폴더 BFS 페이지네이션 스캔·100개 청크 삭제·재조회 0건 검증, `claim_account_deletion_requests` → `mark_account_deletion_storage_completed` → `purge_expired_account_deletion_requests` 루프 및 실패 시 `fail_account_deletion_request` 백오프 기록, `request_id`·`code`만 남기는 Zero-PII 로깅).
+  - `src/lib/account-deletion.ts`의 `MANUAL_REVIEW` 문구를 명세 §4.2(`"정리 작업 재시도 한도를 초과해 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다."`)로 정정하고 `src/lib/account-deletion.test.ts`에 전체 상태 문구 단위 테스트 추가함.
+  - `src/lib/purge-account-deletions.test.ts`(7건)로 인증/설정 거절, 빈 클레임, 루트+`characters/`+100건 초과 페이지네이션·재조회 검증, 비정상 `user_id`·경로 탈출 차단, Storage 오류·잔존 파일(`STORAGE_NOT_EMPTY`)·Zero-PII 로그, 기완료 행 Storage 생략 및 `DB_PURGE_RPC_FAILED` 백오프 기록 검증함.
+  - `docs/architecture.md`의 아키텍처 다이어그램·구 Netlify Functions 설명·계정 삭제 절을 R142 파이프라인으로 동기화함.
+- **검증 결과 (워크트리 기준)**: `git diff --check` 통과, `npx.cmd tsc --noEmit` 통과, `npm.cmd run lint` 경고·오류 0건 통과, `npx.cmd vitest run` 113개 파일·1,418개 테스트 전원 통과(`purge-account-deletions.test.ts` 7건·`account-deletion.test.ts` 5건 포함), 루트 `.env.local` 공개 키 메모리 주입 기준 `npm.cmd run build`(정적 페이지 35/35, `postbuild` CSP 30 HTML) 및 `node scripts/check-public-pages.mjs`(14개 게임 페이지 통과, `NEXT_PUBLIC_SITE_URL` 미설정으로 sitemap/canonical 점검 스킵) 통과함.
+- **미검증**: 실제 Deno 런타임·로컬 Supabase Storage API 파일 업로드·삭제·`auth.users` 영구 삭제 왕복 검증은 Step 3 🐳 게이트에서 수행함.
+- **다음**: Step 3 **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`, 🐳 Docker Desktop 필요)* 통합 정적 리뷰·로컬 DB + Storage API 왕복 게이트·`main` 병합·`CLAUDE.md` 80행 동기화·문서 마감임.
+
+#### 📝 `r142-account-deletion-storage` Step 1 완료 기록 (GPT Codex, Maker, 2026-12-07)
+
+- **Target SHA**: `97ed7d45e76a61c57bc256b5d4f8c21536cb0362` (`collab/r142-account-deletion-storage`, 원격 push 안 함).
+- **변경 파일 (5개)**: `sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`.
+- **구현**: Storage 객체 직접 삭제를 제거하고 Edge Function 파이프라인용 웹훅 설정·dispatch·claim·완료 확인·재시도 RPC 및 타입을 반영함. 탈퇴 purge의 21개 테이블·행별 savepoint와 시그니처를 유지하고 cron을 dispatch RPC로 전환함.
+- **검증**: 업그레이드 경로(기준 SCHEMA → R142 migration 2회)와 신규 설치 경로(R142 SCHEMA)에서 전체 `TESTS.sql`을 각각 2회 통과함. 8개 함수 정의의 migration/SCHEMA 해시 일치, `tsc --noEmit`, `npm run lint`, Vitest 112파일·1,410건, `git diff --check` 통과함.
+- **Docker·파이프 확인**: 기본 권한에서 Docker named pipe 접근이 거부됐으나 승인된 읽기 전용 호출에서 Engine 실행을 확인함. 기존 `chronoledger-local`은 기준 스키마가 오래되어 전용 임시 Supabase로 2경로를 검증하고 해당 임시 스택만 중지함. 빠져 있던 `@tauri-apps/plugin-autostart@2.7.0`은 worktree `node_modules`에만 복원했으며 package 파일은 바꾸지 않음.
+- **다음**: Step 2 `Gemini 4 Neon (High — 도구에서 High 선택)`이 Edge Function·클라이언트 문구·Vitest·`architecture.md`를 구현함. 이후 Step 3 `Claude Opus (High — 도구에서 High 선택)` 통합 리뷰·🐳 게이트임.

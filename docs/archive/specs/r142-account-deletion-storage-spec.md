@@ -1,7 +1,7 @@
 # R142 계정 탈퇴 스토리지·DB 정리 파이프라인 명세서 (`r142-account-deletion-storage`)
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-07. `📐 SPEC_NEEDED`(`R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function Storage API로 이동) 산출물임. 아키텍처·보안 경계·상태 머신·`SECURITY DEFINER` RPC/`pg_cron`/Edge Function 규격·인수 기준·운영 배포 순서만 담으며 `src/**`·`sql/**`·`supabase/**` 구현 파일은 직접 수정하지 않음.
-> 선행·관련 문서: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql), [`supabase/functions/send-notifications/index.ts`](../supabase/functions/send-notifications/index.ts), [`src/lib/account-deletion.ts`](../src/lib/account-deletion.ts), [`src/lib/storage-upload.ts`](../src/lib/storage-upload.ts), [`docs/architecture.md`](architecture.md), [`docs/spec/SRS.md`](spec/SRS.md) (`FR-003`).
+> 선행·관련 문서: [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../../../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql), [`supabase/functions/send-notifications/index.ts`](../../../supabase/functions/send-notifications/index.ts), [`src/lib/account-deletion.ts`](../../../src/lib/account-deletion.ts), [`src/lib/storage-upload.ts`](../../../src/lib/storage-upload.ts), [`docs/architecture.md`](../../architecture.md), [`docs/spec/SRS.md`](../../spec/SRS.md) (`FR-003`).
 
 ---
 
@@ -240,13 +240,13 @@ REVOKE ALL ON TABLE public.account_deletion_webhook_config FROM PUBLIC, anon, au
 
 ### 4.2 클라이언트 문구 정정 및 아키텍처 문서 동기화
 
-1. **[`src/lib/account-deletion.ts`](../src/lib/account-deletion.ts)**:
+1. **[`src/lib/account-deletion.ts`](../../../src/lib/account-deletion.ts)**:
    - `accountDeletionStatusMessage("MANUAL_REVIEW")` 반환 문자열을 다음으로 변경함:
      `"정리 작업 재시도 한도를 초과해 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다."`
    - 나머지 상태(`PENDING`, `STORAGE_CLEANUP`, `DATA_CLEANUP`, `EMAIL_PENDING`, `AUTH_DELETE_PENDING`, `COMPLETED`) 문자열 및 유니온 타입은 하위 호환을 위해 그대로 유지함.
-   - [`src/lib/account-deletion.test.ts`](../src/lib/account-deletion.test.ts)에 `accountDeletionStatusMessage` 단위 테스트(`MANUAL_REVIEW` 새 문구 포함)를 추가함.
+   - [`src/lib/account-deletion.test.ts`](../../../src/lib/account-deletion.test.ts)에 `accountDeletionStatusMessage` 단위 테스트(`MANUAL_REVIEW` 새 문구 포함)를 추가함.
 
-2. **[`docs/architecture.md`](architecture.md)** (및 Reviewer/마감 단계에서 Opus/Carbon이 `CLAUDE.md` 80행 동기화):
+2. **[`docs/architecture.md`](../../architecture.md)** (및 Reviewer/마감 단계에서 Opus/Carbon이 `CLAUDE.md` 80행 동기화):
    - 계정 삭제 구조를 `"request_account_deletion 직후 pg_net 웹훅 + 5분 주기 pg_cron(dispatch_due_account_deletions)이 Edge Function(purge-account-deletions)을 호출해 Storage API로 user-icons 비공개 객체를 먼저 삭제·검증한 뒤, purge_expired_account_deletion_requests가 빈 스토리지를 교차 확인하고 개인 데이터 및 auth.users를 원자적으로 영구 삭제함(최대 10회 지수 백오프 후 MANUAL_REVIEW 전환)"`으로 갱신함.
 
 ---
