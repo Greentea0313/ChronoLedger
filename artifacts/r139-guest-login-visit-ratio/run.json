@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r139-guest-login-visit-ratio",
+    "created_at":  "2026-12-07T01:10:35.0055883+00:00",
+    "objective":  "Track anonymous KST daily unique guest visits on /dashboard/** with abuse guards and 90-day pg_cron purge, deduplicate on login, and display guest-vs-member ratios on /admin/stats (R139).",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker, GPT Codex): Implement SQL tables, SECURITY DEFINER RPCs, pg_cron purge, SCHEMA.sql/README.md/TESTS.sql(R139-01)/database.types.ts sync, and pass 2-path local Supabase verification (139-1 through 139-6).",
+                                "Step 2 (Maker, Gemini 4 Hydrogen Medium): Implement client-platform guest/login sync and DashboardLayout hook plus /admin/stats parser and ratio card UI, passing tsc, lint, Vitest, and next build (139-7 through 139-9).",
+                                "Step 3 (Reviewer, Claude Opus High): Integrated static review (review.json) and 2-path local DB + full test/build verification (test.json), then merge to main, close out docs, and notify web/desktop release.",
+                                "Step 4 (User): Apply MIGRATION_R139_GUEST_VISIT_STATS.sql on production DB, deploy via release.bat, and verify guest visit ratio in /admin/stats."
+                            ],
+    "base_sha":  "f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4",
+    "target_sha":  null,
+    "branch":  "collab/r139-guest-login-visit-ratio",
+    "worktree_path":  ".worktrees/r139-guest-login-visit-ratio",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
