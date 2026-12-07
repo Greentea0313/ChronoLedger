@@ -1,4 +1,6 @@
 # 프로젝트 진행 현황
+- **2026-12-07 (`R140` Step 1 완료 — Claude Opus `High`, Maker, 인수인계 큐)**: 완료 명세 `docs/archive/specs/` 이관 규칙을 설계 결정 D1~D6(`75ea608`)으로 먼저 기록한 뒤 마감·감사 스킬과 문서 위치 규칙에 반영함(`164566c`, `Sync-Skills.ps1 -Check` 통과). 현재 명세 중 새 규칙상 이관 대상 없음. 다음: Step 2 `Gemini 4 Neon (High)` 리뷰(Fallback 1: `Claude Sonnet Medium`).
+
 - **2026-12-07 (직접 요청 — 명세 이관 규칙 스킬 보강 `R140` 인수인계 등록, Claude Sonnet `Medium`, 역할 확인: 스킬 변경은 `범위 밖`이라 구현 없이 접수만)**: 사용자가 마감·감사 스킬 모두에 완료 명세 `docs/archive/specs/` 이관 규칙을 넣기로 결정함. 스킬 수정은 Opus 담당이라 `docs/handoff.md`에 `R140`(Step 1 Opus Maker, Step 2 Neon 리뷰)로 등록함.
 - **2026-12-07 (`R138` Step 1 완료 — Gemini 4 Hydrogen `Medium`, Maker)**: 워크트리(`.worktrees/r138-weekly-carried-schedule`)의 `weekly-schedule-list.tsx`·`.test.tsx`에서 이전 주 시작 이어지는 일정을 기본 접힘 구역(`carried-section`·`carried-timeline`, 날짜 열 제외·`진행 중` 칩 유지·`end_date` 순)으로 분리하고 `83de0676adc094011dddb49ce02e754702d3eca0`으로 커밋함(원격 push 안 함). `tsc`·`lint`·`git diff --check`·Vitest(111파일 1,394건)·`next build`(35/35 + CSP 30 HTML) 통과함. 다음: Step 2 `Claude Sonnet (Medium)` 정적 리뷰·`main` 병합(`▶ READY`).
 - **2026-12-07 (직접 요청 — 명세 문서 전용 폴더 `docs/archive/specs/` 신설·이관, Claude Sonnet `Medium`, 역할 확인: 범위 안 — 문서 이동만)**: `docs/archive/`의 명세·설계 17건을 `docs/archive/specs/`로 `git mv`하고 이를 가리키는 마크다운 링크를 갱신함(기존에 깨져 있던 `r110`·`r118` 관련 링크 6건도 함께 바로잡음). 이관 규칙을 마감·감사 스킬 중 어디에 둘지는 사용자 결정 대기(권고: 마감 스킬에 규칙, 감사 스킬은 안전망).
