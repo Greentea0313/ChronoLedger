@@ -17,8 +17,8 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 미결정 사항 확정, 명세·인수 기준 작성 (사용자는 방식 `A-2`를 이미 선택함) | `docs/r142-account-deletion-storage-spec.md` *(작성 예정)* |
-| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | 명세 기준으로 Run `r142-account-deletion-storage` 등록·격리 워크트리 생성·Maker/Reviewer 배정 | Step 1 완료 후 |
+| **1** | **`✅ DONE (2026-12-07, 명세 확정)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High` — 도구에서 High 선택)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 미결정 사항 확정, 명세·인수 기준 작성 (사용자는 방식 `A-2`를 이미 선택함) | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) 확정 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Orchestrator` | [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) §2~§6 기준으로 Run `r142-account-deletion-storage`(🐳) 등록·격리 워크트리 생성·Maker/Reviewer 배정 | 차기 실행 대상 |
 
 #### 📝 요구사항 접수 기록 (`2026-12-07` 접수, Claude Sonnet `Medium`, 역할 확인: 범위 밖)
 
@@ -33,6 +33,13 @@
    - ⑥ **검증 방식**: 로컬 Supabase에서 Storage API 경로를 어떻게 재현할지(🐳), `TESTS.sql` 보강 범위, 실제 스토리지 객체 삭제 확인 방법.
 4. **관련 파일·문서**: [`sql/SCHEMA.sql`](../sql/SCHEMA.sql) `account_deletion_requests`·`claim_account_deletion_requests`·`purge_expired_account_deletion_requests`·`request_account_deletion`·`chronoledger-account-purge` cron, [`src/lib/account-deletion.ts`](../src/lib/account-deletion.ts), [`docs/architecture.md`](architecture.md) 계정 삭제 절, [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql)(최신 purge 정의), `docs/archive/handoff-archive.md` 탈퇴·Edge Function 재배포 기록.
 5. **참고**: 정체 요청 계정은 개인 기능·데이터 접근이 차단된 상태이므로 우선순위가 높음. `R141`(자동 실행)과 독립이라 병행 가능함.
+
+#### 📝 `R142` Chief Architect 명세 확정 기록 (`2026-12-07`, Gemini 4 Carbon `High`)
+
+- **산출물**: 신규 [`docs/r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md) (`src/**`·`sql/**`·`supabase/**` 미수정).
+- **확정 결정(`U0`~`U3`)**: ① `A-2` 채택 — Edge Function(`purge-account-deletions`)이 Storage API로 `user-icons/{user_id}/**` 비공개 객체를 삭제한 뒤 DB 개인 데이터 및 `auth.users`를 정리함 ② `request_account_deletion` 직후 `pg_net` 즉시 비동기 호출(수 초 내 완료) + 5분 주기 `pg_cron`(`dispatch_due_account_deletions`, 대기 행 있을 때만 웹훅 호출) 이중 트리거 ③ 실패 시 지수 백오프(`1분`~`30분` 상한)로 최대 `10회` 자동 재시도 후 `MANUAL_REVIEW` 전환(개인 데이터 차단 유지) ④ 운영 적용 직후 정체된 기존 요청 1건(`2026-12-07 05:54 UTC`)을 수동 개입 없이 자동 영구 삭제(`COMPLETED`)하고 클라이언트 `MANUAL_REVIEW` 옛 메일 안내 문구를 함께 정정함.
+- **핵심 아키텍처(`D1`~`D10`)**: 도메인 분리 비공개 싱글톤 `account_deletion_webhook_config`(`R96-REV-07` 패턴, `service_role` 포함 직접 접근 전면 회수) + 상수 시간 `x-webhook-secret` 검증, 클레임 트랜잭션 분리(`attempt_count` 내구성 보장), UUID 형식·접두사 검증 기반 `user-icons` 다단계(`characters/` 포함 `id === null` 폴더) BFS 페이지네이션 삭제·재조회 0건 확인, SQL `DELETE FROM storage.objects` 완전 제거 및 읽기 전용 `SELECT EXISTS (... FROM storage.objects ...)` 빈 스토리지 이중 교차 검증(`mark_account_deletion_storage_completed` + `purge_expired_account_deletion_requests(integer)` 시그니처·21개 개인 테이블 삭제 목록·행별 Savepoint 유지로 기존 `TESTS.sql` 7곳 정적 검사 무회귀), `request_account_deletion` 중복 호출 잠금/백오프 우회 방어.
+- **권장 Run 및 운영 순서**: `r142-account-deletion-storage` — Step 1 SQL·RPC·Cron·Types Maker(`GPT Codex`, 🐳) → Step 2 Edge Function(외부 의존성 0개 순수 `fetch` 모듈)·Vitest·클라이언트 문구·`architecture.md` Maker(`Gemini 4 Neon High`) → Step 3 독립 Reviewer & 🐳 로컬 DB + Storage API 왕복 게이트(`Claude Opus High`, `CLAUDE.md` 동기화 포함) → Step 4 사용자(Edge Function 시크릿·배포 선행 → 마이그레이션 → `set_account_deletion_webhook_config` → `dispatch_due_account_deletions()`로 정체 1건 `COMPLETED` 확인 → `release.bat`).
 
 #### 🧩 Run: `r141-desktop-autostart` *(`R141` 데스크톱 앱 부팅 시 자동 실행 옵션)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
