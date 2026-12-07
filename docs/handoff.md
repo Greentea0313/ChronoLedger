@@ -13,6 +13,22 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 🛠️ `R140` 완료 명세 문서 `docs/archive/specs/` 이관 규칙 — 마감·감사 스킬 보강 *(스킬 규칙 변경, 2026-12-07 접수·사용자 결정 완료)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` — 도구에서 High 선택)* | `Maker (규칙·스킬 수정만, src/** 수정 금지)` | 아래 `사용자 결정`대로 `.agents/skills/chronoledger-docs-closeout/SKILL.md`·`.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`를 수정하고 `powershell -File scripts/collaboration/Sync-Skills.ps1`로 `.claude/skills/` 복사본을 동기화(`-Check` 통과 확인). 설계 결정은 구현 전에 별도 커밋으로 기록함 | `⏳ 대기` |
+| **2** | `⏳ WAITING` | **Gemini 4 Neon (`High`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Reviewer` | Opus 구현 커밋을 정적 리뷰(Opus 규칙: 구현은 다른 모델이 검토함)하고 `progress.md`에 모델·Level·결과 기록 | `⏳ Step 1 완료 대기` |
+
+##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
+
+1. **배경**: 주간 문서 감사가 끝난 명세 문서(`docs/rNNN-*-spec.md`)를 `docs/archive/`로 옮기지 못함. 감사·마감 스킬의 이관 대상에 독립 명세 파일이 없고, 감사는 7일 내 변경분만 보기 때문임. 이번 직접 요청으로 완료 명세 17건을 `docs/archive/specs/`로 이관함(커밋 `c9bdd38`, `ef93e98`).
+2. **사용자 결정 (2026-12-07)**: **마감 스킬 + 감사 스킬 모두에 규칙을 넣음.**
+   - **마감 스킬(`chronoledger-docs-closeout` §2)**: Run 마감 시 그 명세가 묶은 R 항목이 모두 `[x]`(열린 하위 항목·사용자 확인 대기 없음)이면 명세 파일을 `docs/archive/specs/`로 `git mv`하고 inbound 마크다운 링크를 새 경로로 갱신함.
+   - **감사 스킬(`chronoledger-weekly-doc-audit` 보관·크기 점검)**: 7일 변경 범위와 무관하게 `docs/` 바로 아래 `r*-spec.md`·설계 문서 전체를 `to-do.md` 상태와 대조해, 마감 때 빠뜨린 완료 명세를 이관 대상(자동 이관 허용 항목)으로 삼음. 이관 후 링크 점검을 수행함.
+3. **Opus가 확정할 세부 기준(열린 항목)**: ① 묶음 명세(`r113-r116`, `r120-r122`)의 이관 시점(모든 R 완료 시), ② P4 후속이 열려 있어도 명세 자체가 끝났으면 이관하는지(이번 이관은 이관함), ③ `[ ]`이지만 색인 요청 등 사용자 단순 대기만 남은 항목(`R133` 등) 처리, ④ 설계 문서(`r85-schedule-time-design`)·리뷰·조사 문서 범위, ⑤ 이관 시 `artifacts/**/run.json`·SQL·소스 주석의 옛 경로 참조는 갱신하지 않음.
+4. **관련 파일**: `.agents/skills/chronoledger-docs-closeout/SKILL.md`, `.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`, `.agents/rules/document_location.md`(필요 시 `docs/archive/specs/` 한 줄 추가), `scripts/collaboration/Sync-Skills.ps1`, `docs/doc-audit-report.md`(사례).
+
 #### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
