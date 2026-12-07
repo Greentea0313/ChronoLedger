@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "run_id": "r142-account-deletion-storage",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "dynamic-test",
+  "base_sha": "445582844ef8649fc4641ccdd778bad78f62df45",
+  "target_sha": "44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10",
+  "status": "passed",
+  "created_at": "2026-12-07T10:30:00Z",
+  "finished_at": "2026-12-07T11:00:46Z",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "Local DB upgrade path: Base SCHEMA.sql -> MIGRATION_R142 x2 -> SEED_GAMES -> TESTS.sql x2 (R142 block PASS, final rollback PASS; cron chronoledger-account-purge */5 -> dispatch_due_account_deletions(); webhook config table not readable by anon/authenticated/service_role)",
+      "command": "supabase db reset; psql -f <base>:sql/SCHEMA.sql; psql -f sql/migrations/MIGRATION_R142_ACCOUNT_DELETION_STORAGE.sql (x2); psql -f sql/seed/SEED_GAMES.sql; psql -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local DB fresh path: SCHEMA.sql -> SEED_GAMES -> TESTS.sql x2 (R142 block PASS, final rollback PASS); md5 of 10 account-deletion function definitions and EXECUTE privileges (anon/authenticated/service_role) identical to the upgrade path",
+      "command": "supabase db reset; psql -f sql/SCHEMA.sql; psql -f sql/seed/SEED_GAMES.sql; psql -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Live local Storage API round trip: two auth users created via admin API, user-icons/<target>/profile.webp and user-icons/<target>/characters/<cid>.webp plus user-icons/<other>/profile.webp uploaded; wrong x-webhook-secret -> 401; handlePurgeAccountDeletionsRequest with local URL/service key -> 200 {claimed:1, storageCleaned:1, completed:1, failed:0}; target objects 2 -> 0 (Storage API list returns []), auth.users and public.users rows removed, request COMPLETED with user_id NULL, storage/data timestamps set, lease cleared, no error code; other user's object and auth row untouched",
+      "command": "node roundtrip.mts supabase/functions/purge-account-deletions/index.ts (RT_API_URL/RT_SERVICE_KEY from supabase status, not logged)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Immediate pg_net webhook from request_account_deletion to a served Edge Function (requires deployed function; verified only by TESTS.sql dispatch/guard checks locally)",
+      "command": "not run locally: Edge runtime not served; covered by user Step 4 production check",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "node node_modules/typescript/bin/tsc --noEmit (worktree-local node_modules)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "node node_modules/next/dist/bin/next lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (113 files, 1418 tests)",
+      "command": "node node_modules/vitest/vitest.mjs run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "next build (35/35) + inject-csp (30 HTML) + check-public-pages (14 game pages)",
+      "command": "node node_modules/next/dist/bin/next build && node scripts/inject-csp.mjs && node scripts/check-public-pages.mjs",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    }
+  ]
+}

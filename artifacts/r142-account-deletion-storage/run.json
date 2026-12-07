@@ -10,7 +10,7 @@
                                 "142-9..10: Pass 2-path local Supabase TESTS.sql + live Storage API roundtrip, client MANUAL_REVIEW copy, docs sync, tsc, lint, Vitest, next build"
                             ],
     "base_sha":  "445582844ef8649fc4641ccdd778bad78f62df45",
-    "target_sha":  null,
+    "target_sha":  "44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10",
     "branch":  "collab/r142-account-deletion-storage",
     "worktree_path":  ".worktrees/r142-account-deletion-storage",
     "max_iterations":  3,
