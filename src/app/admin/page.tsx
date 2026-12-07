@@ -73,6 +73,7 @@ import {
   Gamepad2,
   Search,
   History,
+  BadgeCheck,
 } from "lucide-react"
 
 const SCHEDULES_PER_PAGE = 10
@@ -331,6 +332,8 @@ export default function AdminPage() {
   // 삭제 확인 모달
   const [deletingSchedule, setDeletingSchedule] = useState<ScheduleItem | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [publishingSchedule, setPublishingSchedule] = useState<ScheduleItem | null>(null)
+  const [isPublishing, setIsPublishing] = useState(false)
 
   // 지난 일정 모달 상태
   const [isPastModalOpen, setIsPastModalOpen] = useState(false)
@@ -728,6 +731,28 @@ export default function AdminPage() {
         }
       }
     }
+  }
+
+  // Unofficial -> official is one-way: the same game_schedules row becomes visible to every user, including guests.
+  const handlePublishSchedule = async () => {
+    if (!publishingSchedule) return
+    if (isOffline()) {
+      setMessage({ type: "error", text: OFFLINE_WRITE_MESSAGE })
+      return
+    }
+    setIsPublishing(true)
+    const { error } = await supabase
+      .from("game_schedules")
+      .update({ is_official: true, updated_at: new Date().toISOString() })
+      .eq("id", publishingSchedule.id)
+    setIsPublishing(false)
+    if (error) {
+      setMessage({ type: "error", text: "공식 전환에 실패했습니다: " + error.message })
+      return
+    }
+    setMessage({ type: "success", text: "일정이 공식으로 전환되었습니다." })
+    setPublishingSchedule(null)
+    void fetchSchedules()
   }
 
   const handleDelete = async () => {
@@ -1808,6 +1833,18 @@ export default function AdminPage() {
                               <Pencil className="h-3.5 w-3.5" />
                               수정
                             </Button>
+                            {schedule.is_official === false && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPublishingSchedule(schedule)}
+                                className="h-8 px-2.5 text-xs flex items-center gap-1"
+                                aria-label={`공식 전환: ${schedule.title}`}
+                              >
+                                <BadgeCheck className="h-3.5 w-3.5" />
+                                공식 전환
+                              </Button>
+                            )}
                             <Button
                               variant="destructive"
                               size="sm"
@@ -2877,6 +2914,33 @@ export default function AdminPage() {
                 disabled={isDeleting}
               >
                 {isDeleting ? "삭제 중..." : "삭제"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={publishingSchedule !== null} onOpenChange={(open) => !open && !isPublishing && setPublishingSchedule(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>공식 전환 확인</DialogTitle>
+            <DialogDescription className="text-sm text-content-secondary">
+              전환 후에는 모든 사용자와 게스트에게 공식 일정으로 표시됩니다.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-content-secondary">
+              <strong className="text-content font-medium">&apos;{publishingSchedule?.title}&apos;</strong> 일정을 공식으로 전환하시겠습니까?
+            </p>
+            <p className="text-xs text-warning">
+              비공식 일정 표시를 끈 사용자에게도 노출되며, 되돌리려면 일정 수정에서 직접 변경해야 합니다.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setPublishingSchedule(null)} disabled={isPublishing}>
+                취소
+              </Button>
+              <Button type="button" onClick={handlePublishSchedule} disabled={isPublishing}>
+                {isPublishing ? "전환 중..." : "공식으로 전환"}
               </Button>
             </div>
           </div>

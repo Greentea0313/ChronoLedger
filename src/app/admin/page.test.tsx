@@ -165,6 +165,34 @@ describe("AdminPage - 일정 관리", () => {
     expect(screen.queryByText("아케론 복각")).toBeNull()
   })
 
+  it("비공식 일정에만 공식 전환 버튼이 있고 확인 후 is_official=true로 갱신한다", async () => {
+    schedulesBuilder.order.mockResolvedValue({
+      data: [{ ...mockSchedules[0], is_official: false }, { ...mockSchedules[1], is_official: true }],
+      error: null,
+    })
+    schedulesBuilder.eq.mockResolvedValue({ error: null })
+    render(<AdminPage />)
+
+    await screen.findByText("등록된 일정")
+    expect(screen.queryByRole("button", { name: "공식 전환: 아케론 복각" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "공식 전환: 5.0 버전 업데이트" }))
+
+    // 확인창에서 취소하면 갱신하지 않음
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText("공식 전환 확인")).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }))
+    expect(schedulesBuilder.update).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "공식 전환: 5.0 버전 업데이트" }))
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "공식으로 전환" }))
+
+    await waitFor(() =>
+      expect(schedulesBuilder.update).toHaveBeenCalledWith(expect.objectContaining({ is_official: true })),
+    )
+    expect(schedulesBuilder.eq).toHaveBeenCalledWith("id", "schedule-1")
+    expect(await screen.findByText("일정이 공식으로 전환되었습니다.")).toBeTruthy()
+  })
+
   it("end_date가 오늘(today)보다 이전(end_date < today)인 만료된 일정은 목록 및 카운트에서 제외된다", async () => {
     mockGetKstToday.mockReturnValue("2026-10-01")
 
