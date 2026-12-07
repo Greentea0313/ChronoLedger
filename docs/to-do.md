@@ -99,8 +99,8 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
-- [ ] R136. [Run `r136-pickup-expense-linking` Step 1~3 완료 · `main` 병합 `7d6a720`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 대기 · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md)
-  - [ ] 사용자 확인: `release.bat` 배포 후 지출 픽업 연결·게임 상세 과금 요약·지출 관리 픽업 분석 실화면 확인 (`R135` Step 4와 병행 가능)
+- [ ] R136. [Run `r136-pickup-expense-linking` Step 1~3 완료 · `main` 병합 `7d6a720`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/r136-pickup-expense-linking-spec.md`](r136-pickup-expense-linking-spec.md)
+  - [x] 사용자 확인: `release.bat` 배포 후 지출 픽업 연결·게임 상세 과금 요약·지출 관리 픽업 분석 실화면 확인 완료(2026-12-07, handoff Step 4 기록과 일치)
   - [ ] 후속(P4, 선택): `R136-REV-001` 0원 확정 지출도 분석 카드에서 건수 기준으로 표시
 - [ ] R137. [Step 1·2·3-1 완료 · Step 3-2 재리뷰 통과·`main` 병합 `6be6cfd`(2026-12-07, Claude Opus) · 사용자 Step 4(운영 DB 마이그레이션 → `release.bat` → 실화면 확인) 대기 · 🐳] 확정(`CONFIRMED`) 지출 `정보 수정` 모달에서 소속 게임(`game_id`)·픽업 배너(`pickup_schedule_id`) 사후 지정·변경·해제 허용(같은 버전 내 종료된 과거 픽업 포함 노출, 정기 구독 행 게임 고정, 원장 불변) — [`docs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md)
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
@@ -108,7 +108,7 @@
   - [x] Step 2 (`Claude Sonnet Medium` 대행 Maker): `client-platform.ts`·`dashboard/layout.tsx` 게스트 동기화·로그인 전환 정리 및 `admin-user-stats.ts`·`/admin/stats` UI·Vitest 구현
   - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 통합 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
   - [x] 사용자 확인: 운영 DB 마이그레이션·README 확인 쿼리·배포·`/admin/stats` 게스트·로그인 비율 실화면 확인 완료(2026-12-07)
-  - [ ] 후속(P4, 선택): `R139-REV-001` 운영 환경에서 `guest_visit_daily_rate_limits` 오늘 행 생성(IP 헤더 수신) 확인
+  - [x] `R139-REV-001` 운영 `guest_visit_daily_rate_limits` 오늘 행 3건(서로 다른 해시) 확인으로 IP 헤더 수신 확인(2026-12-07)
   - [ ] 후속(P4, 선택): `R139-REV-002` 신규 등록마다 `first_seen_at` 날짜 캐스트 전체 스캔 개선
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
