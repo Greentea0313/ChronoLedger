@@ -1,5 +1,11 @@
 # 변경 이력
 
+## 2026-12-07 (`R143` 데스크톱 실행 파일명 `GachaNote.exe` 변경 및 자동 실행 경로 복구 — `main` 병합 `bacf147`)
+
+- **데스크톱 실행 파일**: `tauri.conf.json`에 `mainBinaryName: "GachaNote"`를 적용해 Windows 설치·실행 파일명을 `app.exe`에서 `GachaNote.exe`로 변경함(NSIS 업데이트 시 옛 `app.exe` 자동 정리 및 바로 가기·딥링크 갱신).
+- **부팅 자동 실행 이전**: Windows 릴리스 빌드 시작 시 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`에 기존 `GachaNote` 값이 있고 경로가 현재 실행 파일과 다를 때만 `"<현재 exe>" --autostart`로 경로를 복구함(꺼짐 상태 및 작업 관리자 `사용 안 함` 상태 보존, 웹·모바일 PWA·DB 영향 없음).
+- **배포**: 🚀 배포 필요(웹·데스크톱).
+
 ## 2026-12-07 (`R142` 계정 탈퇴 정리 실패 수정 — `main` 병합 `a13ed9e`)
 
 - **계정 탈퇴**: 탈퇴 요청이 `요청을 접수했습니다` 화면에서 멈추던 문제를 고침. 비공개 아이콘(`user-icons`)을 DB에서 직접 지우던 방식이 Supabase에 막혀 정리 전체가 실패했음. 이제 Edge Function `purge-account-deletions`가 Storage API로 아이콘을 지운 뒤 DB가 개인 데이터와 계정을 한 번에 삭제함. 요청 직후 바로 호출하고, 실패하면 1분~30분 간격으로 최대 10번 다시 시도한 뒤 운영자 확인 상태로 멈춤.
