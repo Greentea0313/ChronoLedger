@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
+  accountDeletionStatusMessage,
   fetchAccountDeletionStatus,
   requestAccountDeletion,
 } from "./account-deletion"
@@ -72,5 +73,17 @@ describe("account deletion client", () => {
       error: null,
     })
     await expect(fetchAccountDeletionStatus("not-found-token")).resolves.toBeNull()
+  })
+
+  it("maps account deletion statuses to user-facing messages including updated R142 MANUAL_REVIEW copy", () => {
+    expect(accountDeletionStatusMessage("PENDING")).toBe("요청을 접수했습니다. 정리 작업을 기다리고 있습니다.")
+    expect(accountDeletionStatusMessage("STORAGE_CLEANUP")).toBe("비공개 게임 아이콘을 정리하고 있습니다.")
+    expect(accountDeletionStatusMessage("DATA_CLEANUP")).toBe("개인 데이터를 정리하고 있습니다.")
+    expect(accountDeletionStatusMessage("EMAIL_PENDING")).toBe("정리 완료 안내 메일을 보내고 있습니다.")
+    expect(accountDeletionStatusMessage("AUTH_DELETE_PENDING")).toBe("인증 계정 삭제를 마무리하고 있습니다.")
+    expect(accountDeletionStatusMessage("MANUAL_REVIEW")).toBe(
+      "정리 작업 재시도 한도를 초과해 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다.",
+    )
+    expect(accountDeletionStatusMessage("COMPLETED")).toBe("계정 삭제가 완료되었습니다.")
   })
 })

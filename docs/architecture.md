@@ -18,8 +18,8 @@ Supabase
 ├── Auth: 이메일 및 Google OAuth
 ├── PostgreSQL: RLS 격리, 원자적 RPC, 일정 동기화 트리거
 ├── Storage: 소유자 전용 비공개 커스텀 아이콘(`user-icons`) + 관리자 쓰기 전용 공개 카탈로그 아이콘(`game-assets`, R109)
-└── pg_cron & 원자적 RPC (내부 스케줄러):
-    ├── purge_expired_account_deletion_requests: 5분 주기 계정 탈퇴 자동 정리
+└── pg_cron, Edge Functions & 원자적 RPC:
+    ├── dispatch_due_account_deletions + purge-account-deletions(Edge Function): 탈퇴 요청 직후 pg_net 즉시 호출 + 5분 주기 pg_cron으로 Storage API(`user-icons`) 삭제·검증 후 개인 데이터·`auth.users` 영구 삭제 (R142)
     ├── purge_expired_notifications: 매일 00:15 UTC 30일 경과 알림 자동 정리 (R84)
     ├── purge_expired_guest_visits: 매일 19:15 UTC 게스트 방문 90일 보관·일시 IP 제한 버킷 정리 (R139)
     ├── run_daily_subscription_automation: 매일 23:50 UTC(KST 08:50) 정기 지출 회차 서버 생성(R107-A) 및 스토어 자동 확정 템플릿 결제 확정(R107-C)
@@ -63,7 +63,7 @@ Supabase
 - `src/components/ui/`: 공통 Button, Card, Input, Dialog, Select, Progress, Drawer UI 컴포넌트. Progress는 Radix UI, Drawer는 Vaul 기반이며 alias는 `components.json`에 정의한다.
 - Web/PWA 앱의 `public/fonts/a2z/`: 자체 호스팅하는 A2Z WOFF2 9개 굵기 및 SIL OFL 1.1 고지.
 - `src/types/`: 배포한 PostgreSQL 스키마에 맞춰 생성한 TypeScript 타입.
-- `(구) netlify/functions/`: Netlify 배포 방식 폐기에 따라 저장소에서 제거됨(`netlify.toml`, `@netlify/functions` 의존성 포함). 계정 삭제는 Supabase RPC(`request_account_deletion` 등) 및 PostgreSQL `pg_cron` 내부 스케줄러(`sql/SCHEMA.sql`, 기존 DB는 `sql/migrations/MIGRATION_PG_CRON.sql`)가 담당한다.
+- `(구) netlify/functions/`: Netlify 배포 방식 폐기에 따라 저장소에서 제거됨(`netlify.toml`, `@netlify/functions` 의존성 포함). 계정 삭제는 `request_account_deletion` 직후 `pg_net` 웹훅과 5분 주기 `pg_cron`(`dispatch_due_account_deletions`)이 Supabase Edge Function(`purge-account-deletions`)을 호출해 Storage API로 `user-icons` 비공개 객체를 삭제·검증한 뒤, `purge_expired_account_deletion_requests`가 빈 스토리지를 교차 확인하고 개인 데이터 및 `auth.users`를 원자적으로 영구 삭제하는 파이프라인으로 처리함(최대 10회 지수 백오프 후 `MANUAL_REVIEW` 전환, R142).
 - `md/`: 통합 기획 원본, 기능 명세, DB 스키마, 프로젝트 에이전트 지침, 멀티 에이전트 협업 제안과 검토.
 - `docs/`: 진행 현황, 아키텍처, 인수인계, 구현 체크리스트, 변경 이력, 주의사항.
 - `docs/ai-collaboration-usage.md`, `docs/ChronoLedger_collaboration_guide.md`: 기존 수동 절차와 초보자를 위한 최소 개입 협업 흐름 및 사용자 개입 안내.
@@ -98,4 +98,4 @@ Supabase
 - Excalidraw 다이어그램 자산(VS Code Excalidraw 확장 또는 [excalidraw.com](https://excalidraw.com)에서 열람 가능):
   - 데이터베이스 통합 ERD(20개 테이블, `SECURITY DEFINER` RPC 쓰기 경계, 트리거 및 Storage 연동): [chronoledger-erd.excalidraw](diagrams/chronoledger-erd.excalidraw)
   - 비개발자·자연어 기반 서비스 기능 상호작용 & 목적 지도(6대 영역, 3대 순환 루프): [chronoledger-functional-map.excalidraw](diagrams/chronoledger-functional-map.excalidraw)
-- 계정 삭제 처리는 Supabase의 원자적 RPC(`request_account_deletion`, `get_account_deletion_status`)와 `pg_cron` 스케줄러(`purge_expired_account_deletion_requests`)를 통해 데이터베이스 내부에서 완전히 처리된다.
+- 계정 삭제 처리는 `request_account_deletion` 직후 `pg_net` 웹훅 + 5분 주기 `pg_cron`(`dispatch_due_account_deletions`)이 Edge Function(`purge-account-deletions`)을 호출해 Storage API로 `user-icons` 비공개 객체를 먼저 삭제·검증한 뒤, `purge_expired_account_deletion_requests`가 빈 스토리지를 교차 확인하고 개인 데이터 및 `auth.users`를 원자적으로 영구 삭제함(최대 10회 지수 백오프 후 `MANUAL_REVIEW` 전환, R142).

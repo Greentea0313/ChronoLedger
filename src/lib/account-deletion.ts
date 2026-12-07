@@ -94,7 +94,7 @@ export function accountDeletionStatusMessage(status: AccountDeletionStatus): str
     case "AUTH_DELETE_PENDING":
       return "인증 계정 삭제를 마무리하고 있습니다."
     case "MANUAL_REVIEW":
-      return "메일 공급자의 재시도 안전 기간을 지나 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다."
+      return "정리 작업 재시도 한도를 초과해 운영자 확인이 필요합니다. 개인 데이터 접근은 계속 차단됩니다."
     case "COMPLETED":
       return "계정 삭제가 완료되었습니다."
   }
