@@ -2,10 +2,11 @@ import "@testing-library/jest-dom/vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { replaceMock, useAuthMock, syncUserClientPlatformMock, syncTauriCloseToTrayMock } = vi.hoisted(() => ({
+const { replaceMock, useAuthMock, syncUserClientPlatformMock, syncGuestClientPlatformMock, syncTauriCloseToTrayMock } = vi.hoisted(() => ({
   replaceMock: vi.fn(),
   useAuthMock: vi.fn(),
   syncUserClientPlatformMock: vi.fn(),
+  syncGuestClientPlatformMock: vi.fn(),
   syncTauriCloseToTrayMock: vi.fn(),
 }))
 
@@ -27,6 +28,7 @@ vi.mock("@/lib/tauri-notifications", () => ({
 
 vi.mock("@/lib/client-platform", () => ({
   syncUserClientPlatform: (...args: unknown[]) => syncUserClientPlatformMock(...args),
+  syncGuestClientPlatform: (...args: unknown[]) => syncGuestClientPlatformMock(...args),
 }))
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -48,6 +50,7 @@ describe("DashboardLayout client platform sync (135-7)", () => {
     replaceMock.mockReset()
     useAuthMock.mockReset()
     syncUserClientPlatformMock.mockReset().mockResolvedValue(true)
+    syncGuestClientPlatformMock.mockReset().mockResolvedValue(true)
     syncTauriCloseToTrayMock.mockReset().mockResolvedValue(undefined)
   })
 
@@ -90,5 +93,40 @@ describe("DashboardLayout client platform sync (135-7)", () => {
     })
     render(<DashboardLayout><div /></DashboardLayout>)
     expect(syncUserClientPlatformMock).not.toHaveBeenCalled()
+    // 탈퇴 대기 유저는 게스트로 집계하지 않음(첫 게스트 렌더의 1회만 남음).
+    expect(syncGuestClientPlatformMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("인증 로딩이 끝난 게스트(user: null)에게만 syncGuestClientPlatform을 호출한다 (139-7)", async () => {
+    useAuthMock.mockReturnValue({
+      user: null,
+      isLoading: true,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+    const { unmount } = render(<DashboardLayout><div /></DashboardLayout>)
+    expect(syncGuestClientPlatformMock).not.toHaveBeenCalled()
+    unmount()
+
+    useAuthMock.mockReturnValue({
+      user: { id: "user-123" },
+      isLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+    const second = render(<DashboardLayout><div /></DashboardLayout>)
+    await waitFor(() => expect(syncUserClientPlatformMock).toHaveBeenCalledTimes(1))
+    expect(syncGuestClientPlatformMock).not.toHaveBeenCalled()
+    second.unmount()
+
+    useAuthMock.mockReturnValue({
+      user: null,
+      isLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+    render(<DashboardLayout><div /></DashboardLayout>)
+    await waitFor(() => expect(syncGuestClientPlatformMock).toHaveBeenCalledTimes(1))
+    expect(syncUserClientPlatformMock).toHaveBeenCalledTimes(1)
   })
 })

@@ -15,6 +15,7 @@ import {
   isMissingAdminStatsRpcError,
   MISSING_ADMIN_STATS_RPC_MESSAGE,
   MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
+  MISSING_GUEST_STATS_MESSAGE,
   parseAdminUserStats,
 } from "@/lib/admin-user-stats"
 import { Button } from "@/components/ui/button"
@@ -211,6 +212,94 @@ export default function AdminStatsPage() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section aria-label="게스트 및 로그인 접속 비율">
+            <Card className="border-line bg-surface">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Users className="h-4 w-4 text-primary" />
+                  게스트 · 로그인 접속 비율
+                </CardTitle>
+                <p className="text-xs text-content-secondary">
+                  한국 시간(KST) · 대시보드 진입 고유 익명 기기(게스트) 대비 로그인 활성 유저 비율 (같은 기기 로그인 전환 시 게스트에서 자동 제외)
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {stats.guest_stats === null ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{MISSING_GUEST_STATS_MESSAGE}</span>
+                  </div>
+                ) : (
+                  (() => {
+                    const guestStats = stats.guest_stats
+                    const periods = [
+                      { key: "dau", label: "오늘 접속 비율 (1일)", guests: guestStats.dau, members: stats.summary.dau },
+                      { key: "wau", label: "최근 7일 비율", guests: guestStats.wau, members: stats.summary.wau },
+                      { key: "mau", label: "최근 30일 비율", guests: guestStats.mau, members: stats.summary.mau },
+                    ]
+                    return (
+                      <>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          {periods.map((period) => {
+                            const total = period.guests + period.members
+                            const guestWidth = total > 0 ? (period.guests / total) * 100 : 0
+                            const memberWidth = total > 0 ? 100 - guestWidth : 0
+                            return (
+                              <div
+                                key={period.key}
+                                data-testid={`guest-ratio-${period.key}`}
+                                className="space-y-2 rounded-lg border border-line bg-surface-2 p-4"
+                              >
+                                <p className="text-xs font-medium text-content-secondary">{period.label}</p>
+                                <p className="text-2xl font-bold text-content">총 {total}명</p>
+                                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface">
+                                  <div className="h-full bg-info transition-all" style={{ width: `${guestWidth}%` }} />
+                                  <div className="h-full bg-primary transition-all" style={{ width: `${memberWidth}%` }} />
+                                </div>
+                                <p className="text-xs text-content-secondary">
+                                  게스트 {period.guests}명 ({formatSharePercent(period.guests, total)})
+                                </p>
+                                <p className="text-xs text-content-secondary">
+                                  로그인 {period.members}명 ({formatSharePercent(period.members, total)})
+                                </p>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="space-y-2 border-t border-line pt-3">
+                          <p className="text-xs font-medium text-content-secondary">최근 30일 게스트 접속 수단</p>
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            {guestStats.platforms_30d.map((item) => (
+                              <div
+                                key={item.platform}
+                                data-testid={`guest-platform-${item.platform}`}
+                                className="rounded-lg border border-line bg-surface-2 p-3"
+                              >
+                                <p className="text-xs text-content-secondary">{CLIENT_PLATFORM_LABELS[item.platform]}</p>
+                                <div className="mt-1 flex items-baseline gap-2">
+                                  <span className="text-xl font-bold text-content">{item.active_guests_30d}명</span>
+                                  <span className="text-xs font-medium text-primary">
+                                    {formatSharePercent(item.active_guests_30d, guestStats.mau)}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-xs text-content-secondary">
+                            최근 90일 보관 중인 순수 게스트 기기 {guestStats.tracked_guests_90d}대 (90일 경과 자동 삭제 · 원문 IP/기기정보 미수집)
+                          </p>
+                        </div>
+                      </>
+                    )
+                  })()
+                )}
               </CardContent>
             </Card>
           </section>

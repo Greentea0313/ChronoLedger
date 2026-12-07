@@ -20,6 +20,20 @@ export interface AdminClientPlatformStat {
   active_users_30d: number
 }
 
+export interface AdminGuestPlatformStat {
+  platform: ClientPlatform
+  active_guests_30d: number
+  total_guests_90d: number
+}
+
+export interface AdminGuestStats {
+  dau: number
+  wau: number
+  mau: number
+  tracked_guests_90d: number
+  platforms_30d: AdminGuestPlatformStat[]
+}
+
 export interface AdminDailySignupPoint {
   date: string
   count: number
@@ -40,6 +54,7 @@ export interface AdminUserStats {
   daily_signups_30d: AdminDailySignupPoint[]
   games_ranking: AdminGameRankingItem[]
   client_platforms: AdminClientPlatformStat[] | null
+  guest_stats: AdminGuestStats | null
 }
 
 export const MISSING_ADMIN_STATS_RPC_MESSAGE =
@@ -47,6 +62,9 @@ export const MISSING_ADMIN_STATS_RPC_MESSAGE =
 
 export const MISSING_CLIENT_PLATFORM_STATS_MESSAGE =
   "DB 업데이트(R135) 적용 후 접속 수단별 통계를 조회할 수 있습니다."
+
+export const MISSING_GUEST_STATS_MESSAGE =
+  "DB 업데이트(R139) 적용 후 게스트·로그인 접속 비율을 조회할 수 있습니다."
 
 export const CLIENT_PLATFORM_LABELS: Record<ClientPlatform, string> = {
   web: "웹 브라우저",
@@ -60,6 +78,35 @@ function toSafeCount(value: unknown): number {
   const num = typeof value === "number" ? value : Number(value)
   if (!Number.isFinite(num) || num < 0) return 0
   return Math.trunc(num)
+}
+
+function parseGuestStats(raw: unknown): AdminGuestStats | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
+  const g = raw as Record<string, unknown>
+  const byPlatform = new Map<ClientPlatform, AdminGuestPlatformStat>()
+  if (Array.isArray(g.platforms_30d)) {
+    for (const item of g.platforms_30d) {
+      if (!item || typeof item !== "object") continue
+      const row = item as Record<string, unknown>
+      const p = row.platform
+      if (p === "web" || p === "desktop" || p === "mobile_pwa") {
+        byPlatform.set(p, {
+          platform: p,
+          active_guests_30d: toSafeCount(row.active_guests_30d),
+          total_guests_90d: toSafeCount(row.total_guests_90d),
+        })
+      }
+    }
+  }
+  return {
+    dau: toSafeCount(g.dau),
+    wau: toSafeCount(g.wau),
+    mau: toSafeCount(g.mau),
+    tracked_guests_90d: toSafeCount(g.tracked_guests_90d),
+    platforms_30d: CLIENT_PLATFORM_ORDER.map(
+      (platform) => byPlatform.get(platform) ?? { platform, active_guests_30d: 0, total_guests_90d: 0 },
+    ),
+  }
 }
 
 /**
@@ -131,6 +178,7 @@ export function parseAdminUserStats(raw: unknown): AdminUserStats | null {
         character_user_count: toSafeCount(item.character_user_count),
       })),
     client_platforms: parsedPlatforms,
+    guest_stats: parseGuestStats(record.guest_stats),
   }
 }
 
