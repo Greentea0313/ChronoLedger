@@ -29,7 +29,8 @@ export async function checkDesktopUpdate(): Promise<DesktopUpdate | null> {
   }
 }
 
+/** 자동 시작 인자를 뺀 채 재시작해 트레이로 숨겨지지 않게 함(`restart_app` 명령). */
 export async function relaunchDesktopApp(): Promise<void> {
-  const { relaunch } = await import("@tauri-apps/plugin-process")
-  await relaunch()
+  const { invoke } = await import("@tauri-apps/api/core")
+  await invoke("restart_app")
 }

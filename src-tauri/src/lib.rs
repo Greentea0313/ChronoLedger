@@ -126,6 +126,38 @@ fn set_startup_resolution(resolution: String, app: tauri::AppHandle) -> Result<S
   Ok(normalized.to_string())
 }
 
+/// 재시작 시 새 프로세스에 넘길 인자. 자동 시작 인자(`--autostart`)는 빼서 창이 숨겨지지 않게 함.
+fn restart_args<I, S>(args: I) -> Vec<String>
+where
+  I: IntoIterator<Item = S>,
+  S: AsRef<str>,
+{
+  args
+    .into_iter()
+    .skip(1)
+    .map(|arg| arg.as_ref().to_string())
+    .filter(|arg| arg != AUTOSTART_ARG)
+    .collect()
+}
+
+/// `app.restart()`는 현재 인자를 그대로 넘겨 자동 시작 세션이면 창이 다시 트레이로 숨겨짐.
+/// 인자에서 `--autostart`를 뺀 채 새 프로세스를 띄우고 종료함.
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+  let Ok(exe) = std::env::current_exe() else {
+    app.restart();
+  };
+  // single-instance 잠금을 먼저 풀어야 새 프로세스가 기존 인스턴스로 오인되지 않음.
+  app.cleanup_before_exit();
+  if let Err(err) = std::process::Command::new(exe)
+    .args(restart_args(std::env::args()))
+    .spawn()
+  {
+    log::warn!("Failed to spawn restarted process: {err}");
+  }
+  std::process::exit(0);
+}
+
 fn restore_main_window(app: &tauri::AppHandle) {
   if let Some(window) = app.get_webview_window("main") {
     let _ = window.unminimize();
@@ -248,7 +280,8 @@ pub fn run() {
       set_close_to_tray,
       get_close_to_tray,
       get_startup_resolution,
-      set_startup_resolution
+      set_startup_resolution,
+      restart_app
     ])
     .on_window_event(|window, event| {
       if window.label() == "main" {
@@ -312,7 +345,7 @@ pub fn run() {
             .show_menu_on_left_click(false)
             .on_menu_event(|app_handle, event| match event.id.as_ref() {
               "open" => restore_main_window(app_handle),
-              "restart" => app_handle.restart(),
+              "restart" => restart_app(app_handle.clone()),
               "quit" => app_handle.exit(0),
               _ => {}
             })
@@ -394,6 +427,15 @@ mod tests {
     );
     assert_eq!(parse_startup_resolution_json("not-json"), "900p");
     assert_eq!(parse_startup_resolution_json("{}"), "900p");
+  }
+
+  #[test]
+  fn restart_args_drops_program_name_and_autostart_flag() {
+    assert_eq!(
+      restart_args(["GachaNote.exe", "--autostart", "--foo"]),
+      vec!["--foo".to_string()]
+    );
+    assert!(restart_args(["GachaNote.exe"]).is_empty());
   }
 
   #[test]

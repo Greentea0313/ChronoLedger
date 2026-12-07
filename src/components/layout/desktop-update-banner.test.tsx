@@ -8,7 +8,7 @@ const { isTauriRuntime, check, relaunch } = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/push-notifications", () => ({ isTauriRuntime }))
 vi.mock("@tauri-apps/plugin-updater", () => ({ check }))
-vi.mock("@tauri-apps/plugin-process", () => ({ relaunch }))
+vi.mock("@tauri-apps/api/core", () => ({ invoke: relaunch }))
 
 import { DesktopUpdateBanner } from "./desktop-update-banner"
 import { OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
