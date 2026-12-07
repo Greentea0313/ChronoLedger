@@ -51,15 +51,23 @@
 
 - **워크트리·브랜치**: `.worktrees/r138-weekly-carried-schedule`, `collab/r138-weekly-carried-schedule` *(매니페스트 `artifacts/r138-weekly-carried-schedule/run.json`)*
 - **명세**: [`docs/r138-weekly-carried-schedule-spec.md`](r138-weekly-carried-schedule-spec.md) §2~§5(`138-1`~`138-10`). DB 변경 없음(🐳 불필요).
-- **리뷰 범위**: Base `d0c946c7c357b07fa1595a7f13cfade3e24b71ee` ↔ Step 1 Target SHA*(완료 시 기록)*.
+- **리뷰 범위**: Base `d0c946c7c357b07fa1595a7f13cfade3e24b71ee` ↔ Step 1 `83de0676adc094011dddb49ce02e754702d3eca0`.
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* | `Maker` | 명세 §2 `W1`~`W9` 구현(`weekly-schedule-list.tsx`), `138-1`~`138-8` Vitest·`138-9`(`tsc`·`lint`·Vitest·`next build`) 검증, §3 문서 동기화 | 허용: `src/components/calendar/weekly-schedule-list.tsx`·`.test.tsx`, `docs/spec/ChronoLedger_UI_Design_Sheet.md`, `docs/spec/SPEC.md`, 루트 운영 문서 (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**` 수정 금지) |
-| **2** | `⏳ WAITING` | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
+| **1** | **`✅ DONE (SHA: 83de0676adc094011dddb49ce02e754702d3eca0)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* | `Maker` | 명세 §2 `W1`~`W9` 구현(`weekly-schedule-list.tsx`), `138-1`~`138-8` Vitest·`138-9`(`tsc`·`lint`·Vitest·`next build`) 검증, §3 문서 동기화 | 허용: `src/components/calendar/weekly-schedule-list.tsx`·`.test.tsx`, `docs/spec/ChronoLedger_UI_Design_Sheet.md`, `docs/spec/SPEC.md`, 루트 운영 문서 (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**` 수정 금지) |
+| **2** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
 | **3** | `⏳ WAITING` | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-> **다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 에서 위 `R139` `SPEC_NEEDED` 순서 2(`r139-guest-login-visit-ratio` 🐳 병행 Run 등록 → Step 1 `GPT Codex` 배정) 및 `R138` Step 1(`weekly-schedule-list.tsx` 구현, 두 과제 간 파일 충돌 0건)을 순서대로 진행함.
+> **다음 단계**: ① **`Claude Sonnet (Medium)`** *(Fallback 1: `GPT Codex`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R138` Step 2 정적 리뷰·`main` 병합을 진행하고, ② **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 으로 위 `R139` `SPEC_NEEDED` 순서 2(`r139-guest-login-visit-ratio` 🐳 Run 등록)를 진행함(두 작업 간 파일 충돌 0건).
+
+#### 📝 `r138-weekly-carried-schedule` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-07)
+
+- **Target SHA**: `83de0676adc094011dddb49ce02e754702d3eca0` (브랜치 `collab/r138-weekly-carried-schedule`, 원격 브랜치: push 안 함)
+- **변경 파일 (2개, 허용 범위 준수)**: `src/components/calendar/weekly-schedule-list.tsx`, `src/components/calendar/weekly-schedule-list.test.tsx` (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**`·`run.json` 무변경)
+- **구현 요약**: `W1`~`W9`에 따라 주차 내 일정을 이번 주 시작(`schedule-timeline`)과 이전 주 시작(`carried-section` / `carried-timeline`)으로 분리함. `carried-section-header`(`이어지는 일정 N건`)는 모든 주차 기본 접힘(`{weekStart}|carried`, `false`), 구역 내 행은 날짜 열·`TODAY` 없이 `진행 중` 칩 유지 및 `end_date`→제목순 정렬, 공통 행 렌더 헬퍼로 카드 중복 제거함. `ChronoLedger_UI_Design_Sheet.md`·`SPEC.md`에는 주차별 리스트 세부 항목이 없어 수정하지 않음.
+- **검증 결과 (워크트리 기준)**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건 통과, `git diff --check` 통과, `npx vitest run` 111개 파일 1,394개 테스트 전원 통과(`weekly-schedule-list.test.tsx` 35건, `138-1`~`138-8` 포함), `npm run build` 정적 페이지 35/35 및 `postbuild` CSP 30 HTML 통과(루트 `.env.local` 환경변수 메모리 주입 기준).
+- **미검증**: 실제 브라우저·데스크톱 390/900/1280px·라이트/다크 수동 렌더링 확인은 미수행(Step 3 실화면 확인 필요).
 
 #### 📐 `R137` 확정 지출의 픽업 연결 사후 수정 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
