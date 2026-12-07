@@ -3,6 +3,10 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-07 이관 (`R137` 완료)
+
+- [x] R137. [Step 1·2·3-1 완료 · Step 3-2 재리뷰 통과·`main` 병합 `6be6cfd`(2026-12-07, Claude Opus) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 확정(`CONFIRMED`) 지출 `정보 수정` 모달에서 소속 게임(`game_id`)·픽업 배너(`pickup_schedule_id`) 사후 지정·변경·해제 허용(같은 버전 내 종료된 과거 픽업 포함 노출, 정기 구독 행 게임 고정, 원장 불변) — [`docs/archive/specs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md)
+
 ### 2026-12-07 이관 (`R135`·`R138` 완료)
 
 - [x] R135. [Run `r135-user-client-platform-stats` Step 1~3 완료 · `main` 병합 `1635998`(2026-12-06, 리뷰 `clean`) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 유저 통계 접속 수단별(`web` · `desktop` · `mobile_pwa` 3분류) 누적·최근 30일 활성 이용 분포 추가(대시보드 진입 KST 1일 1회 기록, `push_subscriptions` `created_at` 초기 백필, DAU·WAU·MAU 연동, `R134-REV-002` 보완) — [`docs/archive/specs/r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md)
