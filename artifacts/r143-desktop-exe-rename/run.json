@@ -14,7 +14,7 @@
                                 "Step 4 (user): release, update an autostart-enabled install in-app, confirm only GachaNote.exe remains, Run value points to it, tray start after reboot, Task Manager startup name and single entry, shortcuts, toggle and login deep link (143-8)"
                             ],
     "base_sha":  "b74da11bfca1a5901cf4081f20d40bb2f8d770c5",
-    "target_sha":  null,
+    "target_sha":  "e6fb85b19ee1584f3f214a6a5fcb974e6108679f",
     "branch":  "collab/r143-desktop-exe-rename",
     "worktree_path":  ".worktrees/r143-desktop-exe-rename",
     "max_iterations":  3,
