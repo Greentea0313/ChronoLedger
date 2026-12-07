@@ -22,12 +22,20 @@
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **GPT Codex** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* | `Maker (SQL·RPC·Cron·Types)` 🐳 | 명세 §3 규격 구현: `guest_client_visits`·`guest_visit_daily_rate_limits`, `record_guest_client_visit`·`purge_expired_guest_visits`(`pg_cron` 일일 정리), `record_user_client_platform`(2인자)·`get_admin_user_stats`(`guest_stats`) 확장, `SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 동기화, 로컬 DB 2경로·`tsc`·`lint`·Vitest 통과 | `139-1`~`139-6`. 허용: `sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`(신규), `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 운영 문서 (`src/**` UI 수정 금지) |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
+| **1** | **`✅ DONE (SHA: 06d3a7e24ff6fafb29d12c76ffd369861667f0a5)`** | **GPT Codex** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* | `Maker (SQL·RPC·Cron·Types)` 🐳 | 명세 §3 규격 구현 및 로컬 DB 2경로·`tsc`·`lint`·Vitest 통과 | `139-1`~`139-6`. 허용 파일 외 변경 없음 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
 | **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* | `Reviewer & Local DB Gate` 🐳 | Base↔Target 통합 정적 리뷰(`review.json`, `anon` 쓰기·남용 방어·Zero-PII 감사), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r139-guest-login-visit-ratio/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | `운영 DB·배포·확인` | 운영 Supabase에 `MIGRATION_R139_GUEST_VISIT_STATS.sql` 적용·확인 쿼리 점검 → `release.bat` 배포 → 시크릿 창 `/dashboard` 게스트 진입 후 `/admin/stats` 비율 반영 확인 | Step 3 병합 후 안내 |
 
-> **`R139` 다음 단계**: **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R139` Step 1 SQL·RPC·Cron·Types 구현 및 로컬 DB 2경로 검증(🐳 Docker Desktop 실행 필요)을 진행함.
+> **`R139` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* 로 `"인수인계 문서를 확인해"`를 입력해 Step 2 Client Sync·Admin Stats UI를 구현함.
+
+#### 📝 `r139-guest-login-visit-ratio` Step 1 완료 기록 (GPT Codex, Maker, 2026-12-07)
+
+- **Target SHA**: `06d3a7e24ff6fafb29d12c76ffd369861667f0a5` (`collab/r139-guest-login-visit-ratio`, 원격 push 안 함).
+- **변경 파일**: `sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`만 수정함.
+- **구현 요약**: 해시 기반 게스트 방문·일일 IP 상한, 봇 및 로그인 요청 제외, 로그인 전환 시 게스트 행 제거, 90일 보관·pg_cron 정리, 관리자 `guest_stats`를 구현하고 기존 관리자 응답 키를 보존함.
+- **검증**: 격리 로컬 Supabase 업그레이드·신규 설치 경로에서 마이그레이션 멱등 적용 및 `TESTS.sql` R139-01 통과함. `tsc`, `lint`, `git diff --check`, Vitest 111파일/1,394건 통과함. 일반 권한 `docker version`은 named pipe 권한 거부였고, 승인된 상승 권한 실행에서 Client·Server 모두 응답해 엔진 실행 상태를 확인함.
+- **남음**: Step 2 Gemini 4 Hydrogen Medium의 UI·클라이언트 동기화, 이후 Step 3 정적 리뷰·DB 게이트임. R139 브랜치 push는 하지 않음.
 
 #### 🧩 Run: `r138-weekly-carried-schedule` *(`R138` 주차별 리스트 「이어지는 일정」 구역 분리)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록)*
 
@@ -41,7 +49,7 @@
 | **2** | **`✅ DONE (SHA: a2acfce, main 병합 a6e14b2)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
 | **3** | **`▶ READY`** | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
-> **다음 단계**: ① `R139` Step 1 🐳 **`GPT Codex`** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"` 입력, ② `R138` Step 3 사용자 `release.bat` 배포·실화면 확인(`138-10`).
+> **다음 단계**: ① `R139` Step 2 **`Gemini 4 Hydrogen (Medium)`** 로 `"인수인계 문서를 확인해"` 입력, ② `R138` Step 3 사용자 `release.bat` 배포·실화면 확인(`138-10`).
 
 #### 📝 `r138-weekly-carried-schedule` Step 2 완료 기록 (Claude Sonnet `Medium`, Reviewer, 2026-12-07)
 

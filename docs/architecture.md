@@ -21,6 +21,7 @@ Supabase
 └── pg_cron & 원자적 RPC (내부 스케줄러):
     ├── purge_expired_account_deletion_requests: 5분 주기 계정 탈퇴 자동 정리
     ├── purge_expired_notifications: 매일 00:15 UTC 30일 경과 알림 자동 정리 (R84)
+    ├── purge_expired_guest_visits: 매일 19:15 UTC 게스트 방문 90일 보관·일시 IP 제한 버킷 정리 (R139)
     ├── run_daily_subscription_automation: 매일 23:50 UTC(KST 08:50) 정기 지출 회차 서버 생성(R107-A) 및 스토어 자동 확정 템플릿 결제 확정(R107-C)
     ├── enqueue_daily_notifications: 매일 00:00 UTC(KST 09:00) 일일 알림 적재 (R39·R107-B·R107-C)
     └── request_account_deletion, get_account_deletion_status: SECURITY DEFINER RPC
@@ -34,6 +35,7 @@ Supabase
 - 공용 `games` 카탈로그와 `game_schedules`는 인증 사용자가 읽는다. 직접 변경은 관리자만 가능하다. 사용자 제안은 `game_requests`·`schedule_requests`·`character_requests`·`feedback_requests`(기타 건의, 본인 조회·`PENDING` 등록만 허용)에 저장하고 관리자 승인·반려·답변 RPC(`answer_feedback_request` 등)로 반영한다.
 - `public.notifications`는 본인 `SELECT`만 허용하며 직접 쓰기를 원천 차단함. 알림 행은 관리자 승인·반려·건의 답변 RPC 내부에서 같은 트랜잭션으로 생성하고, 읽음 처리는 `mark_notifications_read` `SECURITY DEFINER` RPC만 허용함(R84).
 - 자산·포인트 원장·지갑 설정·확정 지출은 전용 `SECURITY DEFINER` RPC 경로에서 검증 및 원자적으로 변경한다. 함수 실행 권한은 `authenticated`로 제한한다.
+- 게스트 접속 집계(R139)는 원문 토큰·IP·User-Agent 없이 도메인 분리 SHA-256 해시만 저장한다. `guest_client_visits`·`guest_visit_daily_rate_limits`는 RLS·권한 회수로 직접 접근을 막고 `record_guest_client_visit` 및 `purge_expired_guest_visits` RPC만 사용한다. 로그인 시 `record_user_client_platform`이 전달된 게스트 토큰의 해시 행을 지우며 사용자 ID와 연결하지 않는다.
 - 확정 지출의 메타데이터·게임·픽업 연결 사후 수정은 `update_confirmed_expense_metadata` 단일 8인자 `SECURITY DEFINER` RPC로 처리함(R137). 기존 5인자 호출은 게임·픽업·버전 연결을 보존하고 새 모달 경로는 대상 소유·확정 상태·게임과 `PICKUP` 일정 일치·탈퇴 대기를 검증함. 금액·포인트·자산 원장은 수정하지 않음.
 - `VERSION`/`PICKUP` 일정의 날짜 변경 트리거는 관련 예정 지출만 동기화한다. 확정 회계 기록은 수정하지 않는다.
 

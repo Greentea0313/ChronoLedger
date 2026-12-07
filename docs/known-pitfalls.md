@@ -78,6 +78,9 @@
     - 정적 에셋 등록 시 일부 이미지가 비압축 대용량 PNG(수백 KiB)로 등록되고 다른 이미지는 20 KiB 미만 WebP인 경우, 네트워크 병목 및 브라우저 디코딩 지연으로 인해 특정 아이콘만 뒤늦게 깜빡이며 로드되는 현상이 발생한다. 공용 및 정적 아이콘 에셋은 256×256 WebP로 균등하게 경량화해야 한다.
     - `tsconfig.json`의 컴파일러 타겟 설정에 따라 `for..of`를 `Map.values()`(MapIterator)에 직접 사용하면 `Type 'MapIterator' can only be iterated through when using the '--downlevelIteration' flag` 빌드 오류가 발생하므로, `Map.forEach` 또는 `Array.from()`을 사용한다.
 
+26. **Docker 파이프 권한 오류와 엔진 정지 구분**
+    - `docker version`에서 Client는 나오지만 `npipe:////./pipe/dockerDesktopLinuxEngine`의 `permission denied`로 Server가 비는 경우, 엔진 정지로 단정하지 않는다. 일반 권한과 승인된 권한에서 `docker version`을 각각 실행해 비교한다. 승인된 권한에서 Client·Server 버전이 모두 나오면 엔진은 실행 중이며 로컬 DB 명령만 권한 상승으로 수행한다.
+
 26. **백그라운드 재조회/포커스 갱신 시 페이지 스켈레톤 언마운트로 인한 모달 입력값 초기화 주의**
     - 페이지 레벨 컴포넌트(`ExpensesPage`, `GamesPage` 등)에서 `if (isLoading) return <Skeleton />` 패턴을 사용하고 백그라운드 데이터 재조회(`loadExpenses()`, `loadGames()`) 시마다 무조건 `setIsLoading(true)`를 호출하면, 사용자가 브라우저 창 전환(Alt+Tab, 윈도우 포커스 이동)으로 토큰 갱신이나 백그라운드 쿼리가 일어날 때마다 전체 페이지가 스켈레톤으로 대체되었다가 복구된다.
     - 이때 모달 다이얼로그(`SubscriptionModal`, `ExpenseModal` 등)가 언마운트되었다가 다시 마운트되면서 사용자가 작성 중이던 폼 입력값이 기본값으로 모두 초기화되는 심각한 UX 결함이 발생한다.
