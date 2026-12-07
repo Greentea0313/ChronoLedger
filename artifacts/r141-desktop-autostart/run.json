@@ -12,7 +12,7 @@
                                 "Step 3 (user): run release.bat, install desktop build, toggle on, reboot, confirm tray-only start and notifications; toggle off and confirm no auto start"
                             ],
     "base_sha":  "5471703dcbd7c6556e6b519d176b71100872f768",
-    "target_sha":  null,
+    "target_sha":  "32be51e3db851f6f642ccc79d01bc02f33378837",
     "branch":  "collab/r141-desktop-autostart",
     "worktree_path":  ".worktrees/r141-desktop-autostart",
     "max_iterations":  3,

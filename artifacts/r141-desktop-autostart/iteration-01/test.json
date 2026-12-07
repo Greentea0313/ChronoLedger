@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "run_id": "r141-desktop-autostart",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "5471703dcbd7c6556e6b519d176b71100872f768",
+  "target_sha": "32be51e3db851f6f642ccc79d01bc02f33378837",
+  "status": "passed",
+  "created_at": "2026-12-07T15:00:00+09:00",
+  "finished_at": "2026-12-07T15:30:00+09:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    { "name": "TypeScript", "command": "npx tsc --noEmit", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Lint", "command": "npm run lint", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Vitest (112 files, 1410 tests)", "command": "npx vitest run", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Rust check", "command": "cargo check (src-tauri)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Rust unit tests (4, including has_autostart_arg)", "command": "cargo test (src-tauri)", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Static export build with CSP injection (worktree has no .env.local, placeholder local public env used); autostart plugin JS emitted only in a lazily loaded chunk", "command": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<placeholder> PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build", "status": "passed", "exit_code": 0, "log_path": null },
+    { "name": "Windows install, startup registration and reboot behaviour (tray-only launch, polling)", "command": "manual check on a real Windows install (user Step 3)", "status": "skipped", "exit_code": null, "log_path": null }
+  ]
+}
