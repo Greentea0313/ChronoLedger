@@ -99,9 +99,6 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
-- [x] R136. [Run `r136-pickup-expense-linking` Step 1~3 완료 · `main` 병합 `7d6a720`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/archive/specs/r136-pickup-expense-linking-spec.md`](archive/specs/r136-pickup-expense-linking-spec.md)
-  - [x] 사용자 확인: `release.bat` 배포 후 지출 픽업 연결·게임 상세 과금 요약·지출 관리 픽업 분석 실화면 확인 완료(2026-12-07, handoff Step 4 기록과 일치)
-  - [ ] 후속(P4, 선택): `R136-REV-001` 0원 확정 지출도 분석 카드에서 건수 기준으로 표시
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R139_GUEST_VISIT_STATS.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
   - [x] Step 2 (`Claude Sonnet Medium` 대행 Maker): `client-platform.ts`·`dashboard/layout.tsx` 게스트 동기화·로그인 전환 정리 및 `admin-user-stats.ts`·`/admin/stats` UI·Vitest 구현

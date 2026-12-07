@@ -3,6 +3,12 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-07 이관 (`R136` 완료)
+
+- [x] R136. [Run `r136-pickup-expense-linking` Step 1~3 완료 · `main` 병합 `7d6a720`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · DB 변경 없음] 지출↔픽업 배너(`pickup_schedule_id`) 연결 부활(지출당 최대 1개 직접 선택·기본값 `선택 안 함`·같은 버전 내 픽업 한정·1x 합산·레거시 `[PICKUPS:...]` 정화·미시작 픽업 조기 흐림 보정) + `/dashboard/games` 픽업 과금 요약 + `/dashboard/expenses` `픽업별 과금 분석(일반 과금 분리)` 추가 — [`docs/archive/specs/r136-pickup-expense-linking-spec.md`](archive/specs/r136-pickup-expense-linking-spec.md)
+  - [x] 사용자 확인: `release.bat` 배포 후 지출 픽업 연결·게임 상세 과금 요약·지출 관리 픽업 분석 실화면 확인 완료(2026-12-07, handoff Step 4 기록과 일치)
+  - [x] `R136-REV-001` 0원 확정 지출도 분석 카드에서 건수 기준으로 표시 — `main` `e539407`(2026-12-07)
+
 ### 2026-12-07 이관 (`R137` 완료)
 
 - [x] R137. [Step 1·2·3-1 완료 · Step 3-2 재리뷰 통과·`main` 병합 `6be6cfd`(2026-12-07, Claude Opus) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 확정(`CONFIRMED`) 지출 `정보 수정` 모달에서 소속 게임(`game_id`)·픽업 배너(`pickup_schedule_id`) 사후 지정·변경·해제 허용(같은 버전 내 종료된 과거 픽업 포함 노출, 정기 구독 행 게임 고정, 원장 불변) — [`docs/archive/specs/r137-confirmed-expense-pickup-edit-spec.md`](r137-confirmed-expense-pickup-edit-spec.md)
