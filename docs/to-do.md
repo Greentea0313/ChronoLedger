@@ -103,7 +103,11 @@
   - [ ] Step 1 명세(Chief Architect) · [ ] Step 2 Run 등록(Hydrogen) · [ ] 정체된 기존 요청 1건 처리 확인
 - [ ] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 대기] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` Run 블록
   - [x] Step 1 (`Gemini 4 Hydrogen` Maker) · [x] Step 2 (`Claude Opus` 리뷰·병합)
-  - [ ] 사용자 확인: `release.bat` 배포 → 토글 켜고 재부팅해 트레이만 상주·알림 확인(부팅 직후 창 깜빡임 여부 포함) → 끄고 재부팅해 자동 실행 안 됨 확인
+  - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
+  - [ ] 사용자 확인 2부: 재부팅해 트레이만 상주·알림 확인(부팅 직후 창 깜빡임 여부 포함) → 토글 끄고 재부팅해 자동 실행 안 됨 확인
+- [ ] R143. [📝 AGENDA (2026-12-07 등록, 사용자 지목 시에만 착수) · `R141` 후속] 작업 관리자 `시작 앱`에 자동 실행 항목이 `app`으로 보이는 표시 이름을 제품명 `GachaNote`로 개선 검토
+  - 단서: `src-tauri/Cargo.toml` `name = "app"`·`description = "A Tauri App"`, `tauri.conf.json` `productName: "GachaNote"`. 표시 이름 출처(실행 파일 속성 `FileDescription` vs 자동 실행 플러그인의 등록 이름)는 미확인임
+  - [ ] 원인 확인(Windows 레지스트리 `Run` 값 이름·실행 파일 속성 확인) → 수정 범위 결정 → Run 등록
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R139_GUEST_VISIT_STATS.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
   - [x] Step 2 (`Claude Sonnet Medium` 대행 Maker): `client-platform.ts`·`dashboard/layout.tsx` 게스트 동기화·로그인 전환 정리 및 `admin-user-stats.ts`·`/admin/stats` UI·Vitest 구현
