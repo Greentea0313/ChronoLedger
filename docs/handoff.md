@@ -17,17 +17,26 @@
 
 - **워크트리·브랜치**: `.worktrees/r139-guest-login-visit-ratio`, `collab/r139-guest-login-visit-ratio` *(매니페스트 `artifacts/r139-guest-login-visit-ratio/run.json`)*
 - **명세**: [`docs/r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md) §1(`U1`~`U4`)·§2(`G1`~`G9`)·§3~§6(`139-1`~`139-9`).
-- **리뷰 범위**: Base `f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4` ↔ Step 1 Target SHA ↔ Step 2 Target SHA*(완료 시 기록)*.
+- **리뷰 범위**: Base `f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4` ↔ Step 1 Target SHA ↔ Step 2 Target `00e57617b7f9f0292c89059ff0f3205fc842ae71`.
 - **DB 변경**: 있음(`sql/migrations/MIGRATION_R139_GUEST_VISIT_STATS.sql`, `SCHEMA.sql`, `README.md`, `TESTS.sql`, `database.types.ts`). 🐳 **Docker Desktop 필요**(Step 1·3).
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 06d3a7e24ff6fafb29d12c76ffd369861667f0a5)`** | **GPT Codex** *(Fallback 1: `Gemini 4 Neon High — 도구에서 High 선택` / `Claude Opus High — 도구에서 High 선택`)* | `Maker (SQL·RPC·Cron·Types)` 🐳 | 명세 §3 규격 구현 및 로컬 DB 2경로·`tsc`·`lint`·Vitest 통과 | `139-1`~`139-6`. 허용 파일 외 변경 없음 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
-| **3** | `⏳ WAITING` | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* | `Reviewer & Local DB Gate` 🐳 | Base↔Target 통합 정적 리뷰(`review.json`, `anon` 쓰기·남용 방어·Zero-PII 감사), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r139-guest-login-visit-ratio/**`, 루트 운영 문서 |
+| **2** | **`✅ DONE (SHA: 00e57617b7f9f0292c89059ff0f3205fc842ae71)`** | **~~Gemini 4 Hydrogen (`Medium`)~~ ➡️ Claude Sonnet (`Medium`, Fallback 1 대행)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (Client Sync & Admin Stats UI·Vitest)` | 명세 §4 구현: `client-platform.ts`·`.test.ts`(`syncGuestClientPlatform`·`syncUserClientPlatform` 정리·폴백), `DashboardLayout` 게스트 훅, `admin-user-stats.ts`·`.test.ts`(`guest_stats` 파서), `/admin/stats/page.tsx`·`.test.tsx`(비율 막대·30일 수단 분포·미적용 안내), `tsc`·`lint`·Vitest·`next build` 통과 | `139-7`~`139-9`. 허용: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`(+테스트), `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`, 루트 운영 문서 (`sql/**` 및 `/`, `/games/**` 수정 금지) |
+| **3** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* | `Reviewer & Local DB Gate` 🐳 | Base↔Target 통합 정적 리뷰(`review.json`, `anon` 쓰기·남용 방어·Zero-PII 감사), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r139-guest-login-visit-ratio/**`, 루트 운영 문서 |
 | **4** | `⏳ WAITING` | **사용자** | `운영 DB·배포·확인` | 운영 Supabase에 `MIGRATION_R139_GUEST_VISIT_STATS.sql` 적용·확인 쿼리 점검 → `release.bat` 배포 → 시크릿 창 `/dashboard` 게스트 진입 후 `/admin/stats` 비율 반영 확인 | Step 3 병합 후 안내 |
 
-> **`R139` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* 로 `"인수인계 문서를 확인해"`를 입력해 Step 2 Client Sync·Admin Stats UI를 구현함.
+> **`R139` 다음 단계**: **`Claude Opus (High — 도구에서 High 선택)`** *(Fallback 1: `Gemini 4 Carbon High — 도구에서 High 선택`)* 로 `"인수인계 문서를 확인해"`를 입력해 Step 3 통합 정적 리뷰·🐳 로컬 DB 게이트·`main` 병합을 진행함. Docker Desktop 엔진 실행 필요.
+
+#### 📝 `r139-guest-login-visit-ratio` Step 2 완료 기록 (Claude Sonnet `Medium`, Hydrogen Fallback 1 대행, 2026-12-07)
+
+- **Target SHA**: `00e57617b7f9f0292c89059ff0f3205fc842ae71` (`collab/r139-guest-login-visit-ratio`, 원격 push 안 함).
+- **변경 파일**: `src/lib/client-platform.ts`·`.test.ts`, `src/app/dashboard/layout.tsx`·`layout.test.tsx`, `src/lib/admin-user-stats.ts`·`.test.ts`, `src/app/admin/stats/page.tsx`·`.test.tsx`. `sql/**`·`/`·`/games/**` 변경 없음.
+- **구현 요약**: ① `syncGuestClientPlatform`(오프라인·`webdriver`·봇 UA·`localStorage` 불가 시 무음, KST 1일 1회 스로틀, UUID v4 생성·저장, `inFlight` 가드), `isAutomatedClientEnvironment` 추가. ② `syncUserClientPlatform`이 남은 게스트 토큰을 `p_guest_visitor_token`으로 전달(당일 스로틀 무시)하고 성공 시 게스트 로컬 키를 모두 삭제하며, `42883`/`PGRST202`면 1인자로 1회 폴백. ③ `DashboardLayout`이 `isLoading`·탈퇴 상태 로딩이 끝나고 `user`가 없을 때만 게스트 동기화 호출. ④ `parseAdminUserStats`에 `guest_stats` 정규화(없으면 `null`), `/admin/stats`에 `게스트 및 로그인 접속 비율` 섹션(오늘·7일·30일 누적 막대, 게스트 수단 분포, 90일 보관 안내, 미적용 안내 배너).
+- **결정·가정**: 폴백 1인자 호출 성공 시에도 게스트 로컬 키를 지움(미적용 DB에는 서버 게스트 행이 없음). 게스트 일일 스로틀은 서버 응답이 `true`일 때만 기록함(거부·오류 시 다음 진입에 재시도).
+- **검증**: `tsc`·`lint` 통과, Vitest 111파일/1,405건 통과, `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` 통과(워크트리 `.env.local` 없음). `git diff --check` 경고는 CRLF 안내뿐. 실화면 확인은 미실행.
+- **남음**: Step 3 `Claude Opus` 통합 리뷰·🐳 DB 게이트·병합, Step 4 사용자 운영 DB·배포·확인. 다음 모델은 Step 1 SQL·Step 2 클라이언트를 함께 `anon` 쓰기·Zero-PII 관점에서 감사해야 함.
 
 #### 📝 `r139-guest-login-visit-ratio` Step 1 완료 기록 (GPT Codex, Maker, 2026-12-07)
 
