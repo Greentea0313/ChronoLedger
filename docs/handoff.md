@@ -17,7 +17,7 @@
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` — 도구에서 High 선택)* | `Maker (규칙·스킬 수정만, src/** 수정 금지)` | 아래 `사용자 결정`대로 `.agents/skills/chronoledger-docs-closeout/SKILL.md`·`.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`를 수정하고 `powershell -File scripts/collaboration/Sync-Skills.ps1`로 `.claude/skills/` 복사본을 동기화(`-Check` 통과 확인). 설계 결정은 구현 전에 별도 커밋으로 기록함 | `⏳ 대기` |
+| **1** | **`▶ READY`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High` — 도구에서 High 선택)* | `Maker (규칙·스킬 수정만, src/** 수정 금지)` | 아래 `사용자 결정`대로 `.agents/skills/chronoledger-docs-closeout/SKILL.md`·`.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`를 수정하고 `powershell -File scripts/collaboration/Sync-Skills.ps1`로 `.claude/skills/` 복사본을 동기화(`-Check` 통과 확인). 설계 결정은 구현 전에 별도 커밋으로 기록함 | `🔄 IN_PROGRESS (설계 결정 기록, 스킬 수정 전)` |
 | **2** | `⏳ WAITING` | **Gemini 4 Neon (`High`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Reviewer` | Opus 구현 커밋을 정적 리뷰(Opus 규칙: 구현은 다른 모델이 검토함)하고 `progress.md`에 모델·Level·결과 기록 | `⏳ Step 1 완료 대기` |
 
 ##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
@@ -28,6 +28,16 @@
    - **감사 스킬(`chronoledger-weekly-doc-audit` 보관·크기 점검)**: 7일 변경 범위와 무관하게 `docs/` 바로 아래 `r*-spec.md`·설계 문서 전체를 `to-do.md` 상태와 대조해, 마감 때 빠뜨린 완료 명세를 이관 대상(자동 이관 허용 항목)으로 삼음. 이관 후 링크 점검을 수행함.
 3. **Opus가 확정할 세부 기준(열린 항목)**: ① 묶음 명세(`r113-r116`, `r120-r122`)의 이관 시점(모든 R 완료 시), ② P4 후속이 열려 있어도 명세 자체가 끝났으면 이관하는지(이번 이관은 이관함), ③ `[ ]`이지만 색인 요청 등 사용자 단순 대기만 남은 항목(`R133` 등) 처리, ④ 설계 문서(`r85-schedule-time-design`)·리뷰·조사 문서 범위, ⑤ 이관 시 `artifacts/**/run.json`·SQL·소스 주석의 옛 경로 참조는 갱신하지 않음.
 4. **관련 파일**: `.agents/skills/chronoledger-docs-closeout/SKILL.md`, `.agents/skills/chronoledger-weekly-doc-audit/SKILL.md`, `.agents/rules/document_location.md`(필요 시 `docs/archive/specs/` 한 줄 추가), `scripts/collaboration/Sync-Skills.ps1`, `docs/doc-audit-report.md`(사례).
+
+##### `R140` 설계 결정 (2026-12-07, Claude Opus `High`, 구현 전 기록)
+
+- **D1 이관 대상**: `docs/` 바로 아래의 R 항목 명세·설계 문서(`r*-spec.md`, `r*-design.md`, `t*-spec.md` 등 파일명이 R/T 번호로 시작하는 문서)만 자동 이관함. 리뷰·조사·비교 문서(`*-review.md`, `*-research.md`, `competitive-analysis-*.md` 등)는 자동 이관하지 않고 감사 보고서에 `확인 필요` 후보로만 적음. 이관 위치는 `docs/archive/specs/`.
+- **D2 완료 판정**: 명세가 묶은 **모든** R 본항목이 `docs/to-do.md`(또는 이미 `to-do-archive.md`)에서 ① `[x]`이거나 ② `[ ]`라도 열린 하위가 선택 후속뿐(`후속(P4, 선택)`, `*-CLEANUP`, `사용자 지목 시` 표시 항목)일 때만 이관함. 묶음 명세(`r113-r116` 등)는 마지막 R까지 이 조건을 만족해야 이관함.
+- **D3 대기 항목**: 열린 하위에 `사용자 확인:`·Step 4·운영 DB 적용·색인 요청 등 **사용자 대기**나 미결 질문이 하나라도 있으면 이관하지 않음(`R133`·`R107`·`R135`~`R137` 현재 상태는 이관 대상 아님). 진행 중 Run·`SPEC_NEEDED`가 가리키는 명세도 이관하지 않음.
+- **D4 링크 갱신**: `git mv` 뒤 ① 이관한 파일 자체의 상대 링크(한 단계 깊어진 경로), ② `docs/**/*.md`(archive 포함)·`.agents/**`·`CLAUDE.md`의 inbound 마크다운 링크를 새 경로로 고침. `artifacts/**`(당시 기록)·`sql/**`·`src/**`·`scripts/**`의 옛 경로 문자열은 고치지 않음.
+- **D5 실행 주체**: 마감 스킬은 R 항목을 체크(또는 D2 ② 상태로 만드는)하는 같은 커밋에서 이관함. 감사 스킬은 7일 범위와 무관하게 `docs/` 바로 아래 D1 문서 전체를 D2·D3로 판정해 빠진 것을 자동 이관하고(운영 문서 미커밋 변경이 있으면 기존 규칙대로 후보 보고만), 이관 뒤 D4 링크 점검을 수행함.
+- **D6 규칙 문서**: `.agents/rules/document_location.md`에 `docs/archive/specs/` 한 줄을 더함.
+
 
 #### 📐 `R139` 게스트·로그인 접속 비율 자체 집계 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
