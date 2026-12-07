@@ -56,7 +56,7 @@
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 83de0676adc094011dddb49ce02e754702d3eca0)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`, Fallback 2: `GPT Codex`)* | `Maker` | 명세 §2 `W1`~`W9` 구현(`weekly-schedule-list.tsx`), `138-1`~`138-8` Vitest·`138-9`(`tsc`·`lint`·Vitest·`next build`) 검증, §3 문서 동기화 | 허용: `src/components/calendar/weekly-schedule-list.tsx`·`.test.tsx`, `docs/spec/ChronoLedger_UI_Design_Sheet.md`, `docs/spec/SPEC.md`, 루트 운영 문서 (`sql/**`·`dashboard/page.tsx`·`src/lib/**`·`public/**` 수정 금지) |
-| **2** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
+| **2** | **`🔄 IN_PROGRESS (산출물 커밋 a2acfce, 병합 전)`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `GPT Codex`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`)·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r138-weekly-carried-schedule/**`, 루트 운영 문서 (Step 1 Maker와 다른 모델) |
 | **3** | `⏳ WAITING` | **사용자** | `배포·확인` | `release.bat` 배포 후 실화면(390/900/1280px·라이트/다크) 확인(`138-10`) | Step 2 병합 후 안내 |
 
 > **다음 단계**: ① **`Claude Sonnet (Medium)`** *(Fallback 1: `GPT Codex`)* 으로 `"인수인계 문서를 확인해"`를 입력해 `R138` Step 2 정적 리뷰·`main` 병합을 진행하고, ② **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet Medium`)* 으로 위 `R139` `SPEC_NEEDED` 순서 2(`r139-guest-login-visit-ratio` 🐳 Run 등록)를 진행함(두 작업 간 파일 충돌 0건).
