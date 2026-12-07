@@ -360,6 +360,18 @@ isOneToOne: false
                   Insert: { "client_platform": string,"first_seen_at"?: string,"last_seen_at"?: string,"user_id": string }
                   Update: { "client_platform"?: string,"first_seen_at"?: string,"last_seen_at"?: string,"user_id"?: string }
                   Relationships: []
+                },"guest_client_visits": {
+                  Row: { "client_platform": string,"first_seen_at": string,"last_seen_at": string,"visitor_hash": string }
+                  ComputedFields: never
+                  Insert: { "client_platform": string,"first_seen_at"?: string,"last_seen_at"?: string,"visitor_hash": string }
+                  Update: { "client_platform"?: string,"first_seen_at"?: string,"last_seen_at"?: string,"visitor_hash"?: string }
+                  Relationships: []
+                },"guest_visit_daily_rate_limits": {
+                  Row: { "ip_day_hash": string,"kst_date": string,"new_visit_count": number }
+                  ComputedFields: never
+                  Insert: { "ip_day_hash": string,"kst_date": string,"new_visit_count"?: number }
+                  Update: { "ip_day_hash"?: string,"kst_date"?: string,"new_visit_count"?: number }
+                  Relationships: []
                 },"user_expense_presets": {
                   Row: {
                     "category": "게임" | "식비" | "교통" | "생활" | "기타","created_at": string,"deduct_from_asset": boolean,"game_id": string | null,"id": string,"original_price": number,"payment_method": "WALLET" | "NAVER_PAY","point_platform": "GOOGLE_PLAY" | "GALAXY_STORE" | null,"sort_order": number,"title": string,"updated_at": string,"user_id": string
@@ -563,8 +575,11 @@ isOneToOne: false
 "get_admin_user_stats":
 { Args: { "p_reference_at"?: string }; Returns: Json
                            },
+"record_guest_client_visit":
+{ Args: { "p_platform": string,"p_visitor_token": string }; Returns: boolean
+                           },
 "record_user_client_platform":
-{ Args: { "p_platform": string }; Returns: undefined
+{ Args: { "p_guest_visitor_token"?: string | null,"p_platform": string }; Returns: undefined
                            },
 "import_confirmed_expenses":
 { Args: { "p_rows": Json }; Returns: Json
@@ -574,6 +589,9 @@ isOneToOne: false
                            },
 "purge_expired_notifications":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"purge_expired_guest_visits":
+{ Args: { "p_retention_days"?: number }; Returns: number
                            },
 "process_expense_payment":
 { Args: { "p_custom_earned_points"?: number | null,"p_deduct_asset": boolean,"p_discount_amount": number,"p_expense_id": string,"p_memo"?: string | null,"p_original_price": number,"p_payment_date": string,"p_payment_method": string,"p_point_discount_amount": number,"p_point_platform": string | null,"p_used_points": number }; Returns: undefined

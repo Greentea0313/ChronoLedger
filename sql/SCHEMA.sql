@@ -153,6 +153,28 @@ CREATE TABLE public.user_client_platforms (
     CONSTRAINT chk_user_client_platforms_seen_order CHECK (last_seen_at >= first_seen_at)
 );
 
+-- 1-5b. Zero-PII guest access summary (R139); visitor and daily IP hashes are never linked to accounts.
+CREATE TABLE public.guest_client_visits (
+    visitor_hash CHAR(64) NOT NULL
+        CONSTRAINT chk_guest_client_visits_hash_hex CHECK (visitor_hash ~ '^[0-9a-f]{64}$'),
+    client_platform VARCHAR(20) NOT NULL
+        CONSTRAINT chk_guest_client_visits_platform CHECK (client_platform IN ('web', 'desktop', 'mobile_pwa')),
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (visitor_hash, client_platform),
+    CONSTRAINT chk_guest_client_visits_seen_order CHECK (last_seen_at >= first_seen_at)
+);
+CREATE INDEX idx_guest_client_visits_last_seen_at ON public.guest_client_visits (last_seen_at DESC);
+
+CREATE TABLE public.guest_visit_daily_rate_limits (
+    kst_date DATE NOT NULL,
+    ip_day_hash CHAR(64) NOT NULL
+        CONSTRAINT chk_guest_visit_rate_limits_hash_hex CHECK (ip_day_hash ~ '^[0-9a-f]{64}$'),
+    new_visit_count INTEGER NOT NULL DEFAULT 1
+        CONSTRAINT chk_guest_visit_rate_limits_count_positive CHECK (new_visit_count >= 1),
+    PRIMARY KEY (kst_date, ip_day_hash)
+);
+
 -- 1-6. Web Push 웹훅 비공개 단일 행 설정 (R96-REV-07). PostgREST 모든 역할 접근 차단, DB 소유자/SQL Editor 전용.
 CREATE TABLE public.push_webhook_config (
     id BOOLEAN PRIMARY KEY DEFAULT true
@@ -1939,7 +1961,102 @@ GRANT EXECUTE ON FUNCTION public.account_deletion_is_pending(UUID) TO authentica
 ALTER TABLE public.user_client_platforms ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.user_client_platforms FROM PUBLIC, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.record_user_client_platform(p_platform VARCHAR)
+ALTER TABLE public.guest_client_visits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.guest_client_visits FROM PUBLIC, anon, authenticated, service_role;
+ALTER TABLE public.guest_visit_daily_rate_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.guest_visit_daily_rate_limits FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.record_guest_client_visit(p_visitor_token TEXT, p_platform VARCHAR)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_platform VARCHAR(20) := lower(btrim(coalesce(p_platform, '')));
+    v_token TEXT := lower(btrim(coalesce(p_visitor_token, '')));
+    v_hash CHAR(64);
+    v_headers JSONB;
+    v_ua TEXT;
+    v_ip TEXT;
+    v_ip_hash CHAR(64);
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_bucket_count INTEGER;
+BEGIN
+    IF auth.uid() IS NOT NULL THEN
+        RETURN false;
+    END IF;
+    IF v_platform NOT IN ('web', 'desktop', 'mobile_pwa') THEN
+        RAISE EXCEPTION '지원하지 않는 접속 수단입니다.' USING ERRCODE = '23514';
+    END IF;
+    IF v_token !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
+        RAISE EXCEPTION '방문 토큰 형식이 올바르지 않습니다.' USING ERRCODE = '22023';
+    END IF;
+
+    BEGIN
+        v_headers := coalesce(NULLIF(current_setting('request.headers', true), ''), '{}')::jsonb;
+    EXCEPTION WHEN OTHERS THEN
+        v_headers := '{}'::jsonb;
+    END;
+    v_ua := lower(coalesce(v_headers ->> 'user-agent', ''));
+    IF v_ua ~ '(bot|crawl|spider|slurp|headless|lighthouse|playwright|puppeteer|selenium|curl|wget|python|httpie|postman)' THEN
+        RETURN false;
+    END IF;
+
+    v_hash := encode(sha256(convert_to('chronoledger-guest-v1:' || v_token, 'UTF8')), 'hex');
+    UPDATE public.guest_client_visits
+    SET last_seen_at = GREATEST(last_seen_at, NOW())
+    WHERE visitor_hash = v_hash AND client_platform = v_platform;
+    IF FOUND THEN
+        RETURN true;
+    END IF;
+
+    -- Serialize only first-time registrations to keep the global cap exact and duplicate calls idempotent.
+    PERFORM pg_advisory_xact_lock(hashtext('chronoledger'), hashtext('guest-visit-registration'));
+    UPDATE public.guest_client_visits
+    SET last_seen_at = GREATEST(last_seen_at, NOW())
+    WHERE visitor_hash = v_hash AND client_platform = v_platform;
+    IF FOUND THEN
+        RETURN true;
+    END IF;
+
+    DELETE FROM public.guest_visit_daily_rate_limits WHERE kst_date < v_today;
+    IF (SELECT count(*) FROM public.guest_client_visits
+        WHERE (first_seen_at AT TIME ZONE 'Asia/Seoul')::date = v_today) >= 5000 THEN
+        RETURN false;
+    END IF;
+
+    v_ip := btrim(coalesce(
+        NULLIF(v_headers ->> 'cf-connecting-ip', ''),
+        split_part(coalesce(v_headers ->> 'x-forwarded-for', ''), ',', 1)
+    ));
+    IF v_ip <> '' THEN
+        v_ip_hash := encode(sha256(convert_to(v_today::text || ':guest-rl:' || v_ip, 'UTF8')), 'hex');
+        INSERT INTO public.guest_visit_daily_rate_limits(kst_date, ip_day_hash, new_visit_count)
+        VALUES (v_today, v_ip_hash, 1)
+        ON CONFLICT (kst_date, ip_day_hash) DO UPDATE
+            SET new_visit_count = public.guest_visit_daily_rate_limits.new_visit_count + 1
+            WHERE public.guest_visit_daily_rate_limits.new_visit_count < 20
+        RETURNING new_visit_count INTO v_bucket_count;
+        IF v_bucket_count IS NULL THEN
+            RETURN false;
+        END IF;
+    END IF;
+
+    INSERT INTO public.guest_client_visits(visitor_hash, client_platform, first_seen_at, last_seen_at)
+    VALUES (v_hash, v_platform, NOW(), NOW())
+    ON CONFLICT (visitor_hash, client_platform) DO UPDATE
+        SET first_seen_at = LEAST(public.guest_client_visits.first_seen_at, EXCLUDED.first_seen_at),
+            last_seen_at = GREATEST(public.guest_client_visits.last_seen_at, EXCLUDED.last_seen_at);
+    RETURN true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.record_guest_client_visit(TEXT, VARCHAR) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_guest_client_visit(TEXT, VARCHAR) TO anon, authenticated;
+
+DROP FUNCTION IF EXISTS public.record_user_client_platform(VARCHAR);
+CREATE OR REPLACE FUNCTION public.record_user_client_platform(p_platform VARCHAR, p_guest_visitor_token TEXT DEFAULT NULL)
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1949,6 +2066,7 @@ DECLARE
     v_user_id UUID := auth.uid();
     v_platform VARCHAR(20) := lower(btrim(coalesce(p_platform, '')));
     v_now TIMESTAMPTZ := NOW();
+    v_guest_token TEXT := lower(btrim(coalesce(p_guest_visitor_token, '')));
 BEGIN
     IF v_user_id IS NULL OR public.account_deletion_is_pending(v_user_id) THEN
         RAISE EXCEPTION '인증된 활성 사용자만 접속 수단을 기록할 수 있습니다.' USING ERRCODE = '42501';
@@ -1961,11 +2079,16 @@ BEGIN
     ON CONFLICT (user_id, client_platform) DO UPDATE
        SET first_seen_at = LEAST(user_client_platforms.first_seen_at, EXCLUDED.first_seen_at),
            last_seen_at = GREATEST(user_client_platforms.last_seen_at, EXCLUDED.last_seen_at);
+
+    IF v_guest_token ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
+        DELETE FROM public.guest_client_visits
+        WHERE visitor_hash = encode(sha256(convert_to('chronoledger-guest-v1:' || v_guest_token, 'UTF8')), 'hex');
+    END IF;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.record_user_client_platform(VARCHAR) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.record_user_client_platform(VARCHAR) TO authenticated;
+REVOKE ALL ON FUNCTION public.record_user_client_platform(VARCHAR, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.record_user_client_platform(VARCHAR, TEXT) TO authenticated;
 
 CREATE POLICY "Block account deletion users from storage"
     ON storage.objects AS RESTRICTIVE FOR ALL TO authenticated
@@ -4688,6 +4811,44 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.purge_expired_guest_visits(p_retention_days INTEGER DEFAULT 90)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_deleted INTEGER;
+BEGIN
+    IF p_retention_days IS NULL OR p_retention_days < 1 THEN
+        RAISE EXCEPTION '보관 기간은 1일 이상이어야 합니다.' USING ERRCODE = '22023';
+    END IF;
+
+    DELETE FROM public.guest_visit_daily_rate_limits
+    WHERE kst_date < (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    DELETE FROM public.guest_client_visits
+    WHERE last_seen_at < NOW() - make_interval(days => p_retention_days);
+    GET DIAGNOSTICS v_deleted = ROW_COUNT;
+    RETURN v_deleted;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_expired_guest_visits(INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.purge_expired_guest_visits(INTEGER) TO service_role;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-guest-visits-cleanup') THEN
+        PERFORM cron.unschedule('chronoledger-guest-visits-cleanup');
+    END IF;
+    PERFORM cron.schedule(
+        'chronoledger-guest-visits-cleanup',
+        '15 19 * * *',
+        'SELECT public.purge_expired_guest_visits(90);'
+    );
+END;
+$$;
+
 
 -- R134: 관리자 전용 Zero-PII 가입·활성도·게임 통계 조회 RPC.
 
@@ -4828,6 +4989,15 @@ BEGIN
              WHERE uc.game_id = g.id AND uc.is_owned = true) AS character_user_count
         FROM public.games g
         WHERE g.status = 'APPROVED'
+    ),
+    guest_visit_rows AS (
+        SELECT
+            gcv.visitor_hash,
+            gcv.client_platform,
+            CASE WHEN gcv.last_seen_at <= p_reference_at THEN gcv.last_seen_at ELSE gcv.first_seen_at END AS effective_seen_at
+        FROM public.guest_client_visits gcv
+        WHERE gcv.first_seen_at <= p_reference_at
+          AND ((CASE WHEN gcv.last_seen_at <= p_reference_at THEN gcv.last_seen_at ELSE gcv.first_seen_at END AT TIME ZONE 'Asia/Seoul')::date) >= v_today - 89
     )
     SELECT jsonb_build_object(
         'generated_at', p_reference_at,
@@ -4874,6 +5044,27 @@ BEGIN
                 WHERE ucp.client_platform = platforms.platform
                   AND ucp.first_seen_at <= p_reference_at
             ) counts ON true
+        ),
+        'guest_stats', jsonb_build_object(
+            'dau', (SELECT count(DISTINCT visitor_hash)::INTEGER FROM guest_visit_rows WHERE (effective_seen_at AT TIME ZONE 'Asia/Seoul')::date = v_today),
+            'wau', (SELECT count(DISTINCT visitor_hash)::INTEGER FROM guest_visit_rows WHERE (effective_seen_at AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 6 AND v_today),
+            'mau', (SELECT count(DISTINCT visitor_hash)::INTEGER FROM guest_visit_rows WHERE (effective_seen_at AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 29 AND v_today),
+            'tracked_guests_90d', (SELECT count(DISTINCT visitor_hash)::INTEGER FROM guest_visit_rows),
+            'platforms_30d', (
+                SELECT jsonb_agg(jsonb_build_object(
+                    'platform', platforms.platform,
+                    'active_guests_30d', coalesce(counts.active_guests_30d, 0),
+                    'total_guests_90d', coalesce(counts.total_guests_90d, 0)
+                ) ORDER BY platforms.ordinal)
+                FROM (VALUES ('web', 1), ('desktop', 2), ('mobile_pwa', 3)) AS platforms(platform, ordinal)
+                LEFT JOIN LATERAL (
+                    SELECT
+                        count(*) FILTER (WHERE (gvr.effective_seen_at AT TIME ZONE 'Asia/Seoul')::date BETWEEN v_today - 29 AND v_today)::INTEGER AS active_guests_30d,
+                        count(*)::INTEGER AS total_guests_90d
+                    FROM guest_visit_rows gvr
+                    WHERE gvr.client_platform = platforms.platform
+                ) counts ON true
+            )
         )
     ) INTO v_result;
 
