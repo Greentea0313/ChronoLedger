@@ -19,6 +19,7 @@ const currentWeek = () =>
   screen.getAllByTestId("week-group").find((group) => group.getAttribute("data-current-week") === "true") as HTMLElement
 const otherWeeks = () => screen.getAllByTestId("week-group").filter((group) => group.getAttribute("data-current-week") !== "true")
 const openWeek = (week: HTMLElement) => fireEvent.click(within(week).getByTestId("week-header"))
+const openCarried = (week: HTMLElement) => fireEvent.click(within(week).getByTestId("carried-section-header"))
 const filterChip = (name: string) => within(screen.getByRole("group", { name: "일정 유형 필터" })).getByRole("button", { name })
 
 const baseProps = {
@@ -111,6 +112,7 @@ describe("WeeklyScheduleList schedule times (R85)", () => {
 
     render(<WeeklyScheduleList {...baseProps} now={new Date("2026-11-09T04:58:00+09:00")} schedules={[dawn]} />)
     fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
     expect(within(currentWeek()).getByText("새벽 종료")).toBeTruthy()
   })
 
@@ -123,6 +125,7 @@ describe("WeeklyScheduleList schedule times (R85)", () => {
       />,
     )
     fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
     const row = within(currentWeek()).getAllByTestId("timeline-row").find((item) => item.textContent?.includes("새벽 종료")) as HTMLElement
     expect(row.textContent).toContain("11.05 11:00(예상) ~ 11.09 04:59")
     expect(within(row).getByTestId("dday-badge").textContent).toBe("오늘 04:59 종료")
@@ -131,6 +134,7 @@ describe("WeeklyScheduleList schedule times (R85)", () => {
   it("keeps date-only schedules unchanged (period without times, D-Day on the end day)", () => {
     render(<WeeklyScheduleList {...baseProps} now={new Date("2026-11-09T23:59:00+09:00")} schedules={[{ ...dawn, end_at: null }]} />)
     fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
     const row = within(currentWeek()).getAllByTestId("timeline-row").find((item) => item.textContent?.includes("새벽 종료")) as HTMLElement
     expect(row.textContent).toContain("11.05 ~ 11.09")
     expect(within(row).getByTestId("dday-badge").textContent).toBe("D-Day")
@@ -173,27 +177,51 @@ describe("WeeklyScheduleList timeline rows (R94)", () => {
     expect(within(row).getByTestId("schedule-type-badge")).toBeTruthy()
   })
 
-  it("marks schedules carried over from a previous week with 진행 중 at the week's first day", () => {
+  it("separates carried-over schedules into a default-collapsed section without date column (R138)", () => {
     const props = renderList({ selectedDate: "2026-11-08" })
     fireEvent.click(filterChip("전체"))
     const week = within(currentWeek())
-    const carried = week.getAllByTestId("timeline-row").find((item) => item.textContent?.includes("버전 1.0")) as HTMLElement
 
+    // Carried-over schedules are not in schedule-timeline, and this-week rows have no ongoing-chip.
+    expect(within(week.getByTestId("schedule-timeline")).queryByText("버전 1.0")).toBeNull()
+    const own = within(week.getByTestId("schedule-timeline")).getAllByTestId("timeline-row").find((item) => item.textContent?.includes("픽업 A")) as HTMLElement
+    expect(within(own).queryByTestId("ongoing-chip")).toBeNull()
+
+    const header = week.getByTestId("carried-section-header")
+    expect(header.textContent).toBe("이어지는 일정 1건")
+    expect(header.getAttribute("aria-expanded")).toBe("false")
+    expect(week.queryByTestId("carried-timeline")).toBeNull()
+
+    // Expanding shows carried-timeline without date column or today badge.
+    fireEvent.click(header)
+    expect(header.getAttribute("aria-expanded")).toBe("true")
+    const carriedList = week.getByTestId("carried-timeline")
+    const carried = within(carriedList).getAllByTestId("timeline-row").find((item) => item.textContent?.includes("버전 1.0")) as HTMLElement
     expect(within(carried).getByTestId("ongoing-chip").textContent).toBe("진행 중")
-    expect(within(carried).getByTestId("timeline-date").textContent).toBe("11/08(일)")
+    expect(within(carried).queryByTestId("timeline-date")).toBeNull()
+    expect(within(carried).queryByTestId("today-badge")).toBeNull()
+
     const button = within(carried).getByRole("button", { pressed: true })
     expect(button).toBeTruthy()
     fireEvent.click(button)
     expect(props.onSelectDate).toHaveBeenCalledWith("2026-11-08")
-    // A schedule starting inside the week has no 진행 중 chip.
-    const own = week.getAllByTestId("timeline-row").find((item) => item.textContent?.includes("픽업 A")) as HTMLElement
-    expect(within(own).queryByTestId("ongoing-chip")).toBeNull()
+
+    // Collapses again on second click.
+    fireEvent.click(header)
+    expect(header.getAttribute("aria-expanded")).toBe("false")
+    expect(week.queryByTestId("carried-timeline")).toBeNull()
   })
 
-  it("lists a multi-week schedule in every week it overlaps once the weeks are expanded", () => {
+  it("lists a multi-week schedule in every week it overlaps once the weeks and carried sections are expanded", () => {
     renderList()
     fireEvent.click(filterChip("전체"))
-    otherWeeks().forEach(openWeek)
+    otherWeeks().forEach((week) => {
+      openWeek(week)
+      if (within(week).queryByTestId("carried-section-header")) {
+        openCarried(week)
+      }
+    })
+    openCarried(currentWeek())
     expect(screen.getAllByText("버전 1.0").length).toBeGreaterThan(3)
   })
 
@@ -367,6 +395,7 @@ describe("WeeklyScheduleList filters (R94)", () => {
 
     // Switch to ONGOING: both carried and current are included if today (11-09) is within range
     fireEvent.click(sub.getByRole("button", { name: "진행 중" }))
+    openCarried(currentWeek())
     expect(titles().some((t) => t.includes("지난 주 시작 신규 픽업"))).toBe(true)
     expect(titles().some((t) => t.includes("이번 주 시작 신규 픽업"))).toBe(true)
     expect(titles().some((t) => t.includes("지난 주 시작 복각 픽업"))).toBe(true)
@@ -442,6 +471,7 @@ describe("WeeklyScheduleList favourite schedules (R35)", () => {
     const onToggleFavorite = vi.fn()
     const props = renderList({ favoriteScheduleIds: new Set(["s1"]), onToggleFavorite })
     fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
     const week = within(currentWeek())
 
     expect(week.getByRole("button", { name: "픽업 A 관심 일정 해제" }).getAttribute("aria-pressed")).toBe("true")
@@ -501,6 +531,7 @@ describe("WeeklyScheduleList R121-C due-date, confirm action and confirmed-sched
       onToggleFavorite,
     })
     fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
 
     const rows = within(currentWeek()).getAllByTestId("timeline-row")
     const confirmedRow = rows.find((row) => row.textContent?.includes("픽업 A")) as HTMLElement
@@ -518,5 +549,82 @@ describe("WeeklyScheduleList R121-C due-date, confirm action and confirmed-sched
     expect(props.onSelectDate).toHaveBeenCalledWith("2026-11-09")
     fireEvent.click(within(confirmedRow).getByRole("button", { name: "픽업 A 관심 일정 등록" }))
     expect(onToggleFavorite).toHaveBeenCalledWith("s1")
+  })
+})
+
+describe("WeeklyScheduleList R138 carried-over schedule section", () => {
+  const carriedSchedules: WeeklyScheduleEntry[] = [
+    { id: "c-late", title: "나중 종료", schedule_type: "VERSION", start_date: "2026-11-02", end_date: "2026-11-25", gameName: "게임 가" },
+    { id: "c-b", title: "나 제목", schedule_type: "CONTENTS", start_date: "2026-11-01", end_date: "2026-11-12", gameName: "게임 가" },
+    { id: "c-a", title: "가 제목", schedule_type: "PICKUP", is_rerun: false, start_date: "2026-11-03", end_date: "2026-11-12", gameName: "게임 가" },
+    { id: "c-rerun", title: "복각 이어짐", schedule_type: "PICKUP", is_rerun: true, start_date: "2026-11-04", end_date: "2026-11-13", gameName: "게임 가" },
+  ]
+
+  it("sorts carried rows by end_date ascending then title (138-4)", () => {
+    renderList({ schedules: carriedSchedules, expenses: [] })
+    fireEvent.click(filterChip("전체"))
+    const week = currentWeek()
+    expect(within(week).queryByTestId("schedule-timeline")).toBeNull()
+    expect(within(week).queryByText("이 주에는 일정이 없습니다.")).toBeNull()
+
+    openCarried(week)
+    const titles = within(within(week).getByTestId("carried-timeline"))
+      .getAllByTestId("timeline-row")
+      .map((row) => row.textContent ?? "")
+    expect(titles).toHaveLength(4)
+    expect(titles[0]).toContain("가 제목")
+    expect(titles[1]).toContain("나 제목")
+    expect(titles[2]).toContain("복각 이어짐")
+    expect(titles[3]).toContain("나중 종료")
+  })
+
+  it("omits carried-section when a week has no carried schedules (138-5)", () => {
+    renderList({
+      schedules: [{ id: "cur", title: "이번 주만", schedule_type: "CONTENTS", start_date: "2026-11-09", end_date: "2026-11-12", gameName: "게임 가" }],
+      expenses: [],
+    })
+    fireEvent.click(filterChip("전체"))
+    expect(within(currentWeek()).queryByTestId("carried-section")).toBeNull()
+  })
+
+  it("applies carried-section across type filters and excludes it on PICKUP NEW/RERUN (138-6)", () => {
+    renderList({ schedules: carriedSchedules, expenses: [] })
+    expect(within(currentWeek()).queryByTestId("carried-section")).toBeNull()
+
+    const sub = within(screen.getByRole("group", { name: "픽업 하위 필터" }))
+    fireEvent.click(sub.getByRole("button", { name: "복각" }))
+    expect(within(currentWeek()).queryByTestId("carried-section")).toBeNull()
+
+    fireEvent.click(sub.getByRole("button", { name: "진행 중" }))
+    expect(within(currentWeek()).getByTestId("carried-section-header").textContent).toBe("이어지는 일정 2건")
+
+    fireEvent.click(sub.getByRole("button", { name: "전체" }))
+    expect(within(currentWeek()).getByTestId("carried-section-header").textContent).toBe("이어지는 일정 2건")
+
+    fireEvent.click(filterChip("버전"))
+    expect(within(currentWeek()).getByTestId("carried-section-header").textContent).toBe("이어지는 일정 1건")
+  })
+
+  it("supports confirmed dim, favorite toggle, D-n badge and date click inside carried-timeline (138-8)", () => {
+    const onToggleFavorite = vi.fn()
+    const props = renderList({
+      schedules: [carriedSchedules[0]],
+      expenses,
+      confirmedScheduleIds: new Set(["c-late"]),
+      favoriteScheduleIds: new Set(),
+      onToggleFavorite,
+    })
+    fireEvent.click(filterChip("전체"))
+    openCarried(currentWeek())
+    const carriedRow = within(within(currentWeek()).getByTestId("carried-timeline")).getByTestId("timeline-row")
+    const mainBtn = within(carriedRow).getAllByRole("button")[0]
+    expect(mainBtn.getAttribute("data-expense-confirmed")).toBe("true")
+    expect(mainBtn.className).toContain("opacity-55")
+    expect(within(carriedRow).getByTestId("dday-badge").textContent).toBe("D-16")
+
+    fireEvent.click(mainBtn)
+    expect(props.onSelectDate).toHaveBeenCalledWith("2026-11-08")
+    fireEvent.click(within(carriedRow).getByRole("button", { name: "나중 종료 관심 일정 등록" }))
+    expect(onToggleFavorite).toHaveBeenCalledWith("c-late")
   })
 })

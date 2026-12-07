@@ -249,24 +249,29 @@ export function WeeklyScheduleList({
 
       <div className="space-y-3">
         {weeks.map((week, index) => {
-          // Each schedule is placed at its start date, or at the week's first day when it carried over from a previous week.
+          // Each schedule is placed at its start date, or in the carried-over section when it started before this week.
           // For PICKUP with NEW or RERUN, only schedules starting within this week are shown (carried-over schedules excluded).
           const isPickupStartOnly = typeFilter === "PICKUP" && (pickupFilter === "NEW" || pickupFilter === "RERUN")
-          const rows = visibleSchedules
-            .filter((s) => {
-              if (isPickupStartOnly) {
-                return s.start_date >= week.weekStart && s.start_date <= week.weekEnd
-              }
-              return s.start_date <= week.weekEnd && s.end_date >= week.weekStart
-            })
-            .map((schedule) => {
-              const carried = schedule.start_date < week.weekStart
-              return { schedule, carried, displayDate: carried ? week.weekStart : schedule.start_date }
-            })
+          const matchingSchedules = visibleSchedules.filter((s) => {
+            if (isPickupStartOnly) {
+              return s.start_date >= week.weekStart && s.start_date <= week.weekEnd
+            }
+            return s.start_date <= week.weekEnd && s.end_date >= week.weekStart
+          })
+          const currentRows = matchingSchedules
+            .filter((s) => s.start_date >= week.weekStart)
+            .map((schedule) => ({ schedule, carried: false, displayDate: schedule.start_date }))
             .sort(
               (a, b) =>
                 a.displayDate.localeCompare(b.displayDate) ||
-                Number(b.carried) - Number(a.carried) ||
+                a.schedule.end_date.localeCompare(b.schedule.end_date) ||
+                a.schedule.title.localeCompare(b.schedule.title, "ko"),
+            )
+          const carriedRows = matchingSchedules
+            .filter((s) => s.start_date < week.weekStart)
+            .map((schedule) => ({ schedule, carried: true, displayDate: week.weekStart }))
+            .sort(
+              (a, b) =>
                 a.schedule.end_date.localeCompare(b.schedule.end_date) ||
                 a.schedule.title.localeCompare(b.schedule.title, "ko"),
             )
@@ -276,11 +281,75 @@ export function WeeklyScheduleList({
           const planned = weekExpenses.filter((e) => e.status === "PLANNED").reduce((sum, e) => sum + e.amount, 0)
           const confirmed = weekExpenses.filter((e) => e.status === "CONFIRMED").reduce((sum, e) => sum + e.amount, 0)
           const defaultOpen = week.isCurrentWeek
+          const carriedKey = `${week.weekStart}|carried`
+          const carriedOpen = isOpen(carriedKey, false)
           const expenseKey = `${week.weekStart}|expenses`
           const expensesOpen = isOpen(expenseKey, defaultOpen)
           const weekKey = `${week.weekStart}|week`
           const weekOpen = isOpen(weekKey, defaultOpen)
           const weekPanelId = `week-panel-${weekKey}`
+
+          const renderScheduleRow = (
+            { schedule, carried, displayDate }: { schedule: WeeklyScheduleEntry; carried: boolean; displayDate: string },
+            options: { showDateColumn: boolean; showDate: boolean; isToday: boolean },
+          ) => {
+            const isExpenseConfirmed = Boolean(confirmedScheduleIds?.has(schedule.id))
+            return (
+              <li key={schedule.id} data-testid="timeline-row" className="flex items-center gap-2">
+                {options.showDateColumn && (
+                  <div className="w-[68px] shrink-0 text-xs">
+                    {options.showDate && (
+                      <>
+                        <p data-testid="timeline-date" className="font-semibold text-content">{dateWithWeekday(displayDate)}</p>
+                        {options.isToday && (
+                          <span data-testid="today-badge" className="mt-0.5 inline-block rounded bg-primary px-1 py-0.5 text-[10px] font-bold text-primary-foreground">
+                            TODAY
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onSelectDate(displayDate)}
+                  aria-pressed={selectedDate === displayDate}
+                  data-expense-confirmed={isExpenseConfirmed ? "true" : undefined}
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2 text-left text-sm hover:border-line-control",
+                    isExpenseConfirmed && "opacity-55",
+                  )}
+                >
+                  <ScheduleAvatar schedule={schedule} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="min-w-0 truncate font-bold text-content">{schedule.title}</span>
+                      <ScheduleTypeBadge type={schedule.schedule_type} isRerun={schedule.is_rerun === true} size="sm" />
+                      {carried && (
+                        <span data-testid="ongoing-chip" className="rounded border border-line px-1 py-0.5 text-[10px] font-semibold text-content-secondary">
+                          진행 중
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-content-muted">
+                      <span>{schedule.gameName ?? "기타"}</span>
+                      <span>{formatSchedulePeriod(schedule)}</span>
+                      <span data-testid="dday-badge" className="font-bold text-content">
+                        {getScheduleEndLabel(schedule, clock)}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+                <FavoriteScheduleActions
+                  scheduleId={schedule.id}
+                  title={schedule.title}
+                  favoriteScheduleIds={favoriteScheduleIds}
+                  onToggleFavorite={onToggleFavorite}
+                  className="shrink-0 flex-wrap justify-end"
+                />
+              </li>
+            )
+          }
 
           return (
             <article
@@ -318,74 +387,45 @@ export function WeeklyScheduleList({
                 </div>
               </div>
 
-              {!weekOpen ? null : rows.length === 0 && weekExpenses.length === 0 ? (
+              {!weekOpen ? null : currentRows.length === 0 && carriedRows.length === 0 && weekExpenses.length === 0 ? (
                 <div id={weekPanelId}>
                   <EmptyState message={typeFilter === "ALL" ? "이 주에는 일정이 없습니다." : "선택한 필터에 맞는 일정이 없습니다."} />
                 </div>
               ) : (
                 <div id={weekPanelId} className="space-y-3">
-                  {rows.length > 0 && (
+                  {currentRows.length > 0 && (
                     <ul data-testid="schedule-timeline" className="space-y-1.5">
-                      {rows.map(({ schedule, carried, displayDate }, rowIndex) => {
-                        const showDate = rowIndex === 0 || rows[rowIndex - 1].displayDate !== displayDate
-                        const isToday = displayDate === todayDate
-                        const isExpenseConfirmed = Boolean(confirmedScheduleIds?.has(schedule.id))
-                        // Carried-over schedules select this week's first day.
-                        return (
-                          <li key={schedule.id} data-testid="timeline-row" className="flex items-center gap-2">
-                            <div className="w-[68px] shrink-0 text-xs">
-                              {showDate && (
-                                <>
-                                  <p data-testid="timeline-date" className="font-semibold text-content">{dateWithWeekday(displayDate)}</p>
-                                  {isToday && (
-                                    <span data-testid="today-badge" className="mt-0.5 inline-block rounded bg-primary px-1 py-0.5 text-[10px] font-bold text-primary-foreground">
-                                      TODAY
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => onSelectDate(displayDate)}
-                              aria-pressed={selectedDate === displayDate}
-                              data-expense-confirmed={isExpenseConfirmed ? "true" : undefined}
-                              className={cn(
-                                "flex min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2 text-left text-sm hover:border-line-control",
-                                isExpenseConfirmed && "opacity-55",
-                              )}
-                            >
-                              <ScheduleAvatar schedule={schedule} />
-                              <span className="min-w-0 flex-1">
-                                <span className="flex flex-wrap items-center gap-1.5">
-                                  <span className="min-w-0 truncate font-bold text-content">{schedule.title}</span>
-                                  <ScheduleTypeBadge type={schedule.schedule_type} isRerun={schedule.is_rerun === true} size="sm" />
-                                  {carried && (
-                                    <span data-testid="ongoing-chip" className="rounded border border-line px-1 py-0.5 text-[10px] font-semibold text-content-secondary">
-                                      진행 중
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-content-muted">
-                                  <span>{schedule.gameName ?? "기타"}</span>
-                                  <span>{formatSchedulePeriod(schedule)}</span>
-                                  <span data-testid="dday-badge" className="font-bold text-content">
-                                    {getScheduleEndLabel(schedule, clock)}
-                                  </span>
-                                </span>
-                              </span>
-                            </button>
-                            <FavoriteScheduleActions
-                              scheduleId={schedule.id}
-                              title={schedule.title}
-                              favoriteScheduleIds={favoriteScheduleIds}
-                              onToggleFavorite={onToggleFavorite}
-                              className="shrink-0 flex-wrap justify-end"
-                            />
-                          </li>
-                        )
+                      {currentRows.map((row, rowIndex) => {
+                        const showDate = rowIndex === 0 || currentRows[rowIndex - 1].displayDate !== row.displayDate
+                        const isToday = row.displayDate === todayDate
+                        return renderScheduleRow(row, { showDateColumn: true, showDate, isToday })
                       })}
                     </ul>
+                  )}
+
+                  {carriedRows.length > 0 && (
+                    <section data-testid="carried-section" aria-label="이어지는 일정" className="space-y-1.5">
+                      <h4>
+                        <button
+                          type="button"
+                          data-testid="carried-section-header"
+                          aria-expanded={carriedOpen}
+                          aria-controls={`week-panel-${carriedKey}`}
+                          onClick={() => toggle(carriedKey, false)}
+                          className="flex w-full items-center gap-1.5 rounded-md px-1 py-1 text-left text-xs font-semibold text-content-secondary hover:bg-surface"
+                        >
+                          <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", !carriedOpen && "-rotate-90")} aria-hidden="true" />
+                          {`이어지는 일정 ${carriedRows.length}건`}
+                        </button>
+                      </h4>
+                      {carriedOpen && (
+                        <ul id={`week-panel-${carriedKey}`} data-testid="carried-timeline" className="space-y-1.5">
+                          {carriedRows.map((row) =>
+                            renderScheduleRow(row, { showDateColumn: false, showDate: false, isToday: false }),
+                          )}
+                        </ul>
+                      )}
+                    </section>
                   )}
 
                   {expenses !== null && weekExpenses.length > 0 && (
