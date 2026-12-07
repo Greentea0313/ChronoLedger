@@ -1,10 +1,11 @@
 import "@testing-library/jest-dom/vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   MISSING_ADMIN_STATS_RPC_MESSAGE,
   MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
+  MISSING_GUEST_STATS_MESSAGE,
 } from "@/lib/admin-user-stats"
 import { OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 
@@ -149,6 +150,51 @@ describe("AdminStatsPage (134-9)", () => {
     })
     expect(screen.getByText("40명")).toBeInTheDocument()
     expect(screen.getByText("원신")).toBeInTheDocument()
+  })
+
+  it("R139 게스트 vs 로그인 비율 막대와 최근 30일 게스트 접속 수단 분포를 렌더링한다 (139-8)", async () => {
+    rpcMock.mockResolvedValue({
+      data: {
+        ...SAMPLE_STATS,
+        guest_stats: {
+          dau: 6,
+          wau: 20,
+          mau: 40,
+          tracked_guests_90d: 55,
+          platforms_30d: [
+            { platform: "web", active_guests_30d: 30, total_guests_90d: 40 },
+            { platform: "desktop", active_guests_30d: 4, total_guests_90d: 5 },
+            { platform: "mobile_pwa", active_guests_30d: 6, total_guests_90d: 10 },
+          ],
+        },
+      },
+      error: null,
+    })
+
+    render(<AdminStatsPage />)
+
+    const section = await screen.findByRole("region", { name: "게스트 및 로그인 접속 비율" })
+    // 오늘: 게스트 6 vs 로그인 summary.dau
+    const today = within(section).getByTestId("guest-ratio-dau")
+    expect(within(today).getByText(/게스트 6명/)).toBeInTheDocument()
+    expect(within(today).getByText(/로그인 \d+명/)).toBeInTheDocument()
+    expect(within(section).getByTestId("guest-ratio-wau")).toHaveTextContent("게스트 20명")
+    expect(within(section).getByTestId("guest-ratio-mau")).toHaveTextContent("게스트 40명")
+    expect(within(section).getByTestId("guest-platform-web")).toHaveTextContent("30명")
+    expect(within(section).getByTestId("guest-platform-web")).toHaveTextContent("75%")
+    expect(within(section).getByTestId("guest-platform-desktop")).toHaveTextContent("Windows 데스크톱 앱")
+    expect(within(section).getByText(/게스트 기기 55대/)).toBeInTheDocument()
+    expect(screen.queryByText(MISSING_GUEST_STATS_MESSAGE)).toBeNull()
+  })
+
+  it("guest_stats가 없는 구버전 응답에서는 기존 섹션을 유지하고 R139 안내 배너를 표시한다 (139-8)", async () => {
+    rpcMock.mockResolvedValue({ data: SAMPLE_STATS, error: null })
+
+    render(<AdminStatsPage />)
+
+    expect(await screen.findByText(MISSING_GUEST_STATS_MESSAGE)).toBeInTheDocument()
+    expect(screen.getByText("원신")).toBeInTheDocument()
+    expect(screen.getByText("웹 브라우저")).toBeInTheDocument()
   })
 
   it("미적용 RPC(42883 / PGRST202) 오류 시 전용 안내 배너를 표시한다", async () => {

@@ -67,6 +67,37 @@ describe("admin-user-stats helpers (R134)", () => {
     expect(legacy?.summary.tracked_platform_users).toBeNull()
   })
 
+  it("R139 guest_stats를 정규화하고 없거나 비객체면 null로 하위 호환 파싱한다 (139-8)", () => {
+    const base = { generated_at: "2026-12-07T03:20:00.000Z", kst_today: "2026-12-07", summary: { total_users: 8 } }
+    const parsed = parseAdminUserStats({
+      ...base,
+      guest_stats: {
+        dau: 3,
+        wau: "7",
+        mau: -1,
+        tracked_guests_90d: 12,
+        platforms_30d: [
+          { platform: "mobile_pwa", active_guests_30d: 2, total_guests_90d: 4 },
+          { platform: "web", active_guests_30d: 5, total_guests_90d: 9 },
+          { platform: "unknown", active_guests_30d: 99 },
+        ],
+      },
+    })
+    expect(parsed?.guest_stats).toEqual({
+      dau: 3,
+      wau: 7,
+      mau: 0,
+      tracked_guests_90d: 12,
+      platforms_30d: [
+        { platform: "web", active_guests_30d: 5, total_guests_90d: 9 },
+        { platform: "desktop", active_guests_30d: 0, total_guests_90d: 0 },
+        { platform: "mobile_pwa", active_guests_30d: 2, total_guests_90d: 4 },
+      ],
+    })
+    expect(parseAdminUserStats(base)?.guest_stats).toBeNull()
+    expect(parseAdminUserStats({ ...base, guest_stats: "x" })?.guest_stats).toBeNull()
+  })
+
   it("summary가 누락되거나 비객체면 null을 반환하고 음수·NaN은 0으로 보정한다", () => {
     expect(parseAdminUserStats(null)).toBeNull()
     expect(parseAdminUserStats({})).toBeNull()

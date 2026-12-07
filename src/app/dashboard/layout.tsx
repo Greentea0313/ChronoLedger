@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { unsubscribeCurrentDevicePush } from '@/lib/push-notifications'
 import { syncTauriCloseToTray } from '@/lib/tauri-notifications'
-import { syncUserClientPlatform } from '@/lib/client-platform'
+import { syncGuestClientPlatform, syncUserClientPlatform } from '@/lib/client-platform'
 import { supabase } from '@/lib/supabase/client'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
@@ -32,6 +32,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       void syncUserClientPlatform(user.id)
     }
   }, [isLoading, isAccountDeletionStatusLoading, accountDeletionStatus, user?.id])
+
+  // R139: 인증 로딩이 끝난 뒤에도 로그인 세션이 없는 게스트 진입만 익명 기기 단위로 KST 1일 1회 기록함.
+  useEffect(() => {
+    if (!isLoading && !isAccountDeletionStatusLoading && !accountDeletionStatus && !user) {
+      void syncGuestClientPlatform()
+    }
+  }, [isLoading, isAccountDeletionStatusLoading, accountDeletionStatus, user])
 
   const handleLogout = async () => {
     setIsLoggingOut(true)

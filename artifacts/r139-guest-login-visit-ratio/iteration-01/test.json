@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "run_id": "r139-guest-login-visit-ratio",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "f83f6f887ba6288a0e2e82de2ddcf0201eacc2e4",
+  "target_sha": "00e57617b7f9f0292c89059ff0f3205fc842ae71",
+  "status": "passed",
+  "created_at": "2026-12-07T12:00:00+09:00",
+  "finished_at": "2026-12-07T13:00:00+09:00",
+  "sandbox": "docker",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "Local DB upgrade path: Base SCHEMA.sql (1-arg record_user_client_platform) then R139 migration twice",
+      "command": "supabase db reset; psql -f <Base>:sql/SCHEMA.sql; psql -f MIGRATION_R139_GUEST_VISIT_STATS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local DB upgrade path: full TESTS.sql run twice (R139-01 PASS, final rollback PASS)",
+      "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local DB fresh path: Target SCHEMA.sql then R139 migration twice",
+      "command": "supabase db reset; psql -f <Target>:sql/SCHEMA.sql; psql -f MIGRATION_R139_GUEST_VISIT_STATS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local DB fresh path: full TESTS.sql run twice (R139-01 PASS, final rollback PASS)",
+      "command": "psql -v ON_ERROR_STOP=1 -f sql/tests/TESTS.sql (x2)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Both paths: identical function bodies (md5), pronargs record_user_client_platform=2, cron job 15 19 * * * once, table grants only postgres, anon EXECUTE only on record_guest_client_visit",
+      "command": "psql: pg_proc md5(prosrc), cron.job, information_schema.role_table_grants, has_function_privilege",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "TypeScript",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Lint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest (111 files, 1405 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Static export build with CSP injection (17 HTML; worktree has no .env.local, placeholder local public env used)",
+      "command": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<placeholder> PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Public game pages check (needs real catalog; worktree build has an empty catalog, re-run on main after merge)",
+      "command": "node scripts/check-public-pages.mjs",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

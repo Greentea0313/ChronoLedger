@@ -186,6 +186,7 @@
 --   R117-01 fixture / admin     분류 축 3개 허용·4개 거부(검증 함수·games CHECK)·키 중복 거부·2축 유효, 세 번째 축 아이콘 트리거(없는 선택지 거부),
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
 --   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 호환/비게임 연결 정리·게임/버전/픽업 연결·해제·검증 거부·템플릿 게임/픽업 규칙·템플릿 게임 변경 뒤 메타데이터 수정·원장 불변·anon 거부.
+--   R139-01 DB fixture / anon·authenticated·admin  게스트 해시·직접 접근 차단·UUID/플랫폼 검증·봇/로그인 무시·IP 20대/일·전역 5,000건 상한·재방문·로그인 정리·구 1인자 호환·90일 정리/권한·pg_cron·관리자 KST 통계 및 기존 응답 보존.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -7557,7 +7558,7 @@ BEGIN
        OR has_table_privilege('authenticated', 'public.user_client_platforms', 'INSERT')
        OR has_table_privilege('authenticated', 'public.user_client_platforms', 'UPDATE')
        OR has_table_privilege('authenticated', 'public.user_client_platforms', 'DELETE')
-       OR has_function_privilege('anon', 'public.record_user_client_platform(character varying)', 'EXECUTE') THEN
+       OR has_function_privilege('anon', 'public.record_user_client_platform(character varying,text)', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL: R135 direct table or anon RPC access was granted';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'block_pending_account_deletion_user_client_platforms' AND NOT tgisinternal)
@@ -7809,6 +7810,252 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R137 single-signature RPC, legacy compatibility, link validation, cleanup, template pickup/category behavior, stale-template metadata compatibility, ledger invariance and grants
+
+-- R139: anonymous KST guest visits, abuse guards, login cleanup, retention and admin ratios.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_admin UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_user, 'authenticated', 'authenticated', 'r139-user-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_admin, 'authenticated', 'authenticated', 'r139-admin-' || replace(v_admin::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb);
+    PERFORM set_config('chronoledger.r139_user', v_user::text, true);
+    PERFORM set_config('chronoledger.r139_admin', v_admin::text, true);
+    PERFORM set_config('chronoledger.r139_token', gen_random_uuid()::text, true);
+    PERFORM set_config('chronoledger.r139_reference_at', (((NOW() AT TIME ZONE 'Asia/Seoul')::date::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Seoul')::text, true);
+END $$;
+
+DO $$
+BEGIN
+    IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.guest_client_visits'::regclass)
+       OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.guest_visit_daily_rate_limits'::regclass)
+       OR has_table_privilege('anon', 'public.guest_client_visits', 'SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('authenticated', 'public.guest_client_visits', 'SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('service_role', 'public.guest_client_visits', 'SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('anon', 'public.guest_visit_daily_rate_limits', 'SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('authenticated', 'public.guest_visit_daily_rate_limits', 'SELECT,INSERT,UPDATE,DELETE') THEN
+        RAISE EXCEPTION 'FAIL: R139 guest tables are directly accessible or RLS is disabled';
+    END IF;
+    IF (SELECT count(*) FROM pg_proc WHERE oid IN (
+        'public.record_user_client_platform(character varying,text)'::regprocedure
+    ) AND pronargs = 2 AND pronargdefaults = 1) <> 1
+       OR to_regprocedure('public.record_user_client_platform(character varying)') IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R139 expected one defaulted two-argument platform RPC';
+    END IF;
+    IF NOT (SELECT prosecdef AND proconfig @> ARRAY['search_path=public'] FROM pg_proc WHERE oid = 'public.record_guest_client_visit(text,character varying)'::regprocedure)
+       OR EXISTS (SELECT 1 FROM pg_proc p, LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+                  WHERE p.oid = 'public.record_guest_client_visit(text,character varying)'::regprocedure
+                    AND acl.grantee = 0 AND acl.privilege_type = 'EXECUTE')
+       OR NOT has_function_privilege('anon', 'public.record_guest_client_visit(text,character varying)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.record_guest_client_visit(text,character varying)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.purge_expired_guest_visits(integer)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.purge_expired_guest_visits(integer)', 'EXECUTE')
+       OR NOT has_function_privilege('service_role', 'public.purge_expired_guest_visits(integer)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R139 guest RPC security properties or grants are incorrect';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-guest-visits-cleanup' AND schedule = '15 19 * * *'
+                   AND command = 'SELECT public.purge_expired_guest_visits(90);') THEN
+        RAISE EXCEPTION 'FAIL: R139 daily guest cleanup cron job missing or incorrect';
+    END IF;
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SELECT set_config('request.headers', '{"user-agent":"Mozilla/5.0","cf-connecting-ip":"198.51.100.139"}', true);
+SET LOCAL ROLE anon;
+DO $$
+DECLARE
+    v_token UUID := current_setting('chronoledger.r139_token')::uuid;
+    v_new_token UUID;
+    v_index INTEGER;
+BEGIN
+    IF NOT public.record_guest_client_visit(v_token::text, 'web')
+       OR NOT public.record_guest_client_visit(v_token::text, 'desktop') THEN
+        RAISE EXCEPTION 'FAIL: R139 did not record valid guest platforms';
+    END IF;
+    FOR v_index IN 1..18 LOOP
+        v_new_token := gen_random_uuid();
+        IF NOT public.record_guest_client_visit(v_new_token::text, 'web') THEN
+            RAISE EXCEPTION 'FAIL: R139 rejected an IP before the 20-device daily limit';
+        END IF;
+    END LOOP;
+    IF public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 accepted the 21st new device from one IP';
+    END IF;
+    IF NOT public.record_guest_client_visit(v_token::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 rate-limited a returning device';
+    END IF;
+    BEGIN
+        PERFORM public.record_guest_client_visit('not-a-v4-uuid', 'web');
+        RAISE EXCEPTION 'FAIL: R139 accepted malformed visitor token';
+    EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+    END;
+    BEGIN
+        PERFORM public.record_guest_client_visit(gen_random_uuid()::text, 'unknown');
+        RAISE EXCEPTION 'FAIL: R139 accepted invalid platform';
+    EXCEPTION WHEN SQLSTATE '23514' THEN NULL;
+    END;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM public.guest_client_visits) <> 20
+       OR (SELECT new_visit_count FROM public.guest_visit_daily_rate_limits
+           WHERE kst_date = (NOW() AT TIME ZONE 'Asia/Seoul')::date) <> 20
+       OR NOT EXISTS (SELECT 1 FROM public.guest_client_visits WHERE visitor_hash = encode(sha256(convert_to('chronoledger-guest-v1:' || current_setting('chronoledger.r139_token'), 'UTF8')), 'hex') AND client_platform = 'desktop') THEN
+        RAISE EXCEPTION 'FAIL: R139 guest dedupe, hash storage or IP rate bucket is incorrect';
+    END IF;
+END $$;
+
+SELECT set_config('request.headers', '{"user-agent":"Googlebot/2.1","cf-connecting-ip":"198.51.100.140"}', true);
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    IF public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 accepted a bot user-agent';
+    END IF;
+END $$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r139_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r139_user'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_token TEXT := current_setting('chronoledger.r139_token');
+BEGIN
+    IF public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 counted an authenticated session as guest';
+    END IF;
+    PERFORM public.record_user_client_platform('web');
+    PERFORM public.record_user_client_platform('desktop', v_token);
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.guest_client_visits
+               WHERE visitor_hash = encode(sha256(convert_to('chronoledger-guest-v1:' || current_setting('chronoledger.r139_token'), 'UTF8')), 'hex'))
+       OR (SELECT count(*) FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r139_user')::uuid) <> 2 THEN
+        RAISE EXCEPTION 'FAIL: R139 login transition did not erase the anonymous token records or preserve platform upserts';
+    END IF;
+END $$;
+
+DELETE FROM public.guest_client_visits;
+INSERT INTO public.guest_client_visits(visitor_hash, client_platform, first_seen_at, last_seen_at)
+SELECT encode(sha256(convert_to('r139-global-' || visit_no::text, 'UTF8')), 'hex'), 'web', NOW(), NOW()
+FROM generate_series(1, 5000) AS visit_no;
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SELECT set_config('request.headers', '{"user-agent":"Mozilla/5.0","cf-connecting-ip":"198.51.100.141"}', true);
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    IF public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 global daily circuit breaker accepted visit 5001';
+    END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM public.guest_client_visits WHERE (first_seen_at AT TIME ZONE 'Asia/Seoul')::date = (NOW() AT TIME ZONE 'Asia/Seoul')::date) <> 5000
+       OR EXISTS (SELECT 1 FROM public.guest_visit_daily_rate_limits
+                  WHERE kst_date = (NOW() AT TIME ZONE 'Asia/Seoul')::date
+                    AND ip_day_hash = encode(sha256(convert_to((NOW() AT TIME ZONE 'Asia/Seoul')::date::text || ':guest-rl:198.51.100.141', 'UTF8')), 'hex')) THEN
+        RAISE EXCEPTION 'FAIL: R139 global circuit breaker mutated guest rows or IP rate bucket';
+    END IF;
+END $$;
+DELETE FROM public.guest_client_visits;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r139_admin'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r139_admin'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+DELETE FROM public.guest_client_visits
+WHERE visitor_hash NOT IN (repeat('a', 64), repeat('b', 64), repeat('c', 64));
+INSERT INTO public.guest_client_visits(visitor_hash, client_platform, first_seen_at, last_seen_at)
+VALUES
+    (repeat('a', 64), 'web', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '30 days', current_setting('chronoledger.r139_reference_at')::timestamptz),
+    (repeat('a', 64), 'desktop', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '2 days', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '2 days'),
+    (repeat('b', 64), 'desktop', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '8 days', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '8 days'),
+    (repeat('c', 64), 'mobile_pwa', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '91 days', current_setting('chronoledger.r139_reference_at')::timestamptz - interval '91 days');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_result JSONB;
+    v_guest JSONB;
+BEGIN
+    v_result := public.get_admin_user_stats(current_setting('chronoledger.r139_reference_at')::timestamptz);
+    v_guest := v_result -> 'guest_stats';
+    IF v_guest ->> 'dau' <> '1' OR v_guest ->> 'wau' <> '1' OR v_guest ->> 'mau' <> '2' OR v_guest ->> 'tracked_guests_90d' <> '2' THEN
+        RAISE EXCEPTION 'FAIL: R139 guest distinct/KST window stats are incorrect: %', v_guest;
+    END IF;
+    IF jsonb_array_length(v_guest -> 'platforms_30d') <> 3
+       OR v_guest #>> '{platforms_30d,0,platform}' <> 'web'
+       OR v_guest #>> '{platforms_30d,0,active_guests_30d}' <> '1'
+       OR v_guest #>> '{platforms_30d,0,total_guests_90d}' <> '1'
+       OR v_guest #>> '{platforms_30d,1,active_guests_30d}' <> '2'
+       OR v_guest #>> '{platforms_30d,1,total_guests_90d}' <> '2'
+       OR v_guest #>> '{platforms_30d,2,active_guests_30d}' <> '0'
+       OR v_guest #>> '{platforms_30d,2,total_guests_90d}' <> '0' THEN
+        RAISE EXCEPTION 'FAIL: R139 per-platform summary or fixed ordering is incorrect: %', v_guest -> 'platforms_30d';
+    END IF;
+    IF NOT (v_result ? 'summary') OR NOT (v_result ? 'client_platforms') OR NOT (v_result ? 'games_ranking') THEN
+        RAISE EXCEPTION 'FAIL: R139 changed existing admin stats response keys';
+    END IF;
+END $$;
+RESET ROLE;
+
+DELETE FROM public.guest_client_visits
+WHERE visitor_hash IN (repeat('a', 64), repeat('b', 64), repeat('c', 64));
+INSERT INTO public.guest_client_visits(visitor_hash, client_platform, first_seen_at, last_seen_at)
+VALUES
+    (repeat('d', 64), 'web', NOW() - interval '91 days', NOW() - interval '91 days'),
+    (repeat('e', 64), 'web', NOW() - interval '89 days', NOW() - interval '89 days');
+INSERT INTO public.guest_visit_daily_rate_limits(kst_date, ip_day_hash, new_visit_count)
+VALUES
+    ((NOW() AT TIME ZONE 'Asia/Seoul')::date - 1, repeat('1', 64), 1),
+    ((NOW() AT TIME ZONE 'Asia/Seoul')::date, repeat('2', 64), 1);
+DO $$
+DECLARE
+    v_deleted INTEGER;
+BEGIN
+    v_deleted := public.purge_expired_guest_visits(90);
+    IF v_deleted <> 1
+       OR EXISTS (SELECT 1 FROM public.guest_client_visits WHERE visitor_hash = repeat('d', 64))
+       OR NOT EXISTS (SELECT 1 FROM public.guest_client_visits WHERE visitor_hash = repeat('e', 64))
+       OR EXISTS (SELECT 1 FROM public.guest_visit_daily_rate_limits WHERE kst_date < (NOW() AT TIME ZONE 'Asia/Seoul')::date)
+       OR NOT EXISTS (SELECT 1 FROM public.guest_visit_daily_rate_limits WHERE kst_date = (NOW() AT TIME ZONE 'Asia/Seoul')::date) THEN
+        RAISE EXCEPTION 'FAIL: R139 retention purge removed or retained the wrong rows';
+    END IF;
+    BEGIN
+        PERFORM public.purge_expired_guest_visits(0);
+        RAISE EXCEPTION 'FAIL: R139 purge accepted invalid retention';
+    EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+    END;
+END $$;
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.purge_expired_guest_visits(90);
+        RAISE EXCEPTION 'FAIL: R139 anon executed guest purge';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.purge_expired_guest_visits(90);
+        RAISE EXCEPTION 'FAIL: R139 authenticated executed guest purge';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R139 Zero-PII guest tracking, bot/auth/IP guards, login cleanup, 90-day purge, cron, admin stats and grants
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
