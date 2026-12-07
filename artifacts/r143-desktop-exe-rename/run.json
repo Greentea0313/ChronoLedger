@@ -1,0 +1,22 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r143-desktop-exe-rename",
+    "created_at":  "2026-12-07T11:50:38.0534773+00:00",
+    "objective":  "R143: rename the Windows desktop executable to GachaNote.exe (tauri.conf.json mainBinaryName) and repair the HKCU Run autostart path to the current exe on release startup so existing users keep start-on-boot after updating. Spec: docs/r143-desktop-exe-rename-spec.md",
+    "acceptance_criteria":  [
+                                "Step 2: tauri.conf.json adds only mainBinaryName GachaNote; Cargo package/lib names, productName, identifier, updater and bundle settings unchanged (143-1)",
+                                "Step 2: Cargo.toml adds only windows-registry 0.6.1 as a cfg(windows) dependency; Cargo.lock gains only that dependency edge (143-2)",
+                                "Step 2: lib.rs adds pure helpers autostart_command_exe, autostart_command_matches_exe, build_autostart_command with cargo unit tests for quoted, unquoted, spaced, malformed, old app.exe vs GachaNote.exe and case-only differences (143-3)",
+                                "Step 2: repair_autostart_path runs only on windows release builds, rewrites only the existing HKCU Run value data when its exe differs from current_exe, never touches StartupApproved, HKLM or plugin enable/disable, logs warnings only (143-4)",
+                                "Step 2: no changes to src, capabilities, package.json, public, sql; no NSIS installer hooks (143-5); architecture.md updated briefly (143-6)",
+                                "Step 2-3: cargo check/test, tsc, lint, Vitest, next build pass; unsigned NSIS build produces target/release/GachaNote.exe or is recorded as skipped with reason (143-7)",
+                                "Step 3: independent static review (not the spec author) of path parsing, repair conditions, update scenarios S1-S6 and web/PWA impact; review.json and test.json; merge to main and announce release needed",
+                                "Step 4 (user): release, update an autostart-enabled install in-app, confirm only GachaNote.exe remains, Run value points to it, tray start after reboot, Task Manager startup name and single entry, shortcuts, toggle and login deep link (143-8)"
+                            ],
+    "base_sha":  "b74da11bfca1a5901cf4081f20d40bb2f8d770c5",
+    "target_sha":  "e6fb85b19ee1584f3f214a6a5fcb974e6108679f",
+    "branch":  "collab/r143-desktop-exe-rename",
+    "worktree_path":  ".worktrees/r143-desktop-exe-rename",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}

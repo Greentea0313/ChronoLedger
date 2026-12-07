@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "run_id": "r143-desktop-exe-rename",
+  "iteration": 1,
+  "agent": "Gemini 4 Carbon (High)",
+  "role": "static-review",
+  "base_sha": "b74da11bfca1a5901cf4081f20d40bb2f8d770c5",
+  "target_sha": "e6fb85b19ee1584f3f214a6a5fcb974e6108679f",
+  "status": "findings",
+  "created_at": "2026-12-07T12:10:45Z",
+  "findings": [
+    {
+      "id": "R143-REV-001",
+      "severity": "P4",
+      "file": "src-tauri/src/lib.rs",
+      "line": 175,
+      "evidence": "auto-launch 0.6.1 defaults to WindowsEnableMode::Dynamic (trying HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run before falling back to HKCU on E_ACCESSDENIED), whereas repair_autostart_path opens only windows_registry::CURRENT_USER per spec D3 and 143-4.",
+      "impact": "Standard non-elevated NSIS installs register under HKCU and are repaired automatically on update. Only if a user explicitly ran the old app.exe elevated as Administrator when enabling the autostart toggle would the stale app.exe entry reside in HKLM (causing isEnabled() to remain true while HKCU repair does nothing without UAC elevation).",
+      "recommendation": "Non-blocking (intentional per D3/143-4 to avoid UAC prompts or duplicate HKLM+HKCU entries). If needed later, toggle autostart off/on once or configure CurrentUser mode when tauri-plugin-autostart exposes WindowsEnableMode."
+    }
+  ]
+}
