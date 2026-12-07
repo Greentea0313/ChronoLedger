@@ -13,6 +13,28 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 📐 `R138` 주차별 일정 목록 「시작일이 해당 주차가 아닌 일정」 분류 *(`SPEC_NEEDED`, 2026-12-07 접수)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 도구에서 High 선택 / Gemini 4 Neon `High`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 주차별 일정 목록에서 `전체` 필터 시 시작일이 해당 주차가 아닌 일정의 분류 방식(명칭·구분·정렬·필터 상호작용)과 인수 기준·모델 배정을 `docs/` 명세로 확정함 | ⏳ 명세 작성 대기 |
+| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`)* | `Orchestrator` | 확정 명세로 Run 등록·격리 워크트리·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+
+##### 요구사항 접수 기록 (2026-12-07, Claude Sonnet `Medium`, 직접 요청)
+
+1. **요청 이해**: 대시보드 `주차별 리스트`에서 유형 필터를 `전체`로 두면 시작일이 그 주에 속하지 않는 일정(이전 주에 시작해 이어지는 일정)이 섞여 나옴. 이를 시작일이 이번 주인 일정과 구분하는 분류가 필요함(사용자 표현: "시작일이 해당 주차가 아닌 일정들에 대한 분류 필요").
+2. **에스컬레이션 조건** (`.agents/rules/collaboration.md` §2): 열린 UI·제품 설계 결정(분류 명칭·구분 방식·필터 상호작용). 승인된 문서로 인수 기준을 확정할 수 없음.
+3. **현재 동작 (코드 확인함, `src/components/calendar/weekly-schedule-list.tsx`)**:
+   - `전체`(유형 `ALL`)에서는 주와 기간이 겹치는 일정(`start_date <= 주 끝 && end_date >= 주 시작`)이 전부 나옴. 이전 주에 시작한 일정은 `carried`로 보고 **그 주 첫날(일요일) 행에 `진행 중` 칩**을 달고 같은 날짜 안에서 맨 앞으로 정렬함(`ongoing-chip`).
+   - 픽업 `신규`·`복각` 하위 필터는 `start_date`가 그 주 안인 것만 보여 이어지는 일정을 제외하고, `진행 중` 하위 필터는 진행 중 상태 전체를 보임.
+   - 따라서 이어지는 일정은 이미 `진행 중` 칩으로 표시되지만 칩 이름이 상태 필터명 `진행 중`과 같아 「이전 주에 시작함」이라는 의미가 드러나지 않고, 목록은 하나로 섞여 있음.
+4. **열린 질문 (Carbon이 질문 카드로 결정)**:
+   - **의도**: 이어지는 일정을 (a) 표시만 더 분명히 구분(예: 「N일 전 시작」·「이어짐」 칩·흐림), (b) 별도 구역으로 분리(예: 「이어지는 일정」 접이식 섹션), (c) `전체`에서는 숨기고 필요할 때만 보기(토글) 중 무엇을 원하는지.
+   - **대상 범위**: 유형 `전체`만인지, 버전·콘텐츠·방송 등 모든 유형에 같은 분류를 쓸지. 시작일이 이번 주 **이후**(주 안에 시작하지만 종료가 다음 주)인 일정은 구분 대상에 포함할지.
+   - **표시 기준**: 일정 날짜 표기(첫날 앵커 `11/08(일)` 유지 vs 원래 시작일 노출), 정렬 순서, 지출 합계(`주간 예정·확정`)·`확정 지출 일정 어둡게`와의 관계.
+   - **필터 상호작용**: 픽업 `신규`/`복각`/`진행 중`과의 관계, `D-n` 배지·즐겨찾기 동작 영향.
+5. **관련 파일·문서**: `src/components/calendar/weekly-schedule-list.tsx`(필터·`carried`·`ongoing-chip`)·`.test.tsx`(`marks schedules carried over from a previous week...`), `src/lib/schedule-status.ts`, `docs/spec/revisions_and_decisions.md`(주차별 리스트 R85·R91·R121 결정 이력), `docs/spec/ChronoLedger_UI_Design_Sheet.md`.
+
 #### 📐 `R137` 확정 지출의 픽업 연결 사후 수정 *(`SPEC_NEEDED`, 2026-12-07 접수·명세 확정)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
@@ -34,7 +56,7 @@
 | **3** | **`✅ DONE (Iteration 01 리뷰, findings · 산출물 3d729be, 병합 보류)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` / GPT Codex — Step 1·2 Maker와 다른 독립 모델)* | 🐳 Reviewer & Local DB Gate: Base↔Target 통합 정적 리뷰(`review.json`, 단일 시그니처 `pronargs=8`·원장 불변·`template_id` 고정·비게임 정리·미적용 폴백), 🐳 로컬 DB 2경로 재검증·`tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r137-confirmed-expense-pickup-edit/**`, 루트 운영 문서. Maker와 다른 모델. **P2 2건으로 `main` 병합 안 함** |
 | **3-1** | **`✅ DONE (SHA: 0fc77cd638be5520ed6585ce12623cc4cd28c330)`** | **GPT Codex** *(Fallback 1: Gemini 4 Neon `High — 도구에서 High 선택`)* | 🐳 Maker (iteration-02): `R137-REV-001` 링크 값이 바뀔 때만 링크 열을 `UPDATE`해 템플릿 게임 변경 이후 메타데이터 수정 허용, `R137-REV-002` 템플릿 행 비게임 카테고리 저장 시 기존 게임 전달·픽업 해제, `R137-REV-003` 구 호출 일반 행 비게임 전환 시 링크 정리 및 템플릿 연결 보존, `R137-REV-004` 같은 게임 픽업 연결 양성 테스트 추가. 명세·README 동기화 | 허용 범위 준수. 로컬 DB 업그레이드·신규 설치 2경로 통과. 상세는 Step 3-1 완료 기록 |
 | **3-2** | **`✅ DONE (SHA: bba2807, main 병합 6be6cfd)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택`)* | 🐳 Reviewer & Local DB Gate (iteration-02): Base `a3305ba` ↔ Target `0fc77cd638be5520ed6585ce12623cc4cd28c330` 재리뷰(`iteration-02/review.json`·`test.json`), 로컬 DB 2경로·`tsc`·`lint`·Vitest·`next build`, 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r137-confirmed-expense-pickup-edit/**`, 루트 운영 문서. Step 3-1 Maker와 다른 모델 |
-| **4** | **`▶ READY`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(`R135`·`R136`과 합쳐 1회 가능) → 과거 확정 지출 게임·픽업 사후 연결 실화면 확인 | 운영 DB 적용을 배포보다 먼저(구 앱은 5인자 호출이라 호환됨) |
+| **4** | **`✅ DONE (2026-12-07, 사용자 확인: 운영 DB 적용·배포·실화면 확인 완료)`** | **사용자** | 운영 Supabase SQL Editor에 `MIGRATION_R137_CONFIRMED_EXPENSE_PICKUP_EDIT.sql` 적용·`sql/README.md` 확인 쿼리 점검 → `release.bat` 배포(`R135`·`R136`과 합쳐 1회 가능) → 과거 확정 지출 게임·픽업 사후 연결 실화면 확인 | 운영 DB 적용을 배포보다 먼저(구 앱은 5인자 호출이라 호환됨) |
 
 #### 📝 `r137-confirmed-expense-pickup-edit` Step 3 (iteration-01 Reviewer) 완료 기록 (Claude Opus `High`, 2026-12-07)
 
@@ -114,7 +136,7 @@
 | **1** | **`✅ DONE (SHA: a16380d2d1b631801433315cb2d3393ed5971f30)`** | ~~Gemini 4 Neon (`High`)~~ ➡️ **Claude Opus (`High` — 도구에서 High 선택)** *(사용자 지시로 Fallback 1 대체 수행, 2026-12-06)* | `R136-A` 순수 유틸·지출 모달·상세·대시보드 (`136-1`~`136-6`): `pickup-expense-utils`(`getCandidatePickupSchedules`·`stripLegacyPickupTags`·`buildPickupSpendBreakdown`), `ExpenseModal` 픽업 선택(기본 `""`·버전 패스 `null`·게임/날짜 변경 초기화·`PLANNED`→`PAY` 직전 `update` 순서), `ExpenseDetailModal` 연결 픽업 표시, 주차별 타임라인 미시작 픽업 조기 흐림 보정 | 명세 §2 `K1`~`K8`·§3. 허용: 신규 `src/lib/pickup-expense-utils.ts`·`.test.ts`, `src/components/expense/expense-modal.tsx`·`.test.tsx`, `src/components/expense/expense-detail-modal.tsx`·`.test.tsx`, `src/app/dashboard/page.tsx`·`.test.tsx`, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **2** | **`✅ DONE (SHA: fa36e965bc047e8436082cfcee36a7095c06995d)`** | ~~Gemini 4 Hydrogen (`Medium`)~~ ➡️ **Claude Sonnet (`Medium`)** *(Fallback 1 대체 수행, 2026-12-07)* | `R136-B` 게임 상세·지출 관리 픽업 분석 UI (`136-7`~`136-10`): `/dashboard/games` 픽업 카드 `픽업 과금: 확정 X원 · 예정 Y원`, `/dashboard/expenses` 목록 픽업 배지·기존 `게임별 과금 분석` 유지·`픽업별 과금 분석(일반 과금 분리)` 카드 | 명세 §2 `K9`~`K11`·§3. 허용: `src/app/dashboard/games/page.tsx`·`.test.tsx`, `src/app/dashboard/expenses/page.tsx`·`.test.tsx`, `docs/competitive-analysis-pickupgg.md`(`R36` 부활 주석 1줄), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`✅ DONE (SHA: 88c01d9447ab2dcc19134995da0e36e3647ff614)`** | ~~Claude Opus (`High`)~~ ➡️ **GPT Codex** *(Step 1을 Claude Opus가 구현해 독립 리뷰어로 교체. Fallback: Gemini 4 Carbon `High — 도구에서 High 선택`)* | Reviewer & Closeout: Base↔Target 통합 정적 리뷰(`review.json`, 1x 합산 항등식·`PLANNED`→`PAY` RLS 순서·버전 패스/날짜 변경 초기화·레거시 메모 보존·`sql/` 무변경), `tsc`·`lint`·Vitest·`next build`(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r136-pickup-expense-linking/**`, 루트 운영 문서. Maker와 다른 모델 |
-| **4** | **`▶ READY`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
+| **4** | **`✅ DONE (2026-12-07, 사용자 확인: 배포·실화면 확인 완료)`** | **사용자** | DB 마이그레이션 불필요 → `release.bat` 배포 후 지출 모달 픽업 연결·게임 상세 픽업 과금 요약·지출 관리 `픽업별 과금 분석` 실화면 확인 | `R135` Step 4와 배포를 합칠 수 있음(사용자 판단) |
 
 #### 📝 `r136-pickup-expense-linking` Step 1 완료 기록 (Claude Opus `High`, Maker — Gemini 4 Neon 대체 수행, 2026-12-06)
 
