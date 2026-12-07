@@ -1275,6 +1275,19 @@ describe("ExpensesPage 픽업별 과금 분석 (R136)", () => {
     expect(within(card).queryByTestId("pickup-spend-item")).toBeNull()
   })
 
+  it("shows 0원 confirmed pickup spending instead of the empty state (R136-REV-001)", async () => {
+    setup([gameExpense("a", 0, "pk-1"), gameExpense("b", 0, null)])
+    render(<ExpensesPage />)
+
+    const card = await screen.findByTestId("pickup-spend-card")
+    const items = await within(card).findAllByTestId("pickup-spend-item")
+    expect(items[0].textContent).toContain("A 캐릭터 픽업")
+    expect(items[0].textContent).toContain("0 원")
+    expect(items[0].textContent).toContain("1건")
+    expect(within(card).getByTestId("pickup-spend-unassigned").textContent).toContain("1건")
+    expect(within(card).queryByText("확정된 게임 과금 데이터가 없습니다.")).toBeNull()
+  })
+
   it("shows the empty state when no game spending is confirmed", async () => {
     setup([gameExpense("a", 30000, null, { status: "PLANNED" })])
     render(<ExpensesPage />)

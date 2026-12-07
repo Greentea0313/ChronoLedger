@@ -1817,7 +1817,8 @@ export default function ExpensesPage() {
               </div>
             </CardHeader>
             <CardContent className="min-h-[160px] pt-4">
-              {!pickupAnalysis.breakdown || pickupAnalysis.breakdown.total === 0 ? (
+              {!pickupAnalysis.breakdown ||
+              pickupAnalysis.breakdown.unassigned.count + pickupAnalysis.breakdown.pickups.reduce((sum, bucket) => sum + bucket.count, 0) === 0 ? (
                 <EmptyState
                   message="확정된 게임 과금 데이터가 없습니다."
                   hint="선택한 게임·기간에 확정 지출이 등록되면 픽업별 과금액이 표시됩니다."
