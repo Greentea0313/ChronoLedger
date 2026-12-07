@@ -187,6 +187,7 @@
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
 --   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 호환/비게임 연결 정리·게임/버전/픽업 연결·해제·검증 거부·템플릿 게임/픽업 규칙·템플릿 게임 변경 뒤 메타데이터 수정·원장 불변·anon 거부.
 --   R139-01 DB fixture / anon·authenticated·admin  게스트 해시·직접 접근 차단·UUID/플랫폼 검증·봇/로그인 무시·IP 20대/일·전역 5,000건 상한·재방문·로그인 정리·구 1인자 호환·90일 정리/권한·pg_cron·관리자 KST 통계 및 기존 응답 보존.
+--   R142-01 DB fixture / service_role  Storage DELETE 제거·21개 테이블 정리·권한·웹훅 설정 유효성·cron·남은 객체 차단·클레임/재시도/최대 시도·중복 요청 보존·Storage 빈 행 영구 삭제.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -8056,6 +8057,219 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R139 Zero-PII guest tracking, bot/auth/IP guards, login cleanup, 90-day purge, cron, admin stats and grants
+
+-- R142: account deletion moves Storage cleanup to the Edge Function and keeps DB purge fail-closed.
+DO $$
+DECLARE
+    v_purge TEXT := pg_get_functiondef('public.purge_expired_account_deletion_requests(integer)'::regprocedure);
+    v_name TEXT;
+BEGIN
+    IF position('DELETE FROM storage.objects' IN upper(v_purge)) > 0 THEN
+        RAISE EXCEPTION 'FAIL: R142 purge still deletes storage.objects directly';
+    END IF;
+    FOREACH v_name IN ARRAY ARRAY[
+        'public.push_subscriptions', 'public.user_client_platforms', 'public.notification_settings',
+        'public.notifications', 'public.feedback_requests', 'public.schedule_requests', 'public.game_requests',
+        'public.store_point_transactions', 'public.user_expense_presets', 'public.expenses', 'public.incomes',
+        'public.subscription_templates', 'public.personal_memos', 'public.user_favorite_schedules',
+        'public.user_character_presets', 'public.user_characters', 'public.character_requests',
+        'public.user_games', 'public.monthly_budgets', 'public.store_wallets', 'public.user_finances'
+    ] LOOP
+        IF position('DELETE FROM ' || v_name IN v_purge) = 0 THEN
+            RAISE EXCEPTION 'FAIL: R142 purge table list is missing %', v_name;
+        END IF;
+    END LOOP;
+    IF NOT (SELECT prosecdef AND proconfig @> ARRAY['search_path=public, auth, storage']
+            FROM pg_proc WHERE oid = 'public.purge_expired_account_deletion_requests(integer)'::regprocedure) THEN
+        RAISE EXCEPTION 'FAIL: R142 purge definer/search_path changed';
+    END IF;
+    IF has_table_privilege('anon','public.account_deletion_webhook_config','SELECT')
+       OR has_table_privilege('authenticated','public.account_deletion_webhook_config','SELECT')
+       OR has_table_privilege('service_role','public.account_deletion_webhook_config','SELECT')
+       OR has_table_privilege('anon','public.account_deletion_webhook_config','INSERT')
+       OR has_table_privilege('authenticated','public.account_deletion_webhook_config','INSERT')
+       OR has_table_privilege('service_role','public.account_deletion_webhook_config','INSERT')
+       OR has_table_privilege('anon','public.account_deletion_webhook_config','UPDATE')
+       OR has_table_privilege('authenticated','public.account_deletion_webhook_config','UPDATE')
+       OR has_table_privilege('service_role','public.account_deletion_webhook_config','UPDATE')
+       OR has_table_privilege('anon','public.account_deletion_webhook_config','DELETE')
+       OR has_table_privilege('authenticated','public.account_deletion_webhook_config','DELETE')
+       OR has_table_privilege('service_role','public.account_deletion_webhook_config','DELETE')
+       OR has_function_privilege('anon','public.set_account_deletion_webhook_config(text,text)','EXECUTE')
+       OR has_function_privilege('authenticated','public.set_account_deletion_webhook_config(text,text)','EXECUTE')
+       OR has_function_privilege('service_role','public.set_account_deletion_webhook_config(text,text)','EXECUTE')
+       OR has_function_privilege('anon','public.invoke_account_deletion_webhook()','EXECUTE')
+       OR has_function_privilege('service_role','public.invoke_account_deletion_webhook()','EXECUTE')
+       OR has_function_privilege('authenticated','public.invoke_account_deletion_webhook()','EXECUTE')
+       OR has_function_privilege('anon','public.dispatch_due_account_deletions()','EXECUTE')
+       OR has_function_privilege('authenticated','public.dispatch_due_account_deletions()','EXECUTE')
+       OR has_function_privilege('anon','public.claim_account_deletion_requests(integer)','EXECUTE')
+       OR has_function_privilege('authenticated','public.claim_account_deletion_requests(integer)','EXECUTE')
+       OR has_function_privilege('anon','public.mark_account_deletion_storage_completed(uuid)','EXECUTE')
+       OR has_function_privilege('authenticated','public.mark_account_deletion_storage_completed(uuid)','EXECUTE')
+       OR has_function_privilege('anon','public.fail_account_deletion_request(uuid,character varying,boolean)','EXECUTE')
+       OR has_function_privilege('authenticated','public.fail_account_deletion_request(uuid,character varying,boolean)','EXECUTE')
+       OR has_function_privilege('anon','public.purge_expired_account_deletion_requests(integer)','EXECUTE')
+       OR has_function_privilege('authenticated','public.purge_expired_account_deletion_requests(integer)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.dispatch_due_account_deletions()','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.claim_account_deletion_requests(integer)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.mark_account_deletion_storage_completed(uuid)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.fail_account_deletion_request(uuid,character varying,boolean)','EXECUTE')
+       OR NOT has_function_privilege('service_role','public.purge_expired_account_deletion_requests(integer)','EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R142 webhook config or worker RPC privilege boundary changed';
+    END IF;
+    IF position('storage_completed_at IS NOT NULL' IN v_purge) = 0
+       OR position('FOR UPDATE SKIP LOCKED' IN v_purge) = 0
+       OR position('EXCEPTION WHEN OTHERS' IN v_purge) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R142 purge lacks storage proof, claim locking, or per-row savepoint';
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.set_account_deletion_webhook_config('http://example.invalid/hook', repeat('x', 32));
+        RAISE EXCEPTION 'FAIL: R142 accepted an insecure webhook URL';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.set_account_deletion_webhook_config('https://example.invalid/hook', repeat('x', 31));
+        RAISE EXCEPTION 'FAIL: R142 accepted a short webhook secret';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+SELECT public.set_account_deletion_webhook_config('https://example.invalid/purge-account-deletions', repeat('x', 32));
+SELECT public.set_account_deletion_webhook_config('https://example.invalid/purge-account-deletions', NULL);
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM public.account_deletion_webhook_config) <> 1
+       OR (SELECT secret FROM public.account_deletion_webhook_config WHERE id = true) IS NOT NULL
+       OR NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname='chronoledger-account-purge' AND schedule='*/5 * * * *' AND command='SELECT public.dispatch_due_account_deletions();') THEN
+        RAISE EXCEPTION 'FAIL: R142 webhook singleton or cron command is not configured';
+    END IF;
+END $$;
+
+SELECT set_config('chronoledger.r142_file_user_id', current_setting('chronoledger.test_user_id'), true);
+SELECT gen_random_uuid() AS r142_clean_user_id \gset
+SELECT set_config('chronoledger.r142_clean_user_id', :'r142_clean_user_id', true);
+INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+VALUES (current_setting('chronoledger.r142_clean_user_id')::uuid, 'authenticated', 'authenticated',
+        'codex-r142-clean-' || replace(current_setting('chronoledger.r142_clean_user_id'), '-', '') || '@example.invalid',
+        '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+-- Isolate the rows below from pending-deletion fixtures exercised by earlier tests.
+UPDATE public.account_deletion_requests
+SET locked_until = NOW() + INTERVAL '1 hour'
+WHERE status NOT IN ('COMPLETED', 'MANUAL_REVIEW');
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status, attempt_count, retry_after, locked_until)
+VALUES (current_setting('chronoledger.r142_file_user_id')::uuid, repeat('a',64), 'STORAGE_CLEANUP', 0, NOW(), NULL)
+ON CONFLICT (user_id) DO UPDATE SET status='STORAGE_CLEANUP', attempt_count=0, retry_after=NOW(), locked_until=NULL, storage_completed_at=NULL, last_error_code=NULL;
+INSERT INTO storage.objects(bucket_id, name, owner, owner_id, metadata)
+VALUES ('user-icons', current_setting('chronoledger.r142_file_user_id') || '/profile.webp', current_setting('chronoledger.r142_file_user_id')::uuid, current_setting('chronoledger.r142_file_user_id'), '{"mimetype":"image/webp","size":1}'::jsonb);
+
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE
+    v_result BOOLEAN;
+BEGIN
+    BEGIN
+        PERFORM public.mark_account_deletion_storage_completed((SELECT id FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid));
+        RAISE EXCEPTION 'FAIL: R142 marked storage complete with an object still present';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'STORAGE_NOT_EMPTY' THEN RAISE; END IF;
+    END;
+    UPDATE public.account_deletion_requests
+    SET status='DATA_CLEANUP', storage_completed_at=NOW(), retry_after=NOW(), locked_until=NULL
+    WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid;
+    IF public.purge_expired_account_deletion_requests(10) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R142 purged a user with a remaining Storage object';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND status='PENDING' AND storage_completed_at IS NULL AND last_error_code='STORAGE_NOT_EMPTY') THEN
+        RAISE EXCEPTION 'FAIL: R142 Storage mismatch was not reset and backed off';
+    END IF;
+
+    UPDATE public.account_deletion_requests SET retry_after=NOW(), locked_until=NULL
+    WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid;
+    PERFORM public.claim_account_deletion_requests(1);
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND status='STORAGE_CLEANUP' AND attempt_count=2 AND locked_until > NOW()) THEN
+        RAISE EXCEPTION 'FAIL: R142 claim did not persist attempt and lease';
+    END IF;
+    IF public.fail_account_deletion_request((SELECT id FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid), 'bad key!', true) <> 'PENDING' THEN
+        RAISE EXCEPTION 'FAIL: R142 failure did not return to pending';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND attempt_count=2 AND last_error_code='BAD_KEY_' AND retry_after BETWEEN NOW()+INTERVAL '1 minute' AND NOW()+INTERVAL '2 minutes' AND locked_until IS NULL) THEN
+        RAISE EXCEPTION 'FAIL: R142 error sanitization or exponential backoff failed';
+    END IF;
+
+    UPDATE public.account_deletion_requests SET attempt_count=9, retry_after=NOW(), locked_until=NULL
+    WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid;
+    PERFORM public.claim_account_deletion_requests(1);
+    IF public.fail_account_deletion_request((SELECT id FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid), 'last failure') <> 'MANUAL_REVIEW' THEN
+        RAISE EXCEPTION 'FAIL: R142 tenth failure did not enter MANUAL_REVIEW';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND attempt_count=10 AND status='MANUAL_REVIEW' AND locked_until IS NULL AND public.account_deletion_is_pending(user_id)) THEN
+        RAISE EXCEPTION 'FAIL: R142 MANUAL_REVIEW limit or pending-data block failed';
+    END IF;
+
+    UPDATE public.account_deletion_requests SET attempt_count=10, locked_until=NULL, retry_after=NOW(), status='DATA_CLEANUP'
+    WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid;
+    IF public.dispatch_due_account_deletions() <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R142 dispatched a request at the attempt limit';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND status='MANUAL_REVIEW' AND last_error_code='LAST_FAILURE') THEN
+        RAISE EXCEPTION 'FAIL: R142 dispatch did not close exhausted request';
+    END IF;
+END $$;
+RESET ROLE;
+
+SELECT set_config('chronoledger.r142_prior_hash', (SELECT status_token_hash FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid), true);
+SELECT email AS r142_user_email FROM auth.users WHERE id=current_setting('chronoledger.r142_file_user_id')::uuid \gset
+UPDATE public.account_deletion_requests
+SET status='MANUAL_REVIEW', attempt_count=10, retry_after=NOW()+INTERVAL '1 hour', locked_until=NOW()+INTERVAL '5 minutes'
+WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid;
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r142_file_user_id'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r142_file_user_id'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+SELECT set_config('chronoledger.r142_new_token', public.request_account_deletion(:'r142_user_email'), true);
+RESET ROLE;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_file_user_id')::uuid AND status='MANUAL_REVIEW' AND attempt_count=10 AND retry_after > NOW()+INTERVAL '50 minutes' AND locked_until > NOW() AND status_token_hash <> current_setting('chronoledger.r142_prior_hash'))
+       OR current_setting('chronoledger.r142_new_token') = '' THEN
+        RAISE EXCEPTION 'FAIL: R142 duplicate request reset workflow state or failed to refresh token';
+    END IF;
+END $$;
+
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status, attempt_count, retry_after, locked_until)
+VALUES (current_setting('chronoledger.r142_clean_user_id')::uuid, repeat('b',64), 'PENDING', 0, NOW(), NULL)
+ON CONFLICT (user_id) DO UPDATE SET status='PENDING', attempt_count=0, retry_after=NOW(), locked_until=NULL, storage_completed_at=NULL, last_error_code=NULL;
+RESET ROLE;
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE
+    v_request_id UUID;
+BEGIN
+    PERFORM public.claim_account_deletion_requests(1);
+    SELECT id INTO v_request_id FROM public.account_deletion_requests WHERE user_id=current_setting('chronoledger.r142_clean_user_id')::uuid;
+    IF NOT public.mark_account_deletion_storage_completed(v_request_id) THEN
+        RAISE EXCEPTION 'FAIL: R142 clean storage verification returned false';
+    END IF;
+    IF public.purge_expired_account_deletion_requests(10) <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R142 clean account did not purge';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.account_deletion_requests WHERE id=v_request_id AND status='COMPLETED' AND user_id IS NULL AND storage_completed_at IS NOT NULL AND data_completed_at IS NOT NULL AND locked_until IS NULL) THEN
+        RAISE EXCEPTION 'FAIL: R142 clean Storage path did not atomically complete account purge';
+    END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM auth.users WHERE id=current_setting('chronoledger.r142_clean_user_id')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R142 clean Storage path left auth.users behind';
+    END IF;
+END $$;
+\echo PASS: R142 Storage API-only deletion, privilege boundary, webhook validation, cron dispatch, verified empty storage, atomic purge, retries and duplicate request guard
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

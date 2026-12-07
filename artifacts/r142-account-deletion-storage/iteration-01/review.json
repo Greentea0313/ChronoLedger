@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "run_id": "r142-account-deletion-storage",
+  "iteration": 1,
+  "agent": "Claude Opus 5.5 (High)",
+  "role": "static-review",
+  "base_sha": "445582844ef8649fc4641ccdd778bad78f62df45",
+  "target_sha": "44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10",
+  "status": "clean",
+  "created_at": "2026-12-07T10:56:45Z",
+  "findings": []
+}

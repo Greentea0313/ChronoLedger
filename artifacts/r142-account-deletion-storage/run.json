@@ -1,0 +1,18 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r142-account-deletion-storage",
+    "created_at":  "2026-12-07T09:59:42.8306249+00:00",
+    "objective":  "R142 fix account deletion by moving user-icons storage cleanup to Edge Function purge-account-deletions",
+    "acceptance_criteria":  [
+                                "142-1..4: Remove storage.objects DELETE from purge_expired_account_deletion_requests, enforce service_role/webhook_config bounds, and block DB purge while user-icons exist",
+                                "142-5..7: Implement claim/mark_storage/fail/dispatch RPCs with exponential backoff, 10-attempt MANUAL_REVIEW, and request_account_deletion re-call guard",
+                                "142-8: Implement zero-dep Edge Function purge-account-deletions with constant-time secret check, recursive BFS Storage API delete, and Zero-PII Vitest suite",
+                                "142-9..10: Pass 2-path local Supabase TESTS.sql + live Storage API roundtrip, client MANUAL_REVIEW copy, docs sync, tsc, lint, Vitest, next build"
+                            ],
+    "base_sha":  "445582844ef8649fc4641ccdd778bad78f62df45",
+    "target_sha":  "44ebcd5ab3b2bcbf53d5e285aa861e31fb53fc10",
+    "branch":  "collab/r142-account-deletion-storage",
+    "worktree_path":  ".worktrees/r142-account-deletion-storage",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
