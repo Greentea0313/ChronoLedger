@@ -99,6 +99,8 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
+- [ ] R141. [Run `r141-desktop-autostart` 등록(2026-12-07) · Step 1 `▶ READY`] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` Run 블록
+  - [ ] Step 1 (`Gemini 4 Hydrogen` Maker) · [ ] Step 2 (`Claude Opus` 리뷰·병합) · [ ] Step 3 (사용자 `release.bat` 배포·재부팅 확인)
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R139_GUEST_VISIT_STATS.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
   - [x] Step 2 (`Claude Sonnet Medium` 대행 Maker): `client-platform.ts`·`dashboard/layout.tsx` 게스트 동기화·로그인 전환 정리 및 `admin-user-stats.ts`·`/admin/stats` UI·Vitest 구현
