@@ -75,8 +75,8 @@ const STATUS_LABELS = { PLANNED: "예정", CONFIRMED: "결제 완료", CANCELLED
 const METHOD_LABELS: Record<string, string> = {
   WALLET: "내 지갑",
   NAVER_PAY: "네이버페이",
-  GOOGLE_PLAY: "내 지갑 (구 Google Play)",
-  GALAXY_STORE: "내 지갑 (구 Galaxy Store)",
+  GOOGLE_PLAY: "Google Play",
+  GALAXY_STORE: "Galaxy Store",
 }
 const PLATFORM_LABELS: Record<string, string> = {
   GOOGLE_PLAY: "Google Play",
