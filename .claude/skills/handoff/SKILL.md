@@ -32,12 +32,14 @@ Run these steps immediately, without clarifying questions:
 
 For tasks that need local Supabase (marked `🐳`), check Docker before starting (`chronoledger-sql-migration` §4):
 
-- **Docker installed, engine stopped** (`docker version` has no Server part): stop immediately and tell the user "Docker Desktop을 켜고 `Engine running` 확인 필요" instead of doing other work while waiting.
+- **Claude project cloud thread** (Linux container without Docker Desktop, even if a `docker` CLI exists): count it as no Docker and follow the next bullet (`.agents/rules/collaboration.md` §5.8).
+- **Docker installed on the user's desktop PC, engine stopped** (`docker version` has no Server part): stop immediately and tell the user "Docker Desktop을 켜고 `Engine running` 확인 필요" instead of doing other work while waiting.
 - **No Docker CLI on this PC**: a Maker continues without the local DB run and records `⚠️ LOCAL_DB_DEFERRED`; a Reviewer writes the artifacts but does not merge (`🛑 BLOCKED (로컬 DB 검증 대기)`). Tell the user that the remaining step needs a PC with Docker.
 
 ## 3. Planned handover (budget visibly running low)
 
 - Milestone records (§1 step 7) are the main defense: a model usually cannot see its quota, and a sudden stop is resumed by hard-cutoff recovery (§1 step 3). Never claim an exact remaining amount.
+- **Claude project cloud threads** do not use this section for direct requests: commit and push the branch, then ask the coordinator for a reassignment with the 4-part summary (done, remaining work, decisions/assumptions, verification state; `.agents/rules/collaboration.md` §5.3). Inside a multi-model Run, still update the queue row as below.
 - Use this section only when you can tell in advance that the step will not finish (for example a very long session, a harness warning, or a promotion condition you are not tier-assigned for). It adds what milestones cannot: uncommitted work, assumptions, and the next model.
 - Tell the user early, save all file edits, then in `docs/handoff.md`:
   1. set the row to `⚠️ HANDOVER_NEEDED`;
