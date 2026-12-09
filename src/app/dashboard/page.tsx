@@ -33,6 +33,7 @@ import {
   loadGameOrder,
   migrateLocalGameOrderToDbIfNeeded,
   resolveEffectiveGameOrder,
+  compareByGameOrder,
   sortByGameOrder,
 } from "@/lib/game-order-storage"
 import { ExpenseModal, type ExpensePrefill } from "@/components/expense/expense-modal"
@@ -777,7 +778,11 @@ export default function DashboardPage() {
         if (a.start_date !== b.start_date) {
           return b.start_date.localeCompare(a.start_date)
         }
-        return a.end_date.localeCompare(b.end_date)
+        if (a.end_date !== b.end_date) {
+          return a.end_date.localeCompare(b.end_date)
+        }
+        // 날짜가 모두 같으면 내 게임 순서를 따름 (비로그인은 순서 없음 → 입력 순서 유지)
+        return compareByGameOrder(user ? gameOrder : [], a.game_id, b.game_id)
       })
     return currentDaySchedules.map((s) => {
         const gameInfo = s.game_id ? (allGamesMap.get(s.game_id) ?? userGamesMap.get(s.game_id)) : null
@@ -801,7 +806,7 @@ export default function DashboardPage() {
         }
       })
     },
-    [baseDate, subscribedSchedules, allGamesMap, userGamesMap, gameIcons, pickupCharacters],
+    [baseDate, subscribedSchedules, allGamesMap, userGamesMap, gameIcons, gameOrder, pickupCharacters, user],
   )
 
   const handleSaveMemo = async (content: string) => {
