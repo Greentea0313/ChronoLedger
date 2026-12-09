@@ -94,7 +94,7 @@
      - 다수의 독립 파일/모듈 병렬 처리로 `/swarm`이 유의미하게 유리하다고 판단될 때는 **먼저 사용자에게 예상 워커 수·역할·쿼터 소모 영향을 설명해 제안(요청)하고, 사용자가 승낙(또는 `/swarm`을 직접 지시)한 경우에만 실행**함.
    - **외부 모델 턴 인계 (`docs/handoff.md` Dispatch Queue)**:
      - **대상**: 기능/UI/테스트 구현(**Gemini 4 Hydrogen / Neon**, **Claude Sonnet**, **GitHub Copilot**), 원장/결제/구독 계산 수식·SQL/RPC 및 Vitest 단위 테스트(**GPT Codex** / **Gemini 4 Neon**), 심층 정적 리뷰(`review.json`)·보안/RLS 검증 및 복합 리팩토링(**Claude Opus** / **Gemini 4 Carbon**).
-     - **방식**: `docs/handoff.md` 최상단 `## 🎯 Active AI Collaboration Dispatch Queue`에 과제를 등록(`▶ READY`)하고 턴을 종료한 뒤, 사용자에게 모델 전환 후 **`"인수인계 문서를 확인해"`**를 입력하도록 명확히 안내함.
+     - **방식**: `docs/handoff.md` 최상단 `## 🎯 Active AI Collaboration Dispatch Queue`에 과제를 등록(`▶ READY`)하고 턴을 종료한 뒤, 사용자에게 모델 전환 후 **`"인수인계 문서를 확인해"`**를 입력하도록 명확히 안내함. (Claude 프로젝트 스레드는 큐 대신 §6을 따름)
 
 ---
 
@@ -209,7 +209,7 @@ c:\Projects\ChronoLedger\
 
 ## 6. Claude 프로젝트 클라우드 스레드 운용 (2026-12-09)
 
-> 기준 규칙은 `.agents/rules/collaboration.md` §5임. 결정 근거는 [`claude-projects-rule-revision-review.md`](claude-projects-rule-revision-review.md)(Gemini 4 Carbon `High` 조건부 승인)에 있음.
+> 기준 규칙은 `.agents/rules/collaboration.md` §5임. 결정 근거는 [`claude-projects-rule-revision-review.md`](archive/claude-projects-rule-revision-review.md)(Gemini 4 Carbon `High` 조건부 승인)에 있음.
 
 - **큐 범위**: 직접 요청 스레드는 큐에 올리지 않음. 스레드·PR이 기록이고 `docs/progress.md`에 `(PR #N)`을 병기함. `docs/handoff.md` 큐는 Gemini·Codex·Copilot이 한 Step 이상 맡는 다중 모델 Run만 씀.
 - **착수 차단**: 활성 Run이 허용한 파일과 겹치면 수정하지 않고 중단·보고함. 로컬 미push 작업이 있는 파일은 로컬 `main` push 후 스레드를 시작함.

@@ -53,6 +53,6 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
 
 4. **Write the report and the user notice, then commit**:
    - Write the report to `docs/doc-audit-report.md` (overwrite the previous one) in Korean itemized style (`~함`, `~임`): 대상 기간, 갱신 파일 수(미커밋 포함 여부), 원격 동기화 상태, 통과 항목, 경고·불일치 항목(파일·라인·근거), 이관한 항목, 확인 필요 항목.
-   - Unattended runs add one line under `### 📣 사용자 알림 대기` near the top of `docs/handoff.md`: date, `주간 문서 감사`, what was moved, how many items need the user's check, a link to `doc-audit-report.md`, and `push 필요` (the audit never pushes). Replace the `현재 알림 없음` line if it is there; keep any other pending notice.
+   - Unattended runs add one line under `### 📣 사용자 알림 대기` near the top of `docs/handoff.md`: date, `주간 문서 감사`, what was moved, how many items need the user's check, a link to `doc-audit-report.md`, and `push 필요` for a local run (a local audit never pushes) or the PR link for a cloud run (it pushes a `claude/*` branch and opens a PR, see above). Replace the `현재 알림 없음` line if it is there; keep any other pending notice.
    - Verify with `git diff --check`, then commit only the files this audit touched (`git commit --only <files>`), with a message such as `docs(audit): weekly doc audit YYYY-MM-DD and archive moves`. Do not push from a local run; the user decides when to push (cloud runs open a PR as above).
    - When the user ran the audit in a conversation, report the result in the reply and skip the notice line, since the user has already been told. Scheduled or unattended runs always write it.

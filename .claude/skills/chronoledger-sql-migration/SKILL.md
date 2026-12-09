@@ -43,5 +43,5 @@ Any change to money, ledger, points, RLS or SQL/RPC is a promotion condition (`.
   - `docker cp sql/SCHEMA.sql supabase_db_chronoledger-local:/tmp/SCHEMA.sql`
   - `docker exec supabase_db_chronoledger-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/SCHEMA.sql`
 - Apply the migration twice to prove it is re-runnable, then run `sql/tests/TESTS.sql` the same way and confirm the final rollback `PASS`.
-- If the local run was not possible, record it as not run in the handoff record; do not claim the SQL was executed. A Run or PR with `sql/` changes is never merged into `main` without a recorded local pass (both paths and `TESTS.sql`).
+- If the local run was not possible, record it as not run in the handoff record; do not claim the SQL was executed. A Run or PR with `sql/` changes is never merged into `main` without a recorded local pass (the migration applied twice on top of the existing schema, a fresh `SCHEMA.sql` load, and `TESTS.sql` passing on a local Supabase).
 - Production is never changed from an agent session: in a Claude project thread, Supabase MCP write tools (`apply_migration`, `deploy_edge_function`, secrets, branches, DDL/DML through `execute_sql`) are forbidden (`.agents/rules/collaboration.md` §5.7).
