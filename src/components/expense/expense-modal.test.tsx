@@ -681,6 +681,27 @@ describe("ExpenseModal", () => {
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ point_platform: "GALAXY_STORE" }))
   })
 
+  it("defaults the payment date to today (KST) when confirming a planned expense with a past or future target_date", async () => {
+    const today = getKstToday()
+    const { rerender } = render(
+      <ExpenseModal
+        open
+        onOpenChange={vi.fn()}
+        plannedExpense={{ id: "exp-past", title: "버전 패스", original_price: 11000, category: "식비", target_date: "2020-01-01", payment_method: "WALLET" }}
+      />,
+    )
+    expect((screen.getByLabelText("결제일") as HTMLInputElement).value).toBe(today)
+
+    rerender(
+      <ExpenseModal
+        open
+        onOpenChange={vi.fn()}
+        plannedExpense={{ id: "exp-future", title: "미래 예정", original_price: 11000, category: "식비", target_date: "2099-01-01", payment_method: "WALLET" }}
+      />,
+    )
+    expect((screen.getByLabelText("결제일") as HTMLInputElement).value).toBe(today)
+  })
+
   it("updates a planned expense with new values when editingExpense is provided", async () => {
     setup()
     const onCompleted = vi.fn()
