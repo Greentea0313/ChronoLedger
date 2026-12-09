@@ -1,5 +1,9 @@
 # 변경 이력
 
+## 2026-12-09 (캘린더 사이드바 일정 동률 정렬)
+
+- **사이드바 일정 목록**: 시작일·종료일이 모두 같은 일정은 내 게임 순서로 정렬함(`compareByGameOrder`, `src/lib/game-order-storage.ts`·`dashboard/page.tsx` `daySchedules`). 이전에는 쿼리의 미정렬 순서에 따라 임의로 표시됨. 내 게임 순서에 없는 게임은 그 뒤, 게임 없는 일정은 맨 뒤, 비로그인은 기존 순서 유지함. `hero-sidebar.tsx`는 안정 정렬이라 입력 순서를 그대로 따름(변경 없음). DB·RPC 변경 없음.
+
 ## 2026-12-09 (결제수단 표시 문구 복원)
 
 - **결제수단 표시**: 지출 페이지·지출 상세·캘린더 사이드바·내보내기에서 `GOOGLE_PLAY`·`GALAXY_STORE`를 `내 지갑 (구 …)` 대신 `Google Play`·`Galaxy Store`로 표시함. 저장 값 변경 없음.

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
+  compareByGameOrder,
   clearMigratedUserOrderMemory,
   clearUserGameOrderStorage,
   dismissGameOnboarding,
@@ -224,5 +225,18 @@ describe("DB game order helpers (R129)", () => {
     await migrateLocalGameOrderToDbIfNeeded({ rpc }, "u1", ["g1", "g2"], { isSortOrderSupported: true })
     expect(rpc).toHaveBeenCalledTimes(1)
     expect(rpc).toHaveBeenCalledWith("reorder_user_games", { p_game_ids: ["g1", "g2"] })
+  })
+})
+
+describe("compareByGameOrder", () => {
+  it("orders by position in the user's game order, then unlisted games, then no game", () => {
+    const order = ["g2", "g1"]
+    const items = [null, "g3", "g1", "g2"]
+    expect([...items].sort((a, b) => compareByGameOrder(order, a, b))).toEqual(["g2", "g1", "g3", null])
+  })
+
+  it("returns 0 for equal rank so the input order is kept", () => {
+    expect(compareByGameOrder([], "g1", "g2")).toBe(0)
+    expect(compareByGameOrder(["g1"], "x", "y")).toBe(0)
   })
 })

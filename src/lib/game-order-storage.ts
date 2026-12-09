@@ -58,6 +58,23 @@ export function sortByGameOrder<T>(
   })
 }
 
+/**
+ * Tie-break comparator that follows the user's game order: ordered games first (by position),
+ * then games not in the order, then items without a game. Returns 0 for equal rank so a stable sort keeps the input order.
+ */
+export function compareByGameOrder(
+  orderedGameIds: readonly string[],
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number {
+  const rank = (id: string | null | undefined) => {
+    if (!id) return Number.MAX_SAFE_INTEGER
+    const index = orderedGameIds.indexOf(id)
+    return index < 0 ? Number.MAX_SAFE_INTEGER - 1 : index
+  }
+  return rank(a) - rank(b)
+}
+
 /** Swaps `gameId` with its neighbour; out-of-range or unknown ids return an unchanged copy. */
 export function moveGameInOrder(currentOrderedIds: readonly string[], gameId: string, direction: "up" | "down"): string[] {
   const next = [...currentOrderedIds]
