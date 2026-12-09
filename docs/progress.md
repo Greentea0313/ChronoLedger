@@ -429,4 +429,4 @@
 
 > 2026-11-22 이전 기록은 [`docs/archive/progress-archive.md`](archive/progress-archive.md)로 옮김.
 - **2026-11-30 (`R122` Step 1 완료 — GPT Codex Maker)**: Target `73c2b7e3e752b4196674ca61396e2b1891f9a603` 커밋함(미병합·미push). 비공개 `user-icons` WebP/GIF 2 MiB 버킷, canonical 경로 RLS, `user_characters`·`user_games` GIF/WebP 제약 및 README·전체 롤백 테스트를 추가함. 구버전·신규 스키마 두 경로에서 마이그레이션 각 2회와 `TESTS.sql` PASS, tsc·lint·Vitest 1,202건 통과함. 다음: Step 2 `Gemini 4 Neon (High)` 클라이언트 GIF 구현임.
-- **2026-12-09 (직접 요청 — Sonnet Medium, 범위 안)**: 관리자 유저 통계 탭 게스트 비율 색상을 `bg-info`→`bg-warning`(앰버)으로 변경하고 게스트/로그인 문구·접속 수단 비율 색을 막대와 일치시킴(PR 번호는 PR 생성 후 병기). 로그인 막대 `bg-primary` 유지. tsc·lint 통과, vitest 183/184(실패 1건은 변경 전에도 발생하는 `page.classification-icons` `object.stream` 기존 오류).
+- **2026-12-09 (직접 요청 — Sonnet Medium, 범위 안)**: 관리자 유저 통계 탭 게스트 비율 색상을 `bg-info`→`bg-warning`(앰버)으로 변경하고 게스트/로그인 문구·접속 수단 비율 색을 막대와 일치시킴(PR #4). 로그인 막대 `bg-primary` 유지. tsc·lint 통과, vitest 183/184(실패 1건은 변경 전에도 발생하는 `page.classification-icons` `object.stream` 기존 오류).
