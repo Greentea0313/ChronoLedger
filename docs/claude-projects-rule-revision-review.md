@@ -1,7 +1,7 @@
 # Claude 프로젝트(클라우드 스레드) 도입에 따른 협업 지침 수정안 검토 명세서
 
 - **작성**: Claude Opus `High` (직접 요청, 역할 확인: 범위 안 — 규칙 변경 **제안 문서만** 작성, `.agents/**`·`CLAUDE.md`·`AGENTS.md`·스킬 파일 미수정), 2026-12-09
-- **상태**: `검토 대기` — 검토 모델은 사용자가 지정함. 검토 통과 후 별도 커밋에서 규칙·스킬 파일을 수정함(§7 수용 기준).
+- **상태**: `조건부 승인` (Gemini 4 Carbon `High`, 2026-12-09, 반려 0건) — 판정·필수 수정 6건은 §8에 반영함. 규칙·스킬 수정은 이 문서와 별도 커밋으로 진행함(§7 수용 기준).
 - **기준 커밋**: `main` `189b8ed` (라인 번호는 이 커밋 기준)
 
 ---
@@ -96,7 +96,7 @@
 | claude.ai 프로젝트 지침 | `CLAUDE.md` 전문 복사(C12). 저장소 클론 시 `CLAUDE.md`가 다시 로드돼 이중 소비 | 20줄 안팎의 "클라우드 스레드 전용 핵심"만 남김(아래 초안). 나머지는 "저장소 `CLAUDE.md`·`.agents/rules/*`를 따름"으로 참조 |
 | `CLAUDE.md` | 108줄, Always-on·역할·스킬·문서·명령·아키텍처 | 이번 범위에서는 유지. 클라우드 전용 문단 1개(P1~P4 요지, 5줄 이내) 추가만 제안 |
 
-- **프로젝트 지침 초안** (검토 대상):
+- **프로젝트 지침 초안** (검토 전 원안, 확정본은 §8.3):
 
   ```text
   # ChronoLedger — Claude 프로젝트 스레드 지침
@@ -180,4 +180,47 @@
 4. Claude 외 모델의 기존 경로(큐·`HANDOVER_NEEDED`·`SPEC_NEEDED`·`인수인계 문서를 확인해`) 문구가 의미 변경 없이 남음.
 5. 신규·변경 문서는 한국어 개조식(사용자 문서) 또는 기존 영문 규격(`.agents/**` 영문 본문)을 따름.
 6. 프로젝트 지침(claude.ai 설정) 교체는 사용자가 직접 하며, 교체 여부를 `docs/progress.md`에 기록함.
-7. 규칙 수정 완료 후 이 문서는 `docs/archive/`로 이동함.
+7. 규칙 수정 완료 후 이 문서는 `docs/archive/`로 이동하고, `docs/progress.md` 등 이 문서를 가리키는 상대 링크도 함께 갱신함.
+
+## 8. 검토 결과 (Gemini 4 Carbon `High`, 2026-12-09)
+
+- **종합 판정**: 조건부 승인, 반려 0건. 아래 Q1~Q7 판정과 필수 수정 6건을 반영해 규칙·스킬을 수정함.
+
+### 8.1 Q1~Q7 판정
+
+| 질문 | 판정 | 규칙 반영 내용 |
+| :---: | :--- | :--- |
+| Q1 | 등록이 아니라 **착수 차단** | 원격 `docs/handoff.md` 활성 Run의 허용 파일과 겹치면 클라우드 직접 요청 스레드는 수정하지 않고 중단·보고함. 예외: 원격 `collab/<run_id>` 브랜치가 push된 그 Run의 Step을 수행할 때. 로컬 활성 Run·미push 커밋이 있는 파일과 겹치는 스레드는 로컬 `main` push가 먼저임 |
+| Q2 | **제한적 인정** | §2.1-4·§2.1-5 일반 직접 요청은 구현 스레드 대화를 공유하지 않고 PR diff·명세만 받는 별도 신규 Opus `High` 리뷰 스레드를 독립 리뷰로 인정함(같은 스레드 셀프 리뷰 불인정). 다중 모델 Run 통합 리뷰와 금전/원장 수식·인증/탈퇴/RLS의 설계+구현 동시 변경은 교차 모델(Gemini 4 Carbon / GPT Codex) 리뷰 유지·권장 |
+| Q3 | **필수로 격상** | 돈·원장·포인트 수식, `sql/**`·RLS·`SECURITY DEFINER` RPC 변경 PR은 별도 Opus 리뷰 스레드(또는 로컬 DB 게이트 리뷰) 필수. 단순 표시 문구 수정은 제외 |
+| Q4 | **메타데이터 읽기만 허용** | `list_tables`·`get_advisors`·로그 조회 등만 허용. `apply_migration`·`deploy_edge_function`·시크릿/브랜치 변경 도구 전면 금지. `execute_sql`은 사용자가 명시한 진단 요청일 때 PII 제외 단일 읽기 `SELECT`만, DDL/DML 절대 금지 |
+| Q5 | 조건부 | `src-tauri/**` 미변경 PR은 생략. 변경 PR은 클라우드에서 `cargo check`·`cargo test`를 시도하고 Linux 시스템 헤더 부족으로 실패하면 `skipped` 기록. `#[cfg(windows)]`·`windows-registry` 검증을 위해 병합·배포 전 사용자 Windows PC 통과 필수 |
+| Q6 | **허용(명령 고정)** | `rm -rf .claude/skills && mkdir -p .claude/skills && cp -R .agents/skills/. .claude/skills/ && diff -qr .agents/skills .claude/skills` (출력 0줄 확인). `cp -r` 중첩 폴더(`.claude/skills/skills`) 방지 |
+| Q7 | 적절 | 11줄 보완안으로 확정(§8.3) |
+
+### 8.2 필수 수정 6건과 반영 위치
+
+| # | 수정 내용 | 반영 위치 |
+| :---: | :--- | :--- |
+| 1 | 병렬 클라우드 PR 간 `docs/progress.md`·`changelog.md` 상단 충돌은 나중에 병합되는 PR이 base를 병합해 해결함. 로컬 미push `main`은 클라우드에서 보이지 않음 | `collaboration.md` §5, `chronoledger-docs-closeout` §1 |
+| 2 | PR 리뷰 상세 결과의 단일 정본은 GitHub PR 코멘트. `docs/progress.md`에는 `(PR #N, 리뷰: ...)`만 병기 | `collaboration.md` §5, `chronoledger-reviewer`, `chronoledger-docs-closeout` §1 |
+| 3 | Sonnet 중단·push 후 재배정 요청에 인계 4요소(완료·남은 작업·결정/가정·검증 상태) 필수 | `collaboration.md` §1·§5, `chronoledger-maker`, `handoff` §3 |
+| 4 | 클라우드 `next build`는 더미 공개 변수와 `PUBLIC_CATALOG_ALLOW_EMPTY=1`(클라우드·CI 한정, 운영·릴리스 빌드 금지) | `collaboration.md` §5 |
+| 5 | Docker 판정은 환경 기준 분기: 클라우드 Linux 컨테이너(Docker Desktop 미설치) = Docker 없음(`LOCAL_DB_DEFERRED`), 로컬 데스크톱 PC에서 Server 미응답 = 즉시 중단 후 Docker Desktop 실행 요청. `sql/**` 변경 클라우드 PR은 로컬 2경로·`TESTS.sql` 통과 전 `main` 병합 금지 | `chronoledger-sql-migration` §4, `handoff` §2, `collaboration.md` §5 |
+| 6 | 주간 문서 감사는 로컬 우선, 클라우드 실행 시 미push 유실 방지를 위해 PR 제출. 이 문서를 `docs/archive/`로 옮길 때 `docs/progress.md`의 상대 링크도 함께 갱신 | `chronoledger-weekly-doc-audit`, §7.2-7 |
+
+### 8.3 확정 P5 프로젝트 지침 (11줄, 저장소 밖 — 사용자가 프로젝트 설정에 직접 붙여 넣음)
+
+```text
+# ChronoLedger — Claude 프로젝트 스레드 지침
+- 기준: 저장소 CLAUDE.md와 .agents/rules/*.md. 이 지침과 다르면 저장소 규칙을 따름.
+- 답·문서·도구 산출 문구는 한국어 개조식(~함, ~임). ~습니다·~입니다 금지.
+- 직접 요청 스레드: 첫 줄 "역할 확인: <모델 (레벨)> — 범위 안|밖 (<근거>)". 큐(docs/handoff.md) 비등록(활성 Run 허용 파일과 겹치면 중단·보고), 완료 시 docs/progress.md 한 줄(PR 번호 병기).
+- Opus 조건(돈·원장·포인트·RLS/SQL/RPC, 비동기 동시성·브라우저 라이프사이클, 3+모듈 재구성·설계 결정, 통합 리뷰): 코디네이터가 Opus 스레드로 배정. Sonnet이 도중 발견 시 브랜치 커밋·push 후 인계 요약(완료·남은 작업·가정·검증)과 함께 코디네이터에 Opus 재배정 요청.
+- 설계 결정+구현 동시 요청은 설계 결정 커밋과 구현 커밋을 분리함(§2.1-5).
+- PR 독립 리뷰 필수: ① 범위 밖 강행 ② 설계+구현 동시 ③ 돈·원장·포인트 수식 및 sql/·RLS·RPC 변경 PR은 코디네이터가 새 컨텍스트의 별도 Opus 리뷰 스레드를 배정하고 GitHub PR 코멘트에 결과를 남김.
+- 다중 모델 Run(Gemini·Codex·Copilot 1 Step 이상 참여)만 docs/handoff.md 큐 사용.
+- 클라우드 검증: tsc --noEmit, npm run lint, npx vitest run, 더미 공개 변수 + PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build(클라우드·CI 한정).
+- 클라우드 금지: release.bat 배포, 운영 DB·Edge Function 적용, Supabase MCP 상태 변경(apply_migration·deploy_edge_function·쓰기 execute_sql 전면 금지), 로컬 Supabase(→ LOCAL_DB_DEFERRED 표기, 로컬 통과 전 main 병합 금지), Windows Tauri 실기기/cfg(windows) 최종 검증.
+- main 반영 배포 대상 변경은 PR 보고에 "🚀 배포 필요(웹·데스크톱)"와 바뀐 영역만 고지.
+```
