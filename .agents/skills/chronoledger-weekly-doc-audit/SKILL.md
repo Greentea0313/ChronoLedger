@@ -1,6 +1,6 @@
 ---
 name: chronoledger-weekly-doc-audit
-description: Audit the integrity of ChronoLedger documents updated during the last 7 days (cross-doc consistency, archive rules, Git SHA validity, SQL doc sync, broken markdown links, and Korean itemized style), move overdue records into docs/archive, commit, and leave a user notice in docs/handoff.md. Use weekly or whenever auditing recent documentation changes.
+description: Audit the integrity of ChronoLedger documents updated during the last 7 days (cross-doc consistency, archive rules, Git SHA validity, SQL doc sync, broken markdown links, and Korean itemized style), list merged worktrees and branches as cleanup candidates, move overdue records into docs/archive, commit, and leave a user notice in docs/handoff.md. Use weekly or whenever auditing recent documentation changes.
 ---
 
 # ChronoLedger Weekly Document Integrity Audit
@@ -10,13 +10,13 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
 ## When to use
 
 - When the user asks to audit documentation updated in the past week, or from a weekly scheduled task.
-  - Prefer a **local** scheduled task on the PC that holds the run worktrees (for example a scheduled task in the Claude desktop app). A cloud run (Claude Code `/schedule`) sees only the pushed repository: skip the worktree check there and say so in the report. Unpushed cloud commits are lost, so a cloud run pushes a `claude/*` branch and opens a PR with the audit commit instead of leaving it local (`.agents/rules/collaboration.md` §5).
+  - Prefer a **local** scheduled task on the PC that holds the run worktrees (for example a scheduled task in the Claude desktop app). A cloud run (Claude Code `/schedule`) sees only the pushed repository: skip the worktree and local-branch checks there (remote branches are still checked) and say so in the report. Unpushed cloud commits are lost, so a cloud run pushes a `claude/*` branch and opens a PR with the audit commit instead of leaving it local (`.agents/rules/collaboration.md` §5).
 - Do **not** modify `src/**` or `sql/**` (migrations, `SCHEMA.sql`, tests) during this audit.
 
 ## Workflow
 
 1. **Sync and collect the 7-day change scope**:
-   - Run `git fetch origin` first, so branches and SHAs pushed from other PCs are visible. Do not pull, reset or switch branches; if the local branch is behind or ahead of its remote, note it in the report.
+   - Run `git fetch --prune origin` first, so branches and SHAs pushed from other PCs are visible and remote branches already deleted on `origin` drop out of the branch check. Do not pull, reset or switch branches; if the local branch is behind or ahead of its remote, note it in the report.
    - Run `git log --since="7 days ago" --name-only --pretty=format:"%h %ad %s" --date=short -- docs/ sql/ artifacts/ .agents/`.
    - Add uncommitted changes from `git status --short -- docs/ sql/ artifacts/ .agents/` and mark them as uncommitted in the report.
    - Deduplicate the file list. If nothing changed in the last 7 days and nothing is uncommitted, report `"최근 7일간 갱신된 문서 없음"` and stop.
@@ -31,9 +31,14 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
      - Flag fully completed `R` items in `docs/to-do.md` (with no open children) that are ready for `docs/archive/to-do-archive.md`.
      - **Finished spec documents (R140, outside the 7-day scope)**: list every R/T spec or design document directly under `docs/` (`r*-spec.md`, `r*-design.md`, `t*-spec.md`) and judge each against `docs/to-do.md` / `docs/archive/to-do-archive.md` with the `chronoledger-docs-closeout` §2 rule (every covered R item `[x]` or open only for optional follow-ups; no user wait, open question, active Run or `📐 SPEC_NEEDED` row). Those that qualify are archive candidates for `docs/archive/specs/`. List review/research documents (`*-review.md`, `*-research.md`, `competitive-analysis-*.md`) whose topic looks finished as `확인 필요` only.
      - Flag `sql/migrations/*.sql` files that have been applied to production for 7+ days without pending local/production checks (`⚠️ LOCAL_DB_DEFERRED` etc.) as candidates to move to `sql/archive/` (along with their `sql/README.md` Table B rows to `sql/archive/README.md`).
-   - **Git SHA & worktree reality check**:
+   - **Git SHA, worktree & branch reality check**:
      - Verify cited commit SHAs in the 7-day doc diff exist (`git cat-file -t <sha>`). If a SHA is missing, check whether the doc says its branch was not pushed (`원격 미push`, `push 안 함`); report that case as "다른 PC에만 있음(push 필요)", not as a broken SHA.
-     - List any merged Run worktrees still present in `git worktree list` as cleanup candidates (local runs only).
+     - **Merged worktree & branch cleanup candidates (report only)**: list what is already merged into `origin/main` and could be removed.
+       - Worktrees (local runs only): Run worktrees in `git worktree list` whose branch is merged.
+       - Branches: local (`git branch --merged origin/main`, local runs only) and remote (`git branch -r --merged origin/main`), including `collab/<run_id>`, `claude/*` and other topic branches.
+       - Exclude `main`, `release`, the branch checked out in any worktree that is not itself a candidate, every branch or worktree of a Run still listed as active in `docs/handoff.md` (even when merged, for example while a user step is open), any branch with an open PR, and every unmerged branch. A branch whose PR GitHub shows as merged but that `--merged` does not list (squash or rebase merge) is `확인 필요`, not a candidate.
+       - For each candidate report the name, local or remote, the merge evidence (`git merge-base --is-ancestor <branch> origin/main`) and its last commit date.
+       - Never delete during the audit. Remove a worktree or branch (`git worktree remove`, `git branch -d`, `git push origin --delete`) only after the user confirms the exact list in the conversation; unattended runs never delete (`chronoledger-orchestrator` step 9).
    - **SQL doc sync (when `sql/` changed in the last 7 days)**:
      - Cross-check new/updated `sql/migrations/*.sql` against `sql/SCHEMA.sql`, `sql/README.md` Table B (check query + ordering notes), and `sql/tests/TESTS.sql`.
      - Count `|` in each changed Table B row: it must equal the column count + 1. A `|` inside a check query (for example a regex alternation) splits the cell (`docs/known-pitfalls.md` #41).
@@ -49,10 +54,10 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
    - Move the archive candidates found in step 2 following `chronoledger-docs-closeout` §2: extra finished Run records from `docs/handoff.md` to the top of `docs/archive/handoff-archive.md`, entries older than about two weeks from `docs/progress.md` / `docs/changelog.md` to their archive files, and finished `R` items with no open child from `docs/to-do.md` to `docs/archive/to-do-archive.md`. Cut and paste only; never reword, merge or drop text.
    - Move qualifying finished spec documents with `git mv` to `docs/archive/specs/` and fix their links as `chronoledger-docs-closeout` §2 describes (links inside the moved file, inbound links in `docs/**/*.md`, `.agents/**`, `CLAUDE.md`; never `artifacts/**`, `sql/**`, `src/**`, `scripts/**`). Then re-run the markdown link check on the moved files and every file whose links changed, and list each move in the report.
    - Skip the moves (report them as candidates instead) when any of `docs/handoff.md`, `docs/progress.md`, `docs/changelog.md`, `docs/to-do.md`, `docs/archive/*` or a spec document to be moved (or a file whose links would change) already has uncommitted changes, because another session or the user may be editing them.
-   - Every other finding (inconsistency, broken link, style, SHA, worktree, SQL sync) stays report-only; fixing those needs judgment and is done only when the user asks.
+   - Every other finding (inconsistency, broken link, style, SHA, worktree, branch, SQL sync) stays report-only; fixing those needs judgment and is done only when the user asks.
 
 4. **Write the report and the user notice, then commit**:
-   - Write the report to `docs/doc-audit-report.md` (overwrite the previous one) in Korean itemized style (`~함`, `~임`): 대상 기간, 갱신 파일 수(미커밋 포함 여부), 원격 동기화 상태, 통과 항목, 경고·불일치 항목(파일·라인·근거), 이관한 항목, 확인 필요 항목.
+   - Write the report to `docs/doc-audit-report.md` (overwrite the previous one) in Korean itemized style (`~함`, `~임`): 대상 기간, 갱신 파일 수(미커밋 포함 여부), 원격 동기화 상태, 통과 항목, 경고·불일치 항목(파일·라인·근거), 이관한 항목, 정리 후보(worktree·브랜치), 확인 필요 항목.
    - Unattended runs add one line under `### 📣 사용자 알림 대기` near the top of `docs/handoff.md`: date, `주간 문서 감사`, what was moved, how many items need the user's check, a link to `doc-audit-report.md`, and `push 필요` for a local run (a local audit never pushes) or the PR link for a cloud run (it pushes a `claude/*` branch and opens a PR, see above). Replace the `현재 알림 없음` line if it is there; keep any other pending notice.
    - Verify with `git diff --check`, then commit only the files this audit touched (`git commit --only <files>`), with a message such as `docs(audit): weekly doc audit YYYY-MM-DD and archive moves`. Do not push from a local run; the user decides when to push (cloud runs open a PR as above).
    - When the user ran the audit in a conversation, report the result in the reply and skip the notice line, since the user has already been told. Scheduled or unattended runs always write it.
