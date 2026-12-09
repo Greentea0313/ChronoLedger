@@ -305,7 +305,8 @@ export function ExpenseModal({
           setPaymentPlatform("GOOGLE_PLAY")
         }
       } else {
-        setPaymentDate(plannedExpense?.target_date || initialDate || getKstToday())
+        // 예정 지출 결제는 예정일(버전 패스 시작일 등)이 아닌 오늘(KST)을 기본 결제일로 사용함.
+        setPaymentDate(plannedExpense ? getKstToday() : initialDate || getKstToday())
         setTitle(plannedExpense?.title ?? "")
         const origStr = plannedExpense ? String(plannedExpense.original_price) : ""
         setOriginalPrice(origStr)
