@@ -260,13 +260,13 @@ export default function AdminStatsPage() {
                                 <p className="text-xs font-medium text-content-secondary">{period.label}</p>
                                 <p className="text-2xl font-bold text-content">총 {total}명</p>
                                 <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface">
-                                  <div className="h-full bg-info transition-all" style={{ width: `${guestWidth}%` }} />
+                                  <div className="h-full bg-warning transition-all" style={{ width: `${guestWidth}%` }} />
                                   <div className="h-full bg-primary transition-all" style={{ width: `${memberWidth}%` }} />
                                 </div>
-                                <p className="text-xs text-content-secondary">
+                                <p className="text-xs text-warning">
                                   게스트 {period.guests}명 ({formatSharePercent(period.guests, total)})
                                 </p>
-                                <p className="text-xs text-content-secondary">
+                                <p className="text-xs text-primary">
                                   로그인 {period.members}명 ({formatSharePercent(period.members, total)})
                                 </p>
                               </div>
@@ -285,7 +285,7 @@ export default function AdminStatsPage() {
                                 <p className="text-xs text-content-secondary">{CLIENT_PLATFORM_LABELS[item.platform]}</p>
                                 <div className="mt-1 flex items-baseline gap-2">
                                   <span className="text-xl font-bold text-content">{item.active_guests_30d}명</span>
-                                  <span className="text-xs font-medium text-primary">
+                                  <span className="text-xs font-medium text-warning">
                                     {formatSharePercent(item.active_guests_30d, guestStats.mau)}
                                   </span>
                                 </div>
