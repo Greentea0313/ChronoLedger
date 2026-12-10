@@ -195,6 +195,7 @@
 --                                  101개 배열·비배열 22023·플랫폼 23514, KST 일자 업서트 합산·원소당/일일 상한, 관리자·SIM-BOT 저장 0건,
 --                                  opt-out 즉시 삭제(D9-A)·FOR SHARE 경합 직렬화·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
 --                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
+--   R147-01 DB fixture / admin      OTHER 일정 등록·연결 PLANNED 지출 날짜 동기화·OTHER 복각과 미정의 종류 거부·OTHER 요청 승인 반영.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -757,6 +758,37 @@ DO $$ BEGIN
 END $$;
 \echo PASS: BROADCAST schedule change synchronizes linked planned expense dates
 
+-- R147 OTHER schedule kind: insert, PLANNED expense date sync, PICKUP-only fields rejected.
+INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+VALUES (:'test_game_id'::uuid,'R147 other collab','OTHER',CURRENT_DATE,CURRENT_DATE + 1)
+RETURNING id AS r147_other_schedule_id \gset
+INSERT INTO public.expenses(user_id,game_id,schedule_id,title,category,target_date,start_date,end_date)
+VALUES (:'test_user_id'::uuid, :'test_game_id'::uuid, :'r147_other_schedule_id'::uuid,
+        'R147 other expense','게임',CURRENT_DATE + 1,CURRENT_DATE,CURRENT_DATE + 1)
+RETURNING id AS r147_other_expense_id \gset
+SELECT set_config('chronoledger.r147_other_expense_id', :'r147_other_expense_id', true);
+UPDATE public.game_schedules SET start_date=start_date + 2,end_date=end_date + 3 WHERE id=:'r147_other_schedule_id'::uuid;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM public.expenses e JOIN public.game_schedules s ON s.id=e.schedule_id
+  WHERE e.id=current_setting('chronoledger.r147_other_expense_id')::uuid AND e.status='PLANNED'
+    AND e.start_date=s.start_date AND e.end_date=s.end_date AND e.target_date=s.end_date) THEN
+  RAISE EXCEPTION 'FAIL: OTHER date change did not synchronize planned expense';
+ END IF;
+ BEGIN
+  INSERT INTO public.game_schedules(game_id,title,schedule_type,is_rerun,start_date,end_date)
+  VALUES (current_setting('chronoledger.test_game_id')::uuid,'R147 invalid rerun','OTHER',true,CURRENT_DATE,CURRENT_DATE);
+  RAISE EXCEPTION 'FAIL: OTHER rerun was accepted';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  INSERT INTO public.game_schedules(game_id,title,schedule_type,start_date,end_date)
+  VALUES (current_setting('chronoledger.test_game_id')::uuid,'R147 invalid kind','ETC',CURRENT_DATE,CURRENT_DATE);
+  RAISE EXCEPTION 'FAIL: unknown schedule kind was accepted';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $$;
+\echo PASS: R147 OTHER schedule inserts and syncs planned expenses; OTHER rerun and unknown kinds are rejected
+
 -- SCH-02: 일정 날짜 변경 시 CONFIRMED/CANCELLED 지출은 보존되고 PLANNED만 동기화된다.
 INSERT INTO public.expenses (
     user_id, game_id, schedule_id, title, category, status, target_date,
@@ -972,6 +1004,18 @@ VALUES (
     'rollback test'
 )
 RETURNING id AS schedule_add_request_id \gset
+
+INSERT INTO public.schedule_requests (
+    user_id, game_id, title, schedule_type, start_date, end_date, memo
+)
+VALUES (
+    auth.uid(), :'test_game_id'::uuid,
+    'R147 other request', 'OTHER',
+    (now() AT TIME ZONE 'Asia/Seoul')::date + 40,
+    (now() AT TIME ZONE 'Asia/Seoul')::date + 41,
+    'rollback test'
+)
+RETURNING id AS r147_other_request_id \gset
 
 INSERT INTO public.schedule_requests (
     user_id, game_id, target_schedule_id, title, schedule_type,
@@ -1266,9 +1310,11 @@ SELECT public.reject_game_request(
 );
 SELECT public.approve_schedule_request(:'schedule_add_request_id'::uuid);
 SELECT public.approve_schedule_request(:'schedule_edit_request_id'::uuid);
+SELECT public.approve_schedule_request(:'r147_other_request_id'::uuid);
 DO $$ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.game_schedules WHERE title='Chrono test schedule addition' AND schedule_type='BROADCAST' AND is_rerun=false) THEN RAISE EXCEPTION 'FAIL: approved BROADCAST schedule fields were not copied'; END IF;
  IF NOT EXISTS (SELECT 1 FROM public.game_schedules WHERE id=current_setting('chronoledger.test_schedule_id')::uuid AND schedule_type='PICKUP' AND is_rerun=true) THEN RAISE EXCEPTION 'FAIL: approved PICKUP rerun fields were not copied'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.game_schedules WHERE title='R147 other request' AND schedule_type='OTHER' AND is_rerun=false) THEN RAISE EXCEPTION 'FAIL: approved R147 OTHER schedule was not copied'; END IF;
 END $$;
 SELECT public.reject_schedule_request(
     :'schedule_reject_request_id'::uuid,
