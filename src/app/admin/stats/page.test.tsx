@@ -122,7 +122,7 @@ describe("AdminStatsPage (134-9)", () => {
     expect(screen.getByText("구독 25명 (62.5%)")).toBeInTheDocument()
     expect(screen.getByText("캐릭터 등록 15명")).toBeInTheDocument()
     expect(
-      screen.getByText(/제외 계정: 관리자 1명 · 시뮬레이션 봇 2명 · 탈퇴 대기 1명/),
+      screen.getByText(/제외 계정: 관리자 1명 · 시뮬레이션 봇 2명 · 탈퇴 처리 1명/),
     ).toBeInTheDocument()
     expect(screen.getByText("웹 브라우저")).toBeInTheDocument()
     expect(screen.getByText("28명")).toBeInTheDocument()
