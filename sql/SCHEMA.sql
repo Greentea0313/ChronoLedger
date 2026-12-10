@@ -5463,14 +5463,20 @@ DECLARE
     v_c INTEGER;
     v_d BIGINT;
     v_saved INTEGER := 0;
+    v_skip BOOLEAN;
 BEGIN
     IF v_user_id IS NULL OR public.account_deletion_is_pending(v_user_id) THEN
         RAISE EXCEPTION '인증된 활성 사용자만 사용 통계를 기록할 수 있습니다.' USING ERRCODE = '42501';
     END IF;
 
     -- Opted-out users, admins and simulation bots: store nothing, not an error (CREV-007).
-    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = v_user_id AND (u.role = 'admin' OR u.usage_analytics_opt_out))
+    -- FOR SHARE serializes with set_usage_analytics_opt_out's row update, so a batch racing an opt-out
+    -- either finishes before the opt-out deletes its rows or sees the new flag (D9-A, PR 15 review P3-1).
+    SELECT coalesce(u.role = 'admin' OR u.usage_analytics_opt_out, false) INTO v_skip
+    FROM public.users u WHERE u.id = v_user_id
+    FOR SHARE;
+    IF coalesce(v_skip, false)
+       OR coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
        OR EXISTS (SELECT 1 FROM auth.users au WHERE au.id = v_user_id
                   AND lower(btrim(coalesce(au.raw_app_meta_data ->> 'is_simulation_bot', ''))) = 'true') THEN
         RETURN 0;

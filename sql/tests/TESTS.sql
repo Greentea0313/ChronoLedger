@@ -193,7 +193,7 @@
 --   R142-01 DB fixture / service_role  Storage DELETE 제거·22개 테이블 정리(R146 user_usage_daily 포함)·권한·웹훅 설정 유효성·cron·남은 객체 차단·클레임/재시도/최대 시도·중복 요청 보존·Storage 빈 행 영구 삭제.
 --   R146-01 DB fixture / A·admin·bot·anon  사용 통계 2개 테이블 RLS·전 역할 직접 접근 차단·RPC 권한, 허용 목록·형식·유형↔접두사 행렬·비정수/비객체·0값·1초 미만 체류 건너뜀,
 --                                  101개 배열·비배열 22023·플랫폼 23514, KST 일자 업서트 합산·원소당/일일 상한, 관리자·SIM-BOT 저장 0건,
---                                  opt-out 즉시 삭제(D9-A)·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
+--                                  opt-out 즉시 삭제(D9-A)·FOR SHARE 경합 직렬화·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
 --                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
@@ -8505,6 +8505,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_prevent_users_usage_opt_out_direct_change'
                    AND tgrelid = 'public.users'::regclass AND NOT tgisinternal) THEN
         RAISE EXCEPTION 'FAIL: R146 opt-out direct-change guard trigger is missing';
+    END IF;
+    IF position('FOR SHARE' IN upper(pg_get_functiondef('public.record_usage_events(character varying,jsonb)'::regprocedure))) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 record_usage_events must read the opt-out flag under FOR SHARE (opt-out race)';
     END IF;
     IF (SELECT count(*) FROM public.usage_event_keys WHERE target_key LIKE 'screen:%' AND target_key NOT LIKE 'screen:r146t%') < 5
        OR NOT EXISTS (SELECT 1 FROM public.usage_event_keys WHERE target_key = 'btn:expense.confirm_payment' AND is_active) THEN
