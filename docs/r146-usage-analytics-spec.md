@@ -1,8 +1,8 @@
 # R146 사용자 행동(화면·탭·버튼) 사용 통계 수집 명세
 
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). Chief Architect(`Gemini 4 Carbon`) Fallback 1로 명세·설계 결정·인수 기준만 담음. `src/**`·`sql/**` 구현과 운영 DB 적용은 하지 않음(설계 결정 커밋, `collaboration.md` §2.1-5).
-> 상태: **초안 — 사용자 결정 대기**. §3 열린 결정(D1~D8)을 사용자가 확정해야 구현 Run을 등록할 수 있음. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
-> 계기: 사용자가 「`log_performance` 같은 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
+> 상태: **초안 — 사용자 결정 대기**. D0 확정(2026-12-10), §3 열린 결정(D1~D8)을 사용자가 확정해야 구현 Run을 등록할 수 있음. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
+> 계기: 사용자가 「별도 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
 > 참고: [`r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
 
 ## 0. 범위와 ID
@@ -18,7 +18,7 @@
 
 ## 1. 현재 상태 조사 결과 (2026-12-10, `main` `0b44221`)
 
-- **`log_performance` 테이블은 저장소에 없음**: `sql/SCHEMA.sql`·`sql/migrations/**`·`src/**`·`docs/**` 전체에서 `log_performance`·`performance_log`·Web Vitals 수집 코드 0건. 운영 DB에만 수동으로 만든 테이블이 있다면 이 명세 확정 전에 사용자가 이름·열 구조를 알려 줘야 함(§3 D0).
+- **기존 행동 수집 테이블 없음**: 사용자 행동·성능 로그 테이블과 Web Vitals 수집 코드는 저장소에 0건. 요청 시 말한 `log_performance`는 예시로 든 이름일 뿐 실존 테이블이 아님(사용자 확인, 2026-12-10, D0).
 - **가장 가까운 기존 패턴 3종**:
   - `user_client_platforms`(R135): 이벤트 로그 대신 `PRIMARY KEY (user_id, client_platform)` 요약 행 업서트, Zero-PII(열거형 코드만), 테이블 직접 접근 전면 `REVOKE`, `SECURITY DEFINER` 쓰기 RPC 단일 진입점, 탈퇴 대기 차단 4박자(RESTRICTIVE 정책·차단 트리거·RPC 내부 검사·purge 목록).
   - `guest_client_visits`(R139): 게스트는 무작위 UUID를 해시(`sha256('chronoledger-guest-v1:'||token)`)로만 저장, IP는 일자별 해시 레이트리밋에만 쓰고 당일 폐기, 봇 UA 차단, 전역 일일 상한, `pg_cron` 90일 보존 정리.
@@ -39,7 +39,7 @@
 
 | # | 질문 | 선택지 | 권고 | 근거 |
 | :-: | :--- | :--- | :--- | :--- |
-| D0 | 운영 DB에 `log_performance`가 실제로 있는지 | ① 없음(이 명세대로 신설) ② 있음(구조를 알려 주면 맞춰 확장) | ① 전제로 작성 | 저장소 전체에서 0건 |
+| D0 | 기존 테이블 확장 여부 | **확정(2026-12-10): 기존 테이블 없음, 신규 테이블로 설계** | — | `log_performance`는 사용자가 예시로 든 이름임 |
 | D1 | 저장 단위 | **A. 일별 집계 업서트**(사용자·일자·키당 1행) / B. 원시 이벤트 로그(클릭 1회 = 1행, 순서·시각 보존) / C. A + 최근 7일 원시 로그 병행 | **A** | B는 퍼널·순서 분석이 되지만 행이 사용자·일당 수백 개로 늘고 스팸 방어·보존 정리 부담이 큼. 요청 목적(자주 누르는 버튼·오래 머무는 화면·자주 쓰는 탭)은 A로 모두 답할 수 있음. 퍼널이 필요해지면 C로 확장 가능함 |
 | D2 | 사용자 식별 수준 | **A. `user_id` 그대로 저장 + 90일 후 익명 전역 롤업** / B. 처음부터 사용자 식별 없이 전역 카운트만 / C. 사용자별 가명 해시 | **A** | 「몇 명이 썼는지(고유 사용자 수)」를 정확히 세려면 사용자 단위 키가 필요함. B는 1명이 100번 누른 것과 100명이 1번씩 누른 것을 구별 못 함. C는 탈퇴 시 삭제 대상을 찾기 어렵고 해시 솔트 관리 부담만 늘어 실익이 적음(어차피 `SECURITY DEFINER`로만 접근) |
 | D3 | 게스트(비로그인 `/dashboard` 열람) 포함 여부 | **A. 1차 제외** / B. 전역 집계에만 익명 포함(R139 게스트 토큰·레이트리밋 재사용) | **A** | 익명 쓰기 RPC는 남용 방어(IP 해시 레이트리밋·전역 상한)가 별도로 필요해 범위가 커짐. 게스트 화면은 읽기 전용이라 버튼 데이터 가치도 낮음. 필요 시 후속 R로 분리 |
@@ -198,7 +198,7 @@ CREATE TABLE public.usage_daily_global (
 
 | Step | 담당(권고) | 작업 | 검증 |
 | :-: | :--- | :--- | :--- |
-| 0 | 사용자 | §3 D0~D8 결정, 고지 문구 확인 | — |
+| 0 | 사용자 | §3 D1~D8 결정, 고지 문구 확인 | — |
 | 1 | `Gemini 4 Carbon (High)` *(Fallback: Claude Opus)* | 이 명세 검토·결정 반영본 확정(인수 기준 보강) | 명세 PR 코멘트 또는 커밋 |
 | 2 | Claude Opus (High) 또는 GPT Codex | `R146-A`·`R146-C` SQL: 마이그레이션·`SCHEMA.sql`·`sql/README.md`·`TESTS.sql`·`database.types.ts` | 🐳 로컬 DB 2경로·2회 실행, `TESTS.sql` PASS (클라우드는 `⚠️ LOCAL_DB_DEFERRED`) |
 | 3 | Claude Sonnet (Medium) 또는 Gemini 4 Hydrogen | `R146-B` 수집기·`data-track` 부착·`R146-D` 토글·고지 | `tsc`·lint·Vitest(수집기 단위·레이아웃·토글), 더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` |
