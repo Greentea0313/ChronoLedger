@@ -163,7 +163,7 @@ export default function AdminStatsPage() {
                     <p className="mt-1 text-xl font-bold text-content">{stats.summary.new_users_30d}명</p>
                   </div>
                   <div className="col-span-2 rounded-lg border border-line bg-surface-2 p-3 sm:col-span-1">
-                    <p className="text-xs text-content-secondary">탈퇴 대기</p>
+                    <p className="text-xs text-content-secondary">탈퇴 처리</p>
                     <p className="mt-1 text-xl font-bold text-warning">{stats.summary.pending_deletions}명</p>
                   </div>
                 </div>
@@ -504,7 +504,7 @@ export default function AdminStatsPage() {
 
           <p className="text-xs leading-relaxed text-content-secondary">
             순수 일반 유저 기준 집계임 (제외 계정: 관리자 {stats.summary.excluded_admins}명 · 시뮬레이션 봇{" "}
-            {stats.summary.excluded_bots}명 · 탈퇴 대기 {stats.summary.pending_deletions}명). 비로그인 게스트 열람 및 개인
+            {stats.summary.excluded_bots}명 · 탈퇴 처리 {stats.summary.pending_deletions}명). 비로그인 게스트 열람 및 개인
             식별정보·과금 금액은 포함하지 않음.
           </p>
         </>
