@@ -26,13 +26,13 @@ describe("PrivacyPage (R146, 146-15)", () => {
     }
   })
 
-  it("수집 항목 6종·위탁 업체 3곳·문의처 문구를 승인된 본문 그대로 보인다", () => {
+  it("수집 항목 6종·위탁 업체 4곳·문의처 문구를 승인된 본문 그대로 보인다", () => {
     render(<PrivacyPage />)
 
     for (const name of ["계정 정보", "가계부 데이터", "알림 정보", "접속 수단 기록", "게스트 방문 기록", "사용 통계"]) {
       expect(screen.getByRole("rowheader", { name })).toBeInTheDocument()
     }
-    for (const name of ["Supabase", "Cloudflare", "Google"]) {
+    for (const name of ["Supabase", "Cloudflare", "Google", "브라우저 제조사의 푸시 서비스"]) {
       expect(screen.getByRole("rowheader", { name })).toBeInTheDocument()
     }
     expect(screen.getByText("문의처: 로그인 후 게임 화면의 「+ 추가 요청」 > 요청 종류 「기타 건의」")).toBeInTheDocument()

@@ -4,7 +4,7 @@ import { getSiteUrl } from "@/lib/public-catalog"
 
 // R146 (D6-B): 비로그인으로 열리는 정적 개인정보 안내 페이지. 본문은 사용자가 승인한 문구 그대로이며 서버 데이터를 읽지 않음.
 const TITLE = "개인정보 안내"
-const DESCRIPTION = "ChronoLedger(크로노레저)가 어떤 정보를 왜 모으고, 얼마나 오래 보관하며, 어떻게 지울 수 있는지 안내합니다."
+const DESCRIPTION = "가챠노트가 어떤 정보를 왜 모으고, 얼마나 오래 보관하며, 어떻게 지울 수 있는지 안내합니다."
 
 export function generateMetadata(): Metadata {
   const site = getSiteUrl()
@@ -43,6 +43,7 @@ const PROCESSORS: ReadonlyArray<readonly [string, string]> = [
   ["Supabase", "로그인 인증, 데이터베이스, 이미지 저장소"],
   ["Cloudflare", "웹 사이트 호스팅과 전송"],
   ["Google", "Google 계정으로 로그인하는 경우의 인증"],
+  ["브라우저 제조사의 푸시 서비스", "알림을 켠 경우 푸시 알림 전달(사용하는 브라우저에 따라 제조사가 다름)"],
 ]
 
 function DataTable({ head, rows }: { head: readonly [string, string]; rows: ReadonlyArray<readonly [string, string]> }) {
@@ -85,7 +86,7 @@ export default function PrivacyPage() {
             입력한 금액·메모·게임 정보는 사용 통계에 포함되지 않습니다. 사용 통계에는 IP 주소와 기기 고유 식별정보도 담지 않습니다.
           </p>
           <p className="text-sm leading-relaxed text-content-secondary">
-            게스트 방문 기록의 중복 가입 방지를 위해 IP 주소로 만든 하루 단위 해시를 임시로 쓰며, 이 값은 그날이 지나면 삭제됩니다.
+            같은 IP 주소에서 하루에 새로 등록되는 게스트 방문 수를 제한하기 위해 IP 주소로 만든 하루 단위 해시를 임시로 쓰며, 이 값은 그날이 지나면 삭제됩니다.
           </p>
         </section>
 
