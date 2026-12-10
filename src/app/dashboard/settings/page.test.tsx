@@ -143,6 +143,21 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("제출한 요청 내역이 없습니다.")).toBeTruthy()
   })
 
+  it("shows the privacy notice link for admin users, who do not see the usage analytics card", async () => {
+    useAuth.mockReturnValue({
+      user: { id: "admin-1", email: "admin@example.com", app_metadata: { role: "admin" } },
+      role: "admin",
+      nickname: "관리자",
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+      beginAccountDeletionTracking: mockBeginAccountDeletionTracking,
+    })
+    render(<SettingsPage />)
+
+    expect(screen.queryByText("사용 통계 수집")).toBeNull()
+    const link = screen.getByRole("link", { name: "개인정보 안내 보기" })
+    expect(link.getAttribute("href")).toBe("/privacy")
+  })
+
   it("handles account deletion submission successfully", async () => {
     requestAccountDeletion.mockResolvedValueOnce("test-status-token")
 

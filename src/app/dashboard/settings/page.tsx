@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
+import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -196,6 +197,12 @@ export default function SettingsPage() {
           {user?.id && <DataExportCard userId={user.id} />}
 
           {user?.id && !isAdmin && <UsageAnalyticsCard userId={user.id} />}
+
+          <p className="text-sm text-content-secondary">
+            <Link href="/privacy" className="text-info underline-offset-4 hover:underline">
+              개인정보 안내 보기
+            </Link>
+          </p>
 
           <Card className="border-danger/50 text-content">
             <CardHeader>
