@@ -169,6 +169,15 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 - `buttons`는 `unique_users DESC, clicks DESC, target_key ASC` 정렬 상위 20개(CREV-006), `screens`·`tabs`는 전체. 0건 키도 허용 목록에 있으면 `0`으로 포함(「아무도 안 쓰는 버튼」 확인용) — 버튼만 별도 `unused_buttons` 배열로 분리.
 
+### 5.6 Step 1 구현 확정 사항 (2026-12-10, Claude Opus `High`, 구현 커밋보다 먼저 기록)
+
+- **허용 목록 1차 시드(49개)**: 화면 5(`screen:calendar`·`expenses`·`games`·`characters`·`settings`), 탭 9(`tab:calendar.sidebar_schedule`·`sidebar_expense`·`sidebar_memo`, `tab:expenses.expenses`·`subscriptions`, `tab:characters.roster`·`presets`, `tab:settings.personal`·`notifications`), 버튼 35(`btn:calendar.*` 10, `btn:expense.*` 7, `btn:income.add`, `btn:subscription.*` 4, `btn:wallet.*` 3, `btn:game.*` 7, `btn:character.preset_add`, `btn:export.csv`, `btn:notification.open`). 정확한 목록·라벨은 `MIGRATION_R146_USAGE_ANALYTICS.sql` §6이 정본이며 Step 3 `data-track` 값과 1:1로 맞춤(146-10). 부착할 곳이 없는 키는 후속 마이그레이션에서 `is_active = false`로 내림(키 추가·비활성은 운영 SQL 선적용 후 앱 배포).
+- **opt-out 직접 변경 차단**: `public.users`는 본인 행 `UPDATE` 정책이 있어 클라이언트가 `usage_analytics_opt_out`을 직접 바꾸면 D9-A 즉시 삭제를 건너뛸 수 있음. 역할 보호(`prevent_users_role_self_change`)와 같은 방식의 트리거 `trg_prevent_users_usage_opt_out_direct_change`로 `authenticated`·`anon`의 직접 변경을 `42501`로 막고, `set_usage_analytics_opt_out`(SECURITY DEFINER)만 허용함. 읽기는 기존 「본인 행 SELECT」 정책 그대로 씀.
+- **opt-out 경합 직렬화(PR 15 독립 리뷰 P3-1 반영)**: `record_usage_events`는 수집 거부·관리자 여부를 본인 `users` 행 `FOR SHARE` 잠금으로 읽음. opt-out RPC의 행 갱신과 직렬화되어, 배치가 먼저면 opt-out이 커밋을 기다린 뒤 그 행까지 삭제하고, opt-out이 먼저면 배치가 새 값을 읽고 `0`을 반환함.
+- **`set_usage_analytics_opt_out` 반환값**: 저장한 값(`BOOLEAN`). `public.users` 행이 없으면 `role = 'user'`로 만들고 값을 넣음.
+- **`record_usage_events` 원소 판정 순서**: 객체·`t`/`k` 문자열·`c`/`d` 정수(없으면 0) → 유형 4종 → 키 형식·64자 → 유형↔접두사·값 행렬(비체류 유형은 `d`가 0이 아니면 건너뜀) → 허용 목록(`is_active`) → `c`·`d` 자르기 → 실질 증가분 없음 건너뜀. 같은 배치 안 중복 키는 각각 업서트되어 합산되고 반환값에 각각 셈.
+- **`get_admin_usage_stats` 응답 보강**: §5.5 필드에 `generated_at`·`kst_today`·`period_start`(R134 응답과 같은 메타데이터)와 `unused_buttons: [{ key, label }]`(활성 버튼 키 중 기간 내 클릭 0건)를 둠. `screens`는 체류 합계 내림차순, `tabs`는 키 오름차순(화면별 묶음 표시용), `buttons`는 클릭 1건 이상만. 비활성 키는 기간 내 기록이 있을 때만 표시함. `avg_dwell_ms_per_user_day`는 반올림 정수.
+
 ## 6. 클라이언트 규격 (`src/lib/usage-tracker.ts`, 구현 Step에서 작성)
 
 - 공개 함수: `startUsageTracking(userId)`, `stopUsageTracking()`(남은 버퍼를 **항상 폐기**하고 정지, 아래 계정 경계 규칙), `trackScreen(screenKey)`, `trackTab(tabKey)`, `trackClick(key)`(위임 리스너 내부용), `flushUsageNow()`(테스트·로그아웃 직전용).

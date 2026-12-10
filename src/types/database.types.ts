@@ -378,6 +378,20 @@ isOneToOne: false
                   Insert: { "ip_day_hash": string,"kst_date": string,"new_visit_count"?: number }
                   Update: { "ip_day_hash"?: string,"kst_date"?: string,"new_visit_count"?: number }
                   Relationships: []
+                },"usage_event_keys": {
+                  Row: { "created_at": string,"is_active": boolean,"label": string,"target_key": string }
+                  ComputedFields: never
+                  Insert: { "created_at"?: string,"is_active"?: boolean,"label": string,"target_key": string }
+                  Update: { "created_at"?: string,"is_active"?: boolean,"label"?: string,"target_key"?: string }
+                  Relationships: []
+                },"user_usage_daily": {
+                  Row: { "client_platform": string,"duration_ms": number,"event_count": number,"event_type": string,"kst_date": string,"target_key": string,"updated_at": string,"user_id": string }
+                  ComputedFields: never
+                  Insert: { "client_platform": string,"duration_ms"?: number,"event_count"?: number,"event_type": string,"kst_date": string,"target_key": string,"updated_at"?: string,"user_id": string }
+                  Update: { "client_platform"?: string,"duration_ms"?: number,"event_count"?: number,"event_type"?: string,"kst_date"?: string,"target_key"?: string,"updated_at"?: string,"user_id"?: string }
+                  Relationships: [
+                    { foreignKeyName: "user_usage_daily_target_key_fkey"; columns: ["target_key"]; isOneToOne: false; referencedRelation: "usage_event_keys"; referencedColumns: ["target_key"] }
+                  ]
                 },"user_expense_presets": {
                   Row: {
                     "category": "게임" | "식비" | "교통" | "생활" | "기타","created_at": string,"deduct_from_asset": boolean,"game_id": string | null,"id": string,"original_price": number,"payment_method": "WALLET" | "NAVER_PAY","point_platform": "GOOGLE_PLAY" | "GALAXY_STORE" | null,"sort_order": number,"title": string,"updated_at": string,"user_id": string
@@ -442,14 +456,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "created_at": string,"id": string,"nickname": string | null,"role": string,"show_unofficial_schedules": boolean
+                    "created_at": string,"id": string,"nickname": string | null,"role": string,"show_unofficial_schedules": boolean,"usage_analytics_opt_out": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"nickname"?: string | null,"role"?: string,"show_unofficial_schedules"?: boolean
+                    "created_at"?: string,"id": string,"nickname"?: string | null,"role"?: string,"show_unofficial_schedules"?: boolean,"usage_analytics_opt_out"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"nickname"?: string | null,"role"?: string,"show_unofficial_schedules"?: boolean
+                    "created_at"?: string,"id"?: string,"nickname"?: string | null,"role"?: string,"show_unofficial_schedules"?: boolean,"usage_analytics_opt_out"?: boolean
                   }
                   Relationships: [
                     
@@ -610,6 +624,18 @@ isOneToOne: false
                            },
 "purge_expired_guest_visits":
 { Args: { "p_retention_days"?: number }; Returns: number
+                           },
+"record_usage_events":
+{ Args: { "p_events": Json,"p_platform": string }; Returns: number
+                           },
+"set_usage_analytics_opt_out":
+{ Args: { "p_opt_out": boolean }; Returns: boolean
+                           },
+"purge_expired_usage":
+{ Args: { "p_retention_days"?: number }; Returns: number
+                           },
+"get_admin_usage_stats":
+{ Args: { "p_days"?: number,"p_reference_at"?: string }; Returns: Json
                            },
 "process_expense_payment":
 { Args: { "p_custom_earned_points"?: number | null,"p_deduct_asset": boolean,"p_discount_amount": number,"p_expense_id": string,"p_memo"?: string | null,"p_original_price": number,"p_payment_date": string,"p_payment_method": string,"p_point_discount_amount": number,"p_point_platform": string | null,"p_used_points": number }; Returns: undefined

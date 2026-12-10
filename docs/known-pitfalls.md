@@ -247,3 +247,8 @@
    - 증상: 탈퇴 정리 크론이 매번 실패해 요청이 `PENDING`·`attempt_count = 0`에 멈춤. 파일이 없어도 같음.
    - 원인: Supabase Storage의 `storage.protect_delete()` 트리거가 `DELETE FROM storage.objects` 문장 자체를 거부함(`Use the Storage API instead`).
    - 방어책: Storage 객체는 Storage API(Edge Function의 `DELETE /storage/v1/object/<bucket>`)로만 지우고, SQL은 `storage.objects`를 읽기만 함(빈 상태 확인). 상태·시도 횟수는 별도 트랜잭션으로 먼저 커밋해 실패해도 롤백되지 않게 함.
+
+63. **Windows 예약 포트 범위와 로컬 Supabase 기본 포트 충돌 (R146)**
+   - 증상: 사용자 PC에서 `npx supabase@2.120.0 start`가 DB 포트 `54322` 바인딩에 실패함(2026-12-10).
+   - 원인: Windows(Hyper-V·WSL2)가 동적으로 예약한 TCP 포트 범위(당시 `54283~54382`)가 Supabase 로컬 기본 포트 `543xx`와 겹침. 예약 범위는 `netsh interface ipv4 show excludedportrange protocol=tcp`로 확인함.
+   - 방어책: 저장소 밖 작업 폴더의 `config.toml`에서 `api`·`db`·`shadow_db` 등 포트를 예약 범위 밖(예: `563xx`)으로 옮기고, `psql -p`도 같은 포트로 바꿈. 운영 프로젝트·저장소 루트 `supabase/` 설정은 건드리지 않음.
