@@ -29,11 +29,12 @@ describe("sitemap·robots (P7·P8, 116-5)", () => {
     expect(entries.map((entry) => entry.url)).toEqual([
       "https://gachanote.example/",
       "https://gachanote.example/games",
+      "https://gachanote.example/privacy",
       "https://gachanote.example/games/g1",
       "https://gachanote.example/games/g2",
     ])
-    expect(entries[2].lastModified).toBe("2026-11-01T00:00:00Z")
-    expect(entries[3].lastModified).toBeUndefined()
+    expect(entries[3].lastModified).toBe("2026-11-01T00:00:00Z")
+    expect(entries[4].lastModified).toBeUndefined()
   })
 
   it("사이트 주소가 없으면 항목을 만들지 않고 경고만 남긴다", async () => {

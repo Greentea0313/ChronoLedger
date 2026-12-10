@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { trackTab } from "@/lib/usage-tracker"
 import { Progress } from "@/components/ui/progress"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -276,6 +277,7 @@ export function HeroSidebarContent({
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle>요약</CardTitle>
           <Button
+            data-track="btn:income.add"
             type="button"
             size="sm"
             variant="outline"
@@ -314,6 +316,7 @@ export function HeroSidebarContent({
           <CardTitle>{selectedDateLabel}</CardTitle>
           {onRegisterExpense && (
             <Button
+              data-track="btn:calendar.register_expense"
               type="button"
               size="sm"
               disabled={registerDisabled}
@@ -330,7 +333,13 @@ export function HeroSidebarContent({
               aria-label="선택일 상세 항목 선택"
               size="sm"
               value={selectedDetailTab}
-              onChange={(e) => setSelectedDetailTab(e.target.value as "SCHEDULE" | "EXPENSE" | "MEMO")}
+              onChange={(e) => {
+                const nextTab = e.target.value as "SCHEDULE" | "EXPENSE" | "MEMO"
+                if (nextTab !== selectedDetailTab) {
+                  trackTab(`tab:calendar.sidebar_${nextTab.toLowerCase()}`)
+                }
+                setSelectedDetailTab(nextTab)
+              }}
               className="w-auto"
               data-vaul-no-drag
             >
@@ -350,6 +359,7 @@ export function HeroSidebarContent({
             )}
             {selectedDetailTab === "MEMO" && !isEditingMemo && onSaveMemo && (
               <Button
+                data-track="btn:calendar.memo_edit"
                 type="button"
                 variant="outline"
                 size="sm"

@@ -1052,6 +1052,7 @@ export default function GamesPage() {
                         {/* 내 게임 표시 순서 변경 (전체 목록 기준) */}
                         <div className="flex shrink-0 flex-col">
                           <Button
+                            data-track="btn:game.reorder"
                             type="button"
                             size="icon"
                             variant="ghost"
@@ -1063,6 +1064,7 @@ export default function GamesPage() {
                             <ChevronUp className="h-4 w-4" />
                           </Button>
                           <Button
+                            data-track="btn:game.reorder"
                             type="button"
                             size="icon"
                             variant="ghost"
@@ -1086,6 +1088,7 @@ export default function GamesPage() {
                                   <span>상시 메모</span>
                                 </div>
                                 <Button
+                                  data-track="btn:game.memo_edit"
                                   size="sm"
                                   variant="ghost"
                                   className="h-5 px-1.5 text-[11px] text-content-secondary hover:text-content hover:bg-surface-3 -mr-1 -mt-0.5 shrink-0"
@@ -1102,6 +1105,7 @@ export default function GamesPage() {
                             </div>
                           ) : (
                             <Button
+                              data-track="btn:game.memo_edit"
                               type="button"
                               variant="outline"
                               size="sm"
@@ -1114,6 +1118,7 @@ export default function GamesPage() {
                           )}
                           {isBudgetSupported && (
                             <Button
+                              data-track="btn:game.budget_edit"
                               type="button"
                               variant="ghost"
                               size="sm"
@@ -1144,6 +1149,7 @@ export default function GamesPage() {
 
                         {/* 커스텀 아이콘 등록/변경 */}
                         <Button
+                          data-track="btn:game.icon_change"
                           size="sm"
                           variant="outline"
                           className="text-xs border-line-control hover:bg-surface-3 text-content px-2.5"
@@ -1156,6 +1162,7 @@ export default function GamesPage() {
 
                         {/* 구독 해제 버튼 */}
                         <Button
+                          data-track="btn:game.unsubscribe"
                           size="sm"
                           variant="outline"
                           className="text-xs border-danger/40 text-danger hover:bg-danger/10 px-2.5"

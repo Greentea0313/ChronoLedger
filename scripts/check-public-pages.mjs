@@ -28,6 +28,7 @@ else {
   if (!indexHtml.includes('href="/games"')) fail("index.html: missing link to /games")
   if (!indexHtml.includes('href="/dashboard"')) fail("index.html: missing link to /dashboard")
   if (!indexHtml.includes('href="/auth"')) fail("index.html: missing link to /auth")
+  if (!indexHtml.includes('href="/privacy"')) fail("index.html: missing link to /privacy")
   if (/http-equiv=["']?refresh/i.test(indexHtml)) fail("index.html: unexpected meta refresh tag")
   if (!indexHtml.includes('http-equiv="Content-Security-Policy"')) fail("index.html: CSP meta not injected")
 }
@@ -48,6 +49,18 @@ for (const file of gameFiles) {
   if (!listHtml.includes(`/games/${gameId}`)) fail(`games.html: missing link to /games/${gameId}`)
 }
 if (listHtml && !listHtml.includes('http-equiv="Content-Security-Policy"')) fail("games.html: CSP meta not injected")
+
+// R146 (146-15): 비로그인 공개 /privacy 페이지가 정적 HTML에 §8.1 최소 항목 7개를 담았는지 확인한다.
+const privacyPath = join(OUT_DIR, "privacy.html")
+if (!existsSync(privacyPath)) fail(`missing ${privacyPath}`)
+else {
+  const privacyHtml = readFileSync(privacyPath, "utf8")
+  for (const heading of ["수집하는 정보", "수집 목적", "보관 기간", "처리 위탁", "사용 통계 끄는 방법", "문의처", "안내 변경"]) {
+    if (!privacyHtml.includes(heading)) fail(`privacy.html: missing section "${heading}"`)
+  }
+  if (!privacyHtml.includes("시행일")) fail("privacy.html: missing effective date")
+  if (!privacyHtml.includes('http-equiv="Content-Security-Policy"')) fail("privacy.html: CSP meta not injected")
+}
 
 const serviceRole = /service[_-]?role/i
 for (const file of listFiles(OUT_DIR)) {
@@ -70,7 +83,7 @@ if (siteUrl) {
   else {
     const sitemap = readFileSync(sitemapPath, "utf8")
     const urlCount = (sitemap.match(/<url>/g) ?? []).length
-    if (urlCount !== gameFiles.length + 2) fail(`sitemap.xml: expected ${gameFiles.length + 2} urls, found ${urlCount}`)
+    if (urlCount !== gameFiles.length + 3) fail(`sitemap.xml: expected ${gameFiles.length + 3} urls, found ${urlCount}`)
   }
   const sample = gameFiles[0] && readFileSync(join(gamesDir, gameFiles[0]), "utf8")
   if (sample && !/rel="canonical"/.test(sample)) fail("game page: canonical link missing although NEXT_PUBLIC_SITE_URL is set")

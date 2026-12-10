@@ -600,7 +600,7 @@ export function RequestSubmissionModal({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className={className ?? "border-line text-content hover:bg-surface-2"}>
+        <Button variant="outline" data-track="btn:game.request" className={className ?? "border-line text-content hover:bg-surface-2"}>
           {triggerText}
         </Button>
       </DialogTrigger>

@@ -113,6 +113,7 @@ export function DesktopCalendar({
             {bgCustomizer}
             {gameFilter}
             <button
+              data-track="btn:calendar.month_prev"
               type="button"
               onClick={onPrevMonth}
               className="h-8 w-8 p-0 rounded-[10px] flex items-center justify-center transition-all duration-fast active:scale-95 hover:opacity-80"
@@ -122,6 +123,7 @@ export function DesktopCalendar({
               <img src="/assets/nav/v1-prev-light.svg" alt="" className="nav-asset-light h-8 w-8" />
             </button>
             <button
+              data-track="btn:calendar.month_next"
               type="button"
               onClick={onNextMonth}
               className="h-8 w-8 p-0 rounded-[10px] flex items-center justify-center transition-all duration-fast active:scale-95 hover:opacity-80"
