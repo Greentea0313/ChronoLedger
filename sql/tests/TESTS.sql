@@ -190,7 +190,11 @@
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
 --   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 호환/비게임 연결 정리·게임/버전/픽업 연결·해제·검증 거부·템플릿 게임/픽업 규칙·템플릿 게임 변경 뒤 메타데이터 수정·원장 불변·anon 거부.
 --   R139-01 DB fixture / anon·authenticated·admin  게스트 해시·직접 접근 차단·UUID/플랫폼 검증·봇/로그인 무시·IP 20대/일·전역 5,000건 상한·재방문·로그인 정리·구 1인자 호환·90일 정리/권한·pg_cron·관리자 KST 통계 및 기존 응답 보존.
---   R142-01 DB fixture / service_role  Storage DELETE 제거·21개 테이블 정리·권한·웹훅 설정 유효성·cron·남은 객체 차단·클레임/재시도/최대 시도·중복 요청 보존·Storage 빈 행 영구 삭제.
+--   R142-01 DB fixture / service_role  Storage DELETE 제거·22개 테이블 정리(R146 user_usage_daily 포함)·권한·웹훅 설정 유효성·cron·남은 객체 차단·클레임/재시도/최대 시도·중복 요청 보존·Storage 빈 행 영구 삭제.
+--   R146-01 DB fixture / A·admin·bot·anon  사용 통계 2개 테이블 RLS·전 역할 직접 접근 차단·RPC 권한, 허용 목록·형식·유형↔접두사 행렬·비정수/비객체·0값·1초 미만 체류 건너뜀,
+--                                  101개 배열·비배열 22023·플랫폼 23514, KST 일자 업서트 합산·원소당/일일 상한, 관리자·SIM-BOT 저장 0건,
+--                                  opt-out 즉시 삭제(D9-A)·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
+--                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -8205,7 +8209,8 @@ BEGIN
         'public.store_point_transactions', 'public.user_expense_presets', 'public.expenses', 'public.incomes',
         'public.subscription_templates', 'public.personal_memos', 'public.user_favorite_schedules',
         'public.user_character_presets', 'public.user_characters', 'public.character_requests',
-        'public.user_games', 'public.monthly_budgets', 'public.store_wallets', 'public.user_finances'
+        'public.user_games', 'public.monthly_budgets', 'public.store_wallets', 'public.user_finances',
+        'public.user_usage_daily'
     ] LOOP
         IF position('DELETE FROM ' || v_name IN v_purge) = 0 THEN
             RAISE EXCEPTION 'FAIL: R142 purge table list is missing %', v_name;
@@ -8402,6 +8407,516 @@ BEGIN
     END IF;
 END $$;
 \echo PASS: R142 Storage API-only deletion, privilege boundary, webhook validation, cron dispatch, verified empty storage, atomic purge, retries and duplicate request guard
+
+
+-- R146: usage analytics tables are RPC-only; allowlist, matrix, caps, opt-out, retention and admin aggregation.
+DO $$
+DECLARE
+    v_u1 UUID := gen_random_uuid();
+    v_u2 UUID := gen_random_uuid();
+    v_u3 UUID := gen_random_uuid();
+    v_opt UUID := gen_random_uuid();
+    v_admin UUID := gen_random_uuid();
+    v_bot UUID := gen_random_uuid();
+    v_pending UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES
+        (v_u1, 'authenticated', 'authenticated', 'r146-u1-' || replace(v_u1::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_u2, 'authenticated', 'authenticated', 'r146-u2-' || replace(v_u2::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_u3, 'authenticated', 'authenticated', 'r146-u3-' || replace(v_u3::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_opt, 'authenticated', 'authenticated', 'r146-opt-' || replace(v_opt::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_admin, 'authenticated', 'authenticated', 'r146-admin-' || replace(v_admin::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb),
+        (v_bot, 'authenticated', 'authenticated', 'r146-bot-' || replace(v_bot::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"is_simulation_bot":"true"}'::jsonb, '{}'::jsonb),
+        (v_pending, 'authenticated', 'authenticated', 'r146-pending-' || replace(v_pending::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+    PERFORM set_config('chronoledger.r146_u1', v_u1::text, true);
+    PERFORM set_config('chronoledger.r146_u2', v_u2::text, true);
+    PERFORM set_config('chronoledger.r146_u3', v_u3::text, true);
+    PERFORM set_config('chronoledger.r146_opt', v_opt::text, true);
+    PERFORM set_config('chronoledger.r146_admin', v_admin::text, true);
+    PERFORM set_config('chronoledger.r146_bot', v_bot::text, true);
+    PERFORM set_config('chronoledger.r146_pending', v_pending::text, true);
+    PERFORM set_config('chronoledger.r146_today', ((NOW() AT TIME ZONE 'Asia/Seoul')::date)::text, true);
+
+    -- Test-only allowlist keys keep the key-level assertions independent of production seed data.
+    INSERT INTO public.usage_event_keys (target_key, label, is_active) VALUES
+        ('screen:r146t', 'R146 테스트 화면', true),
+        ('screen:r146t_cap', 'R146 테스트 상한 화면', true),
+        ('tab:r146t.one', 'R146 테스트 탭 1', true),
+        ('tab:r146t.two', 'R146 테스트 탭 2', true),
+        ('btn:r146t.alpha', 'R146 테스트 버튼 A', true),
+        ('btn:r146t.beta', 'R146 테스트 버튼 B', true),
+        ('btn:r146t.cap', 'R146 테스트 상한 버튼', true),
+        ('btn:r146t.unused', 'R146 테스트 미사용 버튼', true),
+        ('btn:r146t.inactive', 'R146 테스트 비활성 버튼', false);
+END $$;
+
+-- 146-1 / 146-5 / 146-6: privileges, RLS, guards, purge link and cron.
+DO $$
+DECLARE
+    v_role TEXT;
+    v_table TEXT;
+    v_priv TEXT;
+BEGIN
+    FOREACH v_table IN ARRAY ARRAY['public.usage_event_keys', 'public.user_usage_daily'] LOOP
+        IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = v_table::regclass) THEN
+            RAISE EXCEPTION 'FAIL: R146 RLS disabled on %', v_table;
+        END IF;
+        FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+            FOREACH v_priv IN ARRAY ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'] LOOP
+                IF has_table_privilege(v_role, v_table, v_priv) THEN
+                    RAISE EXCEPTION 'FAIL: R146 % has direct % on %', v_role, v_priv, v_table;
+                END IF;
+            END LOOP;
+        END LOOP;
+    END LOOP;
+    IF has_function_privilege('anon', 'public.record_usage_events(character varying,jsonb)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.record_usage_events(character varying,jsonb)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.set_usage_analytics_opt_out(boolean)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.set_usage_analytics_opt_out(boolean)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.get_admin_usage_stats(integer,timestamp with time zone)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.get_admin_usage_stats(integer,timestamp with time zone)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.purge_expired_usage(integer)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.purge_expired_usage(integer)', 'EXECUTE')
+       OR NOT has_function_privilege('service_role', 'public.purge_expired_usage(integer)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R146 RPC grants are incorrect';
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM pg_proc
+        WHERE oid IN ('public.record_usage_events(character varying,jsonb)'::regprocedure,
+                      'public.set_usage_analytics_opt_out(boolean)'::regprocedure,
+                      'public.purge_expired_usage(integer)'::regprocedure,
+                      'public.get_admin_usage_stats(integer,timestamp with time zone)'::regprocedure)
+          AND NOT (prosecdef AND proconfig @> ARRAY['search_path=public'])
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R146 RPCs must be SECURITY DEFINER with search_path=public';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'user_usage_daily'
+                   AND policyname = 'Block account deletion users from user_usage_daily' AND permissive = 'RESTRICTIVE')
+       OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'block_pending_account_deletion_user_usage_daily'
+                      AND tgrelid = 'public.user_usage_daily'::regclass AND NOT tgisinternal)
+       OR position('DELETE FROM public.user_usage_daily' IN pg_get_functiondef('public.purge_expired_account_deletion_requests(integer)'::regprocedure)) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 pending-deletion policy, trigger or account purge link is missing';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-usage-purge' AND schedule = '30 19 * * *'
+                   AND command = 'SELECT public.purge_expired_usage(90);') THEN
+        RAISE EXCEPTION 'FAIL: R146 daily usage purge cron job missing or incorrect';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_prevent_users_usage_opt_out_direct_change'
+                   AND tgrelid = 'public.users'::regclass AND NOT tgisinternal) THEN
+        RAISE EXCEPTION 'FAIL: R146 opt-out direct-change guard trigger is missing';
+    END IF;
+    IF (SELECT count(*) FROM public.usage_event_keys WHERE target_key LIKE 'screen:%' AND target_key NOT LIKE 'screen:r146t%') < 5
+       OR NOT EXISTS (SELECT 1 FROM public.usage_event_keys WHERE target_key = 'btn:expense.confirm_payment' AND is_active) THEN
+        RAISE EXCEPTION 'FAIL: R146 phase-1 allowlist seed is missing';
+    END IF;
+END $$;
+
+-- 146-2 / 146-3: user 1 writes through the RPC only; invalid elements are skipped, valid ones aggregate per KST day.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_u1'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_u1'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_batch JSONB := '[
+        {"t":"screen_view","k":"screen:r146t","c":2,"d":0},
+        {"t":"tab_view","k":"tab:r146t.one","c":1},
+        {"t":"ui_click","k":"btn:r146t.alpha","c":3,"d":0},
+        {"t":"screen_dwell","k":"screen:r146t","c":1,"d":5000},
+        {"t":"ui_click","k":"btn:r146t.nope","c":1,"d":0},
+        {"t":"ui_click","k":"BTN:R146T.ALPHA","c":1,"d":0},
+        {"t":"ui_click","k":"btn:r146t.inactive","c":1,"d":0},
+        {"t":"tab_view","k":"btn:r146t.alpha","c":1,"d":0},
+        {"t":"screen_dwell","k":"tab:r146t.one","c":1,"d":5000},
+        {"t":"ui_click","k":"btn:r146t.alpha","c":1,"d":5},
+        {"t":"screen_view","k":"screen:r146t","c":1.5,"d":0},
+        {"t":"screen_view","k":"screen:r146t","c":"3","d":0},
+        {"t":"ui_click","k":"btn:r146t.beta","c":0,"d":0},
+        {"t":"screen_dwell","k":"screen:r146t","c":1,"d":999},
+        {"t":"screen_dwell","k":"screen:r146t","c":0,"d":5000},
+        {"t":"page_view","k":"screen:r146t","c":1,"d":0},
+        {"t":"ui_click","k":7,"c":1,"d":0},
+        123,
+        "btn:r146t.alpha",
+        null
+    ]'::jsonb;
+    v_big JSONB;
+    v_saved INTEGER;
+BEGIN
+    v_saved := public.record_usage_events('web', v_batch);
+    IF v_saved <> 4 THEN
+        RAISE EXCEPTION 'FAIL: R146 expected 4 valid elements saved, got %', v_saved;
+    END IF;
+    IF public.record_usage_events(' WEB ', v_batch) <> 4 THEN
+        RAISE EXCEPTION 'FAIL: R146 second same-day batch was not accepted';
+    END IF;
+    IF public.record_usage_events('web', '[]'::jsonb) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 empty batch should save 0';
+    END IF;
+
+    -- Per-element clamp (c<=200, d<=30 min) and daily caps (count 1,000, duration 24 h).
+    SELECT jsonb_agg(e) INTO v_big FROM (
+        SELECT jsonb_build_object('t', 'ui_click', 'k', 'btn:r146t.cap', 'c', 5000, 'd', 0) AS e FROM generate_series(1, 6)
+        UNION ALL
+        SELECT jsonb_build_object('t', 'screen_dwell', 'k', 'screen:r146t_cap', 'c', 1, 'd', 99999999) FROM generate_series(1, 50)
+    ) s;
+    IF public.record_usage_events('web', v_big) <> 56 THEN
+        RAISE EXCEPTION 'FAIL: R146 cap batch did not save all 56 elements';
+    END IF;
+
+    SELECT jsonb_agg(jsonb_build_object('t', 'ui_click', 'k', 'btn:r146t.alpha', 'c', 1)) INTO v_big FROM generate_series(1, 101);
+    BEGIN
+        PERFORM public.record_usage_events('web', v_big);
+        RAISE EXCEPTION 'FAIL: R146 accepted a 101-element batch';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.record_usage_events('web', '{"t":"ui_click"}'::jsonb);
+        RAISE EXCEPTION 'FAIL: R146 accepted a non-array payload';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.record_usage_events('web', NULL);
+        RAISE EXCEPTION 'FAIL: R146 accepted a NULL payload';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.record_usage_events('tablet', '[]'::jsonb);
+        RAISE EXCEPTION 'FAIL: R146 accepted unknown platform';
+    EXCEPTION WHEN check_violation THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM 1 FROM public.user_usage_daily;
+        RAISE EXCEPTION 'FAIL: R146 authenticated read user_usage_daily directly';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        INSERT INTO public.user_usage_daily(user_id, kst_date, event_type, target_key, client_platform, event_count)
+        VALUES (auth.uid(), CURRENT_DATE, 'ui_click', 'btn:r146t.alpha', 'web', 1);
+        RAISE EXCEPTION 'FAIL: R146 authenticated inserted user_usage_daily directly';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM 1 FROM public.usage_event_keys;
+        RAISE EXCEPTION 'FAIL: R146 authenticated read usage_event_keys directly';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.purge_expired_usage(90);
+        RAISE EXCEPTION 'FAIL: R146 authenticated executed purge_expired_usage';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.get_admin_usage_stats(30, NOW());
+        RAISE EXCEPTION 'FAIL: R146 regular user read admin usage stats';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+DO $$
+DECLARE
+    v_u1 UUID := current_setting('chronoledger.r146_u1')::uuid;
+    v_today DATE := current_setting('chronoledger.r146_today')::date;
+BEGIN
+    IF (SELECT count(*) FROM public.user_usage_daily WHERE user_id = v_u1 AND target_key LIKE '%r146t%') <> 6
+       OR EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND (kst_date <> v_today OR client_platform <> 'web')) THEN
+        RAISE EXCEPTION 'FAIL: R146 expected 6 web rows on KST today for user 1';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND event_type = 'screen_view' AND target_key = 'screen:r146t' AND event_count = 4 AND duration_ms = 0)
+       OR NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND event_type = 'tab_view' AND target_key = 'tab:r146t.one' AND event_count = 2)
+       OR NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND event_type = 'ui_click' AND target_key = 'btn:r146t.alpha' AND event_count = 6)
+       OR NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND event_type = 'screen_dwell' AND target_key = 'screen:r146t' AND event_count = 2 AND duration_ms = 10000) THEN
+        RAISE EXCEPTION 'FAIL: R146 same-day upsert did not aggregate into one row per key';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND target_key = 'btn:r146t.cap' AND event_count = 1000)
+       OR NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND target_key = 'screen:r146t_cap' AND event_count = 50 AND duration_ms = 86400000) THEN
+        RAISE EXCEPTION 'FAIL: R146 per-element clamp or daily caps are wrong';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u1 AND target_key IN ('btn:r146t.beta', 'btn:r146t.inactive', 'tab:r146t.two')) THEN
+        RAISE EXCEPTION 'FAIL: R146 stored a ghost zero, inactive or invalid row';
+    END IF;
+END $$;
+\echo PASS: R146 RPC-only writes, allowlist/matrix/type validation, ghost-row skip, same-day KST upsert and caps
+
+-- 146-3: admins (JWT or profile) and simulation bots store nothing and get 0.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_admin'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_admin'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    IF public.record_usage_events('web', '[{"t":"ui_click","k":"btn:r146t.unused","c":1}]'::jsonb) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 admin call returned non-zero';
+    END IF;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_bot'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_bot'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    IF public.record_usage_events('web', '[{"t":"ui_click","k":"btn:r146t.unused","c":1}]'::jsonb) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 simulation bot call returned non-zero';
+    END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id IN (current_setting('chronoledger.r146_admin')::uuid, current_setting('chronoledger.r146_bot')::uuid)) THEN
+        RAISE EXCEPTION 'FAIL: R146 stored rows for admin or simulation bot';
+    END IF;
+END $$;
+\echo PASS: R146 admin and simulation-bot writes are no-ops
+
+-- 146-4: opt-out deletes existing rows (D9-A), later writes are no-ops, direct column update is blocked.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_opt'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_opt'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_opt UUID := current_setting('chronoledger.r146_opt')::uuid;
+BEGIN
+    IF public.record_usage_events('mobile_pwa', '[{"t":"screen_view","k":"screen:r146t","c":1},{"t":"ui_click","k":"btn:r146t.alpha","c":1}]'::jsonb) <> 2 THEN
+        RAISE EXCEPTION 'FAIL: R146 opt-in user could not record';
+    END IF;
+    BEGIN
+        UPDATE public.users SET usage_analytics_opt_out = true WHERE id = v_opt;
+        RAISE EXCEPTION 'FAIL: R146 direct opt-out column update was allowed';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    UPDATE public.users SET show_unofficial_schedules = true WHERE id = v_opt;
+    BEGIN
+        PERFORM public.set_usage_analytics_opt_out(NULL);
+        RAISE EXCEPTION 'FAIL: R146 accepted NULL opt-out';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    IF public.set_usage_analytics_opt_out(true) IS NOT TRUE THEN
+        RAISE EXCEPTION 'FAIL: R146 opt-out RPC did not return true';
+    END IF;
+    IF NOT (SELECT usage_analytics_opt_out FROM public.users WHERE id = v_opt) THEN
+        RAISE EXCEPTION 'FAIL: R146 user cannot read own opt-out flag';
+    END IF;
+    IF public.record_usage_events('mobile_pwa', '[{"t":"screen_view","k":"screen:r146t","c":1}]'::jsonb) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 opted-out user write was not a no-op';
+    END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = current_setting('chronoledger.r146_opt')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R146 opt-out did not delete existing rows immediately';
+    END IF;
+    IF NOT (SELECT show_unofficial_schedules FROM public.users WHERE id = current_setting('chronoledger.r146_opt')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R146 guard trigger blocked an unrelated profile update';
+    END IF;
+END $$;
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    IF public.set_usage_analytics_opt_out(false) IS NOT FALSE
+       OR public.record_usage_events('mobile_pwa', '[{"t":"screen_view","k":"screen:r146t","c":1}]'::jsonb) <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R146 opting back in did not resume collection';
+    END IF;
+END $$;
+RESET ROLE;
+\echo PASS: R146 opt-out RPC, immediate deletion, no-op writes, direct-update guard and opt-in resume
+
+-- 146-1 / 146-4: pending-deletion users and anon are rejected.
+INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status, attempt_count, retry_after)
+VALUES (current_setting('chronoledger.r146_pending')::uuid, encode(sha256(convert_to('r146-pending:' || gen_random_uuid()::text, 'UTF8')), 'hex'), 'PENDING', 0, NOW() + INTERVAL '1 day');
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_pending'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_pending'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.record_usage_events('web', '[{"t":"screen_view","k":"screen:r146t","c":1}]'::jsonb);
+        RAISE EXCEPTION 'FAIL: R146 pending-deletion user recorded usage';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.set_usage_analytics_opt_out(true);
+        RAISE EXCEPTION 'FAIL: R146 pending-deletion user changed opt-out';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{}', true);
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    BEGIN
+        PERFORM public.record_usage_events('web', '[]'::jsonb);
+        RAISE EXCEPTION 'FAIL: R146 anon executed record_usage_events';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        PERFORM public.get_admin_usage_stats(30, NOW());
+        RAISE EXCEPTION 'FAIL: R146 anon executed get_admin_usage_stats';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+\echo PASS: R146 pending-deletion and anonymous callers rejected
+
+-- Fixture rows for retention and admin aggregation (fixture role, no JWT user).
+DO $$
+DECLARE
+    v_today DATE := current_setting('chronoledger.r146_today')::date;
+    v_u2 UUID := current_setting('chronoledger.r146_u2')::uuid;
+    v_u3 UUID := current_setting('chronoledger.r146_u3')::uuid;
+BEGIN
+    INSERT INTO public.user_usage_daily(user_id, kst_date, event_type, target_key, client_platform, event_count, duration_ms) VALUES
+        (v_u2, v_today,     'screen_view',  'screen:r146t',   'desktop', 1, 0),
+        (v_u2, v_today - 1, 'screen_view',  'screen:r146t',   'web',     2, 0),
+        (v_u2, v_today,     'screen_dwell', 'screen:r146t',   'desktop', 1, 3000),
+        (v_u2, v_today,     'screen_dwell', 'screen:r146t',   'web',     1, 1000),
+        (v_u2, v_today - 1, 'screen_dwell', 'screen:r146t',   'web',     1, 2000),
+        (v_u2, v_today,     'ui_click',     'btn:r146t.beta', 'desktop', 1, 0),
+        (v_u3, v_today,     'ui_click',     'btn:r146t.beta', 'web',     1, 0),
+        (v_u3, v_today - 7, 'screen_view',  'screen:r146t',   'web',     10, 0),
+        (v_u2, v_today - 89, 'ui_click',    'btn:r146t.alpha', 'web',    1, 0),
+        (v_u2, v_today - 90, 'ui_click',    'btn:r146t.alpha', 'web',    1, 0),
+        (v_u2, v_today - 200, 'ui_click',   'btn:r146t.alpha', 'web',    1, 0);
+    -- Excluded accounts: admin, simulation bot, pending deletion.
+    INSERT INTO public.user_usage_daily(user_id, kst_date, event_type, target_key, client_platform, event_count, duration_ms)
+    SELECT u, v_today, t, k, 'web', 100, 0
+    FROM unnest(ARRAY[current_setting('chronoledger.r146_admin')::uuid, current_setting('chronoledger.r146_bot')::uuid, current_setting('chronoledger.r146_pending')::uuid]) u
+    CROSS JOIN (VALUES ('screen_view', 'screen:r146t'), ('ui_click', 'btn:r146t.unused'), ('tab_view', 'tab:r146t.two')) AS x(t, k);
+END $$;
+
+-- 146-5: retention purge keeps exactly the last 90 KST days and is idempotent.
+SET LOCAL ROLE service_role;
+DO $$
+BEGIN
+    IF public.purge_expired_usage(90) < 2 THEN
+        RAISE EXCEPTION 'FAIL: R146 retention purge deleted fewer than the 2 expired fixture rows';
+    END IF;
+    IF public.purge_expired_usage(90) <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 retention purge is not idempotent';
+    END IF;
+    BEGIN
+        PERFORM public.purge_expired_usage(0);
+        RAISE EXCEPTION 'FAIL: R146 retention purge accepted 0 days';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+DO $$
+DECLARE
+    v_today DATE := current_setting('chronoledger.r146_today')::date;
+    v_u2 UUID := current_setting('chronoledger.r146_u2')::uuid;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u2 AND kst_date = v_today - 89)
+       OR EXISTS (SELECT 1 FROM public.user_usage_daily WHERE user_id = v_u2 AND kst_date <= v_today - 90) THEN
+        RAISE EXCEPTION 'FAIL: R146 retention boundary is wrong (keep today-89, delete today-90 and older)';
+    END IF;
+END $$;
+\echo PASS: R146 90-day KST retention purge, idempotence and service_role-only access
+
+-- 146-7: admin aggregation, exclusions, distinct users, KST period boundaries and ordering.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r146_admin'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r146_admin'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_today DATE := current_setting('chronoledger.r146_today')::date;
+    v_ref TIMESTAMPTZ := ((current_setting('chronoledger.r146_today')::date::timestamp + TIME '00:00:30') AT TIME ZONE 'Asia/Seoul');
+    v_r JSONB;
+    v_screen JSONB;
+    v_tab JSONB;
+    v_beta_pos INTEGER;
+    v_alpha_pos INTEGER;
+    v_alpha JSONB;
+BEGIN
+    BEGIN
+        PERFORM public.get_admin_usage_stats(14, v_ref);
+        RAISE EXCEPTION 'FAIL: R146 accepted p_days=14';
+    EXCEPTION WHEN invalid_parameter_value THEN
+        IF SQLERRM LIKE 'FAIL:%' THEN RAISE; END IF;
+    END;
+
+    v_r := public.get_admin_usage_stats(30, v_ref);
+    IF (v_r->>'period_days')::INTEGER <> 30 OR v_r->>'kst_today' <> to_char(v_today, 'YYYY-MM-DD')
+       OR v_r->>'period_start' <> to_char(v_today - 29, 'YYYY-MM-DD') THEN
+        RAISE EXCEPTION 'FAIL: R146 period metadata is wrong: %', v_r;
+    END IF;
+    SELECT s INTO v_screen FROM jsonb_array_elements(v_r->'screens') s WHERE s->>'key' = 'screen:r146t';
+    -- views: u1 4 + opt-in user 1 + u2 3 + u3 10 = 18; users u1, opt, u2, u3 = 4; dwell u1 10000 + u2 6000 over 3 user-days.
+    IF (v_screen->>'views')::BIGINT <> 18 OR (v_screen->>'unique_users')::INTEGER <> 4
+       OR (v_screen->>'total_dwell_ms')::BIGINT <> 16000 OR (v_screen->>'avg_dwell_ms_per_user_day')::BIGINT <> 5333
+       OR v_screen->>'label' <> 'R146 테스트 화면' THEN
+        RAISE EXCEPTION 'FAIL: R146 screen aggregation is wrong: %', v_screen;
+    END IF;
+    SELECT t INTO v_tab FROM jsonb_array_elements(v_r->'tabs') t WHERE t->>'key' = 'tab:r146t.one';
+    IF (v_tab->>'views')::BIGINT <> 2 OR (v_tab->>'unique_users')::INTEGER <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R146 tab aggregation is wrong: %', v_tab;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_r->'tabs') t WHERE t->>'key' = 'tab:r146t.two' AND (t->>'views')::INTEGER = 0) THEN
+        RAISE EXCEPTION 'FAIL: R146 excluded accounts leaked into tabs or zero tab missing';
+    END IF;
+    SELECT ord INTO v_beta_pos FROM jsonb_array_elements(v_r->'buttons') WITH ORDINALITY b(v, ord) WHERE v->>'key' = 'btn:r146t.beta';
+    SELECT ord, v INTO v_alpha_pos, v_alpha FROM jsonb_array_elements(v_r->'buttons') WITH ORDINALITY b(v, ord) WHERE v->>'key' = 'btn:r146t.alpha';
+    -- beta: 2 users / 2 clicks; alpha: u1 6 + opt-in user 1 (opted out, deleted) + u2 today-89 outside 30 days -> 1 user / 6 clicks.
+    IF v_beta_pos IS NULL OR v_alpha_pos IS NULL OR v_beta_pos > v_alpha_pos
+       OR (v_alpha->>'clicks')::BIGINT <> 6 OR (v_alpha->>'unique_users')::INTEGER <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R146 buttons must rank by unique users first: %', v_r->'buttons';
+    END IF;
+    IF jsonb_array_length(v_r->'buttons') > 20
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_r->'buttons') b WHERE (b->>'clicks')::BIGINT = 0) THEN
+        RAISE EXCEPTION 'FAIL: R146 buttons list exceeds top 20 or contains zero rows';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_r->'unused_buttons') b WHERE b->>'key' = 'btn:r146t.unused')
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_r->'unused_buttons') b WHERE b->>'key' = 'btn:r146t.inactive') THEN
+        RAISE EXCEPTION 'FAIL: R146 unused_buttons must list active zero-click keys only (excluded accounts must not count)';
+    END IF;
+    IF jsonb_array_length(v_r->'by_platform') <> 3
+       OR (SELECT string_agg(p->>'platform', ',' ORDER BY ord) FROM jsonb_array_elements(v_r->'by_platform') WITH ORDINALITY x(p, ord)) <> 'web,desktop,mobile_pwa'
+       OR (SELECT (p->>'views')::BIGINT FROM jsonb_array_elements(v_r->'by_platform') p WHERE p->>'platform' = 'desktop') < 1
+       OR (SELECT (p->>'views')::BIGINT FROM jsonb_array_elements(v_r->'by_platform') p WHERE p->>'platform' = 'mobile_pwa') < 1 THEN
+        RAISE EXCEPTION 'FAIL: R146 by_platform shape or screen_view counts are wrong: %', v_r->'by_platform';
+    END IF;
+    IF (v_r->>'active_tracked_users')::INTEGER < 4 THEN
+        RAISE EXCEPTION 'FAIL: R146 active_tracked_users is too small';
+    END IF;
+    IF position(current_setting('chronoledger.r146_u1') IN v_r::text) > 0
+       OR position('example.invalid' IN v_r::text) > 0 THEN
+        RAISE EXCEPTION 'FAIL: R146 admin response exposes user identity';
+    END IF;
+
+    -- 7-day window: u3's today-7 row drops out.
+    v_r := public.get_admin_usage_stats(7, v_ref);
+    SELECT s INTO v_screen FROM jsonb_array_elements(v_r->'screens') s WHERE s->>'key' = 'screen:r146t';
+    IF (v_screen->>'views')::BIGINT <> 8 OR (v_screen->>'unique_users')::INTEGER <> 3 THEN
+        RAISE EXCEPTION 'FAIL: R146 7-day window boundary is wrong: %', v_screen;
+    END IF;
+    -- One second before KST midnight: today's rows drop out, today-7 comes back in.
+    v_r := public.get_admin_usage_stats(7, v_ref - INTERVAL '31 seconds');
+    SELECT s INTO v_screen FROM jsonb_array_elements(v_r->'screens') s WHERE s->>'key' = 'screen:r146t';
+    IF v_r->>'kst_today' <> to_char(v_today - 1, 'YYYY-MM-DD')
+       OR (v_screen->>'views')::BIGINT <> 12 OR (v_screen->>'unique_users')::INTEGER <> 2
+       OR (v_screen->>'total_dwell_ms')::BIGINT <> 2000 THEN
+        RAISE EXCEPTION 'FAIL: R146 KST day boundary is wrong: %', v_screen;
+    END IF;
+END $$;
+RESET ROLE;
+\echo PASS: R146 admin usage stats exclusions, distinct users, dwell average, KST windows, ranking and unused keys
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
