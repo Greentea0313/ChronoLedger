@@ -51,12 +51,12 @@ const DAILY_AND_EVENT_OPTIONS: { key: Exclude<SettingKey, "push_enabled">; label
   {
     key: "favorite_schedule_start",
     label: "관심 일정 시작 당일",
-    description: "관심 일정으로 등록한 일정이 시작하는 날 오전 9시(KST)에 알림함으로 알려줌.",
+    description: "관심 일정으로 등록한 일정이 시작하는 날 오전 9시(KST)에 알림함으로 알려줌. 여러 건이면 N건으로 묶어 1번 알려줌.",
   },
   {
     key: "favorite_schedule_end_d1",
     label: "관심 일정 종료 1일 전",
-    description: "관심 일정이 내일 종료되면 오늘 오전 9시(KST)에 알려줌.",
+    description: "관심 일정이 내일 종료되면 오늘 오전 9시(KST)에 알려줌. 여러 건이면 N건으로 묶어 1번 알려줌.",
   },
   {
     key: "planned_expense_d1",
