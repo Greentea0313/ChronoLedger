@@ -40,7 +40,7 @@ type Schedule = {
   id: string
   game_id: string
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_rerun?: boolean
   is_official?: boolean
   pickup_character_ids?: string[] | null
@@ -65,7 +65,7 @@ type ScheduleRequest = {
   game_id: string
   target_schedule_id: string | null
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_rerun?: boolean
   is_official: boolean
   start_date: string
@@ -155,7 +155,7 @@ export function RequestSubmissionModal({
   const [gameId, setGameId] = useState("")
   const [targetScheduleId, setTargetScheduleId] = useState("")
   const [title, setTitle] = useState("")
-  const [scheduleType, setScheduleType] = useState<"VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST">("VERSION")
+  const [scheduleType, setScheduleType] = useState<"VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER">("VERSION")
   const [isRerun, setIsRerun] = useState(false)
   const [isOfficial, setIsOfficial] = useState(true)
   const [pickupCharacterIds, setPickupCharacterIds] = useState<string[]>([])
@@ -842,7 +842,7 @@ export function RequestSubmissionModal({
                   <div className="space-y-2">
                     <label htmlFor="schedule-type" className="text-sm font-medium text-content">일정 종류</label>
                     <CustomSelect id="schedule-type" value={scheduleType} onChange={(event) => {
-                      const nextType = event.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+                      const nextType = event.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
                       setScheduleType(nextType)
                       if (nextType !== "PICKUP") {
                         setIsRerun(false)
@@ -853,6 +853,7 @@ export function RequestSubmissionModal({
                       <option value="PICKUP">PICKUP (픽업)</option>
                       <option value="CONTENTS">CONTENTS (콘텐츠)</option>
                       <option value="BROADCAST">BROADCAST (특별방송)</option>
+                      <option value="OTHER">OTHER (기타: 콜라보·외부 행사)</option>
                     </CustomSelect>
                   </div>
                   {scheduleType === "PICKUP" && (

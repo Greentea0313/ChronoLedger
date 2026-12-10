@@ -282,6 +282,7 @@ describe("WeeklyScheduleList filters (R94)", () => {
     { id: "v", title: "버전 1.0", schedule_type: "VERSION", start_date: "2026-11-09", end_date: "2026-11-30", gameId: "g1", gameName: "게임 가" },
     { id: "c", title: "이벤트 콘텐츠", schedule_type: "CONTENTS", start_date: "2026-11-09", end_date: "2026-11-20", gameId: "g1", gameName: "게임 가" },
     { id: "b", title: "특별 방송", schedule_type: "BROADCAST", start_date: "2026-11-11", end_date: "2026-11-11", gameId: "g1", gameName: "게임 가" },
+    { id: "o", title: "카페 콜라보", schedule_type: "OTHER", start_date: "2026-11-12", end_date: "2026-11-12", gameId: "g1", gameName: "게임 가" },
   ]
   const titles = () => within(currentWeek()).queryAllByTestId("timeline-row").map((row) => row.textContent ?? "")
 
@@ -294,7 +295,7 @@ describe("WeeklyScheduleList filters (R94)", () => {
 
     fireEvent.click(filterChip("전체"))
     expect(filterChip("전체").getAttribute("aria-pressed")).toBe("true")
-    expect(titles()).toHaveLength(6)
+    expect(titles()).toHaveLength(7)
     expect(screen.queryByRole("group", { name: "픽업 하위 필터" })).toBeNull()
 
     fireEvent.click(filterChip("버전"))
@@ -306,6 +307,10 @@ describe("WeeklyScheduleList filters (R94)", () => {
     expect(titles()[0]).toContain("이벤트 콘텐츠")
     fireEvent.click(filterChip("방송"))
     expect(titles()[0]).toContain("특별 방송")
+    fireEvent.click(filterChip("기타"))
+    expect(filterChip("기타").getAttribute("aria-pressed")).toBe("true")
+    expect(titles()).toHaveLength(1)
+    expect(titles()[0]).toContain("카페 콜라보")
   })
 
   it("shows the pickup sub chips only for 픽업 and applies 신규 / 복각 / 진행 중", () => {
@@ -336,7 +341,7 @@ describe("WeeklyScheduleList filters (R94)", () => {
     fireEvent.click(filterChip("픽업"))
     fireEvent.click(within(screen.getByRole("group", { name: "픽업 하위 필터" })).getByRole("button", { name: "복각" }))
     fireEvent.click(filterChip("전체"))
-    expect(titles()).toHaveLength(6)
+    expect(titles()).toHaveLength(7)
     fireEvent.click(filterChip("픽업"))
     expect(within(screen.getByRole("group", { name: "픽업 하위 필터" })).getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("true")
   })

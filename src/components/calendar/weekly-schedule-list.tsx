@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 export interface WeeklyScheduleEntry {
   id: string
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_rerun?: boolean
   pickupAvatars?: PickupAvatar[]
   start_date: string
@@ -73,6 +73,7 @@ const TYPE_FILTERS: { value: WeeklyTypeFilter; label: string }[] = [
   { value: "VERSION", label: "버전" },
   { value: "CONTENTS", label: "콘텐츠" },
   { value: "BROADCAST", label: "방송" },
+  { value: "OTHER", label: "기타" },
 ]
 
 const PICKUP_FILTERS: { value: WeeklyPickupFilter; label: string }[] = [

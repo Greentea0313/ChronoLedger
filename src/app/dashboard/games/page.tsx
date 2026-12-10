@@ -88,7 +88,7 @@ interface GameScheduleRow {
   id: string
   game_id: string
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   start_date: string
   end_date: string
   /** R85 optional KST times; absent on a database without the migration. */

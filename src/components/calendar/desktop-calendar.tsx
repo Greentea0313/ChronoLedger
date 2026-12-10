@@ -12,7 +12,7 @@ import {
 
 export interface CalendarScheduleItem {
   id: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_start_date: boolean
   game_id: string
 }
@@ -149,6 +149,7 @@ export function DesktopCalendar({
             const hasPickup = day.schedules.some((s) => s.schedule_type === "PICKUP" && s.is_start_date)
             const hasContents = day.schedules.some((s) => s.schedule_type === "CONTENTS" && s.is_start_date)
             const hasBroadcast = day.schedules.some((s) => s.schedule_type === "BROADCAST" && s.is_start_date)
+            const hasOther = day.schedules.some((s) => s.schedule_type === "OTHER" && s.is_start_date)
             return (
               <button
                 key={day.date}
@@ -273,6 +274,9 @@ export function DesktopCalendar({
                   {hasBroadcast && (
                     <span data-testid="mobile-dot-broadcast" className={`h-1.5 w-1.5 rounded-full bg-[#FF4A42] shrink-0 ${hasCustomBg ? "ring-1 ring-background/60 shadow-sm" : ""}`} title="특별방송 일정 있음" />
                   )}
+                  {hasOther && (
+                    <span data-testid="mobile-dot-other" className={`h-1.5 w-1.5 rounded-full bg-warning shrink-0 ${hasCustomBg ? "ring-1 ring-background/60 shadow-sm" : ""}`} title="기타 일정 있음" />
+                  )}
                   {day.hasMemo && (
                     <span
                       data-testid="mobile-dot-memo"
@@ -297,6 +301,7 @@ export function DesktopCalendar({
                 {hasPickup && <ScheduleBanner type="PICKUP" />}
                 {hasContents && <ScheduleBanner type="CONTENTS" />}
                 {hasBroadcast && <ScheduleBanner type="BROADCAST" />}
+                {hasOther && <ScheduleBanner type="OTHER" />}
               </div>
             </button>
           )

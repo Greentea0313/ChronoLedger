@@ -15,6 +15,7 @@ const TYPE_LABELS: Record<PublicSchedule["schedule_type"], string> = {
   PICKUP: "픽업",
   CONTENTS: "콘텐츠",
   BROADCAST: "방송",
+  OTHER: "기타",
 }
 
 interface PublicGameSchedulesProps {

@@ -1,7 +1,7 @@
 export interface VersionGroupable {
   id: string
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   start_date: string
   end_date: string
   gameId?: string | null
