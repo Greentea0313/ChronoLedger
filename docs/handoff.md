@@ -13,6 +13,21 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
+#### 🧩 Run: `r145-pr8-cross-review` *(`R145` 관심 일정 알림 N건 묶음·일정 팝업, [PR 8](https://github.com/Greentea0313/ChronoLedger/pull/8) 교차 모델 리뷰)* · **Orchestrator**: Claude Opus `High` *(프로젝트 스레드, 2026-12-10 등록)*
+
+- **배경**: PR 8 Maker가 Claude라 사용자가 다른 모델의 리뷰를 요청함(`collaboration.md` §5.4 교차 모델 권장). 기존 Opus 독립 리뷰 결과는 PR 8 코멘트 `7571820314`에 있음.
+- **워크트리·브랜치**: 별도 워크트리·`run.json` 없음. PR 8 브랜치 `claude/project-thread-gb4mto`를 `git fetch origin claude/project-thread-gb4mto` 후 그대로 읽음(수정 금지).
+- **명세**: [`docs/r145-schedule-notification-summary-spec.md`](r145-schedule-notification-summary-spec.md)(PR 8 브랜치에만 있음), `docs/spec/revisions_and_decisions.md` R145 항목.
+- **리뷰 범위**: Base `609765b5f390284a40efaab181a4609b5c01e2ed` ↔ Target `bce98df18fdb410cf50a3b7de4471797e5dbba31`. PR 8 head가 Target과 다르면 `🛑 BLOCKED`로 기록하고 중단함.
+- **DB 변경**: 있음(`MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql`, `SCHEMA.sql`, `TESTS.sql`). 🐳 로컬 DB 게이트는 통과 기록 있음(2026-12-10, 업그레이드 경로·신규 경로 모두 `TESTS.sql` 2회 PASS, PR 8 코멘트) → Reviewer는 재실행 선택.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex — Maker·기존 리뷰와 다른 모델, Claude 계열 대체 불가)* | `Reviewer (Cross-Model)` | Base↔Target 정적 리뷰: ① `enqueue_daily_notifications` 사용자별 묶음(`GROUP BY f.user_id`)·건수 문구·1건 문구·중복 방지 키·수신 거부·탈퇴 대기 제외 ② 마이그레이션 재실행 안전성·`SCHEMA.sql` 일치 ③ `notification-bell.tsx`·`notification-schedule-popup.tsx` 팝업 동작·오프라인·접근성 ④ `TESTS.sql` R145 블록이 명세 수용 기준을 덮는지. `tsc`·`lint`·Vitest·`next build` 재실행 | 결과는 PR 8 GitHub 코멘트 1건(P1–P4, 파일·줄·근거·영향·권고)이 정본이며 `review.json` 없음. 코드 수정·병합 금지. 끝나면 이 행을 `✅ DONE (리뷰 코멘트 링크)`로 바꾸고 `docs/progress.md` PR 8 줄에 `리뷰: <모델>` 병기 |
+| **2** | **`⏸ WAITING`** | **사용자** | `병합 결정` | Step 1 결과 확인 후 PR 8 병합 여부 결정, 병합 시 운영 DB에 마이그레이션 적용·`release.bat` 배포 | P1·P2 결과가 있으면 Maker 반복 후 재리뷰 |
+
+> **`R145` 다음 단계**: **`Gemini 4 Carbon (High — 도구에서 High 선택)`** *(Fallback 1: `GPT Codex`)* 로 `"인수인계 문서를 확인해"`를 입력해 PR 8 교차 모델 리뷰를 진행함.
+
 #### 🧩 Run: `r141-desktop-autostart` *(`R141` 데스크톱 앱 부팅 시 자동 실행 옵션)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r141-desktop-autostart`, `collab/r141-desktop-autostart` *(매니페스트 `artifacts/r141-desktop-autostart/run.json`, 커밋 `5c83206`)*
