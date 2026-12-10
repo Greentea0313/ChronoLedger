@@ -1,6 +1,6 @@
 ---
 name: chronoledger-weekly-doc-audit
-description: Audit the integrity of ChronoLedger documents updated during the last 7 days (cross-doc consistency, archive rules, Git SHA validity, SQL doc sync, broken markdown links, and Korean itemized style), list merged worktrees and branches as cleanup candidates, move overdue records into docs/archive, commit, and leave a user notice in docs/handoff.md. Use weekly or whenever auditing recent documentation changes.
+description: Audit the integrity of ChronoLedger documents updated during the last 7 days (cross-doc consistency, archive rules, Git SHA validity, SQL doc sync, broken markdown links, and Korean itemized style), list merged worktrees and branches and branches of PRs closed without merge as cleanup candidates, move overdue records into docs/archive, commit, and leave a user notice in docs/handoff.md. Use weekly or whenever auditing recent documentation changes.
 ---
 
 # ChronoLedger Weekly Document Integrity Audit
@@ -36,9 +36,15 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
      - **Merged worktree & branch cleanup candidates (report only)**: list what is already merged into `origin/main` and could be removed.
        - Worktrees (local runs only): Run worktrees in `git worktree list` whose branch is merged.
        - Branches: local (`git branch --merged origin/main`, local runs only) and remote (`git branch -r --merged origin/main`), including `collab/<run_id>`, `claude/*` and other topic branches.
-       - Exclude `main`, `release`, the branch checked out in any worktree that is not itself a candidate, every branch or worktree of a Run still listed as active in `docs/handoff.md` (even when merged, for example while a user step is open), any branch with an open PR, and every unmerged branch. A branch whose PR GitHub shows as merged but that `--merged` does not list (squash or rebase merge) is `확인 필요`, not a candidate.
+       - Exclude `main`, `release`, the branch checked out in any worktree that is not itself a candidate, every branch or worktree of a Run still listed as active in `docs/handoff.md` (even when merged, for example while a user step is open), any branch with an open PR, and every unmerged branch except the closed-PR candidates below (an unmerged branch with no PR is never a candidate). A branch whose PR GitHub shows as merged but that `--merged` does not list (squash or rebase merge) is `확인 필요`, not a candidate.
        - For each candidate report the name, local or remote, the merge evidence (`git merge-base --is-ancestor <branch> origin/main`) and its last commit date.
-       - Never delete during the audit. Remove a worktree or branch (`git worktree remove`, `git branch -d`, `git push origin --delete`) only after the user confirms the exact list in the conversation; unattended runs never delete (`chronoledger-orchestrator` step 9).
+     - **Closed-PR (unmerged) branch candidates (report only)**: list unmerged branches whose PR was closed without merge (for example a rejected PR), so the user can decide whether to discard them.
+       - Find them with the GitHub PR list (`gh api "repos/{owner}/{repo}/pulls?state=all&head={owner}:<branch>"`). A branch qualifies only when it has at least one PR, every PR for it is closed with no `merged_at`, and none is open. Apply the same exclusions as above (`main`, `release`, active Run, open PR, branch checked out in a non-candidate worktree).
+       - Remote branches are the main target; in local runs also include a local branch or Run worktree on the same branch. If GitHub cannot be queried, skip this check and say so in the report.
+       - If the branch tip is not the head SHA of its last closed PR (`head.sha`), commits were added after closing: report it as `확인 필요`, not as a candidate.
+       - For each candidate report the name, local or remote, the PR number and closing date, the commits not in `origin/main` (`git rev-list --count origin/main..<branch>`) and the last commit date.
+       - Show these in a separate `닫힌 PR(미병합)` section of the report, apart from the merged candidates: deleting them discards work that never reached `main`, and a local branch needs `git branch -D` instead of `-d`.
+     - **Deletion (both kinds)**: never delete during the audit. Remove a worktree or branch (`git worktree remove`, `git branch -d` or `-D` for a closed-PR branch, `git push origin --delete`) only after the user confirms the exact list in the conversation; unattended runs never delete (`chronoledger-orchestrator` step 9).
    - **SQL doc sync (when `sql/` changed in the last 7 days)**:
      - Cross-check new/updated `sql/migrations/*.sql` against `sql/SCHEMA.sql`, `sql/README.md` Table B (check query + ordering notes), and `sql/tests/TESTS.sql`.
      - Count `|` in each changed Table B row: it must equal the column count + 1. A `|` inside a check query (for example a regex alternation) splits the cell (`docs/known-pitfalls.md` #41).
@@ -57,7 +63,7 @@ Audit all project documents (`docs/`, `sql/README.md`, `artifacts/`, `.agents/`)
    - Every other finding (inconsistency, broken link, style, SHA, worktree, branch, SQL sync) stays report-only; fixing those needs judgment and is done only when the user asks.
 
 4. **Write the report and the user notice, then commit**:
-   - Write the report to `docs/doc-audit-report.md` (overwrite the previous one) in Korean itemized style (`~함`, `~임`): 대상 기간, 갱신 파일 수(미커밋 포함 여부), 원격 동기화 상태, 통과 항목, 경고·불일치 항목(파일·라인·근거), 이관한 항목, 정리 후보(worktree·브랜치), 확인 필요 항목.
+   - Write the report to `docs/doc-audit-report.md` (overwrite the previous one) in Korean itemized style (`~함`, `~임`): 대상 기간, 갱신 파일 수(미커밋 포함 여부), 원격 동기화 상태, 통과 항목, 경고·불일치 항목(파일·라인·근거), 이관한 항목, 정리 후보(병합된 worktree·브랜치와 `닫힌 PR(미병합)` 브랜치를 구역으로 나눔), 확인 필요 항목.
    - Unattended runs add one line under `### 📣 사용자 알림 대기` near the top of `docs/handoff.md`: date, `주간 문서 감사`, what was moved, how many items need the user's check, a link to `doc-audit-report.md`, and `push 필요` for a local run (a local audit never pushes) or the PR link for a cloud run (it pushes a `claude/*` branch and opens a PR, see above). Replace the `현재 알림 없음` line if it is there; keep any other pending notice.
    - Verify with `git diff --check`, then commit only the files this audit touched (`git commit --only <files>`), with a message such as `docs(audit): weekly doc audit YYYY-MM-DD and archive moves`. Do not push from a local run; the user decides when to push (cloud runs open a PR as above).
    - When the user ran the audit in a conversation, report the result in the reply and skip the notice line, since the user has already been told. Scheduled or unattended runs always write it.
