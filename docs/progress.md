@@ -440,6 +440,7 @@
 
 - **수행 주체**: Gemini 4 Hydrogen (`Orchestrator`, 사용자 선택)임.
 - **내용**: 격리 워크트리 `.worktrees/r39-daily-notifications`(브랜치 `collab/r39-daily-notifications`, Base `1af478b`)를 생성하고 Step 1(`GPT Codex` — DB/RLS/`pg_cron` & Types)을 `▶ READY`로 등록함.
+- **2026-12-10 (직접 요청 — Sonnet Medium, 범위 안, 문서 전용)**: `sql/README.md` B표 `R147` 행 확인 쿼리를 R146 형식(번호 ①~③·열 별칭)으로 교체함. CHECK 제약 2곳·`sync_version_expenses_trigger` 본문 `OTHER` 포함·`SECURITY DEFINER` 확인이며, 로컬 Supabase에서 기대값(`has_other=true` 2행, `true`, `true`) 확인함. 운영 DB 미접촉. 독립 리뷰 불필요(문서 전용).
 - **참고**: 현재 PC에 Docker Desktop 미설치로 Step 1은 SQL/타입/테스트 작성·정적 검증까지 수행하고, 로컬 DB 2회 적용·`TESTS.sql` 실행 검증은 Docker 환경(Step 3 또는 별도 PC)에서 수행하도록 명시함.
 
 > 2026-11-22 이전 기록은 [`docs/archive/progress-archive.md`](archive/progress-archive.md)로 옮김.
