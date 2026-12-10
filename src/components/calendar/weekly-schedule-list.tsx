@@ -195,6 +195,7 @@ export function WeeklyScheduleList({
         <h2 className="text-[22px] font-bold text-content">{`${year}년 ${month}월`}</h2>
         <div className="flex items-center gap-1.5">
           <button
+            data-track="btn:calendar.month_prev"
             type="button"
             onClick={onPrevMonth}
             aria-label="이전 달"
@@ -203,6 +204,7 @@ export function WeeklyScheduleList({
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
+            data-track="btn:calendar.month_next"
             type="button"
             onClick={onNextMonth}
             aria-label="다음 달"
@@ -474,6 +476,7 @@ export function WeeklyScheduleList({
                                   </button>
                                   {expense.status === "PLANNED" && onConfirmExpense && (
                                     <button
+                                      data-track="btn:expense.confirm_payment"
                                       type="button"
                                       onClick={() => onConfirmExpense(expense.id)}
                                       disabled={confirmDisabled}

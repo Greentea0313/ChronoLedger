@@ -312,6 +312,7 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-content">지갑 잔액 추가 · 보정</h3>
             <Button
+              data-track="btn:wallet.history"
               type="button"
               variant="outline"
               size="sm"
@@ -452,6 +453,7 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
 
           {editMode === "add" ? (
             <Button
+              data-track="btn:wallet.add_balance"
               type="submit"
               disabled={isSaving || !isOnline}
               className="bg-primary hover:bg-primary-hover text-primary-foreground"
@@ -459,7 +461,7 @@ export function StoreWalletWidget({ onChanged }: StoreWalletWidgetProps) {
               {adjustPlatform === "NAVER_PAY" ? "잔액 추가" : "포인트 추가"}
             </Button>
           ) : (
-            <Button type="submit" variant="outline" disabled={isSaving || !isOnline} className="border-line-control text-content hover:bg-surface-2">
+            <Button type="submit" variant="outline" data-track="btn:wallet.adjust" disabled={isSaving || !isOnline} className="border-line-control text-content hover:bg-surface-2">
               잔액 보정
             </Button>
           )}

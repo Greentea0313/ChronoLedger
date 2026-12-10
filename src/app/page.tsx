@@ -91,6 +91,9 @@ export default function RootPage() {
           <Link href="/games" className="text-info underline-offset-4 hover:underline">
             지원 게임별 공식 일정 목록 보기
           </Link>
+          <Link href="/privacy" className="ml-4 text-info underline-offset-4 hover:underline">
+            개인정보 안내
+          </Link>
         </footer>
       </div>
     </main>

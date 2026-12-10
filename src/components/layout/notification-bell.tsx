@@ -270,6 +270,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <button
+        data-track="btn:notification.open"
         ref={bellButtonRef}
         type="button"
         aria-haspopup="dialog"

@@ -302,6 +302,7 @@ export function PresetBoard({ gameId, presets, maxSlots, characters, schema, sta
           <AddPresetCell>
             <button
               type="button"
+              data-track="btn:character.preset_add"
               onClick={() => void handleCreate()}
               disabled={board.isCreating || board.isReloading}
               className="flex h-full min-h-[10rem] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-sm text-content-secondary transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
