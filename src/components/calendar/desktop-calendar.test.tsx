@@ -62,6 +62,31 @@ describe("DesktopCalendar", () => {
     expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-[#FF4A42]")
   })
 
+  it("renders an OTHER banner and warning mobile dot (R147)", () => {
+    render(
+      <DesktopCalendar
+        year={2026}
+        month={10}
+        selectedDate="2026-10-06"
+        onSelectDate={vi.fn()}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        days={[{
+          date: "2026-10-06",
+          day: 6,
+          inCurrentMonth: true,
+          schedules: [{ id: "other", schedule_type: "OTHER", is_start_date: true, game_id: "g1" }],
+          icons: [],
+          hasMemo: false,
+        }]}
+      />,
+    )
+
+    expect(screen.getByText("OTHER")).toBeTruthy()
+    expect(screen.getByTitle("기타 일정 있음")).toBeTruthy()
+    expect(screen.getByTestId("mobile-dot-other").className).toContain("bg-warning")
+  })
+
   it("renders multiple banners strictly in order [VERSION], [PICKUP], [CONTENTS]", () => {
     render(
       <DesktopCalendar

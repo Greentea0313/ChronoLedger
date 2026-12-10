@@ -31,7 +31,7 @@ type ScheduleRequest = {
   game_id: string
   target_schedule_id?: string | null
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   start_date: string
   end_date: string
   /** R85 optional KST times; absent on a database without the migration. */
@@ -700,7 +700,7 @@ export default function AdminRequestsPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <span className="bg-primary/15 text-primary text-xs px-2 py-1 rounded">
-                        {req.schedule_type === "VERSION" ? "버전" : req.schedule_type === "CONTENTS" ? "콘텐츠" : req.schedule_type === "BROADCAST" ? "특별방송" : "픽업"}
+                        {req.schedule_type === "VERSION" ? "버전" : req.schedule_type === "CONTENTS" ? "콘텐츠" : req.schedule_type === "BROADCAST" ? "특별방송" : req.schedule_type === "OTHER" ? "기타" : "픽업"}
                       </span>
                       {req.is_rerun && <span className="bg-warning/15 text-warning text-xs px-2 py-1 rounded">복각</span>}
                       {req.is_official === false && <span className="bg-warning/15 text-warning text-xs px-2 py-1 rounded">비공식</span>}

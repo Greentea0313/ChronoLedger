@@ -160,7 +160,7 @@ interface CharacterItem {
 interface ScheduleItem {
   id: string
   game_id: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   title: string
   start_date: string
   end_date: string
@@ -296,7 +296,7 @@ export default function AdminPage() {
   const [editingScheduleId, setEditingScheduleId] = useState<string | null>(null)
   const [isDuplicating, setIsDuplicating] = useState(false)
   const [gameId, setGameId] = useState("")
-  const [scheduleType, setScheduleType] = useState<"VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST">("VERSION")
+  const [scheduleType, setScheduleType] = useState<"VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER">("VERSION")
   const [isRerun, setIsRerun] = useState(false)
   const [pickupCharacterIds, setPickupCharacterIds] = useState<string[]>([])
   const [pickupSearch, setPickupSearch] = useState("")
@@ -2612,7 +2612,7 @@ export default function AdminPage() {
                 id="schedule-type-select"
                 value={scheduleType}
                 onChange={(e) => {
-                  const nextType = e.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+                  const nextType = e.target.value as "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
                   setScheduleType(nextType)
                   if (nextType !== "PICKUP") {
                     setIsRerun(false)
@@ -2624,6 +2624,7 @@ export default function AdminPage() {
                 <option value="PICKUP">픽업 (PICKUP)</option>
                 <option value="CONTENTS">콘텐츠 (CONTENTS)</option>
                 <option value="BROADCAST">특별방송 (BROADCAST)</option>
+                <option value="OTHER">기타 (OTHER: 콜라보·외부 행사)</option>
               </CustomSelect>
             </div>
             {scheduleType === "PICKUP" && (

@@ -22,7 +22,7 @@ interface ScheduleRequestItem {
   game_id: string
   target_schedule_id: string | null
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_rerun?: boolean
   start_date: string
   end_date: string
@@ -288,7 +288,9 @@ export function UserRequestsCard() {
                         ? "픽업"
                         : req.schedule_type === "BROADCAST"
                           ? "특별방송"
-                          : "콘텐츠"}{" "}
+                          : req.schedule_type === "OTHER"
+                            ? "기타"
+                            : "콘텐츠"}{" "}
                     {req.is_rerun && <span className="font-semibold text-warning">복각</span>} · {formatSchedulePeriod(req, { style: "full" })}
                   </p>
 

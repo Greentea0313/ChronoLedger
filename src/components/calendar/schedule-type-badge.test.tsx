@@ -8,10 +8,16 @@ describe("ScheduleTypeBadge", () => {
     ["PICKUP", "픽업"],
     ["CONTENTS", "콘텐츠"],
     ["BROADCAST", "특별방송"],
+    ["OTHER", "기타"],
   ] as const)("renders the %s label", (type, label) => {
     render(<ScheduleTypeBadge type={type} />)
     expect(screen.getByTestId("schedule-type-badge").textContent).toBe(label)
     expect(screen.queryByTestId("rerun-chip")).toBeNull()
+  })
+
+  it("uses the warning token for OTHER (R147)", () => {
+    render(<ScheduleTypeBadge type="OTHER" />)
+    expect(screen.getByTestId("schedule-type-badge").className).toContain("text-warning")
   })
 
   it("nests the rerun chip inside the badge as [픽업 [복각]]", () => {

@@ -12,7 +12,7 @@ export interface PublicSchedule {
   id: string
   game_id: string
   title: string
-  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  schedule_type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
   is_rerun: boolean
   start_date: string
   end_date: string

@@ -1055,7 +1055,7 @@ CREATE TABLE public.game_schedules (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     game_id UUID NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
     title VARCHAR(150) NOT NULL,
-    schedule_type VARCHAR(30) NOT NULL CHECK (schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST')),
+    schedule_type VARCHAR(30) NOT NULL CHECK (schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST', 'OTHER')),
     is_rerun BOOLEAN NOT NULL DEFAULT false,
     pickup_character_ids UUID[] NOT NULL DEFAULT '{}'::uuid[],
     is_official BOOLEAN NOT NULL DEFAULT true,
@@ -1102,7 +1102,7 @@ CREATE TABLE public.schedule_requests (
     game_id UUID NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
     target_schedule_id UUID REFERENCES public.game_schedules(id) ON DELETE SET NULL, -- 수정 요청 시 대상 일정
     title VARCHAR(150) NOT NULL,
-    schedule_type VARCHAR(30) NOT NULL CHECK (schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST')),
+    schedule_type VARCHAR(30) NOT NULL CHECK (schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST', 'OTHER')),
     is_rerun BOOLEAN NOT NULL DEFAULT false,
     pickup_character_ids UUID[] NOT NULL DEFAULT '{}'::uuid[],
     pickup_new_characters JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -3969,7 +3969,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 CREATE OR REPLACE FUNCTION public.sync_version_expenses_trigger()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF NEW.schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST')
+    IF NEW.schedule_type IN ('VERSION', 'PICKUP', 'CONTENTS', 'BROADCAST', 'OTHER')
        AND (NEW.start_date IS DISTINCT FROM OLD.start_date OR NEW.end_date IS DISTINCT FROM OLD.end_date) THEN
         UPDATE public.expenses AS e
         SET start_date = NEW.start_date,

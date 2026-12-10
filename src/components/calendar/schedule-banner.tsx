@@ -1,5 +1,5 @@
 interface ScheduleBannerProps {
-  type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST"
+  type: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER"
 }
 
 export function ScheduleBanner({ type }: ScheduleBannerProps) {
@@ -10,7 +10,9 @@ export function ScheduleBanner({ type }: ScheduleBannerProps) {
         ? "border-primary/50 bg-primary/15 text-primary"
         : type === "BROADCAST"
           ? "border-[#FF4A42]/50 bg-[#FF4A42]/15 text-[#FF4A42]"
-          : "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300"
+          : type === "OTHER"
+            ? "border-warning/50 bg-warning/15 text-warning"
+            : "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300"
 
   return (
     <span
