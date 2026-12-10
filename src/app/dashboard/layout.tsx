@@ -1,17 +1,20 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { unsubscribeCurrentDevicePush } from '@/lib/push-notifications'
 import { syncTauriCloseToTray } from '@/lib/tauri-notifications'
 import { syncGuestClientPlatform, syncUserClientPlatform } from '@/lib/client-platform'
 import { supabase } from '@/lib/supabase/client'
+import { flushUsageNow, startUsageTracking, stopUsageTracking, trackScreen } from '@/lib/usage-tracker'
+import { getUsageScreenKey } from '@/lib/usage-screens'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
+  const pathname = usePathname()
   const {
     user,
     isLoading,
@@ -40,11 +43,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [isLoading, isAccountDeletionStatusLoading, accountDeletionStatus, user])
 
+  // R146: 사용 통계 수집기는 R135와 같은 조건(인증 완료·탈퇴 대기 아님·로그인)에서만 시작하고 조건이 깨지면 버퍼를 폐기하고 정지함.
+  useEffect(() => {
+    if (isLoading || isAccountDeletionStatusLoading || accountDeletionStatus || !user?.id) return
+    void startUsageTracking(user.id)
+    return () => stopUsageTracking()
+  }, [isLoading, isAccountDeletionStatusLoading, accountDeletionStatus, user?.id])
+
+  // R146: 경로는 고정 별칭으로만 바꿔 기록함(동적 세그먼트·쿼리 수집 금지).
+  useEffect(() => {
+    const screenKey = getUsageScreenKey(pathname)
+    if (screenKey) trackScreen(screenKey)
+  }, [pathname])
+
   const handleLogout = async () => {
     setIsLoggingOut(true)
     setLogoutError(null)
 
     try {
+      // R146: 로그아웃 직전에 한해 남은 사용 통계를 1회 보내 봄(실패해도 로그아웃은 계속 진행함).
+      try {
+        await flushUsageNow()
+      } catch {
+        // 손실 허용 통계이므로 무시함.
+      }
       await unsubscribeCurrentDevicePush()
       const { error } = await supabase.auth.signOut()
       if (error) {

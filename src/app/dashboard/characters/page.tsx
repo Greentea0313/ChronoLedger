@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
+import { trackTab } from "@/lib/usage-tracker"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { GameIcon } from "@/components/ui/game-icon"
@@ -156,6 +157,11 @@ export default function CharactersPage() {
     [gameEntries, selectedGameId],
   )
   const activeGameId = selectedGame?.gameId ?? null
+  // R146: 탭 영역이 실제로 보이는 상태(게임 선택됨)에서 탭이 바뀔 때만 조회 1회 기록함.
+  const hasSelectedGame = activeGameId !== null
+  useEffect(() => {
+    if (hasSelectedGame) trackTab(`tab:characters.${activeTab}`)
+  }, [activeTab, hasSelectedGame])
   // Never show another game's catalog while the selected game's catalog is still loading.
   const isCatalogLoading = !!activeGameId && loadedCatalog?.gameId !== activeGameId
   const characters = useMemo(

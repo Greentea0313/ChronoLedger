@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return []
   }
   const { games, schedulesByGame } = await getPublicCatalog()
-  const entries: MetadataRoute.Sitemap = [{ url: `${site}/` }, { url: `${site}/games` }]
+  const entries: MetadataRoute.Sitemap = [{ url: `${site}/` }, { url: `${site}/games` }, { url: `${site}/privacy` }]
   games.forEach((game) => {
     const lastModified = latestUpdatedAt(schedulesByGame.get(game.id) ?? [])
     entries.push({ url: `${site}/games/${game.id}`, ...(lastModified ? { lastModified } : {}) })

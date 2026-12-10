@@ -15,7 +15,9 @@ import { DataExportCard } from "@/components/settings/data-export-card"
 import { DesktopAutostartCard } from "@/components/settings/desktop-autostart-card"
 import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
+import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
 import { useAuth } from "@/lib/auth-context"
+import { trackTab } from "@/lib/usage-tracker"
 import { requestAccountDeletion } from "@/lib/account-deletion"
 import { clearUserGameOrderStorage } from "@/lib/game-order-storage"
 import { loadSchedulePreference, saveSchedulePreference } from "@/lib/schedule-preferences"
@@ -34,6 +36,11 @@ export default function SettingsPage() {
   const [isLoadingSchedulePreference, setIsLoadingSchedulePreference] = useState(true)
   const [isSavingSchedulePreference, setIsSavingSchedulePreference] = useState(false)
   const [schedulePreferenceError, setSchedulePreferenceError] = useState<string | null>(null)
+
+  // R146: 탭이 실제로 바뀔 때(최초 표시 포함)만 조회 1회 기록함.
+  useEffect(() => {
+    trackTab(`tab:settings.${activeTab}`)
+  }, [activeTab])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -187,6 +194,8 @@ export default function SettingsPage() {
           </Card>
 
           {user?.id && <DataExportCard userId={user.id} />}
+
+          {user?.id && !isAdmin && <UsageAnalyticsCard userId={user.id} />}
 
           <Card className="border-danger/50 text-content">
             <CardHeader>

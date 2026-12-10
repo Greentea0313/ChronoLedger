@@ -137,7 +137,7 @@ export function GameSelectModal({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className={className ?? "bg-primary hover:bg-primary-hover text-primary-foreground font-medium"}>
+        <Button data-track="btn:game.add" className={className ?? "bg-primary hover:bg-primary-hover text-primary-foreground font-medium"}>
           <Plus className="w-4 h-4 mr-2" /> {triggerText}
         </Button>
       </DialogTrigger>

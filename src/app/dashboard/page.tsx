@@ -1184,6 +1184,7 @@ export default function DashboardPage() {
       />
       <section aria-label="오늘/이번 주 요약" data-testid="dashboard-summary" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-4">
         <button
+          data-track="btn:calendar.today"
           type="button"
           data-testid="summary-card-today"
           aria-label={`오늘 일정 보기: 시작 ${summary.startsToday}건, 마감 ${summary.endsToday}건`}
@@ -1196,6 +1197,7 @@ export default function DashboardPage() {
           </span>
         </button>
         <button
+          data-track="btn:calendar.weekly_favorites"
           type="button"
           data-testid="summary-card-week"
           aria-label={hasFavorites ? `이번 주 관심 일정 ${favoriteWeekCount}건, 주차별 리스트에서 보기` : `이번 주 진행 일정 ${summary.ongoingThisWeek}건, 주차별 리스트에서 보기`}
@@ -1210,6 +1212,7 @@ export default function DashboardPage() {
         </button>
         {user ? (
           <button
+            data-track="btn:calendar.weekly_planned"
             type="button"
             onClick={() => setIsWeeklyPlannedOpen(true)}
             data-testid="summary-card-planned"
@@ -1282,6 +1285,7 @@ export default function DashboardPage() {
             <div role="group" aria-label="보기 방식" className="inline-flex rounded-md border border-line bg-surface-2 p-0.5 text-sm">
               {([["calendar", "캘린더형"], ["weekly", "주차별 리스트"]] as const).map(([mode, label]) => (
                 <button
+                  data-track="btn:calendar.view_mode"
                   key={mode}
                   type="button"
                   aria-pressed={viewMode === mode}

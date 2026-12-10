@@ -24,6 +24,7 @@ describe("RootPage (R133)", () => {
     expect(browseLink).toHaveClass("bg-primary", "text-primary-foreground")
     expect(screen.getByRole("link", { name: "게스트로 둘러보기" })).toHaveAttribute("href", "/dashboard")
     expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/auth")
+    expect(screen.getByRole("link", { name: "개인정보 안내" })).toHaveAttribute("href", "/privacy")
   })
 
   it("NEXT_PUBLIC_SITE_URL이 있으면 canonical 루트 URL을 포함한다", async () => {

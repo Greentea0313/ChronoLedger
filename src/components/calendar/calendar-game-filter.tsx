@@ -81,6 +81,7 @@ export function CalendarGameFilter({
   return (
     <div ref={menuRef} className="sm:relative inline-block text-left">
       <Button
+        data-track="btn:calendar.game_filter"
         type="button"
         variant="outline"
         size="sm"

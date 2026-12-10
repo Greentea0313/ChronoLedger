@@ -1,8 +1,17 @@
 import "@testing-library/jest-dom/vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { replaceMock, useAuthMock, syncUserClientPlatformMock, syncGuestClientPlatformMock, syncTauriCloseToTrayMock } = vi.hoisted(() => ({
+const {
+  replaceMock, useAuthMock, syncUserClientPlatformMock, syncGuestClientPlatformMock, syncTauriCloseToTrayMock,
+  usePathnameMock, startUsageTrackingMock, stopUsageTrackingMock, trackScreenMock, flushUsageNowMock, signOutMock,
+} = vi.hoisted(() => ({
+  usePathnameMock: vi.fn(),
+  startUsageTrackingMock: vi.fn(),
+  stopUsageTrackingMock: vi.fn(),
+  trackScreenMock: vi.fn(),
+  flushUsageNowMock: vi.fn(),
+  signOutMock: vi.fn(),
   replaceMock: vi.fn(),
   useAuthMock: vi.fn(),
   syncUserClientPlatformMock: vi.fn(),
@@ -12,6 +21,14 @@ const { replaceMock, useAuthMock, syncUserClientPlatformMock, syncGuestClientPla
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, push: vi.fn() }),
+  usePathname: () => usePathnameMock(),
+}))
+
+vi.mock("@/lib/usage-tracker", () => ({
+  startUsageTracking: (...args: unknown[]) => startUsageTrackingMock(...args),
+  stopUsageTracking: () => stopUsageTrackingMock(),
+  trackScreen: (...args: unknown[]) => trackScreenMock(...args),
+  flushUsageNow: () => flushUsageNowMock(),
 }))
 
 vi.mock("@/lib/auth-context", () => ({
@@ -32,11 +49,11 @@ vi.mock("@/lib/client-platform", () => ({
 }))
 
 vi.mock("@/lib/supabase/client", () => ({
-  supabase: { auth: { signOut: vi.fn().mockResolvedValue({ error: null }) } },
+  supabase: { auth: { signOut: (...args: unknown[]) => signOutMock(...args) } },
 }))
 
 vi.mock("@/components/layout/topbar", () => ({
-  Topbar: () => <div data-testid="topbar" />,
+  Topbar: ({ onLogout }: { onLogout: () => void }) => <button data-testid="topbar" onClick={onLogout} />,
 }))
 
 vi.mock("@/components/auth/account-deletion-status", () => ({
@@ -52,6 +69,12 @@ describe("DashboardLayout client platform sync (135-7)", () => {
     syncUserClientPlatformMock.mockReset().mockResolvedValue(true)
     syncGuestClientPlatformMock.mockReset().mockResolvedValue(true)
     syncTauriCloseToTrayMock.mockReset().mockResolvedValue(undefined)
+    usePathnameMock.mockReset().mockReturnValue("/dashboard")
+    startUsageTrackingMock.mockReset().mockResolvedValue(true)
+    stopUsageTrackingMock.mockReset()
+    trackScreenMock.mockReset()
+    flushUsageNowMock.mockReset().mockResolvedValue(undefined)
+    signOutMock.mockReset().mockResolvedValue({ error: null })
   })
 
   it("인증된 활성 유저 진입 시 syncUserClientPlatform을 호출한다", async () => {
@@ -128,5 +151,64 @@ describe("DashboardLayout client platform sync (135-7)", () => {
     render(<DashboardLayout><div /></DashboardLayout>)
     await waitFor(() => expect(syncGuestClientPlatformMock).toHaveBeenCalledTimes(1))
     expect(syncUserClientPlatformMock).toHaveBeenCalledTimes(1)
+  })
+
+  describe("사용 통계 수집기 배선 (R146, 146-8·146-14)", () => {
+    const signedIn = {
+      user: { id: "user-123" },
+      isLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    }
+
+    it("인증 완료된 활성 유저만 수집기를 시작하고 언마운트 시 정지한다", async () => {
+      useAuthMock.mockReturnValue(signedIn)
+      const { unmount } = render(<DashboardLayout><div /></DashboardLayout>)
+      await waitFor(() => expect(startUsageTrackingMock).toHaveBeenCalledWith("user-123"))
+      expect(stopUsageTrackingMock).not.toHaveBeenCalled()
+      unmount()
+      expect(stopUsageTrackingMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("게스트·인증 로딩·탈퇴 대기에서는 수집기를 시작하지 않는다", () => {
+      useAuthMock.mockReturnValue({ ...signedIn, user: null })
+      render(<DashboardLayout><div /></DashboardLayout>).unmount()
+      useAuthMock.mockReturnValue({ ...signedIn, isLoading: true })
+      render(<DashboardLayout><div /></DashboardLayout>).unmount()
+      useAuthMock.mockReturnValue({ ...signedIn, isAccountDeletionStatusLoading: true })
+      render(<DashboardLayout><div /></DashboardLayout>).unmount()
+      useAuthMock.mockReturnValue({ ...signedIn, accountDeletionStatus: { status: "PENDING" } })
+      render(<DashboardLayout><div /></DashboardLayout>).unmount()
+      expect(startUsageTrackingMock).not.toHaveBeenCalled()
+    })
+
+    it("경로를 고정 별칭 화면 키로 바꿔 기록하고 표에 없는 경로는 기록하지 않는다", () => {
+      useAuthMock.mockReturnValue(signedIn)
+      usePathnameMock.mockReturnValue("/dashboard/expenses")
+      render(<DashboardLayout><div /></DashboardLayout>).unmount()
+      expect(trackScreenMock).toHaveBeenCalledWith("screen:expenses")
+
+      trackScreenMock.mockClear()
+      usePathnameMock.mockReturnValue("/dashboard/open-galaxy-store")
+      render(<DashboardLayout><div /></DashboardLayout>)
+      expect(trackScreenMock).not.toHaveBeenCalled()
+    })
+
+    it("로그아웃은 signOut 전에 flushUsageNow를 부르고 flush가 실패해도 진행한다", async () => {
+      useAuthMock.mockReturnValue(signedIn)
+      const order: string[] = []
+      flushUsageNowMock.mockImplementation(async () => {
+        order.push("flush")
+        throw new Error("network")
+      })
+      signOutMock.mockImplementation(async () => {
+        order.push("signOut")
+        return { error: null }
+      })
+      render(<DashboardLayout><div /></DashboardLayout>)
+      fireEvent.click(screen.getByTestId("topbar"))
+      await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth"))
+      expect(order).toEqual(["flush", "signOut"])
+    })
   })
 })

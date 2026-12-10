@@ -21,6 +21,7 @@ export function FavoriteScheduleActions({
   return (
     <span className={`inline-flex items-center gap-1.5 ${className ?? ""}`} data-vaul-no-drag>
       <button
+        data-track="btn:calendar.favorite_toggle"
         type="button"
         aria-pressed={isFavorite}
         aria-label={`${title} ${isFavorite ? "관심 일정 해제" : "관심 일정 등록"}`}

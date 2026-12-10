@@ -69,10 +69,10 @@ export function DataExportCard({ userId }: { userId: string }) {
           <Button type="button" variant="outline" disabled={busy !== null} onClick={() => void runExport("backup")}>
             {busy === "backup" ? "백업 만드는 중..." : "전체 백업(JSON)"}
           </Button>
-          <Button type="button" variant="outline" disabled={busy !== null} onClick={() => void runExport("expenses")}>
+          <Button type="button" variant="outline" data-track="btn:export.csv" disabled={busy !== null} onClick={() => void runExport("expenses")}>
             {busy === "expenses" ? "지출 내보내는 중..." : "지출 CSV"}
           </Button>
-          <Button type="button" variant="outline" disabled={busy !== null} onClick={() => void runExport("incomes")}>
+          <Button type="button" variant="outline" data-track="btn:export.csv" disabled={busy !== null} onClick={() => void runExport("incomes")}>
             {busy === "incomes" ? "수익 내보내는 중..." : "수익 CSV"}
           </Button>
         </div>

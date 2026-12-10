@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
+import { trackTab } from "@/lib/usage-tracker"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Button } from "@/components/ui/button"
@@ -217,6 +218,10 @@ const STATUS_LABELS: Record<string, string> = {
 export default function ExpensesPage() {
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<"expenses" | "subscriptions">("expenses")
+  // R146: 탭이 실제로 바뀔 때(최초 표시 포함)만 조회 1회 기록함.
+  useEffect(() => {
+    trackTab(`tab:expenses.${activeTab}`)
+  }, [activeTab])
   const [expenses, setExpenses] = useState<ExpenseRow[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [templates, setTemplates] = useState<SubscriptionTemplateRow[]>([])
@@ -1237,6 +1242,7 @@ export default function ExpensesPage() {
           {activeTab === "expenses" ? (
             <>
               <Button
+                data-track="btn:expense.import"
                 variant="outline"
                 onClick={() => setIsImportModalOpen(true)}
                 className="h-10 font-medium"
@@ -1244,12 +1250,14 @@ export default function ExpensesPage() {
                 CSV 가져오기
               </Button>
               <Button
+                data-track="btn:income.add"
                 onClick={() => setIsIncomeModalOpen(true)}
                 className="h-10 bg-success hover:bg-success/90 text-primary-foreground font-medium"
               >
                 + 수익 추가
               </Button>
               <Button
+                data-track="btn:expense.add"
                 onClick={handleAddExpense}
                 className="h-10 bg-primary hover:bg-primary-hover text-primary-foreground font-medium"
               >
@@ -1258,6 +1266,7 @@ export default function ExpensesPage() {
             </>
           ) : (
             <Button
+              data-track="btn:subscription.add"
               onClick={handleAddSubscription}
               className="h-10 bg-primary hover:bg-primary-hover text-primary-foreground font-medium"
             >
@@ -1353,6 +1362,7 @@ export default function ExpensesPage() {
                         const isHovered = activeCategoryIndex === index
                         return (
                           <button
+                            data-track="btn:expense.category_filter"
                             type="button"
                             key={item.category}
                             aria-expanded={selectedCategory === item.category}
@@ -1907,6 +1917,7 @@ export default function ExpensesPage() {
                   <span>취소 내역 숨기기</span>
                 </label>
                 <Button
+                  data-track="btn:expense.show_past"
                   variant="outline"
                   size="sm"
                   onClick={() => setShowPastExpenses((prev) => !prev)}
@@ -2122,6 +2133,7 @@ export default function ExpensesPage() {
                               {expense.status === "PLANNED" && (
                                 <div className="flex items-center justify-end gap-1.5">
                                   <Button
+                                    data-track="btn:expense.confirm_payment"
                                     size="sm"
                                     onClick={() => handleConfirmPlanned(expense)}
                                     className="h-7 px-2.5 text-xs bg-primary hover:bg-primary-hover text-primary-foreground"
@@ -2129,6 +2141,7 @@ export default function ExpensesPage() {
                                     확정
                                   </Button>
                                   <Button
+                                    data-track="btn:expense.edit"
                                     size="sm"
                                     variant="outline"
                                     onClick={() => handleEditPlanned(expense)}
@@ -2137,6 +2150,7 @@ export default function ExpensesPage() {
                                     수정
                                   </Button>
                                   <Button
+                                    data-track="btn:expense.refund"
                                     size="sm"
                                     variant="outline"
                                     onClick={() => void handleCancelPlanned(expense.id)}
@@ -2149,6 +2163,7 @@ export default function ExpensesPage() {
                               {expense.status === "CONFIRMED" && (
                                 <div className="flex items-center justify-end gap-1.5">
                                   <Button
+                                    data-track="btn:expense.edit"
                                     size="sm"
                                     variant="outline"
                                     onClick={() => handleOpenRefund(expense)}
@@ -2157,6 +2172,7 @@ export default function ExpensesPage() {
                                     상세 / 수정
                                   </Button>
                                   <Button
+                                    data-track="btn:expense.refund"
                                     size="sm"
                                     variant="outline"
                                     onClick={() => handleOpenRefund(expense)}
@@ -2252,6 +2268,7 @@ export default function ExpensesPage() {
                             {expense.status === "PLANNED" && (
                               <>
                                 <Button
+                                  data-track="btn:expense.confirm_payment"
                                   size="sm"
                                   onClick={() => handleConfirmPlanned(expense)}
                                   className="h-7 px-2.5 text-xs bg-primary hover:bg-primary-hover text-primary-foreground"
@@ -2259,6 +2276,7 @@ export default function ExpensesPage() {
                                   확정
                                 </Button>
                                 <Button
+                                  data-track="btn:expense.edit"
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleEditPlanned(expense)}
@@ -2267,6 +2285,7 @@ export default function ExpensesPage() {
                                   수정
                                 </Button>
                                 <Button
+                                  data-track="btn:expense.refund"
                                   size="sm"
                                   variant="outline"
                                   onClick={() => void handleCancelPlanned(expense.id)}
@@ -2279,6 +2298,7 @@ export default function ExpensesPage() {
                             {expense.status === "CONFIRMED" && (
                               <>
                                 <Button
+                                  data-track="btn:expense.edit"
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleOpenRefund(expense)}
@@ -2287,6 +2307,7 @@ export default function ExpensesPage() {
                                   상세 / 수정
                                 </Button>
                                 <Button
+                                  data-track="btn:expense.refund"
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleOpenRefund(expense)}
@@ -2524,6 +2545,7 @@ export default function ExpensesPage() {
                       <div className="mt-4 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <Button
+                            data-track="btn:subscription.edit"
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenEditTemplate(tpl)}
@@ -2533,6 +2555,7 @@ export default function ExpensesPage() {
                           </Button>
                           {tpl.cycle_type === "INTERVAL_30" && (
                             <Button
+                              data-track="btn:subscription.interval_edit"
                               size="sm"
                               variant="outline"
                               onClick={() => handleOpenIntervalEdit(tpl)}
@@ -2556,6 +2579,7 @@ export default function ExpensesPage() {
                             {tpl.is_active ? "구독 중지" : "구독 재개"}
                           </Button>
                           <Button
+                            data-track="btn:subscription.delete"
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenDeleteTemplate(tpl)}
