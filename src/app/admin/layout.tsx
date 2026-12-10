@@ -78,10 +78,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <h1 className="text-2xl font-bold text-primary">관리자 센터</h1>
               <p className="mt-1 text-sm text-content-secondary">공용 게임 일정, 유저 추가 요청 및 유저 통계를 관리합니다.</p>
             </div>
-            <nav className="flex flex-wrap items-center gap-2" aria-label="관리자 메뉴">
+            <nav className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center" aria-label="관리자 메뉴">
               <Link
                 href="/admin"
-                className={`h-10 inline-flex items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
+                className={`h-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm sm:gap-2 sm:px-4 font-semibold transition-colors ${
                   isSchedulesTab
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-2 text-content-secondary hover:bg-surface-3 hover:text-content"
@@ -92,7 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Link>
               <Link
                 href="/admin/requests"
-                className={`h-10 inline-flex items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
+                className={`h-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm sm:gap-2 sm:px-4 font-semibold transition-colors ${
                   isRequestsTab
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-2 text-content-secondary hover:bg-surface-3 hover:text-content"
@@ -103,7 +103,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Link>
               <Link
                 href="/admin/stats"
-                className={`h-10 inline-flex items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
+                className={`h-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm sm:gap-2 sm:px-4 font-semibold transition-colors ${
                   isStatsTab
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-2 text-content-secondary hover:bg-surface-3 hover:text-content"
