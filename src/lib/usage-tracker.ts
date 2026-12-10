@@ -394,10 +394,14 @@ async function flushBuffer(force: boolean): Promise<void> {
     const events = takeEvents(state)
     if (events.length === 0) return
     try {
-      const { error } = await supabase.rpc("record_usage_events", {
-        p_platform: state.platform,
-        p_events: events as unknown as Json,
-      })
+      // Pin the owner's verified token: supabase-js only adds its own Authorization when none is set,
+      // so a session swapped by another tab between the check and the request cannot re-attribute the batch.
+      const { error } = await supabase
+        .rpc("record_usage_events", {
+          p_platform: state.platform,
+          p_events: events as unknown as Json,
+        })
+        .setHeader("Authorization", `Bearer ${token}`)
       if (sendGeneration !== generation) return
       if (!error) {
         state.failures = 0

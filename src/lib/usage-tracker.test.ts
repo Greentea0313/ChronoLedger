@@ -4,6 +4,7 @@ type AuthCallback = (event: string, session: { user: { id: string } } | null) =>
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  rpcHeaders: [] as Array<Record<string, string>>,
   maybeSingle: vi.fn(),
   getSession: vi.fn(),
   unsubscribe: vi.fn(),
@@ -14,7 +15,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/client", () => ({
   supabase: {
-    rpc: mocks.rpc,
+    rpc: (...args: unknown[]) => {
+      const headers: Record<string, string> = {}
+      mocks.rpcHeaders.push(headers)
+      const result = Promise.resolve().then(() => mocks.rpc(...args))
+      return Object.assign(result, {
+        setHeader(name: string, value: string) {
+          headers[name] = value
+          return result
+        },
+      })
+    },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.maybeSingle }) }) }),
     auth: {
       getSession: mocks.getSession,
@@ -89,6 +100,7 @@ describe("usage-tracker (146-8·146-9·146-13·146-14)", () => {
     mocks.rpc.mockReset().mockResolvedValue({ data: 1, error: null })
     mocks.maybeSingle.mockReset().mockResolvedValue({ data: { role: "user", usage_analytics_opt_out: false }, error: null })
     mocks.getSession.mockReset().mockImplementation(async () => sessionFor(OWNER))
+    mocks.rpcHeaders.length = 0
     mocks.unsubscribe.mockReset()
     mocks.isOffline.mockReset().mockReturnValue(false)
     mocks.isAutomated.mockReset().mockReturnValue(false)
@@ -152,6 +164,7 @@ describe("usage-tracker (146-8·146-9·146-13·146-14)", () => {
       await startUsageTracking(OWNER)
       await flushUsageNow()
       expect(mocks.rpc).toHaveBeenCalledWith("record_usage_events", expect.objectContaining({ p_platform: "web" }))
+      expect(mocks.rpcHeaders[0]).toEqual({ Authorization: `Bearer token-${OWNER}` })
       expect(sentEvents()).toEqual(
         expect.arrayContaining([
           { t: "screen_view", k: "screen:expenses", c: 1, d: 0 },
@@ -350,6 +363,16 @@ describe("usage-tracker (146-8·146-9·146-13·146-14)", () => {
       document.dispatchEvent(new Event("keydown"))
       vi.advanceTimersByTime(20 * 60_000)
       expect(await dwellEvents()).toEqual([{ t: "screen_dwell", k: "screen:calendar", c: 1, d: 6 * 60_000 }])
+    })
+
+    it("closes an idle segment at the idle cutoff when input resumes", async () => {
+      trackScreen("screen:calendar")
+      await startUsageTracking(OWNER)
+      document.dispatchEvent(new Event("keydown"))
+      vi.advanceTimersByTime(20 * 60_000)
+      document.dispatchEvent(new Event("keydown"))
+      vi.advanceTimersByTime(10_000)
+      expect(await dwellEvents()).toEqual([{ t: "screen_dwell", k: "screen:calendar", c: 2, d: 5 * 60_000 + 10_000 }])
     })
 
     it("caps a segment at 30 minutes and drops segments under 1 second", async () => {
