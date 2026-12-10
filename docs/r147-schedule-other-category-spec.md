@@ -37,7 +37,7 @@
 
 ## 4. 구현 범위 (확정 후)
 
-### 4.1 SQL (`chronoledger-sql-migration` 스킬, 🐳 `LOCAL_DB_DEFERRED`)
+### 4.1 SQL (`chronoledger-sql-migration` 스킬, 🐳 로컬 Supabase 게이트 통과 2026-12-10)
 
 - 신규 `sql/migrations/MIGRATION_R147_SCHEDULE_OTHER_TYPE.sql`(재실행 안전)
   - 두 테이블 `*_schedule_type_check` 재생성: `IN ('VERSION','PICKUP','CONTENTS','BROADCAST','OTHER')`
@@ -66,7 +66,7 @@
 | 147-5 | 캘린더 타일(데스크톱 배너 `OTHER`·모바일 호박색 점), 사이드바·주간 목록 배지 「기타」 표시, 주간 필터 「기타」 동작 |
 | 147-6 | 기타 일정은 버전 카드 아래로 묶이지 않음, 지출 모달 연결 후보에 나타나지 않음 |
 | 147-7 | `tsc --noEmit`·lint·Vitest·더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` 통과 |
-| 147-8 | 🐳 로컬 Supabase 신규 설치·업그레이드 2경로 `TESTS.sql` 통과(클라우드에서는 `LOCAL_DB_DEFERRED`, 통과 전 `main` 병합 금지) |
+| 147-8 | 🐳 로컬 Supabase 신규 설치·업그레이드 2경로 `TESTS.sql` 통과 — ✅ 사용자 PC 로컬 Supabase에서 두 경로 통과(2026-12-10, `ffc22db`, `LOCAL_DB_DEFERRED` 해소) |
 
 ### 4.4 배포 순서
 
@@ -85,4 +85,4 @@ ORDER BY start_date DESC;
 ## 6. 진행 중 Run과의 관계
 
 - `r146-usage-analytics` Step 3(READY)의 허용 범위가 `src/components/**`·`src/app/dashboard/**` 중 `data-track` 부착 대상임. 4.2의 `admin/page.tsx`·`request-submission-modal.tsx`·`weekly-schedule-list.tsx` 등과 같은 파일에 손댈 가능성 있음 → 구현 착수 시점에 Step 3 상태를 다시 확인하고, 겹치면 순서 조정(코디네이터 보고)
-- `sql/**`는 R146 Step 1 완료(병합 여부 별개)로 활성 허용 범위와 겹치지 않음. 다만 `SCHEMA.sql`·`TESTS.sql`·`README.md` 동시 수정이므로 PR 15 병합 뒤 리베이스 필요할 수 있음
+- `sql/**`: R146 Step 1은 [PR #15](https://github.com/Greentea0313/ChronoLedger/pull/15) 병합·운영 DB 적용 완료(사용자 확인, 2026-12-10)이며 PR 20은 그 뒤 `main`(`57c98de`) 기준이라 활성 허용 범위·리베이스 충돌 없음. 운영 DB에는 `MIGRATION_R146_*` 다음에 `MIGRATION_R147_*`을 적용하면 됨
