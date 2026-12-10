@@ -1,7 +1,7 @@
 # R146 사용자 행동(화면·탭·버튼) 사용 통계 수집 명세
 
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). Chief Architect(`Gemini 4 Carbon`) Fallback 1로 명세·설계 결정·인수 기준만 담음. `src/**`·`sql/**` 구현과 운영 DB 적용은 하지 않음(설계 결정 커밋, `collaboration.md` §2.1-5).
-> 상태: **1차 결정 확정(2026-12-10)** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
+> 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료 — D9·D6 사용자 결정 대기** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
 > 계기: 사용자가 「별도 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
 > 참고: [`r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
 
@@ -45,8 +45,9 @@
 | D3 | 게스트(비로그인 `/dashboard` 열람) 포함 여부 | **A. 1차 제외** / B. 전역 집계에만 익명 포함(R139 게스트 토큰·레이트리밋 재사용) | **A** | 익명 쓰기 RPC는 남용 방어(IP 해시 레이트리밋·전역 상한)가 별도로 필요해 범위가 커짐. 게스트 화면은 읽기 전용이라 버튼 데이터 가치도 낮음. 필요 시 후속 R로 분리 |
 | D4 | 보존 기간 | **A. 사용자 일별 행 90일 후 삭제만(1차)** / B. 90일 후 익명 전역 롤업으로 장기 보존 / C. 30·180일 | **A (채택)** | R139 게스트 방문 90일과 같은 기준. 관리자 조회가 최대 90일이라 롤업 데이터를 읽을 곳이 없고, 일별 고유 사용자 수는 기간 합산이 불가해 롤업 설계가 복잡해짐(Opus 리뷰 P2-2). 장기 추이 화면이 필요해지면 B를 2차로 |
 | D5 | 수집 동의 방식 | **A. 기본 수집 + 설정에서 끄기(opt-out) + 고지** / B. 기본 끔 + 설정에서 켜기(opt-in) / C. 고지만, 끄기 없음 | **A** | 계정과 연결된 이용 행태 정보는 개인정보에 해당할 수 있어 수집 항목·목적·보존 기간 고지가 필요함. 서비스 개선 목적의 최소 수집이므로 opt-out으로 운영 가능하다고 보지만 **법률 판단이 아니므로 사용자 확인 필요**. B는 표본이 거의 모이지 않음 |
-| D6 | 고지 위치 | A. 설정 화면 토글 아래 안내문만 / **B. A + 개인정보처리방침(또는 공개 안내 페이지) 항목 추가** | **B** | 현재 저장소에 처리방침 페이지가 없음. 없다면 공개 페이지 신설 여부는 별도 결정 |
+| D6 | 고지 위치 (**사용자 결정 대기**: 1차에 공개 `/privacy` 페이지를 함께 만들지, 설정 화면 고지(A)로 먼저 내고 분리할지) | A. 설정 화면 토글 아래 안내문만 / **B. A + 개인정보처리방침(또는 공개 안내 페이지) 항목 추가** | **B** | 현재 저장소에 처리방침 페이지가 없음. 없다면 공개 페이지 신설 여부는 별도 결정 |
 | D7 | 오프라인 중 발생한 이벤트 | **A. 메모리에만 보관, 같은 탭에서 온라인 복귀 시 전송, 탭 종료 시 버림** / B. 오프라인 중 이벤트는 즉시 버림 / C. `localStorage`에 저장해 다음 실행 때 전송 | **A** | SRS `NFR-006`「오프라인 쓰기 큐잉 금지」는 사용자 데이터 쓰기를 겨냥한 규칙임. 통계는 손실 허용이므로 영속 큐(C)는 금지하되 메모리 보관(A)은 허용하는 해석을 권고함. 엄격 해석을 원하면 B |
+| D9 | 수집을 끌 때 기존 본인 기록 처리 | A. 같은 RPC 안에서 즉시 삭제 / B. 남겨 두고 90일 뒤 자연 삭제 | **A (Carbon 권고, 사용자 결정 대기)** | 끄는 사용자의 의사에 가장 부합하고 구현도 한 줄임 |
 | D8 | 관리자 화면 범위 | **A. `/admin/stats`에 섹션 추가(기간 7/30/90일 선택, 상위 N개 표)** / B. 별도 `/admin/usage` 페이지 | **A** | 기존 R134·R135 카드 패턴 재사용, 관리자 탭 구조 변경 없음 |
 
 ## 4. 수집 이벤트 규격
@@ -57,17 +58,19 @@
 | :--- | :--- | :--- | :--- |
 | `screen_view` | 화면 진입 1회 | `screen:<화면>` 예: `screen:calendar`, `screen:expenses`, `screen:games`, `screen:characters`, `screen:settings` | `count` +1 |
 | `tab_view` | 탭 전환·초기 탭 표시 1회 | `tab:<화면>.<탭>` 예: `tab:expenses.subscriptions`, `tab:settings.notifications`, `tab:characters.presets`, `tab:calendar.sidebar_expense` | `count` +1 |
-| `screen_dwell` | 화면이 보이는 상태로 머문 시간 | `screen:<화면>`(탭 단위 체류는 `tab:<화면>.<탭>`) | `duration_ms` 누적, `count` = 체류 구간 수 |
+| `screen_dwell` | 화면이 보이는 상태로 머문 시간 | `screen:<화면>`만(1차는 탭 단위 체류 미측정, CREV-001) | `duration_ms` 누적, `count` = 체류 구간 수 |
 | `ui_click` | 허용 목록 버튼 클릭 | `btn:<영역>.<동작>` 예: `btn:expense.add`, `btn:expense.confirm_payment`, `btn:calendar.month_next`, `btn:wallet.adjust`, `btn:subscription.add`, `btn:export.csv` | `count` +1 |
 
+- **유형↔접두사·값 행렬(CREV-001, DB `CHECK`와 RPC 양쪽 적용)**: `screen_view`→`screen:%`·`duration_ms = 0`, `tab_view`→`tab:%`·`duration_ms = 0`, `ui_click`→`btn:%`·`duration_ms = 0`, `screen_dwell`→`screen:%`·`duration_ms >= 1000`.
 - **키 규칙**: `^(screen|tab|btn):[a-z0-9_]{1,24}(\.[a-z0-9_]{1,32})?$`, 최대 64자. 화면 키는 경로가 아니라 고정 별칭으로 매핑함(동적 세그먼트·쿼리 문자열 수집 금지).
 - **허용 목록**: 서버 테이블 `public.usage_event_keys(target_key PK, label, is_active)`에 등록된 키만 저장함. 1차 등록 대상은 화면 5·탭 약 9·버튼 약 30~40개(구현 Step에서 `data-track` 부착 목록과 함께 확정, 관리자 화면 라벨도 이 테이블 `label` 사용).
 - **수집 금지 항목**: 입력값·금액·게임/일정/지출 ID·검색어·URL 쿼리·User-Agent·IP·화면 해상도·정확한 클릭 시각(일자 단위만 남음).
 
 ### 4.2 체류 시간 측정 규칙
 
-- 화면 진입 시 시작 시각(`performance.now()`)을 기록하고, 다음 경우 구간을 닫아 `duration_ms`에 더함: 다른 화면·탭으로 이동, `visibilitychange`로 숨김, 창 `blur`(데스크톱), 로그아웃, 5분 동안 입력(`pointerdown`·`keydown`·`wheel`·`touchstart`) 없음(유휴 판정 시점까지만 인정).
+- 화면 진입 시 시작 시각(`performance.now()`)을 기록하고, 다음 경우 구간을 닫아 `duration_ms`에 더함: 다른 **화면**으로 이동(같은 화면 안 탭 전환은 구간을 끊지 않음, CREV-001), `visibilitychange`로 숨김, 창 `blur`(데스크톱), 로그아웃, 5분 동안 입력(`pointerdown`·`keydown`·`wheel`·`touchstart`) 없음(유휴 판정 시점까지만 인정).
 - 다시 보이거나 입력이 생기면 새 구간을 시작함.
+- **보이는 상태 가드(CREV-003)**: `document.visibilityState !== 'visible'`인 상태에서 마운트되면(데스크톱 `--autostart` 트레이 상주 등) 초기 `screen_view`·`tab_view` 기록과 체류 시작을 보류하고, `visibilitychange`로 처음 `visible`이 될 때 시작함.
 - 한 구간 상한 30분, 한 키의 일일 합계 상한 24시간(서버에서도 재검증). 1초 미만 구간은 버림.
 - 타이머(`setInterval`)로 매초 증가시키지 않음. 시작·종료 시각 차이만 계산함.
 
@@ -101,8 +104,15 @@ CREATE TABLE public.user_usage_daily (
     target_key VARCHAR(64) NOT NULL REFERENCES public.usage_event_keys(target_key) ON UPDATE CASCADE,
     client_platform VARCHAR(20) NOT NULL
         CONSTRAINT chk_user_usage_daily_platform CHECK (client_platform IN ('web', 'desktop', 'mobile_pwa')),
-    event_count INTEGER NOT NULL DEFAULT 0 CHECK (event_count BETWEEN 0 AND 5000),
+    event_count INTEGER NOT NULL DEFAULT 0 CHECK (event_count BETWEEN 0 AND 1000),
     duration_ms BIGINT NOT NULL DEFAULT 0 CHECK (duration_ms BETWEEN 0 AND 86400000),
+    CONSTRAINT chk_user_usage_daily_positive CHECK (event_count > 0 OR duration_ms > 0),
+    CONSTRAINT chk_user_usage_daily_type_key CHECK (
+        (event_type = 'screen_view'  AND target_key LIKE 'screen:%' AND duration_ms = 0)
+     OR (event_type = 'tab_view'     AND target_key LIKE 'tab:%'    AND duration_ms = 0)
+     OR (event_type = 'ui_click'     AND target_key LIKE 'btn:%'    AND duration_ms = 0)
+     OR (event_type = 'screen_dwell' AND target_key LIKE 'screen:%' AND duration_ms >= 1000)
+    ),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, kst_date, event_type, target_key, client_platform)
 );
@@ -115,7 +125,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 ### 5.2 권한·RLS
 
-- 2개 테이블 모두 `ENABLE ROW LEVEL SECURITY` + `REVOKE ALL ... FROM PUBLIC, anon, authenticated`(R135 P3와 동일, 직접 `SELECT`·쓰기 전면 차단). `service_role` 권한 범위는 구현 Step에서 R135와 맞춰 확정(부록 A P4-11).
+- 2개 테이블 모두 `ENABLE ROW LEVEL SECURITY` + `REVOKE ALL ... FROM PUBLIC, anon, authenticated`(R135 P3와 동일, 직접 `SELECT`·쓰기 전면 차단). `service_role`도 테이블 직접 권한을 회수하고(`REVOKE ALL ... FROM PUBLIC, anon, authenticated, service_role`), `purge_expired_usage(INTEGER)`만 `GRANT EXECUTE TO service_role`(CREV-007).
 - 쓰기는 §5.3 RPC, 읽기는 §5.5 관리자 RPC로만 함.
 - **탈퇴 연동(R135 P4 4박자)**: ① `"Block account deletion users from user_usage_daily"` RESTRICTIVE 정책(공통 루프 배열에 추가), ② `block_pending_account_deletion_user_usage_daily` 트리거, ③ 쓰기 RPC 내부 `account_deletion_is_pending` 검사, ④ `purge_expired_account_deletion_requests`에 `DELETE FROM public.user_usage_daily WHERE user_id = v_req.user_id;` 추가.
 - 탈퇴 즉시 처리 여부를 다루는 별도 스레드 결과로 `account_deletion_is_pending` 구조가 바뀌면 그 시점 패턴을 따름.
@@ -126,12 +136,12 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 - 입력: `p_events`는 `[{ "t": "ui_click", "k": "btn:expense.add", "c": 3, "d": 0 }, ...]` 배열(일자는 클라이언트가 보내지 않음, 서버 `NOW()` KST 기준).
 - 검증·동작:
   - `auth.uid()` 없음 또는 탈퇴 대기 → `42501`.
-  - 수집 거부 사용자(D5, `users.usage_analytics_opt_out = true` 등) → 아무것도 저장하지 않고 `0` 반환(오류 아님, 클라이언트 재시도 방지).
+  - 수집 거부 사용자(D5, `users.usage_analytics_opt_out = true`), 관리자(`users.role = 'admin'` 또는 JWT `app_metadata.role = 'admin'`), `[SIM-BOT]`(`is_simulation_bot = 'true'`) → 아무것도 저장하지 않고 `0` 반환(오류 아님, CREV-007).
   - `p_platform` 3분류 외 → `23514`. `jsonb_typeof(p_events) <> 'array'` 또는 길이 > 100 → `22023`.
-  - 원소별: `t` 4종 외·`k` 형식 불일치·허용 목록(`is_active`) 미등록·`t`와 `k` 접두사 불일치(`ui_click`↔`btn:`, `tab_*`↔`tab:`, `screen_*`↔`screen:`·`tab:`)는 **조용히 건너뜀**(구버전 클라이언트가 지워진 키를 보내도 전체 실패 방지). `c`는 0~500, `d`는 0~1,800,000으로 자름.
-  - `(auth.uid(), KST 오늘, t, k, p_platform)` 업서트: `event_count = LEAST(5000, 기존 + c)`, `duration_ms = LEAST(86400000, 기존 + d)`.
+  - 원소별: 객체가 아니거나 `c`·`d`가 정수가 아닌 원소(형 변환 예외 없이 `jsonb_typeof` 검사), `t` 4종 외·`k` 형식 불일치·허용 목록(`is_active`) 미등록·§4.1 유형↔접두사 행렬 위반은 **조용히 건너뜀**(배치 전체 실패 방지). `c`는 0~200, `d`는 0~1,800,000으로 자르고, 실질 증가분이 없는 원소(`screen_view`·`tab_view`·`ui_click`은 `c <= 0`, `screen_dwell`은 `c <= 0 OR d < 1000`)도 건너뜀(유령 0행 방지, CREV-002).
+  - `(auth.uid(), KST 오늘, t, k, p_platform)` 업서트: `event_count = LEAST(1000, 기존 + c)`, `duration_ms = LEAST(86400000, 기존 + d)`.
   - 반환값: 저장된 원소 수.
-- **스팸 방지**: 행 수는 키 허용 목록으로 상한이 고정되고 값은 일일 상한으로 잘리므로 악의적 반복 호출도 저장 공간·통계 왜곡에 한계가 있음. 추가로 사용자당 분당 호출 수 제한이 필요하면 구현 리뷰에서 판단(1차 미도입 권고 — 요청량은 PostgREST 기본 제한으로 충분).
+- **스팸 방지**: 행 수는 키 허용 목록으로 상한이 고정되고 값은 일일 상한으로 잘리므로 악의적 반복 호출도 저장 공간·통계 왜곡에 한계가 있음. PostgREST에는 사용자별 기본 호출 제한이 없으므로 1명이 순위를 좌우하지 않도록 관리자 순위를 고유 사용자 수 우선으로 정렬함(§5.5, CREV-006). 분당 호출 제한은 1차 미도입.
 
 ### 5.4 보존 정리 cron `public.purge_expired_usage(p_retention_days INTEGER DEFAULT 90) RETURNS INTEGER`
 
@@ -142,6 +152,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 - 권한 검사·제외 규칙은 `get_admin_user_stats`와 동일(`42501`, 관리자·`[SIM-BOT]`·탈퇴 대기 제외). `p_days`는 7·30·90만 허용(그 외 `22023`).
 - 기간 `[KST 기준일 - (p_days-1), 기준일]`의 `user_usage_daily` 행만으로 계산함.
+- **집계 필터(CREV-001)**: `screens.views` = `screen_view`의 `SUM(event_count)`, `screens.total_dwell_ms`·`avg_dwell_ms_per_user_day` = `screen_dwell` 기준, `screens.unique_users` = `event_type IN ('screen_view','screen_dwell')`의 `COUNT(DISTINCT user_id)`, `tabs` = `tab_view`만, `buttons` = `ui_click`만, `by_platform` = `screen_view` 기준 `{ platform, views, unique_users }`.
 - **정의**: `unique_users` = 기간 안에 그 키 행이 1개 이상 있는 서로 다른 `user_id` 수(일자·수단을 넘어 `DISTINCT`, 합산 아님). `active_tracked_users` = 기간 안에 행이 1개 이상 있는 서로 다른 `user_id` 수. `avg_dwell_ms_per_user_day` = 체류 합계 ÷ 그 키 체류 행이 있는 (`user_id`, `kst_date`) 쌍 수(수단 합산).
 - 반환 예:
 
@@ -152,23 +163,24 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
   "screens": [{ "key": "screen:calendar", "label": "캘린더", "views": 812, "unique_users": 17, "total_dwell_ms": 9120000, "avg_dwell_ms_per_user_day": 95000 }],
   "tabs": [{ "key": "tab:expenses.subscriptions", "label": "지출 > 정기 구독", "views": 120, "unique_users": 9 }],
   "buttons": [{ "key": "btn:expense.add", "label": "지출 추가", "clicks": 233, "unique_users": 15 }],
-  "by_platform": [{ "platform": "web", "views": 400 }, { "platform": "desktop", "views": 300 }, { "platform": "mobile_pwa", "views": 112 }]
+  "by_platform": [{ "platform": "web", "views": 400, "unique_users": 12 }, { "platform": "desktop", "views": 300, "unique_users": 6 }, { "platform": "mobile_pwa", "views": 112, "unique_users": 4 }]
 }
 ```
 
-- `buttons`는 클릭 수 상위 20개, `screens`·`tabs`는 전체. 0건 키도 허용 목록에 있으면 `0`으로 포함(「아무도 안 쓰는 버튼」 확인용) — 버튼만 별도 `unused_buttons` 배열로 분리.
+- `buttons`는 `unique_users DESC, clicks DESC, target_key ASC` 정렬 상위 20개(CREV-006), `screens`·`tabs`는 전체. 0건 키도 허용 목록에 있으면 `0`으로 포함(「아무도 안 쓰는 버튼」 확인용) — 버튼만 별도 `unused_buttons` 배열로 분리.
 
 ## 6. 클라이언트 규격 (`src/lib/usage-tracker.ts`, 구현 Step에서 작성)
 
 - 공개 함수: `startUsageTracking(userId)`, `stopUsageTracking()`(남은 버퍼를 **항상 폐기**하고 정지, 아래 계정 경계 규칙), `trackScreen(screenKey)`, `trackTab(tabKey)`, `trackClick(key)`(위임 리스너 내부용), `flushUsageNow()`(테스트·로그아웃 직전용).
-- 시작 조건: R135 `syncUserClientPlatform`과 같은 조건(`!isLoading && !isAccountDeletionStatusLoading && !accountDeletionStatus && user?.id`)이고 수집 거부(D5)가 아니고 자동화 환경(`isAutomatedClientEnvironment()`)이 아닐 때만. 관리자 계정도 수집하되 서버 집계에서 제외(구현 단순화).
+- 시작 조건: R135 `syncUserClientPlatform`과 같은 조건(`!isLoading && !isAccountDeletionStatusLoading && !accountDeletionStatus && user?.id`)이고 `role !== 'admin'`이며 수집 거부(D5)가 아니고 자동화 환경(`isAutomatedClientEnvironment()`)이 아닐 때만(CREV-007).
+- 수집 거부 여부는 `auth-context`의 `users` 조회를 바꾸지 않고 별도로 조회함. `42703`(열 미존재 = 마이그레이션 미적용)이면 이번 세션은 수집기를 시작하지 않음(CREV-004).
 - 화면 키 매핑: `DashboardLayout`에서 `usePathname()` 값을 고정 별칭 표로 바꿔 `trackScreen` 호출. 탭은 각 페이지의 기존 탭 상태 변경 지점(`setActiveTab` 등)에서 `trackTab` 1줄 호출.
 - 버퍼: `Map<string, { c: number; d: number }>`(키 = `${type}|${key}`)와 소유자 `ownerUserId`를 한 묶음으로 둠. 원소 100개 초과 시 즉시 전송.
 - **계정 경계 규칙(Opus 리뷰 P2-3)**: 서버는 `auth.uid()`로 행을 귀속하므로 버퍼는 반드시 소유자 세션으로만 전송함.
   - `onAuthStateChange`의 `SIGNED_OUT`, 사용자 ID 변경(같은 탭 계정 전환·다른 탭 로그아웃 후 재로그인), 탈퇴 대기 진입, 수집 거부 전환 시 버퍼를 **즉시 폐기**하고 정지함(전송하지 않음).
   - 로그아웃 버튼 경로에서는 `signOut()` 호출 **전**에만 `flushUsageNow()`를 1회 시도함(실패해도 로그아웃 진행, 이후 폐기).
   - 모든 전송 직전 `supabase.auth.getSession()`의 현재 사용자 ID가 `ownerUserId`와 같은지 확인하고, 다르거나 세션이 없으면 전송하지 않고 폐기함.
-- 전송 시점: 2분 주기(`setInterval`, 화면이 숨겨진 동안은 건너뜀), `visibilitychange → hidden`, `pagehide`, 로그아웃 직전(`signOut()` 전). 숨김·종료 시 전송은 실패할 수 있으며 손실을 허용함(`sendBeacon`은 인증 헤더를 붙일 수 없어 쓰지 않음).
+- 전송 시점: 2분 주기(`setInterval`, 화면이 숨겨진 동안은 건너뜀), `visibilitychange → hidden`, `pagehide`, 로그아웃 직전(`signOut()` 전). 숨김·종료 시 전송은 실패할 수 있으며 손실을 허용함(`sendBeacon`은 인증 헤더를 붙일 수 없어 쓰지 않음). `visibilitychange → hidden`·`pagehide` 전송은 현재 세션 사용자 = `ownerUserId`이고 본문 16KB 이하일 때 `fetch(..., { keepalive: true })`(`apikey`·`Authorization` 헤더 포함)로 보내며, `pagehide` 경로는 단발성(실패 시 버퍼 복원·재시도 없음)으로 처리함(CREV-008).
 - 오프라인: `isOffline()`이면 전송 생략, 버퍼 유지(D7-A). 버퍼는 영속 저장하지 않음.
 - 실패 처리: 네트워크 오류는 버퍼에 되돌려 다음 주기 재시도(최대 3회, 그 뒤 버림). `42883`/`PGRST202`(마이그레이션 미적용)는 이번 실행 동안 수집 중지. `42501`은 즉시 중지·버퍼 폐기.
 - 성능: 리스너 1개, React 상태·컨텍스트 추가 없음, 렌더 경로 연산 없음. 2분마다 JSON 1건(보통 1KB 미만) 전송. 서비스 워커 읽기 캐시 대상 아님(`rpc/record_usage_events`는 POST라 기존 캐시 규칙과 충돌 없음, 구현 시 `public/sw.js` 확인).
@@ -183,8 +195,9 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 ## 8. 개인정보·고지 (R146-D)
 
 - **수집 항목 고지 문구 초안**(설정 화면 토글 아래 + D6 문서):
-  > 서비스 개선을 위해 앱 안에서 어떤 화면·탭을 열었는지, 화면에 머문 시간, 주요 버튼을 누른 횟수를 하루 단위로 모아 저장함. 입력한 금액·메모·게임 정보와 IP·기기 정보는 수집하지 않음. 계정과 연결된 기록은 90일 뒤 삭제되며, 탈퇴하면 즉시 삭제됨. 설정에서 언제든 수집을 끌 수 있음.
-- **수집 거부 토글**(D5-A): 설정 > 개인 탭 「사용 통계 수집」 스위치. 저장 위치는 `public.users`에 `usage_analytics_opt_out BOOLEAN NOT NULL DEFAULT false` 열 추가 + 본인 전용 변경 RPC `set_usage_analytics_opt_out(p_opt_out BOOLEAN)`(기존 `users` RLS·민감 열 보호 정책과 충돌 여부를 구현 Step에서 확인). 끌 때 기존 본인 `user_usage_daily` 행을 함께 삭제할지는 Carbon 검토에서 확정(권고: 삭제).
+  > 서비스 개선을 위해 앱 안에서 어떤 화면·탭을 열었는지, 화면에 머문 시간, 주요 버튼을 누른 횟수를 접속 수단(웹·데스크톱·모바일 앱)별로 하루 단위로 모아 저장함. 입력한 금액·메모·게임 정보와 IP·기기 고유 식별정보는 수집하지 않음. 계정과 연결된 기록은 90일 뒤 자동 삭제되며, 계정 탈퇴 처리 완료 시 함께 영구 삭제됨. 설정에서 언제든 수집을 끌 수 있음. (CREV-006 확정 문구)
+- **수집 거부 토글**(D5-A): 설정 > 개인 탭 「사용 통계 수집」 스위치. 저장 위치는 `public.users`에 `usage_analytics_opt_out BOOLEAN NOT NULL DEFAULT false` 열 추가. 변경은 `SECURITY DEFINER` RPC `set_usage_analytics_opt_out(p_opt_out BOOLEAN)`으로만 하며, 첫 줄에서 `auth.uid() IS NULL OR account_deletion_is_pending(auth.uid())`이면 `42501`, `p_opt_out IS NULL`이면 `22023`(CREV-004). 끌 때 기존 본인 `user_usage_daily` 행 처리는 **D9(사용자 결정 대기, Carbon 권고: 같은 RPC 안에서 즉시 삭제)**.
+- **`NFR-006` 예외 기록(CREV-006)**: 구현 Run에서 `docs/spec/revisions_and_decisions.md`에 「`NFR-006` 오프라인 쓰기 큐잉 금지는 사용자 도메인 데이터 변경과 영속 저장소 큐잉에 적용하며, 손실 허용 사용 통계(R146)의 같은 유효 세션 한정 비영속 메모리 버퍼(로그아웃·세션 만료·탭 종료 시 폐기)는 허용함」을 기록함. 자정 경계·오프라인 복귀분은 서버 수신 시점 KST 일자로 귀속되고, 체류는 원소당 30분 상한에 잘리는 것을 수용 한계로 둠.
 - **국외 이전·제3자 제공 없음**: Supabase 기존 저장소만 사용, 외부 분석 서비스 미사용.
 - 법률 검토는 이 명세 범위 밖이며, 고지 문구 최종안은 사용자가 확인함.
 
@@ -192,31 +205,33 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 | Step | 담당(권고) | 작업 | 검증 |
 | :-: | :--- | :--- | :--- |
-| 0 | 사용자 | §3 D1~D8 결정, 고지 문구 확인 | — |
-| 1 | `Gemini 4 Carbon (High)` *(Fallback: Claude Opus)* | 이 명세 검토·결정 반영본 확정(인수 기준 보강) | 명세 PR 코멘트 또는 커밋 |
+| 0 | 사용자 | D9·D6 결정, 고지 문구 확인(D0~D8 확정됨) | — |
+| 1 | `Gemini 4 Carbon (High)` *(Fallback: Claude Opus)* | 이 명세 검토·결정 반영본 확정(인수 기준 보강) | ✅ 완료([PR 11 코멘트](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948), 부록 B) |
 | 2 | Claude Opus (High) 또는 GPT Codex | `R146-A`·`R146-C` SQL: 마이그레이션·`SCHEMA.sql`·`sql/README.md`·`TESTS.sql`·`database.types.ts` | 🐳 로컬 DB 2경로·2회 실행, `TESTS.sql` PASS (클라우드는 `⚠️ LOCAL_DB_DEFERRED`) |
-| 3 | Claude Sonnet (Medium) 또는 Gemini 4 Hydrogen | `R146-B` 수집기·`data-track` 부착·`R146-D` 토글·고지 | `tsc`·lint·Vitest(수집기 단위·레이아웃·토글), 더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` |
+| 3a | Claude Opus (High) 또는 Gemini 4 Neon (High) | `R146-B` 수집기 코어(`usage-tracker.ts`: 라이프사이클·계정 경계·배치 전송)·단위 테스트 (CREV-005) | Vitest |
+| 3b | Claude Sonnet (Medium) 또는 Gemini 4 Hydrogen | 화면별 `data-track` 정적 부착·`R146-D` 토글·고지 | `tsc`·lint·Vitest(수집기 단위·레이아웃·토글), 더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` |
 | 4 | 같은 Maker | `R146-C` 관리자 섹션 | Vitest(`admin-usage-stats` 파서·페이지), 390/900/1280·라이트/다크 확인 |
 | 5 | Maker와 다른 모델(Opus/Carbon) | 통합 리뷰(SQL·RLS·RPC 포함이라 독립 리뷰 필수) | PR 코멘트 |
 | 6 | 사용자 | 운영 SQL 적용 → `release.bat` 배포 → 하루 뒤 `/admin/stats` 확인 | — |
 
-## 10. 인수 기준 (초안, Step 1에서 확정)
+## 10. 인수 기준 (Carbon 검토 반영 확정)
 
 | # | 기준 | 검증 |
 | :-: | :--- | :--- |
-| 146-1 | `anon`·탈퇴 대기 사용자의 `record_usage_events` 호출 `42501`, 3개 테이블에 대한 `anon`/`authenticated` 직접 `SELECT`·`INSERT`·`UPDATE`·`DELETE` 모두 거부 | `TESTS.sql` |
-| 146-2 | 허용 목록 밖 키·형식 오류 키·유형-접두사 불일치 원소는 건너뛰고 나머지는 저장, 101개 이상 배열은 `22023` | `TESTS.sql` |
-| 146-3 | 같은 날 같은 키 재호출 시 행 1개에 합산, `event_count` 5000·`duration_ms` 24시간 상한 유지, 일자는 서버 KST 기준 | `TESTS.sql` |
-| 146-4 | 수집 거부 사용자는 저장 0건·반환 `0` | `TESTS.sql` |
+| 146-1 | `anon`·탈퇴 대기 사용자의 `record_usage_events` 호출 `42501`, 2개 테이블(`usage_event_keys`·`user_usage_daily`)에 대한 `anon`/`authenticated`/`service_role` 직접 `SELECT`·`INSERT`·`UPDATE`·`DELETE` 모두 거부, `purge_expired_usage`는 `service_role` 외 실행 거부 | `TESTS.sql` |
+| 146-2 | 허용 목록 밖 키·형식 오류 키·유형-접두사 행렬 위반·비객체/비정수·`c=0,d=0`·1초 미만 체류·`tab:*` 체류 원소는 건너뛰고 나머지는 저장(유령 0행 없음), 101개 이상 배열은 `22023` | `TESTS.sql` |
+| 146-3 | 같은 날 같은 키 재호출 시 행 1개에 합산, `event_count` 1,000·`duration_ms` 24시간 상한 유지, 일자는 서버 KST 기준, 관리자·`[SIM-BOT]` 호출은 저장 0건·반환 `0` | `TESTS.sql` |
+| 146-4 | 수집 거부 사용자는 저장 0건·반환 `0`, `set_usage_analytics_opt_out` 탈퇴 대기 `42501`·`NULL` `22023`·D9 결정대로 기존 행 처리, 클라이언트는 미적용 DB `42703`에서 수집기 미시작 | `TESTS.sql` |
 | 146-5 | 정리 cron이 90일 보존 구간 밖 행만 삭제하고 구간 안 행은 남기며, 2회 실행해도 결과 동일 | `TESTS.sql` |
 | 146-6 | `purge_expired_account_deletion_requests`가 `user_usage_daily`를 삭제하고 차단 트리거·RESTRICTIVE 정책이 존재함 | `TESTS.sql` |
-| 146-7 | `get_admin_usage_stats` 비관리자 `42501`, `p_days` 7/30/90 외 `22023`, 기간 경계 KST 정확, 여러 날·여러 수단을 쓴 사용자가 `unique_users`·`active_tracked_users`에 1명으로 집계됨 | `TESTS.sql` |
+| 146-7 | `get_admin_usage_stats` 비관리자 `42501`, `p_days` 7/30/90 외 `22023`, 기간 경계 KST 정확, 여러 날·여러 수단을 쓴 사용자가 `unique_users`·`active_tracked_users`에 1명으로 집계됨, 같은 화면 키의 `screen_view`/`screen_dwell` 공존 시 `views` 미오염, `buttons` 고유 사용자 우선 정렬, `by_platform`은 `screen_view`만 | `TESTS.sql` |
 | 146-8 | 수집기가 비로그인·탈퇴 대기·수집 거부·자동화 환경에서 시작하지 않고, 오프라인 시 전송 생략·버퍼 유지, 2분 주기·숨김 시 전송, 실패 3회 후 폐기, 미적용 RPC 시 중지, `SIGNED_OUT`·사용자 ID 변경·탈퇴 대기·수집 거부 전환 시 이전 버퍼 미전송·폐기, 전송 직전 세션 사용자 ≠ 소유자이면 미전송 | Vitest |
-| 146-9 | 체류 시간이 숨김·blur·5분 유휴에서 멈추고 30분 구간 상한·1초 미만 폐기를 지킴 | Vitest(가짜 타이머) |
+| 146-9 | 체류 시간이 숨김·blur·5분 유휴에서 멈추고 30분 구간 상한·1초 미만 폐기를 지키며, 같은 화면 안 탭 전환은 화면 체류를 끊지 않음 | Vitest(가짜 타이머) |
 | 146-10 | `data-track` 값이 모두 정적 문자열이며 서버 허용 목록 시드와 1:1 일치 | Vitest(소스 스캔 또는 상수 모듈 공유) |
 | 146-11 | `/admin/stats` 새 섹션 렌더, 구버전 응답에서 기존 섹션 유지 + 안내 | Vitest |
 | 146-12 | `tsc --noEmit`·`npm run lint`·전체 Vitest·`npm run build` 통과, 마이그레이션 2회 멱등, 업그레이드·신규 2경로 `TESTS.sql` PASS | 표준 게이트 + 🐳 |
 | 146-13 | 포털(모달·드로어·시트) 안 `data-track` 버튼 클릭이 집계되고, 수집기 정지 후에는 리스너가 제거되어 집계되지 않음 | Vitest |
+| 146-14 | `visibilityState === 'hidden'`으로 마운트(데스크톱 `--autostart` 트레이 상주)되면 창이 보이기 전까지 조회·체류가 기록되지 않음 | Vitest |
 
 ## 11. 리스크
 
@@ -251,3 +266,17 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | 10 | P4 | 숨김·`pagehide` 전송에 `fetch(..., { keepalive: true })` 검토 | 구현 Step |
 | 11 | P4 | 허용 키 추가 시 운영 SQL 선적용 절차 명시, `service_role` 권한 범위 일관성 | 구현 Step |
 | 12 | P4 | 지표 분모 정의 | 반영: §5.5 정의 |
+
+## 부록 B. Carbon 검토 반영 현황 ([PR 11 코멘트](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948), 2026-12-10, 조건부 승인)
+
+| ID | 등급 | 처리 |
+| :--- | :-: | :--- |
+| CREV-001 탭 전환 시 화면 체류 증발·`event_type` 혼입 | P2 | 반영: 체류는 화면 단위만, 유형↔접두사·값 행렬 CHECK, §5.5 집계 필터, 146-7·146-9 |
+| CREV-002 유령 0행·`146-1` 3테이블 잔재 | P2 | 반영: `chk_user_usage_daily_positive`, 무효·0값 원소 건너뛰기, 146-1·146-2 |
+| CREV-003 데스크톱 `--autostart` 숨김 창 오집계 | P2 | 반영: §4.2 보이는 상태 가드, 146-14 |
+| CREV-004 opt-out 열과 `auth-context` 충돌·탈퇴 대기 가드 | P3 | 반영: §6·§8, 146-4. 기존 행 처리는 D9 |
+| CREV-005 Step 3 모델 배정 | P3 | 반영: §9 Step 3a(Opus/Neon)·3b(Sonnet/Hydrogen) 분리 |
+| CREV-006 상한·정렬·고지 문구·`NFR-006` 예외 | P3 | 반영: 상한 1,000(원소당 200), 고유 사용자 우선 정렬, 고지 문구 확정, 예외 기록 절차 |
+| CREV-007 관리자·봇 쓰기 차단·`service_role` 권한 | P4 | 반영: §5.2·§5.3·§6, 146-1·146-3 |
+| CREV-008 `keepalive` 전송 | P4 | 반영: §6 |
+| 사용자 결정 2건 | — | D9(끌 때 기존 기록 처리), D6(공개 `/privacy` 페이지 1차 포함 여부) |
