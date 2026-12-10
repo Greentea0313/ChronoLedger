@@ -24,6 +24,8 @@
 | **1** | **`✅ DONE ([코멘트 7580716948](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948))`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex — 작성자와 다른 모델, Claude 계열 대체 불가)* | `Chief Architect (Spec Review)` | ① §3 설계 결정(1차 권고안 채택)과 부록 A P3 항목(D9 후보 포함) 확정 ② §5 테이블·RLS·`SECURITY DEFINER` RPC·탈퇴 4박자·롤업 cron 설계의 보안·정합성 ③ §6 수집기 오프라인(`NFR-006` 해석)·성능 ④ §8 개인정보 고지·opt-out ⑤ §10 인수 기준 누락 검토 | 결과는 명세 PR GitHub 코멘트 1건(P1–P4)이 정본. `src/**`·`sql/**` 수정 금지, 명세 수정이 필요하면 같은 브랜치에 커밋 가능. 끝나면 이 행을 `✅ DONE (코멘트 링크)`로 바꿈 |
 | **2** | **`▶ READY`** | **사용자** | `결정` | D9(수집을 끌 때 기존 기록 즉시 삭제 여부)·D6(공개 `/privacy` 페이지 1차 포함 여부) 결정 후 명세 PR 11 병합 여부 결정 | Carbon 조건부 승인(P2 3건·P3 3건·P4 2건 모두 명세에 반영, 부록 B). 병합 후 구현 Run(§9 Step 2~6) 별도 등록 |
 
+> **`R146` 다음 단계**: 사용자 Step 2 — [PR 11 Carbon 검토 코멘트](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948) 확인 후 `D9`(opt-out 시 기존 본인 기록 즉시 물리 삭제 권고 vs 90일 만료 유지) 및 `D6`(공개 개인정보 안내 페이지 `/privacy` 1차 신설 vs 설정 화면 고지 선출시) 결정 → PR 11 병합(`CREV-001`~`008`은 `35ce8cb`에 반영됨) → 구현 Run 등록. 자동 착수 대상 없음.
+
 #### 🧩 Run: `r145-pr8-cross-review` *(`R145` 관심 일정 알림 N건 묶음·일정 팝업, [PR 8](https://github.com/Greentea0313/ChronoLedger/pull/8) 교차 모델 리뷰)* · **Orchestrator**: Claude Opus `High` *(프로젝트 스레드, 2026-12-10 등록)*
 
 - **배경**: PR 8 Maker가 Claude라 사용자가 다른 모델의 리뷰를 요청함(`collaboration.md` §5.4 교차 모델 권장). 기존 Opus 독립 리뷰 결과는 PR 8 코멘트 `7571820314`에 있음.
