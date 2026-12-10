@@ -100,6 +100,7 @@
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
 - [ ] R146. [명세 [PR #11](https://github.com/Greentea0313/ChronoLedger/pull/11) Opus·Carbon 검토 완료(2026-12-10, `#issuecomment-7580716948` 조건부 승인 P2 3건·P3 3건·P4 2건, 명세 반영 완료) · `D9-A`·`D6-B` 확정 · PR 병합 완료 · 구현 Run `r146-usage-analytics` 등록(2026-12-10) · 🐳] 사용자 행동(화면·탭·버튼·화면 체류 시간) 일별 집계 수집(`usage_event_keys`·`user_usage_daily` 90일 보존, opt-out 토글·고지) 및 `/admin/stats` 표시 — [`docs/r146-usage-analytics-spec.md`](r146-usage-analytics-spec.md)
+- [ ] R147. [설계 확정 D1-A·D2-A · 구현 [PR #20](https://github.com/Greentea0313/ChronoLedger/pull/20) · 🐳 `LOCAL_DB_DEFERRED` · 독립 Opus 리뷰 대기] 일정 종류 「기타(`OTHER`)」 추가(콜라보·외부 행사 등 인게임 외 일정) — [`docs/r147-schedule-other-category-spec.md`](r147-schedule-other-category-spec.md)
   - [x] 명세 초안(`Claude Opus High`) · [x] 독립·교차 명세 검토(`Claude Opus High` · `Gemini 4 Carbon High`) · [x] `CREV-001`~`008` 명세 반영
   - [x] 사용자 결정: `D9-A`(끌 때 기존 기록 즉시 삭제)·`D6-B`(공개 `/privacy` 1차 신설) · [ ] PR #11 병합 → 구현 Run 등록
 - [ ] R145. [직접 요청 · 설계 결정 2026-12-10 · 구현 PR 리뷰·병합 대기 · 🐳 `LOCAL_DB_DEFERRED`] 관심 일정 알림(`FAVORITE_START`·`FAVORITE_END_D1`) 사용자·일자당 `N건` 묶음 + 알림함 클릭 시 관심 일정 팝업 — [`docs/r145-schedule-notification-summary-spec.md`](r145-schedule-notification-summary-spec.md)
