@@ -1,7 +1,7 @@
 # R146 사용자 행동(화면·탭·버튼) 사용 통계 수집 명세
 
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). Chief Architect(`Gemini 4 Carbon`) Fallback 1로 명세·설계 결정·인수 기준만 담음. `src/**`·`sql/**` 구현과 운영 DB 적용은 하지 않음(설계 결정 커밋, `collaboration.md` §2.1-5).
-> 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료 — D9·D6 사용자 결정 대기** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
+> 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료, D9-A 확정 — D6 사용자 결정 대기** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
 > 계기: 사용자가 「별도 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
 > 참고: [`r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
 
@@ -47,7 +47,7 @@
 | D5 | 수집 동의 방식 | **A. 기본 수집 + 설정에서 끄기(opt-out) + 고지** / B. 기본 끔 + 설정에서 켜기(opt-in) / C. 고지만, 끄기 없음 | **A** | 계정과 연결된 이용 행태 정보는 개인정보에 해당할 수 있어 수집 항목·목적·보존 기간 고지가 필요함. 서비스 개선 목적의 최소 수집이므로 opt-out으로 운영 가능하다고 보지만 **법률 판단이 아니므로 사용자 확인 필요**. B는 표본이 거의 모이지 않음 |
 | D6 | 고지 위치 (**사용자 결정 대기**: 1차에 공개 `/privacy` 페이지를 함께 만들지, 설정 화면 고지(A)로 먼저 내고 분리할지) | A. 설정 화면 토글 아래 안내문만 / **B. A + 개인정보처리방침(또는 공개 안내 페이지) 항목 추가** | **B** | 현재 저장소에 처리방침 페이지가 없음. 없다면 공개 페이지 신설 여부는 별도 결정 |
 | D7 | 오프라인 중 발생한 이벤트 | **A. 메모리에만 보관, 같은 탭에서 온라인 복귀 시 전송, 탭 종료 시 버림** / B. 오프라인 중 이벤트는 즉시 버림 / C. `localStorage`에 저장해 다음 실행 때 전송 | **A** | SRS `NFR-006`「오프라인 쓰기 큐잉 금지」는 사용자 데이터 쓰기를 겨냥한 규칙임. 통계는 손실 허용이므로 영속 큐(C)는 금지하되 메모리 보관(A)은 허용하는 해석을 권고함. 엄격 해석을 원하면 B |
-| D9 | 수집을 끌 때 기존 본인 기록 처리 | A. 같은 RPC 안에서 즉시 삭제 / B. 남겨 두고 90일 뒤 자연 삭제 | **A (Carbon 권고, 사용자 결정 대기)** | 끄는 사용자의 의사에 가장 부합하고 구현도 한 줄임 |
+| D9 | 수집을 끌 때 기존 본인 기록 처리 | A. 같은 RPC 안에서 즉시 삭제 / B. 남겨 두고 90일 뒤 자연 삭제 | **A (확정 2026-12-10, 사용자 선택)** | 끄는 사용자의 의사에 가장 부합하고 구현도 한 줄임 |
 | D8 | 관리자 화면 범위 | **A. `/admin/stats`에 섹션 추가(기간 7/30/90일 선택, 상위 N개 표)** / B. 별도 `/admin/usage` 페이지 | **A** | 기존 R134·R135 카드 패턴 재사용, 관리자 탭 구조 변경 없음 |
 
 ## 4. 수집 이벤트 규격
@@ -196,7 +196,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 - **수집 항목 고지 문구 초안**(설정 화면 토글 아래 + D6 문서):
   > 서비스 개선을 위해 앱 안에서 어떤 화면·탭을 열었는지, 화면에 머문 시간, 주요 버튼을 누른 횟수를 접속 수단(웹·데스크톱·모바일 앱)별로 하루 단위로 모아 저장함. 입력한 금액·메모·게임 정보와 IP·기기 고유 식별정보는 수집하지 않음. 계정과 연결된 기록은 90일 뒤 자동 삭제되며, 계정 탈퇴 처리 완료 시 함께 영구 삭제됨. 설정에서 언제든 수집을 끌 수 있음. (CREV-006 확정 문구)
-- **수집 거부 토글**(D5-A): 설정 > 개인 탭 「사용 통계 수집」 스위치. 저장 위치는 `public.users`에 `usage_analytics_opt_out BOOLEAN NOT NULL DEFAULT false` 열 추가. 변경은 `SECURITY DEFINER` RPC `set_usage_analytics_opt_out(p_opt_out BOOLEAN)`으로만 하며, 첫 줄에서 `auth.uid() IS NULL OR account_deletion_is_pending(auth.uid())`이면 `42501`, `p_opt_out IS NULL`이면 `22023`(CREV-004). 끌 때 기존 본인 `user_usage_daily` 행 처리는 **D9(사용자 결정 대기, Carbon 권고: 같은 RPC 안에서 즉시 삭제)**.
+- **수집 거부 토글**(D5-A): 설정 > 개인 탭 「사용 통계 수집」 스위치. 저장 위치는 `public.users`에 `usage_analytics_opt_out BOOLEAN NOT NULL DEFAULT false` 열 추가. 변경은 `SECURITY DEFINER` RPC `set_usage_analytics_opt_out(p_opt_out BOOLEAN)`으로만 하며, 첫 줄에서 `auth.uid() IS NULL OR account_deletion_is_pending(auth.uid())`이면 `42501`, `p_opt_out IS NULL`이면 `22023`(CREV-004). `p_opt_out = true`이면 같은 트랜잭션에서 본인 `user_usage_daily` 행을 즉시 삭제함(**D9-A 확정**, 2026-12-10).
 - **`NFR-006` 예외 기록(CREV-006)**: 구현 Run에서 `docs/spec/revisions_and_decisions.md`에 「`NFR-006` 오프라인 쓰기 큐잉 금지는 사용자 도메인 데이터 변경과 영속 저장소 큐잉에 적용하며, 손실 허용 사용 통계(R146)의 같은 유효 세션 한정 비영속 메모리 버퍼(로그아웃·세션 만료·탭 종료 시 폐기)는 허용함」을 기록함. 자정 경계·오프라인 복귀분은 서버 수신 시점 KST 일자로 귀속되고, 체류는 원소당 30분 상한에 잘리는 것을 수용 한계로 둠.
 - **국외 이전·제3자 제공 없음**: Supabase 기존 저장소만 사용, 외부 분석 서비스 미사용.
 - 법률 검토는 이 명세 범위 밖이며, 고지 문구 최종안은 사용자가 확인함.
@@ -205,7 +205,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 | Step | 담당(권고) | 작업 | 검증 |
 | :-: | :--- | :--- | :--- |
-| 0 | 사용자 | D9·D6 결정, 고지 문구 확인(D0~D8 확정됨) | — |
+| 0 | 사용자 | D6 결정, 고지 문구 확인(D0~D9 확정됨) | — |
 | 1 | `Gemini 4 Carbon (High)` *(Fallback: Claude Opus)* | 이 명세 검토·결정 반영본 확정(인수 기준 보강) | ✅ 완료([PR 11 코멘트](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948), 부록 B) |
 | 2 | Claude Opus (High) 또는 GPT Codex | `R146-A`·`R146-C` SQL: 마이그레이션·`SCHEMA.sql`·`sql/README.md`·`TESTS.sql`·`database.types.ts` | 🐳 로컬 DB 2경로·2회 실행, `TESTS.sql` PASS (클라우드는 `⚠️ LOCAL_DB_DEFERRED`) |
 | 3a | Claude Opus (High) 또는 Gemini 4 Neon (High) | `R146-B` 수집기 코어(`usage-tracker.ts`: 라이프사이클·계정 경계·배치 전송)·단위 테스트 (CREV-005) | Vitest |
@@ -221,7 +221,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | 146-1 | `anon`·탈퇴 대기 사용자의 `record_usage_events` 호출 `42501`, 2개 테이블(`usage_event_keys`·`user_usage_daily`)에 대한 `anon`/`authenticated`/`service_role` 직접 `SELECT`·`INSERT`·`UPDATE`·`DELETE` 모두 거부, `purge_expired_usage`는 `service_role` 외 실행 거부 | `TESTS.sql` |
 | 146-2 | 허용 목록 밖 키·형식 오류 키·유형-접두사 행렬 위반·비객체/비정수·`c=0,d=0`·1초 미만 체류·`tab:*` 체류 원소는 건너뛰고 나머지는 저장(유령 0행 없음), 101개 이상 배열은 `22023` | `TESTS.sql` |
 | 146-3 | 같은 날 같은 키 재호출 시 행 1개에 합산, `event_count` 1,000·`duration_ms` 24시간 상한 유지, 일자는 서버 KST 기준, 관리자·`[SIM-BOT]` 호출은 저장 0건·반환 `0` | `TESTS.sql` |
-| 146-4 | 수집 거부 사용자는 저장 0건·반환 `0`, `set_usage_analytics_opt_out` 탈퇴 대기 `42501`·`NULL` `22023`·D9 결정대로 기존 행 처리, 클라이언트는 미적용 DB `42703`에서 수집기 미시작 | `TESTS.sql` |
+| 146-4 | 수집 거부 사용자는 저장 0건·반환 `0`, `set_usage_analytics_opt_out` 탈퇴 대기 `42501`·`NULL` `22023`·끌 때 기존 본인 행 즉시 삭제(D9-A), 클라이언트는 미적용 DB `42703`에서 수집기 미시작 | `TESTS.sql` |
 | 146-5 | 정리 cron이 90일 보존 구간 밖 행만 삭제하고 구간 안 행은 남기며, 2회 실행해도 결과 동일 | `TESTS.sql` |
 | 146-6 | `purge_expired_account_deletion_requests`가 `user_usage_daily`를 삭제하고 차단 트리거·RESTRICTIVE 정책이 존재함 | `TESTS.sql` |
 | 146-7 | `get_admin_usage_stats` 비관리자 `42501`, `p_days` 7/30/90 외 `22023`, 기간 경계 KST 정확, 여러 날·여러 수단을 쓴 사용자가 `unique_users`·`active_tracked_users`에 1명으로 집계됨, 같은 화면 키의 `screen_view`/`screen_dwell` 공존 시 `views` 미오염, `buttons` 고유 사용자 우선 정렬, `by_platform`은 `screen_view`만 | `TESTS.sql` |
@@ -279,4 +279,4 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | CREV-006 상한·정렬·고지 문구·`NFR-006` 예외 | P3 | 반영: 상한 1,000(원소당 200), 고유 사용자 우선 정렬, 고지 문구 확정, 예외 기록 절차 |
 | CREV-007 관리자·봇 쓰기 차단·`service_role` 권한 | P4 | 반영: §5.2·§5.3·§6, 146-1·146-3 |
 | CREV-008 `keepalive` 전송 | P4 | 반영: §6 |
-| 사용자 결정 2건 | — | D9(끌 때 기존 기록 처리), D6(공개 `/privacy` 페이지 1차 포함 여부) |
+| 사용자 결정 2건 | — | D9-A 확정(끌 때 즉시 삭제), D6 결정 대기(공개 `/privacy` 페이지 1차 포함 여부) |
