@@ -1,7 +1,7 @@
 # R146 사용자 행동(화면·탭·버튼) 사용 통계 수집 명세
 
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). Chief Architect(`Gemini 4 Carbon`) Fallback 1로 명세·설계 결정·인수 기준만 담음. `src/**`·`sql/**` 구현과 운영 DB 적용은 하지 않음(설계 결정 커밋, `collaboration.md` §2.1-5).
-> 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료, D9-A 확정 — D6 사용자 결정 대기** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
+> 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료, D9-A·D6-B 확정 — 사용자 결정 모두 완료** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
 > 계기: 사용자가 「별도 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
 > 참고: [`r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
 
@@ -12,7 +12,7 @@
 | `R146-A` | 사용량 저장 테이블·쓰기 RPC·보존 정리 cron·탈퇴 정리 연동 | 있음 (`MIGRATION_R146_USAGE_ANALYTICS.sql`) 🐳 |
 | `R146-B` | 클라이언트 수집기(화면·탭 조회, 화면 체류 시간, 허용 목록 버튼 클릭) + 배치 전송 | 있음 (`src/lib/usage-tracker.ts` 신설, 대시보드 레이아웃·대상 버튼에 `data-track` 부착) |
 | `R146-C` | 관리자 통계 조회 RPC + `/admin/stats` 「화면·기능 사용 현황」 섹션 | 있음 (RPC 1종 신설, 관리자 화면) 🐳 |
-| `R146-D` | 개인정보 고지 문구 + 설정 화면 수집 거부 토글(D5 결정에 따름) | 있음 (설정 화면·고지 문서) |
+| `R146-D` | 개인정보 고지 문구 + 설정 화면 수집 거부 토글 + 공개 `/privacy` 안내 페이지(D5-A·D6-B) | 있음 (설정 화면·신규 공개 페이지) |
 
 - **범위 밖**: 세션 녹화·마우스 이동·스크롤 깊이 추적, 외부 분석 SaaS(GA·Mixpanel 등) 도입, 퍼널·경로(이벤트 순서) 분석, 금액·게임명·메모 등 입력 내용 수집, 일반 사용자에게 통계 노출.
 
@@ -45,7 +45,7 @@
 | D3 | 게스트(비로그인 `/dashboard` 열람) 포함 여부 | **A. 1차 제외** / B. 전역 집계에만 익명 포함(R139 게스트 토큰·레이트리밋 재사용) | **A** | 익명 쓰기 RPC는 남용 방어(IP 해시 레이트리밋·전역 상한)가 별도로 필요해 범위가 커짐. 게스트 화면은 읽기 전용이라 버튼 데이터 가치도 낮음. 필요 시 후속 R로 분리 |
 | D4 | 보존 기간 | **A. 사용자 일별 행 90일 후 삭제만(1차)** / B. 90일 후 익명 전역 롤업으로 장기 보존 / C. 30·180일 | **A (채택)** | R139 게스트 방문 90일과 같은 기준. 관리자 조회가 최대 90일이라 롤업 데이터를 읽을 곳이 없고, 일별 고유 사용자 수는 기간 합산이 불가해 롤업 설계가 복잡해짐(Opus 리뷰 P2-2). 장기 추이 화면이 필요해지면 B를 2차로 |
 | D5 | 수집 동의 방식 | **A. 기본 수집 + 설정에서 끄기(opt-out) + 고지** / B. 기본 끔 + 설정에서 켜기(opt-in) / C. 고지만, 끄기 없음 | **A** | 계정과 연결된 이용 행태 정보는 개인정보에 해당할 수 있어 수집 항목·목적·보존 기간 고지가 필요함. 서비스 개선 목적의 최소 수집이므로 opt-out으로 운영 가능하다고 보지만 **법률 판단이 아니므로 사용자 확인 필요**. B는 표본이 거의 모이지 않음 |
-| D6 | 고지 위치 (**사용자 결정 대기**: 1차에 공개 `/privacy` 페이지를 함께 만들지, 설정 화면 고지(A)로 먼저 내고 분리할지) | A. 설정 화면 토글 아래 안내문만 / **B. A + 개인정보처리방침(또는 공개 안내 페이지) 항목 추가** | **B** | 현재 저장소에 처리방침 페이지가 없음. 없다면 공개 페이지 신설 여부는 별도 결정 |
+| D6 | 고지 위치 | A. 설정 화면 토글 아래 안내문만 / **B. A + 공개 `/privacy` 안내 페이지 1차 신설** | **B (확정 2026-12-10, 사용자 선택)** | 저장소에 처리방침 페이지가 없어 1차에 함께 만듦(§8.1) |
 | D7 | 오프라인 중 발생한 이벤트 | **A. 메모리에만 보관, 같은 탭에서 온라인 복귀 시 전송, 탭 종료 시 버림** / B. 오프라인 중 이벤트는 즉시 버림 / C. `localStorage`에 저장해 다음 실행 때 전송 | **A** | SRS `NFR-006`「오프라인 쓰기 큐잉 금지」는 사용자 데이터 쓰기를 겨냥한 규칙임. 통계는 손실 허용이므로 영속 큐(C)는 금지하되 메모리 보관(A)은 허용하는 해석을 권고함. 엄격 해석을 원하면 B |
 | D9 | 수집을 끌 때 기존 본인 기록 처리 | A. 같은 RPC 안에서 즉시 삭제 / B. 남겨 두고 90일 뒤 자연 삭제 | **A (확정 2026-12-10, 사용자 선택)** | 끄는 사용자의 의사에 가장 부합하고 구현도 한 줄임 |
 | D8 | 관리자 화면 범위 | **A. `/admin/stats`에 섹션 추가(기간 7/30/90일 선택, 상위 N개 표)** / B. 별도 `/admin/usage` 페이지 | **A** | 기존 R134·R135 카드 패턴 재사용, 관리자 탭 구조 변경 없음 |
@@ -198,6 +198,13 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
   > 서비스 개선을 위해 앱 안에서 어떤 화면·탭을 열었는지, 화면에 머문 시간, 주요 버튼을 누른 횟수를 접속 수단(웹·데스크톱·모바일 앱)별로 하루 단위로 모아 저장함. 입력한 금액·메모·게임 정보와 IP·기기 고유 식별정보는 수집하지 않음. 계정과 연결된 기록은 90일 뒤 자동 삭제되며, 계정 탈퇴 처리 완료 시 함께 영구 삭제됨. 설정에서 언제든 수집을 끌 수 있음. (CREV-006 확정 문구)
 - **수집 거부 토글**(D5-A): 설정 > 개인 탭 「사용 통계 수집」 스위치. 저장 위치는 `public.users`에 `usage_analytics_opt_out BOOLEAN NOT NULL DEFAULT false` 열 추가. 변경은 `SECURITY DEFINER` RPC `set_usage_analytics_opt_out(p_opt_out BOOLEAN)`으로만 하며, 첫 줄에서 `auth.uid() IS NULL OR account_deletion_is_pending(auth.uid())`이면 `42501`, `p_opt_out IS NULL`이면 `22023`(CREV-004). `p_opt_out = true`이면 같은 트랜잭션에서 본인 `user_usage_daily` 행을 즉시 삭제함(**D9-A 확정**, 2026-12-10).
 - **`NFR-006` 예외 기록(CREV-006)**: 구현 Run에서 `docs/spec/revisions_and_decisions.md`에 「`NFR-006` 오프라인 쓰기 큐잉 금지는 사용자 도메인 데이터 변경과 영속 저장소 큐잉에 적용하며, 손실 허용 사용 통계(R146)의 같은 유효 세션 한정 비영속 메모리 버퍼(로그아웃·세션 만료·탭 종료 시 폐기)는 허용함」을 기록함. 자정 경계·오프라인 복귀분은 서버 수신 시점 KST 일자로 귀속되고, 체류는 원소당 30분 상한에 잘리는 것을 수용 한계로 둠.
+### 8.1 공개 `/privacy` 안내 페이지 (D6-B)
+
+- 경로 `/privacy`, 비로그인 접근 가능한 정적 페이지(`src/app/privacy/page.tsx`, 서버 데이터 조회 없음). 랜딩(`/`)·설정 화면 고지·설정 토글 아래에서 링크함. `sitemap.ts`에 추가하고 `scripts/check-public-pages.mjs` 점검 대상에 넣음.
+- 범위: 이 서비스 전체의 수집 항목 안내 페이지임(R146 사용 통계만이 아님). 최소 항목: ① 수집 항목(계정 정보·가계부 데이터·접속 수단 기록 R135·게스트 방문 해시 R139·사용 통계 R146) ② 목적 ③ 보존 기간(사용 통계 90일, 게스트 방문 90일, 탈퇴 처리 시 삭제) ④ 처리 위탁(Supabase·Cloudflare) ⑤ 사용 통계 끄는 방법 ⑥ 문의처 ⑦ 시행일.
+- 본문 초안은 구현 Step 3b에서 작성하고, 사용자가 최종 문구를 확인한 뒤 배포함(법률 검토는 범위 밖). 문의처는 사용자가 정함.
+- 인수 기준 146-15로 검증함.
+
 - **국외 이전·제3자 제공 없음**: Supabase 기존 저장소만 사용, 외부 분석 서비스 미사용.
 - 법률 검토는 이 명세 범위 밖이며, 고지 문구 최종안은 사용자가 확인함.
 
@@ -205,11 +212,11 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 
 | Step | 담당(권고) | 작업 | 검증 |
 | :-: | :--- | :--- | :--- |
-| 0 | 사용자 | D6 결정, 고지 문구 확인(D0~D9 확정됨) | — |
+| 0 | 사용자 | 고지 문구·`/privacy` 본문 최종 확인(D0~D9 확정됨) | — |
 | 1 | `Gemini 4 Carbon (High)` *(Fallback: Claude Opus)* | 이 명세 검토·결정 반영본 확정(인수 기준 보강) | ✅ 완료([PR 11 코멘트](https://github.com/Greentea0313/ChronoLedger/pull/11#issuecomment-7580716948), 부록 B) |
 | 2 | Claude Opus (High) 또는 GPT Codex | `R146-A`·`R146-C` SQL: 마이그레이션·`SCHEMA.sql`·`sql/README.md`·`TESTS.sql`·`database.types.ts` | 🐳 로컬 DB 2경로·2회 실행, `TESTS.sql` PASS (클라우드는 `⚠️ LOCAL_DB_DEFERRED`) |
 | 3a | Claude Opus (High) 또는 Gemini 4 Neon (High) | `R146-B` 수집기 코어(`usage-tracker.ts`: 라이프사이클·계정 경계·배치 전송)·단위 테스트 (CREV-005) | Vitest |
-| 3b | Claude Sonnet (Medium) 또는 Gemini 4 Hydrogen | 화면별 `data-track` 정적 부착·`R146-D` 토글·고지 | `tsc`·lint·Vitest(수집기 단위·레이아웃·토글), 더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` |
+| 3b | Claude Sonnet (Medium) 또는 Gemini 4 Hydrogen | 화면별 `data-track` 정적 부착·`R146-D` 토글·고지·공개 `/privacy` 페이지(§8.1) | `tsc`·lint·Vitest(수집기 단위·레이아웃·토글), 더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build` |
 | 4 | 같은 Maker | `R146-C` 관리자 섹션 | Vitest(`admin-usage-stats` 파서·페이지), 390/900/1280·라이트/다크 확인 |
 | 5 | Maker와 다른 모델(Opus/Carbon) | 통합 리뷰(SQL·RLS·RPC 포함이라 독립 리뷰 필수) | PR 코멘트 |
 | 6 | 사용자 | 운영 SQL 적용 → `release.bat` 배포 → 하루 뒤 `/admin/stats` 확인 | — |
@@ -232,6 +239,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | 146-12 | `tsc --noEmit`·`npm run lint`·전체 Vitest·`npm run build` 통과, 마이그레이션 2회 멱등, 업그레이드·신규 2경로 `TESTS.sql` PASS | 표준 게이트 + 🐳 |
 | 146-13 | 포털(모달·드로어·시트) 안 `data-track` 버튼 클릭이 집계되고, 수집기 정지 후에는 리스너가 제거되어 집계되지 않음 | Vitest |
 | 146-14 | `visibilityState === 'hidden'`으로 마운트(데스크톱 `--autostart` 트레이 상주)되면 창이 보이기 전까지 조회·체류가 기록되지 않음 | Vitest |
+| 146-15 | `/privacy`가 비로그인으로 열리고 §8.1 최소 항목 7개를 담으며, 설정 토글·랜딩에서 링크되고 `sitemap`·`check-public-pages`에 포함됨 | Vitest + `check-public-pages` |
 
 ## 11. 리스크
 
@@ -241,7 +249,7 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | 숨김·종료 시 전송 손실 | 체류 시간이 실제보다 짧게 잡힘(마지막 2분 이내 분량) | 숨김 시 즉시 전송, 손실 허용을 명세에 명시 |
 | `data-track` 누락·오타 | 일부 버튼 통계 누락 | 키 상수 모듈 공유 + 146-10 테스트 |
 | 허용 목록 변경과 앱 배포 시점 불일치 | 신규 키가 서버 미등록이면 버려짐 | 건너뛰기 처리로 오류 없음, 마이그레이션 먼저 적용 후 배포 |
-| 개인정보 고지 미비 | 신뢰·법적 리스크 | D5·D6 결정 후에만 배포, opt-out 토글 동시 출시 |
+| 개인정보 고지 미비 | 신뢰·법적 리스크 | opt-out 토글·`/privacy` 페이지를 수집기와 같은 릴리스로 출시 |
 | 탈퇴 처리 구조 변경(병행 스레드) | 4박자 연동 대상 함수명 변경 가능 | 구현 Step 착수 시 최신 `main` 기준으로 재확인 |
 | Supabase 무료 플랜 용량(500MB) | 원시 로그(D1-B) 선택 시 압박 | 일별 집계(D1-A) 채택, 90일 후 삭제 |
 
@@ -279,4 +287,4 @@ CREATE INDEX idx_user_usage_daily_date_key ON public.user_usage_daily (kst_date,
 | CREV-006 상한·정렬·고지 문구·`NFR-006` 예외 | P3 | 반영: 상한 1,000(원소당 200), 고유 사용자 우선 정렬, 고지 문구 확정, 예외 기록 절차 |
 | CREV-007 관리자·봇 쓰기 차단·`service_role` 권한 | P4 | 반영: §5.2·§5.3·§6, 146-1·146-3 |
 | CREV-008 `keepalive` 전송 | P4 | 반영: §6 |
-| 사용자 결정 2건 | — | D9-A 확정(끌 때 즉시 삭제), D6 결정 대기(공개 `/privacy` 페이지 1차 포함 여부) |
+| 사용자 결정 2건 | — | D9-A 확정(끌 때 즉시 삭제), D6-B 확정(공개 `/privacy` 페이지 1차 신설) |
