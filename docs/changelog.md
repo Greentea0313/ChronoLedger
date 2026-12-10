@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-12-10 (관심 일정 알림 N건 묶음·일정 팝업, R145)
+
+- **관심 일정 알림 요약(`R145-A`)**: `enqueue_daily_notifications()` 1·2번 절을 사용자·일자·종류당 1행(`오늘 시작하는 관심 일정 N건`·`내일 종료되는 관심 일정 N건`, `source_id = user_id`)으로 바꿈. 본문은 1건이면 기존 문구, 2건 이상이면 `<대표 제목> 외 (N-1)건이 …`. `sql/migrations/MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(R39 갱신·`R145A-01` 추가). 설정 카드 두 토글 설명에 묶음 안내 추가.
+- **알림함 일정 팝업(`R145-B`)**: 알림함에서 두 알림을 누르면 그 날짜의 관심 일정(유형 배지·게임·제목·기간) 팝업을 띄움(`notification-schedule-popup.tsx`). `캘린더에서 보기`는 기존 `link_path`로 이동. 기기 푸시 클릭 동작은 그대로임.
+
 ## 2026-12-09 (캘린더 사이드바 일정 동률 정렬)
 
 - **사이드바 일정 목록**: 시작일·종료일이 모두 같은 일정은 내 게임 순서로 정렬함(`compareByGameOrder`, `src/lib/game-order-storage.ts`·`dashboard/page.tsx` `daySchedules`). 이전에는 쿼리의 미정렬 순서에 따라 임의로 표시됨. 내 게임 순서에 없는 게임은 그 뒤, 게임 없는 일정은 맨 뒤, 비로그인은 기존 순서 유지함. `hero-sidebar.tsx`는 안정 정렬이라 입력 순서를 그대로 따름(변경 없음). DB·RPC 변경 없음.

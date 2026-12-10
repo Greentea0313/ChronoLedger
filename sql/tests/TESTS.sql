@@ -131,6 +131,9 @@
 --   R118A-01 DB fixture 역할       EXPENSE_D1 사용자·결제일당 요약 1행('내일 결제 예정 N건', source_id=user_id)·N=0 미생성·
 --                                  확정/취소/다른 날짜 제외·건별 행 미생성·민감정보 비노출·당일 재실행 N 불변·다음 결제일 새 행·
 --                                  설정 행 없음 기본 true·planned_expense_d1=false 및 탈퇴 대기 사용자 제외.
+--   R145A-01 DB fixture 역할       FAVORITE_START/FAVORITE_END_D1 사용자·일자·종류당 요약 1행('… 관심 일정 N건', source_id=user_id)·
+--                                  N=0 미생성·1건 기존 본문·N건 '<대표> 외 (N-1)건' 본문·비관심/다른 날짜 제외·메모 비노출·
+--                                  당일 재실행 N 불변·설정 행 없음 기본 true·토글 끔 및 탈퇴 대기 사용자 제외.
 --   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
 --                                  삼성 HTTPS URL CHECK 허용/거부, PC-only SKIPPED·모바일 구독 클레임,
 --                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
@@ -2591,16 +2594,16 @@ BEGIN
     IF (SELECT count(*) FROM public.notifications
         WHERE user_id = v_user_b
           AND kind = 'FAVORITE_START'
-          AND source_id = v_s_start
+          AND source_id = v_user_b
           AND scheduled_for = v_today
           AND link_path = '/dashboard?date=' || to_char(v_today, 'YYYY-MM-DD')
-          AND position('R39 오늘 시작 일정' IN title || body) > 0
+          AND title LIKE '오늘 시작하는 관심 일정 %건'
           AND position('R39 비밀 메모 START' IN title || body) = 0) <> 1 THEN
         RAISE EXCEPTION 'FAIL: R39 FAVORITE_START notification missing, malformed, or leaked memo';
     END IF;
 
     IF EXISTS (SELECT 1 FROM public.notifications
-        WHERE user_id = v_user_b AND kind = 'FAVORITE_END_D1' AND source_id = v_s_end) THEN
+        WHERE user_id = v_user_b AND kind = 'FAVORITE_END_D1' AND scheduled_for = v_tomorrow) THEN
         RAISE EXCEPTION 'FAIL: R39 FAVORITE_END_D1 was generated despite user opt-out';
     END IF;
 
@@ -2671,6 +2674,7 @@ DECLARE
     v_s_start UUID := current_setting('chronoledger.r39_s_start_id')::uuid;
     v_s_end UUID := current_setting('chronoledger.r39_s_end_id')::uuid;
     v_e_planned UUID := current_setting('chronoledger.r39_e_planned_id')::uuid;
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
     v_tomorrow DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date + 1;
     v_inserted INTEGER;
 BEGIN
@@ -2681,10 +2685,10 @@ BEGIN
     IF (SELECT count(*) FROM public.notifications
         WHERE user_id = v_user_b
           AND kind = 'FAVORITE_END_D1'
-          AND source_id = v_s_end
+          AND source_id = v_user_b
           AND scheduled_for = v_tomorrow
           AND link_path = '/dashboard?date=' || to_char(v_tomorrow, 'YYYY-MM-DD')
-          AND position('R39 내일 종료 일정' IN title || body) > 0
+          AND title LIKE '내일 종료되는 관심 일정 %건'
           AND position('R39 비밀 메모 END' IN title || body) = 0) <> 1 THEN
         RAISE EXCEPTION 'FAIL: R39 FAVORITE_END_D1 notification missing, malformed, or leaked memo';
     END IF;
@@ -2693,7 +2697,9 @@ BEGIN
     DELETE FROM public.notification_settings WHERE user_id = v_user_b;
     DELETE FROM public.notifications
     WHERE user_id = v_user_b
-      AND (source_id IN (v_s_start, v_s_end) OR (kind = 'EXPENSE_D1' AND source_id = v_user_b));
+      AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1', 'EXPENSE_D1')
+      AND source_id = v_user_b
+      AND scheduled_for IN (v_today, v_tomorrow);
     v_inserted := public.enqueue_daily_notifications();
     IF v_inserted <> 3 THEN
         RAISE EXCEPTION 'FAIL: R39 default-enabled enqueue without settings row expected 3 rows, got %', v_inserted;
@@ -3888,6 +3894,132 @@ BEGIN
     DELETE FROM auth.users WHERE id = v_user_c;
 END $$;
 \echo PASS: R118A EXPENSE_D1 per-user payment-date summary, privacy, dedupe, next-date, opt-out, and pending-deletion checks
+
+-- R145A-01: FAVORITE_START / FAVORITE_END_D1 are one summary row per user, date and kind ('오늘 시작하는 관심 일정 N건' /
+-- '내일 종료되는 관심 일정 N건', source_id = user_id). N=0 none, N=1 keeps the old body, N>=2 body is
+-- '<first title by title asc> 외 (N-1)건이 …', non-favourite and other-date schedules excluded, memo never leaked,
+-- same-day rerun keeps N, missing settings defaults true, toggle off and pending-deletion excluded.
+-- Uses a dedicated user C so earlier R35/R39 fixtures do not affect N.
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '', true);
+DO $$
+DECLARE
+    v_game_id UUID := current_setting('chronoledger.test_game_id')::uuid;
+    v_user_a UUID := current_setting('chronoledger.test_user_id')::uuid;
+    v_user_c UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_tomorrow DATE := v_today + 1;
+    v_s1 UUID;
+    v_s2 UUID;
+    v_s3 UUID;
+    v_end1 UUID;
+    v_far UUID;
+    v_not_fav UUID;
+    v_nt public.notifications%ROWTYPE;
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user_c, 'authenticated', 'authenticated', 'r145a-' || replace(v_user_c::text, '-', '') || '@example.invalid', '',
+            '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+    DELETE FROM public.notification_settings WHERE user_id = v_user_c;
+
+    -- N=0: no favourite schedule -> no FAVORITE_* row.
+    PERFORM public.enqueue_daily_notifications();
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user_c AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1')) THEN
+        RAISE EXCEPTION 'FAIL: R145A generated FAVORITE_* for user with 0 favourite schedules';
+    END IF;
+
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 나 시작', 'PICKUP', v_today, v_today + 5, 'R145A 비밀 메모1') RETURNING id INTO v_s1;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 가 시작', 'VERSION', v_today, v_today + 20, 'R145A 비밀 메모2') RETURNING id INTO v_s2;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 다 시작', 'CONTENTS', v_today, v_today + 2, NULL) RETURNING id INTO v_s3;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 내일 종료', 'PICKUP', v_today - 3, v_tomorrow, 'R145A 비밀 메모3') RETURNING id INTO v_end1;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 먼 일정', 'PICKUP', v_today + 3, v_today + 6, NULL) RETURNING id INTO v_far;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R145A 비관심 시작', 'PICKUP', v_today, v_tomorrow, NULL) RETURNING id INTO v_not_fav;
+
+    INSERT INTO public.user_favorite_schedules(user_id, schedule_id)
+    VALUES (v_user_c, v_s1), (v_user_c, v_s2), (v_user_c, v_s3), (v_user_c, v_end1), (v_user_c, v_far);
+
+    PERFORM public.enqueue_daily_notifications();
+
+    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_START') <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R145A expected exactly 1 FAVORITE_START summary row for user C, got %',
+            (SELECT count(*) FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_START');
+    END IF;
+    SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_START';
+    IF v_nt.title <> '오늘 시작하는 관심 일정 3건'
+       OR v_nt.body <> 'R145A 가 시작 외 2건이 오늘 시작합니다.'
+       OR v_nt.source_id IS DISTINCT FROM v_user_c
+       OR v_nt.scheduled_for IS DISTINCT FROM v_today
+       OR v_nt.link_path <> '/dashboard?date=' || to_char(v_today, 'YYYY-MM-DD')
+       OR position('메모' IN v_nt.title || v_nt.body) > 0 THEN
+        RAISE EXCEPTION 'FAIL: R145A FAVORITE_START summary malformed (title=%, body=%, source=%, date=%)',
+            v_nt.title, v_nt.body, v_nt.source_id, v_nt.scheduled_for;
+    END IF;
+
+    -- N=1 keeps the old body; only the title becomes the count form.
+    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_END_D1') <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R145A expected exactly 1 FAVORITE_END_D1 summary row for user C';
+    END IF;
+    SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_END_D1';
+    IF v_nt.title <> '내일 종료되는 관심 일정 1건'
+       OR v_nt.body <> 'R145A 내일 종료 일정이 내일 종료합니다.'
+       OR v_nt.source_id IS DISTINCT FROM v_user_c
+       OR v_nt.scheduled_for IS DISTINCT FROM v_tomorrow
+       OR v_nt.link_path <> '/dashboard?date=' || to_char(v_tomorrow, 'YYYY-MM-DD') THEN
+        RAISE EXCEPTION 'FAIL: R145A FAVORITE_END_D1 single summary malformed (title=%, body=%)', v_nt.title, v_nt.body;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE user_id = v_user_c AND source_id IN (v_s1, v_s2, v_s3, v_end1, v_far, v_not_fav)
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R145A still generated a per-schedule FAVORITE_* row';
+    END IF;
+
+    -- Same-day rerun after favouriting a 4th schedule starting today: still 1 row, title unchanged.
+    INSERT INTO public.user_favorite_schedules(user_id, schedule_id) VALUES (v_user_c, v_not_fav);
+    PERFORM public.enqueue_daily_notifications();
+    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_START') <> 1
+       OR (SELECT title FROM public.notifications WHERE user_id = v_user_c AND kind = 'FAVORITE_START') <> '오늘 시작하는 관심 일정 3건' THEN
+        RAISE EXCEPTION 'FAIL: R145A same-day rerun was not deduplicated or changed N';
+    END IF;
+
+    -- Pending-deletion user A favouriting the same schedules gets nothing.
+    INSERT INTO public.user_favorite_schedules(user_id, schedule_id)
+    VALUES (v_user_a, v_s1), (v_user_a, v_end1)
+    ON CONFLICT DO NOTHING;
+    DELETE FROM public.notifications WHERE user_id = v_user_a AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1') AND scheduled_for IN (v_today, v_tomorrow);
+    PERFORM public.enqueue_daily_notifications();
+    IF EXISTS (
+        SELECT 1 FROM public.notifications
+        WHERE user_id = v_user_a AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1') AND scheduled_for IN (v_today, v_tomorrow)
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R145A generated FAVORITE_* for pending-deletion user A';
+    END IF;
+
+    -- Opt-out: both toggles false -> no rows. Default (no settings row) was covered above.
+    DELETE FROM public.notifications WHERE user_id = v_user_c AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1');
+    INSERT INTO public.notification_settings(user_id, favorite_schedule_start, favorite_schedule_end_d1)
+    VALUES (v_user_c, false, false)
+    ON CONFLICT (user_id) DO UPDATE SET favorite_schedule_start = false, favorite_schedule_end_d1 = false, updated_at = NOW();
+    PERFORM public.enqueue_daily_notifications();
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user_c AND kind IN ('FAVORITE_START', 'FAVORITE_END_D1')) THEN
+        RAISE EXCEPTION 'FAIL: R145A generated FAVORITE_* despite both toggles off';
+    END IF;
+
+    -- Clean up user C, the pending-user favourites and the schedules so later blocks are unaffected.
+    DELETE FROM public.notifications WHERE user_id = v_user_c;
+    DELETE FROM public.notification_settings WHERE user_id = v_user_c;
+    DELETE FROM public.user_favorite_schedules WHERE schedule_id IN (v_s1, v_s2, v_s3, v_end1, v_far, v_not_fav);
+    DELETE FROM public.game_schedules WHERE id IN (v_s1, v_s2, v_s3, v_end1, v_far, v_not_fav);
+    DELETE FROM auth.users WHERE id = v_user_c;
+END $$;
+\echo PASS: R145A FAVORITE_START/FAVORITE_END_D1 per-user summary, single-item body, privacy, dedupe, opt-out, and pending-deletion checks
 
 -- User A's PENDING account deletion request (R13-07) is only needed up to R35; later blocks write as user A.
 DELETE FROM public.account_deletion_requests WHERE user_id = :'test_user_id'::uuid AND status_token_hash = repeat('a', 64);

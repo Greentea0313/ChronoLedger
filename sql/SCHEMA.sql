@@ -2911,15 +2911,17 @@ BEGIN
     v_today := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
     v_tomorrow := v_today + 1;
 
-    -- 1) 관심 일정 시작 당일 (FAVORITE_START): 일정 제목만 포함하고 민감 메모 제외
+    -- 1) 관심 일정 시작 당일 요약 (FAVORITE_START, R145-A): 사용자·일자당 1건, 일정 제목만 포함하고 민감 메모 제외
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
     SELECT
         f.user_id,
         'FAVORITE_START',
-        '오늘 시작하는 관심 일정이 있습니다',
-        left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) || ' 일정이 오늘 시작합니다.',
+        '오늘 시작하는 관심 일정 ' || count(*)::text || '건',
+        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) ORDER BY s.title, s.id))[1]
+            || CASE WHEN count(*) = 1 THEN ' 일정이 오늘 시작합니다.'
+                    ELSE ' 외 ' || (count(*) - 1)::text || '건이 오늘 시작합니다.' END,
         '/dashboard?date=' || to_char(v_today, 'YYYY-MM-DD'),
-        s.id,
+        f.user_id,
         v_today
     FROM public.user_favorite_schedules f
     JOIN public.game_schedules s ON s.id = f.schedule_id
@@ -2927,19 +2929,22 @@ BEGIN
     WHERE s.start_date = v_today
       AND coalesce(ns.favorite_schedule_start, true) = true
       AND NOT public.account_deletion_is_pending(f.user_id)
+    GROUP BY f.user_id
     ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO NOTHING;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_inserted_count := v_inserted_count + v_rows;
 
-    -- 2) 관심 일정 종료 1일 전 (FAVORITE_END_D1): 일정 제목만 포함하고 민감 메모 제외
+    -- 2) 관심 일정 종료 1일 전 요약 (FAVORITE_END_D1, R145-A): 사용자·일자당 1건, 일정 제목만 포함하고 민감 메모 제외
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
     SELECT
         f.user_id,
         'FAVORITE_END_D1',
-        '내일 종료되는 관심 일정이 있습니다',
-        left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) || ' 일정이 내일 종료합니다.',
+        '내일 종료되는 관심 일정 ' || count(*)::text || '건',
+        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) ORDER BY s.title, s.id))[1]
+            || CASE WHEN count(*) = 1 THEN ' 일정이 내일 종료합니다.'
+                    ELSE ' 외 ' || (count(*) - 1)::text || '건이 내일 종료합니다.' END,
         '/dashboard?date=' || to_char(v_tomorrow, 'YYYY-MM-DD'),
-        s.id,
+        f.user_id,
         v_tomorrow
     FROM public.user_favorite_schedules f
     JOIN public.game_schedules s ON s.id = f.schedule_id
@@ -2947,6 +2952,7 @@ BEGIN
     WHERE s.end_date = v_tomorrow
       AND coalesce(ns.favorite_schedule_end_d1, true) = true
       AND NOT public.account_deletion_is_pending(f.user_id)
+    GROUP BY f.user_id
     ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO NOTHING;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_inserted_count := v_inserted_count + v_rows;

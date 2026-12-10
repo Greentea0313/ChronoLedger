@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils"
 import { NotificationPaymentPopup } from "./notification-payment-popup"
 import { NotificationReportPopup } from "./notification-report-popup"
+import { NotificationSchedulePopup, SCHEDULE_POPUP_KINDS, type SchedulePopupKind } from "./notification-schedule-popup"
 
 const NOTIFICATION_LIMIT = 30
 const TAURI_POLL_INTERVAL_MS = 60_000
@@ -33,6 +34,10 @@ export interface NotificationRow {
 }
 
 const PAYMENT_POPUP_KINDS = ["EXPENSE_D1", "EXPENSE_DUE_TODAY"]
+
+function isSchedulePopupKind(kind: string | undefined): kind is SchedulePopupKind {
+  return (SCHEDULE_POPUP_KINDS as readonly string[]).includes(kind ?? "")
+}
 
 /** `notifications` not migrated yet (R84): behave as an empty inbox instead of failing the top bar. */
 function isMissingNotificationsTable(error: { code?: string } | null | undefined): boolean {
@@ -71,7 +76,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
   const [items, setItems] = useState<NotificationRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [confirmingDeleteAll, setConfirmingDeleteAll] = useState(false)
-  const [popup, setPopup] = useState<{ type: "payment" | "report"; item: NotificationRow } | null>(null)
+  const [popup, setPopup] = useState<{ type: "payment" | "report" | "schedule"; item: NotificationRow } | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const bellButtonRef = useRef<HTMLButtonElement>(null)
   const lastLoadAtRef = useRef<number>(0)
@@ -235,7 +240,14 @@ export function NotificationBell({ userId, className }: { userId: string; classN
     setError(null)
     if (item.read_at === null) await markRead([item.id])
     if (item.scheduled_for) {
-      const type = item.kind && PAYMENT_POPUP_KINDS.includes(item.kind) ? "payment" : item.kind === "MONTHLY_REPORT" ? "report" : null
+      const type =
+        item.kind && PAYMENT_POPUP_KINDS.includes(item.kind)
+          ? "payment"
+          : item.kind === "MONTHLY_REPORT"
+            ? "report"
+            : isSchedulePopupKind(item.kind)
+              ? "schedule"
+              : null
       if (type) {
         setOpen(false)
         setPopup({ type, item })
@@ -393,6 +405,19 @@ export function NotificationBell({ userId, className }: { userId: string; classN
           userId={userId}
           scheduledFor={popup.item.scheduled_for}
           body={popup.item.body}
+          onNavigate={navigateFromPopup}
+          onClose={closePopup}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            bellButtonRef.current?.focus()
+          }}
+        />
+      )}
+      {popup?.type === "schedule" && popup.item.scheduled_for && isSchedulePopupKind(popup.item.kind) && (
+        <NotificationSchedulePopup
+          userId={userId}
+          kind={popup.item.kind}
+          scheduledFor={popup.item.scheduled_for}
           onNavigate={navigateFromPopup}
           onClose={closePopup}
           onCloseAutoFocus={(event) => {
