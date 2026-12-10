@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GameIcon } from "@/components/ui/game-icon"
+import { UsageStatsSection } from "./usage-stats-section"
 
 export default function AdminStatsPage() {
   const { user, role, isLoading: isAuthLoading } = useAuth()
@@ -372,6 +373,8 @@ export default function AdminStatsPage() {
               </CardContent>
             </Card>
           </section>
+
+          <UsageStatsSection />
 
           <section aria-label="최근 30일 일별 신규 가입 추이">
             <Card className="border-line bg-surface">

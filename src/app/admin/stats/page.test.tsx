@@ -45,6 +45,10 @@ vi.mock("recharts", async () => {
   }
 })
 
+vi.mock("./usage-stats-section", () => ({
+  UsageStatsSection: () => <div data-testid="usage-stats-section" />,
+}))
+
 import AdminStatsPage from "./page"
 
 const SAMPLE_STATS = {
