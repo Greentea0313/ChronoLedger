@@ -63,6 +63,7 @@ const config: Config = {
         red: { 300: token("danger"), 400: token("danger") },
         green: { 300: token("success"), 400: token("success") },
         yellow: { 300: token("warning"), 400: token("warning") },
+        "schedule-other": token("schedule-other"),
       },
       textColor: { white: token("text-primary") },
       borderColor: {

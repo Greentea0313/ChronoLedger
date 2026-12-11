@@ -11,7 +11,7 @@ export function ScheduleBanner({ type }: ScheduleBannerProps) {
         : type === "BROADCAST"
           ? "border-[#FF4A42]/50 bg-[#FF4A42]/15 text-[#FF4A42]"
           : type === "OTHER"
-            ? "border-warning/50 bg-warning/15 text-warning"
+            ? "border-schedule-other/50 bg-schedule-other/15 text-schedule-other"
             : "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300"
 
   return (

@@ -24,7 +24,7 @@ const PALETTES: Record<ScheduleType, string> = {
   PICKUP: "bg-primary/15 text-primary border-primary/30",
   BROADCAST: "bg-[#FF4A42]/15 text-[#FF4A42] border-[#FF4A42]/30",
   CONTENTS: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
-  OTHER: "bg-warning/15 text-warning border-warning/30",
+  OTHER: "bg-schedule-other/15 text-schedule-other border-schedule-other/30",
 }
 
 export function getScheduleTypeLabel(type: ScheduleType): string {

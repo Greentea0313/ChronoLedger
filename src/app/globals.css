@@ -93,6 +93,7 @@
   --warning: 245 185 66;
   --danger: 255 116 120;
   --info: 101 169 255;
+  --schedule-other: 45 200 190;
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.18);
   --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.32);
 }
@@ -114,6 +115,7 @@
   --warning: 128 83 0;
   --danger: 180 35 47;
   --info: 23 94 168;
+  --schedule-other: 13 110 112;
   --shadow-card: 0 4px 16px rgba(27, 35, 52, 0.08);
   --shadow-modal: 0 20px 60px rgba(27, 35, 52, 0.16);
 }
