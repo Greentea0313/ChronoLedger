@@ -62,7 +62,7 @@ describe("DesktopCalendar", () => {
     expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-[#FF4A42]")
   })
 
-  it("renders an OTHER banner and warning mobile dot (R147)", () => {
+  it("renders an OTHER banner and teal mobile dot (R147)", () => {
     render(
       <DesktopCalendar
         year={2026}
@@ -84,7 +84,7 @@ describe("DesktopCalendar", () => {
 
     expect(screen.getByText("OTHER")).toBeTruthy()
     expect(screen.getByTitle("기타 일정 있음")).toBeTruthy()
-    expect(screen.getByTestId("mobile-dot-other").className).toContain("bg-warning")
+    expect(screen.getByTestId("mobile-dot-other").className).toContain("bg-schedule-other")
   })
 
   it("renders multiple banners strictly in order [VERSION], [PICKUP], [CONTENTS]", () => {

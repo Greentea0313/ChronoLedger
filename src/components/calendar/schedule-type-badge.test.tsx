@@ -15,9 +15,9 @@ describe("ScheduleTypeBadge", () => {
     expect(screen.queryByTestId("rerun-chip")).toBeNull()
   })
 
-  it("uses the warning token for OTHER (R147)", () => {
+  it("uses the schedule-other (teal) token for OTHER (R147)", () => {
     render(<ScheduleTypeBadge type="OTHER" />)
-    expect(screen.getByTestId("schedule-type-badge").className).toContain("text-warning")
+    expect(screen.getByTestId("schedule-type-badge").className).toContain("text-schedule-other")
   })
 
   it("nests the rerun chip inside the badge as [픽업 [복각]]", () => {
