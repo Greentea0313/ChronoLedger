@@ -62,7 +62,7 @@ describe("DesktopCalendar", () => {
     expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-[#FF4A42]")
   })
 
-  it("renders an OTHER banner and teal mobile dot (R147)", () => {
+  it("renders an OTHER banner and vermilion mobile dot (R147)", () => {
     render(
       <DesktopCalendar
         year={2026}
