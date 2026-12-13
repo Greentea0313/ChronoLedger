@@ -1155,7 +1155,7 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 ## 2026-12-10 결정 갱신 (관심 일정 알림 N건 묶음·일정 팝업)
 
-- 상세 명세: [`docs/r145-schedule-notification-summary-spec.md`](../r145-schedule-notification-summary-spec.md). `R118` U3(일정 알림은 기존처럼 페이지 이동)를 이 항목으로 대체함(사용자 승인, 2026-12-10).
+- 상세 명세: [`docs/archive/specs/r145-schedule-notification-summary-spec.md`](../archive/specs/r145-schedule-notification-summary-spec.md). `R118` U3(일정 알림은 기존처럼 페이지 이동)를 이 항목으로 대체함(사용자 승인, 2026-12-10).
 - `R145-A`: 관심 일정 시작 당일(`FAVORITE_START`)·종료 1일 전(`FAVORITE_END_D1`) 알림을 일정 1건마다 1개에서 사용자·일자·종류당 1개로 묶음. 제목은 1건이어도 `오늘 시작하는 관심 일정 N건`·`내일 종료되는 관심 일정 N건`. 본문은 1건이면 기존 문구, 2건 이상이면 `<대표 일정 제목> 외 (N-1)건이 …`(제목 오름차순 첫 일정). 메모는 계속 넣지 않음.
 - `R145-B`: 상단 알림함에서 두 알림을 누르면 화면 이동 없이 그 날짜의 관심 일정(유형·게임·제목·기간) 팝업을 보이고 `캘린더에서 보기`로 해당 날짜 캘린더로 감. 기기 푸시 클릭은 기존처럼 캘린더로 이동함.
 
