@@ -6,7 +6,7 @@
 - **실행 방식**: 사용자 요청 대화 실행(`docs/handoff.md` 알림 줄은 생략함). 인하 PC 외 다른 PC(`C:\Projects\ChronoLedger`)의 로컬 저장소에서 수행하되, 로컬 `main`이 `origin/main`보다 10커밋 뒤처지고 미커밋 변경(`docs/progress.md` 1줄)이 있어 **깨끗한 `origin/main`(`26a98cd`) 기준 워크트리**(`.worktrees/audit-xzotob`, 브랜치 `claude/project-thread-xzotob`)에서 수행함. 로컬 `main`은 건드리지 않음.
 - **원격 동기화**: `git fetch --prune origin` 후 로컬 `main`은 ahead 0 / behind 10. 뒤처진 10커밋에 PR #26·#27·#28(SQL 보관 이관 규칙)이 포함됨. 이번 감사는 PR #26·#28 병합 후 처음 적용되는 SQL 이관 판정임.
 - **갱신 파일**: 7일간 `docs/`·`sql/`·`.agents/` 아래 다수(커밋 약 50건, `R146`·`R147`·SQL 이관 규칙·`R145` 마감 등). 미커밋 변경은 로컬 `main`의 `docs/progress.md` 1줄뿐이며 이 감사 워크트리에는 없음.
-- **GitHub 조회 불가**: 이 PC에 `gh` CLI가 없어 PR 상태를 조회하지 못함. **닫힌 PR(미병합) 점검은 건너뜀**.
+- **GitHub 조회**: 처음에는 `gh`가 없어 건너뛰었으나 이후 로그인해 닫힌 PR(미병합) 점검을 수행함(아래 `닫힌 PR(미병합)` 참조).
 
 ## SQL 보관 판정 (PR 26·28 규칙 첫 적용)
 
@@ -72,7 +72,9 @@
 
 ### 닫힌 PR(미병합)
 
-- **점검 건너뜀**: GitHub 조회 도구(`gh`)가 없어 PR 상태를 확인하지 못함.
+- **후보 1건**: `origin/claude/project-thread-wbwurg` — PR #7, 2026-12-10 병합 없이 닫힘, 브랜치 끝 `368893d` = PR 마지막 head, `origin/main` 대비 1커밋, 마지막 커밋일 2026-12-10, 원격 브랜치만 있음(로컬 없음). 삭제하면 `main`에 반영되지 않은 작업이 사라짐.
+- **후보 아님**: `origin/claude/project-thread-4spr9s`는 PR #12가 2026-12-10 병합됨(스쿼시·리베이스로 `--merged`에 안 잡힘 → 확인 필요). `origin/claude/project-thread-gf82to`는 PR #26이 병합됐으나 브랜치 끝 `e6015bd`가 PR head `6c094bf`와 달라 병합 후 커밋이 추가됨(확인 필요). `origin/claude/r147-readme-check-query`는 PR 없음.
+- 점검은 사용자 요청 후 `gh` 로그인 뒤 추가 수행함. 열린 PR은 없음.
 
 ## 확인 필요 항목
 
