@@ -88,4 +88,4 @@
 1. `migrations/MIGRATION_<주제>.sql`로 작성합니다. 재실행 안전(`IF NOT EXISTS`, `CREATE OR REPLACE`, 조건부 `DO $$` 블록)하게 쓰고, 함수 시그니처가 바뀌면 구 시그니처를 `DROP FUNCTION IF EXISTS`로 먼저 제거합니다.
 2. 같은 변경을 `SCHEMA.sql`에도 반영합니다(신규 설치 기준 유지).
 3. 이 문서 B 표에 확인 쿼리와 함께 추가합니다.
-4. 해당 변경으로 기존 마이그레이션이 구버전이 되면 작성자가 같은 변경에서 `archive/`로 옮기고 B 표의 해당 행을 [`archive/README.md`](archive/README.md)로 이관합니다. 운영 DB 적용 완료 후 7일 이상 지난 파일은 B 표 `✅ 운영 적용 YYYY-MM-DD` 표지를 근거로 주간 문서 감사가 옮김(`LOCAL_DB_DEFERRED` 등 미해결 검증 대기, 남는 행이 이름을 언급하는 파일, 코드·테스트가 경로를 참조하는 파일은 제외).
+4. 해당 변경으로 기존 마이그레이션이 구버전이 되면 작성자가 같은 변경에서 `archive/`로 옮기고 B 표의 해당 행을 [`archive/README.md`](archive/README.md)로 이관합니다. 운영 DB 적용 완료 후 7일 이상 지난 파일은 B 표 `✅ 운영 적용 YYYY-MM-DD` 표지를 근거로 주간 문서 감사가 옮김(`LOCAL_DB_DEFERRED` 등 미해결 검증 대기, 이 문서의 남는 부분이 이름을 언급하는 파일, 코드·테스트가 경로를 참조하는 파일은 제외).
