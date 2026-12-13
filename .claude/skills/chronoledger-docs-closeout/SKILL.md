@@ -17,6 +17,7 @@ Write every operating document in Korean itemized style (`~함`, `~임`, `~됨`)
 | `docs/to-do.md` | when an item is finished or a new follow-up appears | Tick or add the `R` item; keep the label short. A ticked item with no open child moves to the top of `docs/archive/to-do-archive.md` in the same commit (§2). If a user check is still pending, add it as an open child `- [ ] 사용자 확인: …` instead of writing `남음` inside a ticked item. |
 | `docs/architecture.md` | when files, modules or responsibilities change | Update the affected section only. |
 | `docs/known-pitfalls.md` | when a repeated failure or useful workaround is found | Add one item. |
+| `sql/README.md` | when the user confirms a migration was applied to the production DB | Add `✅ 운영 적용 YYYY-MM-DD` (the confirmation date) at the start of that file's Table B 내용 cell. The weekly audit moves the file to `sql/archive/` once the marker is 7+ days old (`chronoledger-sql-migration` §1-6). |
 
 Prepend new entries at the top of each file, preserve each file's existing format, and never rewrite a whole document. If parallel PRs conflict at the top of `progress.md`/`changelog.md`, the PR merged later merges the base and keeps both entries, newest first (`.agents/rules/collaboration.md` §5.10).
 
