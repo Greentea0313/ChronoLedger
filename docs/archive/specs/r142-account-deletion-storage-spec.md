@@ -1,7 +1,7 @@
 # R142 계정 탈퇴 스토리지·DB 정리 파이프라인 명세서 (`r142-account-deletion-storage`)
 
 > 작성: Gemini 4 Carbon (`High`), Chief Architect, 2026-12-07. `📐 SPEC_NEEDED`(`R142` 계정 탈퇴 정리 실패 수정 — 스토리지 삭제를 Edge Function Storage API로 이동) 산출물임. 아키텍처·보안 경계·상태 머신·`SECURITY DEFINER` RPC/`pg_cron`/Edge Function 규격·인수 기준·운영 배포 순서만 담으며 `src/**`·`sql/**`·`supabase/**` 구현 파일은 직접 수정하지 않음.
-> 선행·관련 문서: [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../../../sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql), [`supabase/functions/send-notifications/index.ts`](../../../supabase/functions/send-notifications/index.ts), [`src/lib/account-deletion.ts`](../../../src/lib/account-deletion.ts), [`src/lib/storage-upload.ts`](../../../src/lib/storage-upload.ts), [`docs/architecture.md`](../../architecture.md), [`docs/spec/SRS.md`](../../spec/SRS.md) (`FR-003`).
+> 선행·관련 문서: [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`sql/migrations/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql`](../../../sql/archive/MIGRATION_R135_USER_CLIENT_PLATFORMS.sql), [`supabase/functions/send-notifications/index.ts`](../../../supabase/functions/send-notifications/index.ts), [`src/lib/account-deletion.ts`](../../../src/lib/account-deletion.ts), [`src/lib/storage-upload.ts`](../../../src/lib/storage-upload.ts), [`docs/architecture.md`](../../architecture.md), [`docs/spec/SRS.md`](../../spec/SRS.md) (`FR-003`).
 
 ---
 
