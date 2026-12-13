@@ -2,7 +2,7 @@
 
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). 설계 결정 커밋이며 구현은 별도 커밋으로 분리함(`collaboration.md` §2.1-5).
 > 계기: 사용자가 「오늘 시작 일정이 여러 개면 N건으로 묶고, 알림을 누르면 세부 일정이 나오게」 한다고 기억했으나, 묶음 결정은 결제 알림(`R118-A`·`R107-B`)에만 있었고 `R118` U3는 일정 알림을 「기존처럼 페이지 이동」으로 정했음. 사용자가 일정 알림도 `R118`처럼 바꾸도록 승인함(2026-12-10).
-> 참고: [`docs/archive/specs/r118-payment-notification-report-popup-spec.md`](archive/specs/r118-payment-notification-report-popup-spec.md) §3(A1~A6)·§4(B1~B8).
+> 참고: [`docs/archive/specs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §3(A1~A6)·§4(B1~B8).
 
 ## 0. 범위와 ID
 
