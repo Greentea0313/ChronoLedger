@@ -294,6 +294,48 @@
 - **핵심 아키텍처(P1~P9)**: 복합 PK 테이블 `public.user_client_platforms`(직접 접근 전면 회수, 탈퇴 대기 차단 정책·트리거 및 `purge_expired_account_deletion_requests` 정리 4박자 반영, Zero-PII), 쓰기 RPC `record_user_client_platform(p_platform)`, `get_admin_user_stats` 확장(`client_platforms` 3원소 배열·`tracked_platform_users` 및 `R134-REV-002` 비불리언 메타데이터 안전 문자열 비교 보완), `R134` 구버전 응답 하위 호환(`client_platforms: null`).
 - **권장 Run 구성**: `r135-user-client-platform-stats` — Step 1 SQL·RPC·Types Maker(`GPT Codex`, 🐳) → Step 2 클라이언트 플랫폼 기록·관리자 UI Maker(`Gemini 4 Hydrogen Medium`) → Step 3 독립 Reviewer(`Claude Opus High`, 🐳) → Step 4 사용자 운영 DB 적용·`release.bat` 배포·실화면 확인.
 
+### 🗂️ 직전 완료 Run 이관: `r143-desktop-exe-rename` *(`R143` 데스크톱 실행 파일명 `GachaNote.exe` 변경 및 자동 실행 경로 이전)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
+
+- **배경**: 작업 관리자 `시작 앱`에 `app`·게시자 빈칸으로 표시됨(사용자 확인). 설치본의 `FileDescription`·`CompanyName`·`MuiCache` 이름은 이미 정상이고 파일명 `app.exe`(Cargo 패키지명)만 `app`임. 상세는 예약·보류·안건 표 `R143` 행.
+- **핵심 위험**: exe명을 바꾸면 기존 사용자의 `Run` 값(`...\GachaNote\app.exe`)이 사라진 경로를 가리켜 업데이트 후 자동 실행이 조용히 끊기고, 설정 토글(`desktop-autostart-card.tsx`)은 켜짐으로 보일 수 있음. 업데이터·NSIS 설치 경로·`desktop-release.md` 영향도 확인 대상.
+- **워크트리·브랜치**: `.worktrees/r143-desktop-exe-rename`, `collab/r143-desktop-exe-rename` *(매니페스트 `artifacts/r143-desktop-exe-rename/run.json`, 커밋 `1548ad4`)*. Step 1 명세 커밋 위에서 생성함.
+- **리뷰 범위**: Base `b74da11bfca1a5901cf4081f20d40bb2f8d770c5` ↔ Target `e6fb85b19ee1584f3f214a6a5fcb974e6108679f`.
+- **명세**: [`docs/archive/specs/r143-desktop-exe-rename-spec.md`](archive/specs/r143-desktop-exe-rename-spec.md) §1(`F1`~`F7`)·§2(`D1`~`D5`)·§3(`S1`~`S6`)·§4(`L1`~`L3`)·§5(`143-1`~`143-8`)·§6(허용 파일). DB 변경 없음(🐳 불필요). 사용자 가시 영향 있음 → 구현 후 `🚀 배포 필요(웹·데스크톱)`.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE (SHA: b74da11, 명세 확정)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: Gemini 4 Carbon `High — 도구에서 High 선택` / Gemini 4 Neon `High — 도구에서 High 선택`)* | `Chief Architect (설계만, src/** 수정 금지)` | ① exe명 변경 방식 확정(`tauri.conf.json` `mainBinaryName` 대 `Cargo.toml` `[[bin]]`, 업데이터·NSIS 산출물·아이콘·`tauri-plugin-single-instance` 영향 조사) ② 기존 사용자 자동 실행 경로 이전 방식 확정(앱 시작 시 `isEnabled()`가 참이면 `enable()` 재호출로 현재 경로 재등록 등, 옛 `app.exe` 잔존·중복 등록 방지, 사용자가 끈 상태 보존) ③ 인수 기준(`143-1`~) 작성 ④ 명세를 `docs/archive/specs/r143-desktop-exe-rename-spec.md`로 커밋(자체 커밋) 후 워크트리 생성·Run 블록 갱신·Step 2를 `▶ READY`로 전환 | 허용: `docs/archive/specs/r143-desktop-exe-rename-spec.md`, 루트 운영 문서, 워크트리 생성 스크립트 실행 (`src/**`·`src-tauri/**` 수정 금지). 설계와 구현 분리 규칙(`collaboration.md` §2.1 5항) |
+| **2** | **`✅ DONE (SHA: e6fb85b)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: Claude Sonnet `Medium`, Fallback 2: GitHub Copilot / GPT Codex)* | `Maker (Tauri 설정·시작 시 재등록·Vitest/cargo test)` | 명세 `143-*` 구현: exe명 변경 설정, 자동 실행 경로 재등록, 테스트, `tsc`·`lint`·Vitest·`cargo check`·`cargo test`·`next build` | 명세 §5(`143-1`~`143-7`)·§6. 허용: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/src/lib.rs`, `docs/architecture.md`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/**`·`src-tauri/capabilities/**`·`package.json`·`public/**`·`sql/**` 수정 금지, NSIS 훅 추가 금지) |
+| **3** | **`✅ DONE (SHA: 164735c, main 병합 bacf147)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: Claude Opus `High` — 명세 작성자와 다른 모델 권장 / Gemini 4 Neon `High`)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`: 경로 재등록·중복 방지·업데이트 시나리오·옛 항목 정리·웹/PWA 영향 없음) + 검증(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r143-desktop-exe-rename/**`, 루트 운영 문서 |
+| **4** | **`✅ DONE (2026-12-08, 사용자 확인: 업데이트 후 작업 관리자 시작 앱 이름 변경·재부팅 트레이 상주 / 레지스트리·설치 폴더 직접 확인)`** | **사용자** | `배포·확인` | `release.bat` 배포 → 자동 실행이 켜진 기존 설치본을 업데이트 → 재부팅 후 트레이 상주 확인, 작업 관리자 `시작 앱` 이름이 `GachaNote`로 바뀌었는지·중복 항목 없는지 확인 | Step 3 병합 후 안내 (`143-8`) **완료(2026-12-10, 프로젝트 스레드 「R146 Step 4 관리자 사용 현황 화면」, [PR #17](https://github.com/Greentea0313/ChronoLedger/pull/17))**: `admin-usage-stats.ts`(파서)·`usage-stats-section.tsx`를 신설해 `/admin/stats`에 연결(기존 `page.test`는 섹션을 모의). `tsc`·lint 통과, 신규 Vitest 통과(`src/app/admin` 기존 실패 1건은 이번 변경과 무관). 더미 env 빌드·390/900/1280·라이트/다크 눈 확인은 미실행(Step 5·6에서 확인). |
+
+> **`R143` 마감 (2026-12-08, 사용자 지시)**: Step 4 확인 — 앱 안 업데이트 후 설치 폴더에 `GachaNote.exe`·`uninstall.exe`만 있고(옛 `app.exe` 없음), `HKCU\...\Run` `GachaNote` 값이 `...\GachaNote\GachaNote.exe --autostart`로 갱신됨(레지스트리 직접 확인), 재부팅 후 트레이 상주·작업 관리자 `시작 앱` 이름 변경을 사용자가 확인함. 바로 가기·설정 토글·로그인 딥링크는 별도 확인 기록 없이 마감함. 명세는 `docs/archive/specs/`로 이관함. 🚀 배포는 사용자가 이미 수행함.
+
+#### 📝 `r143-desktop-exe-rename` Step 3 리뷰·병합 기록 (Gemini 4 Carbon `High`, Reviewer, 2026-12-07)
+
+- **범위·산출물**: Base `b74da11bfca1a5901cf4081f20d40bb2f8d770c5` ↔ Target `e6fb85b19ee1584f3f214a6a5fcb974e6108679f`(워크트리 `HEAD` 조상, `git diff Target HEAD -- src src-tauri sql` 비어 있음 확인). 산출물 `164735c`(`iteration-01/review.json` `findings` P4 1건·`test.json` `passed`, `run.json` `target_sha` 기록, 스키마 검증 통과). `main` 병합 `bacf147`(`--no-ff`, 충돌 없음, 미push).
+- **정적 리뷰 확인 사항**: ① `tauri.conf.json`에 `"mainBinaryName": "GachaNote"`만 추가되고 Cargo 패키지/라이브러리명·`productName`·`identifier`·번들·업데이터·`.github/workflows/desktop-release.yml` 영향 없음(`143-1`). ② `Cargo.toml` `[target.'cfg(windows)'.dependencies]`에 `windows-registry = "0.6.1"`만 추가되고 `Cargo.lock`은 해당 의존성 간선 1줄만 증가함(`143-2`). ③ 잠금 버전 `tauri-plugin-autostart` 2.7.0·`tauri-codegen`·`auto-launch` 0.6.1 원본 소스와 직접 대조한 결과 `app.package_info().name`(`"GachaNote"`)과 `build_autostart_command`(`"\"<exe>\" --autostart"`)가 플러그인 등록 규격과 1:1 일치하며, `repair_autostart_path`는 `#[cfg(all(windows, not(debug_assertions)))]`에서만 실행되어 `HKCU\...\Run`에 기존 `GachaNote` 값이 있고 실행 파일 경로가 다를 때만 값 데이터만 갱신함(`StartupApproved`·`HKLM`·`enable()` 미호출, 중복 항목 생성 없음, `tauri dev` 제외 — `143-3`·`143-4`·`S1`~`S6`). ④ `src/**`·`capabilities/**`·`package.json`·`public/**`·`sql/**` 변경 0건으로 웹/PWA 번들 영향 없음(`143-5`·`143-6`).
+- **결함 (P4 1건, 비차단)**: `R143-REV-001`(`src-tauri/src/lib.rs:175`) `auto-launch` 0.6.1의 기본 `WindowsEnableMode::Dynamic`은 관리자 권한으로 실행된 상태에서만 `HKLM\...\Run`에 먼저 등록하고 일반 권한에서는 `HKCU`로 폴백함. 일반 사용자 NSIS 설치본은 `HKCU`에 등록되어 자동 복구되나, 과거 `app.exe`를 관리자 권한으로 띄워 자동 실행을 켰던 예외 환경에서는 `HKLM`의 옛 경로가 남을 수 있음(`D3`·`143-4`에 따라 UAC 프롬프트 및 `HKLM`+`HKCU` 중복 항목 방지를 위해 의도적으로 `HKCU`만 갱신; 해당 예외 시 설정 토글 끄기→켜기 1회로 해소).
+- **검증**: 워크트리 `cargo check`·`cargo test`(7건 PASS)·`tsc`·`lint`·Vitest(113파일 1,418건)·`next build`(35/35, CSP 30 HTML)·`check-public-pages`(14개 게임 페이지)·무서명 `npx tauri build`(`target/release/GachaNote.exe` `FileDescription=GachaNote`·`ProductName=GachaNote`·`FileVersion=0.6.7` 및 `GachaNote_0.6.7_x64-setup.exe` 생성 확인) 통과(`143-7`). 병합 후 `main`에서도 `cargo check`·`cargo test`(7건)·`tsc`·`lint`·Vitest(113파일 1,418건)·`next build`(CSP 30 HTML)·`check-public-pages`(14개) 전원 재통과. 실기기 앱 안 업데이트·재부팅·작업 관리자 표시 이름 확인은 미실행(`skipped`, Step 4 `143-8`).
+- **🚀 배포 필요(웹·데스크톱)**: 데스크톱 실행 파일명을 `GachaNote.exe`로 변경하고 업데이트 후 Windows 시작 시 `HKCU\...\Run` 자동 실행 경로를 현재 exe로 자동 복구함.
+- **다음**: Step 4 사용자(`143-8`) — `release.bat` 배포 후 기존 설치본 업데이트 및 재부팅·작업 관리자 `시작 앱` 표시 확인.
+
+#### 📝 `r143-desktop-exe-rename` Step 1 (Chief Architect) 완료 기록 (Claude Opus `High`, 2026-12-07)
+
+- **산출물**: [`docs/archive/specs/r143-desktop-exe-rename-spec.md`](archive/specs/r143-desktop-exe-rename-spec.md) 자체 커밋 `b74da11`(`src/**`·`src-tauri/**` 미수정). 그 위에 워크트리·매니페스트(`1548ad4`)를 만듦.
+
+#### 📝 `r143-desktop-exe-rename` Step 2 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-07)
+
+- **Target SHA**: `e6fb85b19ee1584f3f214a6a5fcb974e6108679f` (`collab/r143-desktop-exe-rename`, Base `b74da11bfca1a5901cf4081f20d40bb2f8d770c5`)
+- **변경 파일**: `src-tauri/tauri.conf.json`(`mainBinaryName: "GachaNote"`), `src-tauri/Cargo.toml`·`src-tauri/Cargo.lock`(`windows-registry = "0.6.1"` 추가), `src-tauri/src/lib.rs`(`autostart_command_exe`·`autostart_command_matches_exe`·`build_autostart_command`·`repair_autostart_path` 및 단위 테스트 3건), `docs/architecture.md`
+- **검증**: `cargo check`·`cargo test`(7 passed, 0 failed, 0 warnings), `tsc --noEmit`·`npm run lint`·`vitest run`(113 files / 1418 tests passed), `npm run build` + `inject-csp.mjs`, `git diff --check`, `npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'`(`src-tauri/target/release/GachaNote.exe` 및 `GachaNote_0.6.7_x64-setup.exe` 생성 확인) 모두 통과함.
+- **다음**: Step 3 `Gemini 4 Carbon (High — 도구에서 High 선택)` Reviewer가 정적 리뷰·`test.json` 작성 및 `main` 병합을 수행함.
+- **조사(잠금 버전 소스 직접 확인)**: Tauri NSIS 설치 프로그램은 업데이트 때 `Uninstall` 키의 `MainBinaryName`으로 옛 `app.exe`를 지우고 바로 가기·딥링크·`DisplayIcon`을 새 exe로 옮김. 실행 중 확인은 새 이름만 봄. 업데이터는 설치 프로그램을 띄운 뒤 앱을 종료하고 설치 후 새 exe를 다시 실행함. `auto-launch` 0.6.1은 `Run` 값 이름 `GachaNote`로 등록하고 `is_enabled()`는 경로를 보지 않으며 `enable()`은 HKLM 우선·`StartupApproved` 덮어쓰기를 함. 단일 실행·WebView2 데이터·설정 파일은 `identifier` 기준이라 exe명과 무관함.
+- **결정**: ① `tauri.conf.json` `mainBinaryName: "GachaNote"`(Cargo 이름 유지) ② NSIS 훅 없이 기본 설치 프로그램에 옛 exe 정리를 맡김 ③ Windows 릴리스 빌드 시작 시 HKCU `Run`의 `GachaNote` 값이 있고 경로가 현재 exe와 다를 때만 그 데이터를 `"<현재 exe>" --autostart`로 고침(`enable()` 미사용 → 작업 관리자에서 끈 상태·HKLM 보존, 중복 항목 없음) ④ 디버그 빌드는 제외(`tauri dev`가 설치본 등록을 바꾸지 않게) ⑤ 설정 카드·권한 무변경.
+- **수용한 한계**: 옛 `app.exe`가 실행 중일 때 설치 파일을 직접 실행하면 옛 exe가 남을 수 있음(이름 변경 첫 업데이트 1회, 앱 안 업데이트는 해당 없음). 작업 관리자 이름이 실제로 `GachaNote`로 바뀌는지는 Step 4에서 확인함. 게시자 빈칸은 코드 서명이 필요해 범위 밖임.
+- **사용자 질문 없음**: 제품 결정(이름 `GachaNote.exe`)은 Run 등록 때 정해졌고 나머지는 기술 결정이라 명세에서 확정함.
+- **다음**: Step 2 `Gemini 4 Hydrogen (Medium)` 구현 → Step 3 `Gemini 4 Carbon (High — 도구에서 High 선택)` 독립 리뷰(명세 작성자 Opus와 다른 모델).
+
 ### 🗂️ 직전 완료 Run 이관: `r142-account-deletion-storage` *(`R142` 계정 탈퇴 스토리지·DB 정리 파이프라인 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-07 등록·마감)*
 
 - **워크트리·브랜치**: `.worktrees/r142-account-deletion-storage`, `collab/r142-account-deletion-storage` *(매니페스트 `artifacts/r142-account-deletion-storage/run.json`)*
