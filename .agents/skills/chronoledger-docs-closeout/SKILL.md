@@ -11,7 +11,7 @@ Write every operating document in Korean itemized style (`~함`, `~임`, `~됨`)
 
 | File | When | What |
 | :--- | :--- | :--- |
-| `docs/handoff.md` | every step | Update your row status and add one `#### 📝 <run> Step N 완료 기록` block (Target SHA, changed files, decisions, checks actually run, what is left). This is the only detailed record. |
+| `docs/handoff.md` | every step | Update your row status and add one `#### 📝 <run> Step N 완료 기록` block (Target SHA, changed files, decisions, checks actually run, what is left). This is the only detailed record. Cloud-registered Run (`클라우드 등록`): do not edit it in the Step PR; row status goes in the queue-update PR and the detailed record in the PR body (`.agents/rules/collaboration.md` §5.1). |
 | `docs/progress.md` | every step | One short entry at the top: who, result, next step (3–5 lines). Do not copy the handoff record. For a direct (non-queue) request, the entry also names the model, level and role-check result (`역할 확인: 범위 안` or `범위 밖 — 사용자 지시, 리뷰: <모델>`; `.agents/rules/collaboration.md` §2.1). A Claude project cloud thread adds `(PR #N)` or `(PR #N, 리뷰: <모델>)`; the review details live only in the PR comment (§5.4). |
 | `docs/changelog.md` | only when work is merged into `main` (or a `main` direct fix) | One entry at the top describing user-visible or structural changes. |
 | `docs/to-do.md` | when an item is finished or a new follow-up appears | Tick or add the `R` item; keep the label short. A ticked item with no open child moves to the top of `docs/archive/to-do-archive.md` in the same commit (§2). If a user check is still pending, add it as an open child `- [ ] 사용자 확인: …` instead of writing `남음` inside a ticked item. |
@@ -24,6 +24,7 @@ Prepend new entries at the top of each file, preserve each file's existing forma
 ## 2. Keep the documents small (archive rules)
 
 - `docs/handoff.md` keeps only: the active Run table and its acceptance criteria, `### 📌 중단 체크포인트`, the reservation/hold/agenda summary table, and the **latest** finished Run record.
+- When a Run's remaining Steps are all user Steps (release, device checks), move it out of the active area into one row of the reservation table with its user instructions, Run ID and branch or worktree names, and move its records to the top of `docs/archive/handoff-archive.md` (`.agents/rules/collaboration.md` §5.2, D5). For a cloud-registered Run do this in the queue-update PR.
 - When a Run is closed out (merged or abandoned), move the previous "직전 완료 Run" block to the top of `docs/archive/handoff-archive.md` (right under its header) and put the newly finished Run in its place.
 - `docs/progress.md` and `docs/changelog.md`: keep about two weeks of entries. Move older entries to the top of `docs/archive/progress-archive.md` / `docs/archive/changelog-archive.md`.
 - `docs/to-do.md`: move finished `R` items (and sections with no open item) to the top of `docs/archive/to-do-archive.md` in the same step that ticks them. Never move an item that still has an open child. The weekly audit (`chronoledger-weekly-doc-audit`) moves anything left behind.
