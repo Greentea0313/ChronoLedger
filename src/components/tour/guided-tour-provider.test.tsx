@@ -16,10 +16,11 @@ vi.mock("next/navigation", () => ({
 const HOME_ANCHORS = ["nav", "summary", "view-controls", "calendar", "sidebar", "quick-start"]
 
 function Page({ anchors, hidden = [] }: { anchors: string[]; hidden?: string[] }) {
-  const { startTour, isTourOpen, tourCompleted } = useGuidedTour()
+  const { startTour, isTourOpen, tourCompleted, isTourAvailable } = useGuidedTour()
   return (
     <div>
       <button type="button" onClick={startTour}>start</button>
+      <span data-testid="available">{String(isTourAvailable)}</span>
       <span data-testid="state">{`${isTourOpen ? "open" : "closed"}:${String(tourCompleted)}`}</span>
       {anchors.map((anchor) => (
         <div key={anchor} data-tour={anchor} data-hidden={hidden.includes(anchor) ? "1" : undefined}>
@@ -46,6 +47,7 @@ function clickNext(times = 1) {
 
 describe("GuidedTourProvider", () => {
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
     navigation.pathname = "/dashboard"
     navigation.push.mockReset()
     window.localStorage.clear()
@@ -56,8 +58,18 @@ describe("GuidedTourProvider", () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it("알파 채널에서는 투어를 쓸 수 없고 시작해도 열리지 않는다", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "")
+    renderTour({ anchors: HOME_ANCHORS })
+    fireEvent.click(screen.getByText("start"))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByTestId("state").textContent).toBe("closed:false")
+    expect(screen.getByTestId("available").textContent).toBe("false")
   })
 
   it("1단계 환영 카드를 보이고 다음을 누르면 앵커를 하이라이트한다", () => {

@@ -227,7 +227,7 @@ export default function DashboardPage() {
   }, [setQuickStartOpenWithStorage])
 
   // R148: 화면 이동형 투어(상태는 dashboard 레이아웃 Provider가 보관).
-  const { isTourOpen, tourCompleted, startTour } = useGuidedTour()
+  const { isTourAvailable, isTourOpen, tourCompleted, startTour } = useGuidedTour()
 
   useEffect(() => {
     if (!user?.id) return
@@ -687,6 +687,7 @@ export default function DashboardPage() {
   )
   // R148: 로그인 사용자 첫 방문 시 다른 모달·시트가 모두 닫힌 뒤 투어를 자동 시작함.
   const canAutoStartTour =
+    isTourAvailable &&
     Boolean(user) &&
     hasLoadedInitial &&
     !error &&
@@ -1205,7 +1206,7 @@ export default function DashboardPage() {
         isSignedIn={Boolean(user)}
         onToggle={handleToggleQuickStart}
         onDismiss={handleDismissQuickStart}
-        onStartTour={startTour}
+        onStartTour={isTourAvailable ? startTour : undefined}
       />
       <section aria-label="오늘/이번 주 요약" data-testid="dashboard-summary" data-tour="summary" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-4">
         <button

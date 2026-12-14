@@ -2,9 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { GuidedTour } from "@/components/tour/guided-tour"
+import { isBetaChannel } from "@/lib/app-channel"
 import { getTourSteps, markGuidedTourCompleted, readGuidedTourCompleted } from "@/lib/guided-tour"
 
 interface GuidedTourContextValue {
+  /** 베타 채널에서만 true(R148 베타 한정). false면 진입점·자동 시작을 모두 숨김. */
+  isTourAvailable: boolean
   isTourOpen: boolean
   /** null = 확인 전·비로그인·저장소 사용 불가(자동 시작 안 함). */
   tourCompleted: boolean | null
@@ -12,6 +15,7 @@ interface GuidedTourContextValue {
 }
 
 const NOOP_CONTEXT: GuidedTourContextValue = {
+  isTourAvailable: false,
   isTourOpen: false,
   tourCompleted: null,
   startTour: () => {},
@@ -42,11 +46,14 @@ export function GuidedTourProvider({ userId, children }: GuidedTourProviderProps
     setTourCompleted(userId ? readGuidedTourCompleted(userId) : null)
   }, [userId])
 
+  const isTourAvailable = isBetaChannel()
+
   const startTour = useCallback(() => {
+    if (!isTourAvailable) return
     directionRef.current = 1
     setIndex(0)
     setIsOpen(true)
-  }, [])
+  }, [isTourAvailable])
 
   const closeTour = useCallback(() => {
     setIsOpen(false)
@@ -80,8 +87,8 @@ export function GuidedTourProvider({ userId, children }: GuidedTourProviderProps
   }, [closeTour, index, isLast])
 
   const value = useMemo(
-    () => ({ isTourOpen: isOpen, tourCompleted, startTour }),
-    [isOpen, startTour, tourCompleted],
+    () => ({ isTourAvailable, isTourOpen: isOpen, tourCompleted, startTour }),
+    [isOpen, isTourAvailable, startTour, tourCompleted],
   )
 
   const step = isOpen ? steps[index] : undefined

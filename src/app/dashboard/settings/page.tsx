@@ -27,7 +27,7 @@ type SettingsTab = "personal" | "notifications"
 
 export default function SettingsPage() {
   const { user, role, beginAccountDeletionTracking } = useAuth()
-  const { startTour } = useGuidedTour()
+  const { isTourAvailable, startTour } = useGuidedTour()
   const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
   const [activeTab, setActiveTab] = useState<SettingsTab>("personal")
   const [confirmationEmail, setConfirmationEmail] = useState("")
@@ -199,7 +199,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행). */}
+          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행, 베타 한정). */}
+          {isTourAvailable && (
           <Card className="border-line text-content" data-tour="settings-tour">
             <CardHeader>
               <CardTitle>튜토리얼</CardTitle>
@@ -213,6 +214,7 @@ export default function SettingsPage() {
               </Button>
             </CardContent>
           </Card>
+          )}
 
           {user?.id && <DataExportCard userId={user.id} />}
 
