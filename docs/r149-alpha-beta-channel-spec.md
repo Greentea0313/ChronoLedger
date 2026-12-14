@@ -1,6 +1,6 @@
 # R149 알파·베타 채널 분리 명세
 
-- 상태: 설계 결정(2026-12-14 사용자 승인 「main=베타 채널」), Carbon 교차 검증 조건부 승인(PR #34 `#issuecomment-7685994084`, P2 3건·P3 3건·P4 2건 반영), 구현 대기
+- 상태: 설계 결정(2026-12-14 사용자 승인 「main=베타 채널」), Carbon 교차 검증 조건부 승인(PR #34 `#issuecomment-7685994084`, P2 3건·P3 3건·P4 2건 반영), 구현 PR 진행 중(사용자 §5 설정 대기)
 - 결정 모델: Claude Opus (High), 직접 요청
 - 이 문서만으로 구현 규격이 완결됨. 사용자 검토용 비교표는 저장소 밖 설계안 문서(참고용)에 있음
 
@@ -55,7 +55,7 @@
 - **G4 배지** `src/components/layout/topbar.tsx`에 `BETA` 표시
 - **G5 푸시 구독 섹션** `src/components/settings/notification-settings-card.tsx`: 기기 웹 푸시 구독/해지 섹션만 「베타에서는 사용하지 않음」 한 줄로 대체
 - **G6 SW 미등록** `src/components/pwa/service-worker-register.tsx`: 베타면 등록하지 않고 기존 등록을 해지함(D7)
-- 문서: `docs/desktop-release.md` §2.2, `docs/architecture.md`, `docs/known-pitfalls.md`
+- 문서: `docs/desktop-release.md` §2.3(신설), `docs/architecture.md`, `docs/known-pitfalls.md`
 
 ## 5. 사용자 설정 (클라우드 불가, 1회)
 

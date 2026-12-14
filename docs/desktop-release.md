@@ -48,7 +48,16 @@
 - Preview도 운영 Supabase를 씀. Preview에서 로그인하면 실제 데이터가 바뀜.
 - Preview에서 Google 로그인을 쓰려면 Supabase Authentication → URL Configuration → Redirect URLs에 `https://main.<Pages 프로젝트>.pages.dev/**`를 추가함. 없으면 로그인 후 운영 주소로 돌아감.
 
-### 2.3 첫 설정 (사용자, 1회)
+### 2.3 알파·베타 채널 (R149)
+
+- 운영(`release`) = 알파, Preview(`main`·PR 브랜치) = 관리자 전용 베타. 명세: [`r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md).
+- Environment variables에 `NEXT_PUBLIC_APP_CHANNEL`을 둠: **Production** 탭 `alpha`, **Preview** 탭 `beta`. 미설정·그 밖의 값은 알파로 빌드됨(CI·데스크톱 태그 빌드 포함).
+- Settings → General → Access policy로 Preview 배포 전체를 Cloudflare Access(관리자 이메일만 허용)로 막음. 운영 주소는 영향 없음.
+- 베타는 서비스 워커를 등록하지 않고(기존 등록 해지), 게스트·회원가입·기기 웹 푸시 등록을 숨김. 비관리자는 로그인 직후 로그아웃되어 `/auth?betaDenied=1`로 이동함.
+- Google 로그인은 `main.<Pages 프로젝트>.pages.dev`만 지원함(위 Redirect URL). 다른 PR Preview는 이메일 로그인으로 확인함.
+- 베타 전용 기능은 `isBetaChannel()`(`src/lib/app-channel.ts`)로 감싸 `main`에 병합하고, 졸업할 때 분기를 지운 뒤 릴리스함. 베타용 SQL은 알파와 호환되는 추가형만 운영 DB에 먼저 적용함.
+
+### 2.4 첫 설정 (사용자, 1회)
 
 1. `git push origin main:release`로 `release` 브랜치를 만듦.
 2. Cloudflare Pages → Settings → Builds & deployments → Branch control에서 Production branch를 `release`로 바꿈.

@@ -160,4 +160,92 @@ describe("AuthProvider", () => {
       errorSpy.mockRestore()
     }
   })
+
+  it("reports isProfileLoading until the profile read finishes and keeps the role on a failed re-read (R149)", async () => {
+    let resolveProfile: (value: unknown) => void = () => {}
+    maybeSingle.mockImplementationOnce(() => new Promise((resolve) => { resolveProfile = resolve }))
+    getSession.mockResolvedValue({
+      data: { session: { access_token: "token", user: { id: "admin-1" } } },
+      error: null,
+    })
+    function ProfileState() {
+      const { role, isProfileLoading } = useAuth()
+      return (
+        <div>
+          <span data-testid="role">{role ?? "none"}</span>
+          <span data-testid="profile-loading">{String(isProfileLoading)}</span>
+        </div>
+      )
+    }
+    render(<AuthProvider><ProfileState /></AuthProvider>)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("true")
+    expect(screen.getByTestId("role").textContent).toBe("none")
+
+    await act(async () => { resolveProfile({ data: { role: "admin", nickname: "관리자" }, error: null }) })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("false")
+    expect(screen.getByTestId("role").textContent).toBe("admin")
+
+    maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "network" } })
+    await act(async () => {
+      authChange?.("TOKEN_REFRESHED", { access_token: "token-2", user: { id: "admin-1" } })
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("false")
+    expect(screen.getByTestId("role").textContent).toBe("admin")
+  })
+
+  it("finishes isProfileLoading even when the users row is missing (R149)", async () => {
+    getSession.mockResolvedValue({
+      data: { session: { access_token: "token", user: { id: "user-9" } } },
+      error: null,
+    })
+    function ProfileState() {
+      const { role, isProfileLoading } = useAuth()
+      return <span data-testid="profile">{`${String(isProfileLoading)}:${role ?? "none"}`}</span>
+    }
+    render(<AuthProvider><ProfileState /></AuthProvider>)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(screen.getByTestId("profile").textContent).toBe("false:none")
+  })
+
+  it("waits for a fresh profile read when the same user signs in again and ignores a read that finishes after sign-out (R149 P2-1)", async () => {
+    function ProfileState() {
+      const { user, role, isProfileLoading } = useAuth()
+      return <span data-testid="profile">{`${user?.id ?? "none"}:${String(isProfileLoading)}:${role ?? "none"}`}</span>
+    }
+    maybeSingle.mockImplementation(() => Promise.resolve({ data: null, error: null }))
+    maybeSingle.mockImplementationOnce(() => Promise.resolve({ data: { role: "admin", nickname: "관리자" }, error: null }))
+    getSession.mockResolvedValue({
+      data: { session: { access_token: "token", user: { id: "a" } } },
+      error: null,
+    })
+    render(<AuthProvider><ProfileState /></AuthProvider>)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(screen.getByTestId("profile").textContent).toBe("a:false:admin")
+
+    await act(async () => { authChange?.("SIGNED_OUT", null) })
+    expect(screen.getByTestId("profile").textContent).toBe("none:false:none")
+
+    let resolveProfile: (value: unknown) => void = () => {}
+    maybeSingle.mockImplementationOnce(() => new Promise((resolve) => { resolveProfile = resolve }))
+    await act(async () => {
+      authChange?.("SIGNED_IN", { access_token: "token-2", user: { id: "a" } })
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId("profile").textContent).toBe("a:true:none")
+
+    await act(async () => { resolveProfile({ data: { role: "admin", nickname: "관리자" }, error: null }) })
+    expect(screen.getByTestId("profile").textContent).toBe("a:false:admin")
+
+    let resolveLate: (value: unknown) => void = () => {}
+    maybeSingle.mockImplementationOnce(() => new Promise((resolve) => { resolveLate = resolve }))
+    await act(async () => {
+      authChange?.("TOKEN_REFRESHED", { access_token: "token-3", user: { id: "a" } })
+      await Promise.resolve()
+    })
+    await act(async () => { authChange?.("SIGNED_OUT", null) })
+    await act(async () => { resolveLate({ data: { role: "admin", nickname: "관리자" }, error: null }) })
+    expect(screen.getByTestId("profile").textContent).toBe("none:false:none")
+  })
 })

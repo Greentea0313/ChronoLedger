@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Bell, CalendarDays, Monitor, Wallet } from "lucide-react"
 import { LANDING_REDIRECT_SCRIPT } from "@/components/landing/landing-redirect"
 import { getSiteUrl } from "@/lib/public-catalog"
+import { isBetaChannel } from "@/lib/app-channel"
 
 const TITLE = "가챠노트 — 게임 일정·과금 기록"
 const DESCRIPTION = "게임 픽업·버전 일정과 과금 내역을 한곳에서 관리하는 가계부·일정 캘린더"
@@ -57,12 +58,14 @@ export default function RootPage() {
             >
               게임 일정 둘러보기
             </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-content transition-colors hover:bg-surface-2"
-            >
-              게스트로 둘러보기
-            </Link>
+            {!isBetaChannel() && (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-content transition-colors hover:bg-surface-2"
+              >
+                게스트로 둘러보기
+              </Link>
+            )}
             <Link
               href="/auth"
               className="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-content transition-colors hover:bg-surface-2"
