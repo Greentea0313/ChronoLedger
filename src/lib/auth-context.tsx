@@ -59,6 +59,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const profileRequestRef = useRef(0)
 
+  // Forget the loaded profile whenever the signed-in user goes away or changes, so a later sign-in
+  // (even as the same id) waits for a fresh read and a read still in flight cannot write back.
+  const resetProfile = useCallback(() => {
+    profileRequestRef.current += 1
+    setProfileUserId(null)
+    setRole(null)
+    setNickname(null)
+  }, [])
+
   const fetchProfile = useCallback(async (userId: string) => {
     const requestId = ++profileRequestRef.current
     try {
@@ -115,7 +124,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (lastUserId) clearUserGameOrderStorage(lastUserId)
         clearUserIconCache()
       }
-      lastUserId = nextSession?.user?.id ?? null
+      const nextUserId = nextSession?.user?.id ?? null
+      if (nextUserId !== lastUserId) resetProfile()
+      lastUserId = nextUserId
       setSession(nextSession)
       setUser((prevUser) => {
         const nextUser = nextSession?.user ?? null
@@ -132,7 +143,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return nextUser
       })
       if (nextSession?.user) fetchProfile(nextSession.user.id)
-      else { setRole(null); setNickname(null) }
+      else resetProfile()
       if (event === "SIGNED_OUT" || !nextSession?.user) {
         setIsAccountDeletionStatusLoading(false)
       }
@@ -148,8 +159,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           lastUserId = null
           setSession(null)
           setUser(null)
-          setRole(null)
-          setNickname(null)
+          resetProfile()
           setIsAccountDeletionStatusLoading(false)
         }
         return
@@ -165,8 +175,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (!authEventReceived) {
         setSession(null)
         setUser(null)
-        setRole(null)
-        setNickname(null)
+        resetProfile()
         setIsAccountDeletionStatusLoading(false)
       }
     }).finally(() => {
@@ -178,7 +187,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       cleanupDeepLink?.()
       subscription.unsubscribe()
     }
-  }, [fetchProfile])
+  }, [fetchProfile, resetProfile])
 
   const refreshAccountDeletionStatus = useCallback(async () => {
     try {

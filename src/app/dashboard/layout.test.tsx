@@ -277,4 +277,19 @@ describe("DashboardLayout beta channel guard (R149 G1)", () => {
     expect(syncUserClientPlatformMock).not.toHaveBeenCalled()
     expect(startUsageTrackingMock).not.toHaveBeenCalled()
   })
+
+  it("keeps the betaDenied redirect when the sign-out re-renders with no user (R149 P3-1)", async () => {
+    let resolveSignOut: (value: unknown) => void = () => {}
+    signOutMock.mockImplementation(() => new Promise((resolve) => { resolveSignOut = resolve }))
+    useAuthMock.mockReturnValue(authState({ role: "user" }))
+    const view = render(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    await waitFor(() => expect(signOutMock).toHaveBeenCalledTimes(1))
+
+    useAuthMock.mockReturnValue(authState({ user: null, role: null }))
+    view.rerender(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    resolveSignOut({ error: null })
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth?betaDenied=1"))
+    expect(replaceMock).not.toHaveBeenCalledWith("/auth")
+  })
 })

@@ -55,7 +55,7 @@
 - **G4 배지** `src/components/layout/topbar.tsx`에 `BETA` 표시
 - **G5 푸시 구독 섹션** `src/components/settings/notification-settings-card.tsx`: 기기 웹 푸시 구독/해지 섹션만 「베타에서는 사용하지 않음」 한 줄로 대체
 - **G6 SW 미등록** `src/components/pwa/service-worker-register.tsx`: 베타면 등록하지 않고 기존 등록을 해지함(D7)
-- 문서: `docs/desktop-release.md` §2.2, `docs/architecture.md`, `docs/known-pitfalls.md`
+- 문서: `docs/desktop-release.md` §2.3(신설), `docs/architecture.md`, `docs/known-pitfalls.md`
 
 ## 5. 사용자 설정 (클라우드 불가, 1회)
 

@@ -32,7 +32,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // is still `null`. In beta a non-admin is signed out directly instead of passing through /dashboard.
   useEffect(() => {
     if (!isLoading && !user && !accountDeletionStatus) {
-      router.replace('/auth')
+      // After our own beta sign-out the eject path owns the redirect (keeps `?betaDenied=1`).
+      if (!betaEjectStartedRef.current) router.replace('/auth')
     } else if (!isLoading && !isProfileLoading && user && role !== 'admin') {
       if (!isBeta) {
         router.replace('/dashboard')

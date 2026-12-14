@@ -37,7 +37,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!isBeta || isLoading || accountDeletionStatus) return
     if (!user) {
-      router.replace('/auth')
+      // After our own beta sign-out the eject path owns the redirect (keeps `?betaDenied=1`).
+      if (!betaEjectStartedRef.current) router.replace('/auth')
       return
     }
     if (isProfileLoading || role === 'admin' || betaEjectStartedRef.current) return

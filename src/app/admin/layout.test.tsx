@@ -126,4 +126,29 @@ describe("AdminLayout (134-8)", () => {
     render(<AdminLayout><div /></AdminLayout>)
     expect(replaceMock).toHaveBeenCalledWith("/auth")
   })
+
+  it("keeps the betaDenied redirect when the sign-out re-renders with no user (R149 P3-1)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    let resolveSignOut: (value: unknown) => void = () => {}
+    signOutMock.mockImplementation(() => new Promise((resolve) => { resolveSignOut = resolve }))
+    usePathnameMock.mockReturnValue("/admin")
+    const state = {
+      user: { id: "user-1" } as { id: string } | null,
+      role: "user" as string | null,
+      isLoading: false,
+      isProfileLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    }
+    useAuthMock.mockReturnValue(state)
+    const view = render(<AdminLayout><div /></AdminLayout>)
+    await vi.waitFor(() => expect(signOutMock).toHaveBeenCalledTimes(1))
+
+    useAuthMock.mockReturnValue({ ...state, user: null, role: null })
+    view.rerender(<AdminLayout><div /></AdminLayout>)
+    resolveSignOut({ error: null })
+
+    await vi.waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth?betaDenied=1"))
+    expect(replaceMock).not.toHaveBeenCalledWith("/auth")
+  })
 })
