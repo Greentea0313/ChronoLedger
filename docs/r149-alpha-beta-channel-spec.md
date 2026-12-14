@@ -53,14 +53,16 @@
     - `sql`: 기능이 의존하는 마이그레이션 이름. 있으면 졸업 확인 전에 운영 DB 적용 확인 경고를 출력함(스크립트는 DB를 조회하지 않음)
   - 게이트: `<BetaFeatureGate feature="<ID>">`로 기능 ID를 필수 지정함. `status === "alpha"`면 `useBetaFeatures()`와 무관하게 자식을 렌더함. ErrorBoundary는 졸업 후에도 유지함. 관리자 미리보기 토글(D9 kill switch)은 졸업한 기능에 영향 없음(되돌리기는 `beta`로 바꿔 재배포)
   - 졸업 후보 판정(스크립트): 마지막 배포 태그 = HEAD의 조상인 `desktop-v*` 중 가장 높은 버전. 지금 `status: beta`·`ready: true`이고, 그 태그 시점 레지스트리에서는 「`beta`·`ready: true`」가 아니었던 기능(새로 추가됐거나 그 뒤 `ready`가 됨) → 기본 포함. 태그 시점에도 이미 `beta`·`ready: true`였던 기능(지난 배포 때 제외한 것) → 목록에 보이되 기본 제외. `ready: false` → 목록에 표시만 하고 선택 불가. 태그나 그 시점 레지스트리가 없으면 모두 새 기능으로 봄
-  - 실행 순서(`scripts/release-desktop.ps1`): 기존 사전 검사(main·깨끗한 트리·태그 중복) → 졸업 단계 → 기존 버전 올림·main push·`main:release` fast-forward·태그 push
-    - 졸업 단계: 후보 목록 출력 → 번호로 포함/제외 전환(엔터로 확정) → `sql` 경고 → `y` 확인 → 레지스트리 값을 `alpha`로 바꿈 → `npx tsc --noEmit`·`npm run lint`·`npx vitest run` → 실패하면 레지스트리를 되돌리고 중단 → 통과하면 별도 커밋 `chore(release): graduate beta features to alpha (<ID>, ...)`
+  - 실행 순서(`scripts/release-desktop.ps1`): 기존 사전 검사(main·깨끗한 트리·태그 중복) → `git fetch --tags origin`(실패 시 중단, 다른 클론에서 배포한 태그 반영) → 졸업 단계 → 기존 버전 올림·main push·`main:release` fast-forward·태그 push
+    - 졸업 단계: 후보 목록 출력 → 번호로 포함/제외 전환(엔터로 확정) → `sql` 경고 → `y` 확인 → 레지스트리 값을 `alpha`로 바꿈 → `npx tsc --noEmit`·`npm run lint`·`npx vitest run` → 실패하거나 Ctrl+C로 끊기면 `finally`에서 레지스트리를 되돌리고 중단 → 통과하면 별도 커밋 `chore(release): graduate beta features to alpha (<ID>, ...)`
     - 후보·보류 기능이 없으면 지금과 똑같이 동작함(질문 없음). 확인에서 `y`가 아니면 졸업 없이 배포를 계속할지 다시 묻지 않고 중단함(의도하지 않은 배포 방지)
     - `-Graduate "<ID>,<ID>"`(또는 `none`)로 질문 없이 지정 가능. `-DryRun`은 후보와 바뀔 내용만 출력하고 파일을 바꾸지 않음
     - 스크립트 출력은 영어(Windows PowerShell 5.1이 BOM 없는 UTF-8 스크립트의 한글을 깨뜨림)
+    - 태그 시점 레지스트리(`git show`)는 `[Console]::OutputEncoding`을 잠시 UTF-8로 바꿔 읽음. 한글 Windows 기본 CP949로 읽으면 한글 `note` 뒤 닫는 따옴표가 깨져 JSON 해석이 실패함(PR 39 리뷰 P2)
+    - `-Graduate`에 준비된 베타 기능이 아닌 ID가 있으면 후보 수와 무관하게 중단함
   - CI: 졸업 커밋은 `main` push 뒤 CI가 돌지만 배포를 막지 않음. 대신 스크립트가 로컬에서 tsc·lint·Vitest를 통과해야 커밋함. `release` 브랜치 fast-forward 규칙(R132)은 그대로임
-  - 분기 코드 정리: 졸업한 기능의 게이트·레지스트리 항목 제거는 급하지 않음. 다음 정리 PR에서 `git grep 'feature="<ID>"'`로 지움
-  - 테스트 의무 추가(D9 3건에 더해): ④ `status: alpha`인 기능은 운영 빌드 비관리자·게스트에게도 렌더됨. 레지스트리 형식 검사 테스트 1건
+  - 분기 코드 정리: 졸업한 기능의 게이트·레지스트리 항목 제거는 급하지 않음. 다음 정리 PR에서 `git grep 'feature="<ID>"'`로 지우고, 그 기능 테스트의 `vi.mock("@/lib/beta-features")` 고정과 베타 전용 기대값(비관리자에게 안 보임 등)도 함께 지움
+  - 테스트 의무 추가(D9 3건에 더해): ④ `status: alpha`인 기능은 운영 빌드 비관리자·게스트에게도 렌더되고, 자식 예외 시 주변 화면 유지. 레지스트리 형식 검사 테스트 1건
   - 기능별 D9 테스트 3건은 `vi.mock("@/lib/beta-features")`로 `isBetaFeatureGraduated`를 `false`로 고정함. 그러지 않으면 졸업 직후 `release.bat`의 Vitest가 그 기능의 베타 전용 기대값 때문에 실패해 졸업이 막힘. 졸업 상태 노출은 게이트 테스트 ④가 맡음
 - **D7 베타는 서비스 워커를 등록하지 않음**(Carbon P3-1). Access 리다이렉트와 `sw.js`·`manifest.json` 갱신 충돌을 피하고, 베타는 선행 검증용이라 오프라인 캐시가 필요 없음. 이미 등록된 SW가 있으면 해지함
 
@@ -128,6 +130,7 @@
 
 - 레지스트리 형식 오류(`status` 값, `ready` 누락)는 Vitest에서 실패함
 - `status: alpha` 기능은 운영 빌드 비관리자·게스트에게 렌더되고, `beta` 기능은 D9 3건을 그대로 만족함
-- 졸업 후보가 없으면 `release.bat`이 기존과 같은 순서·출력으로 진행됨
-- 후보가 있으면 목록·제외 선택·확인 뒤에만 레지스트리가 바뀌고, 로컬 검사 실패 시 레지스트리가 원래대로 돌아가고 태그·push 없이 멈춤
+- 졸업 후보가 없으면 `release.bat`이 질문 없이 기존과 같은 순서로 진행됨. 출력은 태그 fetch와 `ready: false` 기능 안내 한 줄만 더해짐
+- 후보가 있으면 목록·제외 선택·확인 뒤에만 레지스트리가 바뀌고, 로컬 검사 실패·Ctrl+C 시 레지스트리가 원래대로 돌아가고 태그·push 없이 멈춤
+- 한글 `note`가 있는 태그 시점 레지스트리도 CP949 콘솔에서 읽힘
 - `-DryRun`은 어떤 파일도 바꾸지 않음

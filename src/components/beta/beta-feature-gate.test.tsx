@@ -115,6 +115,19 @@ describe("BetaFeatureGate (R149 D9 required cases)", () => {
     expect(betaListenerCount()).toBe(2)
   })
 
+  it("④ graduated: a throwing child still keeps the alpha body", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      graduated.add("guided-tour")
+      useAuth.mockReturnValue(auth({ role: "user" }))
+      render(<Screen broken />)
+      expect(screen.getByText("alpha-body")).toBeInTheDocument()
+      expect(errorSpy).toHaveBeenCalled()
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it("renders the fallback while beta features are off", () => {
     useAuth.mockReturnValue(auth({ role: "user" }))
     render(<BetaFeatureGate feature="guided-tour" fallback={<p>redirecting</p>}><BetaFeature /></BetaFeatureGate>)

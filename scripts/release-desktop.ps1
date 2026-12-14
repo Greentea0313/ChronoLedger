@@ -84,6 +84,9 @@ try {
   if (Test-Path $registryFullPath) {
     $registry = [System.IO.File]::ReadAllText($registryFullPath, [System.Text.UTF8Encoding]::new($false)) | ConvertFrom-Json
 
+    # Another clone may have released since this one last fetched; an old tag would re-select held features.
+    & git fetch --tags origin
+    if ($LASTEXITCODE -ne 0) { throw "git fetch --tags origin failed. Cannot find the last release tag." }
     $lastTag = ((& git tag -l --merged HEAD --sort=-v:refname "desktop-v*") | Select-Object -First 1)
     if ($LASTEXITCODE -ne 0) { throw "Failed to list desktop release tags." }
     $previous = $null
@@ -91,8 +94,17 @@ try {
       $inTag = ((& git ls-tree --name-only $lastTag -- $registryPath) | Out-String).Trim()
       if ($LASTEXITCODE -ne 0) { throw "Failed to read $registryPath at $lastTag." }
       if ($inTag) {
-        $previous = ((& git show "${lastTag}:$registryPath") | Out-String) | ConvertFrom-Json
-        if ($LASTEXITCODE -ne 0) { throw "Failed to read $registryPath at $lastTag." }
+        # Windows PowerShell decodes native output with the console code page (CP949 on Korean Windows),
+        # which can swallow the closing quote after Korean text. Read git's UTF-8 output as UTF-8.
+        $savedOutputEncoding = [Console]::OutputEncoding
+        try {
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          $previousText = (& git show "${lastTag}:$registryPath") | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "Failed to read $registryPath at $lastTag." }
+        } finally {
+          [Console]::OutputEncoding = $savedOutputEncoding
+        }
+        $previous = $previousText | ConvertFrom-Json
       }
     }
 
@@ -115,12 +127,13 @@ try {
       Write-Host "Beta features not ready (ready: false), staying beta: $($notReady -join ', ')"
     }
 
+    $requested = @($Graduate.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "none" })
+    foreach ($id in $requested) {
+      if (-not ($candidates.Id -contains $id)) { throw "'$id' is not a ready beta feature in $registryPath." }
+    }
+
     if ($candidates.Count -gt 0) {
       if ($Graduate) {
-        $requested = @($Graduate.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "none" })
-        foreach ($id in $requested) {
-          if (-not ($candidates.Id -contains $id)) { throw "'$id' is not a ready beta feature in $registryPath." }
-        }
         foreach ($candidate in $candidates) { $candidate.Selected = ($requested -contains $candidate.Id) }
       } else {
         $since = if ($lastTag) { "since $lastTag" } else { "(no previous desktop tag)" }
@@ -171,22 +184,30 @@ try {
         if ($DryRun) {
           Write-Host "[DryRun] Would set status to alpha for: $($graduateIds -join ', '); would run tsc, lint and Vitest, then commit."
         } else {
-          [System.IO.File]::WriteAllText($registryFullPath, $registryText, [System.Text.UTF8Encoding]::new($false))
+          # finally (not catch) so Ctrl+C during the checks also restores the registry.
+          $graduationCommitted = $false
           try {
+            [System.IO.File]::WriteAllText($registryFullPath, $registryText, [System.Text.UTF8Encoding]::new($false))
             foreach ($check in @(@("npx", "tsc", "--noEmit"), @("npm", "run", "lint"), @("npx", "vitest", "run"))) {
               Write-Host "Running $($check -join ' ')..."
               & $check[0] $check[1..($check.Count - 1)]
               if ($LASTEXITCODE -ne 0) { throw "'$($check -join ' ')' failed after graduating $($graduateIds -join ', ')." }
             }
-          } catch {
-            & git checkout -- $registryPath
-            Write-Host "Restored $registryPath. Nothing was committed or pushed." -ForegroundColor Red
-            throw
+            & git add -- $registryPath
+            if ($LASTEXITCODE -ne 0) { throw "git add $registryPath failed." }
+            & git commit -m "chore(release): graduate beta features to alpha ($($graduateIds -join ', '))"
+            if ($LASTEXITCODE -ne 0) { throw "git commit for graduation failed." }
+            $graduationCommitted = $true
+          } finally {
+            if (-not $graduationCommitted) {
+              & git checkout HEAD -- $registryPath
+              if ($LASTEXITCODE -eq 0) {
+                Write-Host "Restored $registryPath. Nothing was committed or pushed." -ForegroundColor Red
+              } else {
+                Write-Host "Could not restore $registryPath. Run: git checkout HEAD -- $registryPath" -ForegroundColor Red
+              }
+            }
           }
-          & git add -- $registryPath
-          if ($LASTEXITCODE -ne 0) { throw "git add $registryPath failed." }
-          & git commit -m "chore(release): graduate beta features to alpha ($($graduateIds -join ', '))"
-          if ($LASTEXITCODE -ne 0) { throw "git commit for graduation failed." }
         }
       }
     }
