@@ -67,4 +67,20 @@ describe("ServiceWorkerRegister", () => {
       ),
     )
   })
+
+  it("베타 채널에서는 서비스 워커를 등록하지 않고 기존 등록을 해지한다 (R149 D7)", async () => {
+    vi.stubEnv("NODE_ENV", "production")
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    const unregister = vi.fn().mockResolvedValue(true)
+    Object.defineProperty(window.navigator, "serviceWorker", {
+      value: { register, getRegistrations: vi.fn().mockResolvedValue([{ unregister }]) },
+      configurable: true,
+    })
+    useAuth.mockReturnValue({ user: { id: "u1" }, isLoading: false })
+
+    render(<ServiceWorkerRegister />)
+    await waitFor(() => expect(unregister).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(deleteCache).toHaveBeenCalled())
+    expect(register).not.toHaveBeenCalled()
+  })
 })

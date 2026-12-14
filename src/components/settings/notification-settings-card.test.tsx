@@ -229,4 +229,19 @@ describe("NotificationSettingsCard (R119 119A-9 & 119B-4)", () => {
       await screen.findByText("구독 게임의 이번 달 확정 지출이 설정한 월 예산(100%)에 도달하면 알림을 받습니다."),
     ).toBeTruthy()
   })
+
+  it("replaces only the device web push section on the beta channel (R149 G5)", async () => {
+    setupSettingsMocks({ row: null })
+    getPushSupportState.mockReturnValue("supported")
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    try {
+      render(<NotificationSettingsCard userId="user-1" />)
+      expect(await screen.findByTestId("beta-push-disabled")).toBeTruthy()
+      expect(screen.getByRole("switch", { name: "갤럭시 스토어 출석체크 알림" })).toBeTruthy()
+      expect(screen.queryByRole("button", { name: "이 기기에서 푸시 알림 켜기" })).toBeNull()
+      expect(screen.queryByText(/등록된 푸시 기기/)).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })

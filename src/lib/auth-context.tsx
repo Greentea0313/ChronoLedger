@@ -19,6 +19,8 @@ interface AuthContextType {
   role: string | null
   nickname: string | null
   isLoading: boolean
+  /** R149: true while a signed-in user's `users` row (role, nickname) has not been read yet. */
+  isProfileLoading: boolean
   isAccountDeletionStatusLoading: boolean
   accountDeletionStatus: AccountDeletionStatus | null
   refreshAccountDeletionStatus: () => Promise<void>
@@ -32,6 +34,7 @@ const AuthContext = createContext<AuthContextType>({
   role: null,
   nickname: null,
   isLoading: true,
+  isProfileLoading: false,
   isAccountDeletionStatusLoading: true,
   accountDeletionStatus: null,
   refreshAccountDeletionStatus: async () => {},
@@ -51,14 +54,39 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isAccountDeletionStatusLoading, setIsAccountDeletionStatusLoading] = useState(true)
   const [accountDeletionStatus, setAccountDeletionStatus] = useState<AccountDeletionStatus | null>(null)
 
+  // R149 (Carbon P2-1): the id whose profile read has finished, so guards can wait for `role`
+  // instead of treating the not-yet-loaded `null` as "not an admin".
+  const [profileUserId, setProfileUserId] = useState<string | null>(null)
+  const profileRequestRef = useRef(0)
+
+  // Forget the loaded profile whenever the signed-in user goes away or changes, so a later sign-in
+  // (even as the same id) waits for a fresh read and a read still in flight cannot write back.
+  const resetProfile = useCallback(() => {
+    profileRequestRef.current += 1
+    setProfileUserId(null)
+    setRole(null)
+    setNickname(null)
+  }, [])
+
   const fetchProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase.from('users').select('role, nickname').eq('id', userId).maybeSingle()
-    if (data) {
-      setRole(data.role)
-      setNickname(data.nickname)
-    } else {
-      setRole(null)
-      setNickname(null)
+    const requestId = ++profileRequestRef.current
+    try {
+      const { data, error } = await supabase.from('users').select('role, nickname').eq('id', userId).maybeSingle()
+      // Only the latest read may write; an older response for a previous session must not win.
+      if (requestId !== profileRequestRef.current) return
+      if (data) {
+        setRole(data.role)
+        setNickname(data.nickname)
+      } else if (!error) {
+        setRole(null)
+        setNickname(null)
+      }
+      // On a read error the previous values stay, so a failed token-refresh read does not demote an admin.
+    } catch (cause: unknown) {
+      console.error("프로필을 불러오지 못했습니다:", cause)
+    } finally {
+      // Finish even on a missing row or an error so the loading state can never hang.
+      if (requestId === profileRequestRef.current) setProfileUserId(userId)
     }
   }, [])
 
@@ -96,7 +124,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (lastUserId) clearUserGameOrderStorage(lastUserId)
         clearUserIconCache()
       }
-      lastUserId = nextSession?.user?.id ?? null
+      const nextUserId = nextSession?.user?.id ?? null
+      if (nextUserId !== lastUserId) resetProfile()
+      lastUserId = nextUserId
       setSession(nextSession)
       setUser((prevUser) => {
         const nextUser = nextSession?.user ?? null
@@ -113,7 +143,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return nextUser
       })
       if (nextSession?.user) fetchProfile(nextSession.user.id)
-      else { setRole(null); setNickname(null) }
+      else resetProfile()
       if (event === "SIGNED_OUT" || !nextSession?.user) {
         setIsAccountDeletionStatusLoading(false)
       }
@@ -129,8 +159,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           lastUserId = null
           setSession(null)
           setUser(null)
-          setRole(null)
-          setNickname(null)
+          resetProfile()
           setIsAccountDeletionStatusLoading(false)
         }
         return
@@ -146,8 +175,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (!authEventReceived) {
         setSession(null)
         setUser(null)
-        setRole(null)
-        setNickname(null)
+        resetProfile()
         setIsAccountDeletionStatusLoading(false)
       }
     }).finally(() => {
@@ -159,7 +187,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       cleanupDeepLink?.()
       subscription.unsubscribe()
     }
-  }, [fetchProfile])
+  }, [fetchProfile, resetProfile])
 
   const refreshAccountDeletionStatus = useCallback(async () => {
     try {
@@ -231,6 +259,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isLoading, refreshAccountDeletionStatus])
 
+  const isProfileLoading = user !== null && profileUserId !== user.id
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -238,6 +268,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       role,
       nickname,
       isLoading,
+      isProfileLoading,
       isAccountDeletionStatusLoading,
       accountDeletionStatus,
       refreshAccountDeletionStatus,

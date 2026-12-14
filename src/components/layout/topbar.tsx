@@ -8,6 +8,7 @@ import { downloadProfileAvatar, PROFILE_AVATAR_CHANGED_EVENT } from "@/lib/stora
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { NotificationBell } from "@/components/layout/notification-bell"
 import { BrandLogo } from "@/components/layout/brand-logo"
+import { isBetaChannel } from "@/lib/app-channel"
 
 export const TOPBAR_NAV_ITEMS = [
   { href: "/dashboard", label: "홈" },
@@ -105,6 +106,14 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
         <Link href="/dashboard" className="mr-2 inline-flex items-center text-2xl md:mr-4">
           <BrandLogo />
         </Link>
+        {isBetaChannel() && (
+          <span
+            data-testid="beta-channel-badge"
+            className="-ml-1 mr-2 rounded-full border border-warning px-2 py-0.5 text-xs font-bold text-warning md:-ml-3 md:mr-4"
+          >
+            BETA
+          </span>
+        )}
 
         <nav aria-label="주요 메뉴" data-tour="nav" className="order-3 flex w-full gap-1 md:order-none md:w-auto">
           {TOPBAR_NAV_ITEMS.map((item) => {

@@ -146,7 +146,7 @@
 41. **`sql/README.md` 표 칸 안 확인 쿼리에 `|` 사용 금지**
     - 증상: R85 제약 확인 쿼리가 표에서 중간에 잘려 보임(2026-11-21 사용자 지적).
     - 원인: 정규식 `~ '^chk_(a|b)$'`의 `|`가 마크다운 표 칸 구분자로 읽혀 쿼리가 여러 칸으로 쪼개짐.
-    - 방어책: 표 안 쿼리는 `IN (...)` 목록 등 `|` 없는 형태로 씀. 추가 후 행의 `|` 개수가 열 수+1인지 확인함.
+    - 방어책: 표 안 쿼리는 `IN (...)` 목록 등 `|` 없는 형태로 씀. 추가 후 행의 `|` 개수가 열 수+1인지 확인함. 주간 감사가 행을 `sql/archive/README.md`로 옮길 때도 붙인 행마다 같은 점검을 함.
 42. **호스팅 Supabase에서 `ALTER DATABASE postgres SET app.settings.*` 권한 거부 (`42501`)**
     - 증상: 로컬 PostgreSQL이나 세션 내 `set_config('app.settings.*', ..., true)`는 동작하지만, 호스팅 Supabase SQL Editor에서 `ALTER DATABASE postgres SET app.settings.send_notifications_url = ...` 실행 시 `ERROR: 42501: permission denied to set parameter`가 발생함(2026-11-24, `R96-REV-07`).
     - 원인: 호스팅 Supabase의 `postgres` 역할은 진정한 PostgreSQL `SUPERUSER`(`supabase_admin`)가 아니므로 임의 커스텀 GUC(`app.settings.*`)를 DB 전역 수준에 영속 설정할 권한이 없음.
@@ -252,3 +252,9 @@
    - 증상: 사용자 PC에서 `npx supabase@2.120.0 start`가 DB 포트 `54322` 바인딩에 실패함(2026-12-10).
    - 원인: Windows(Hyper-V·WSL2)가 동적으로 예약한 TCP 포트 범위(당시 `54283~54382`)가 Supabase 로컬 기본 포트 `543xx`와 겹침. 예약 범위는 `netsh interface ipv4 show excludedportrange protocol=tcp`로 확인함.
    - 방어책: 저장소 밖 작업 폴더의 `config.toml`에서 `api`·`db`·`shadow_db` 등 포트를 예약 범위 밖(예: `563xx`)으로 옮기고, `psql -p`도 같은 포트로 바꿈. 운영 프로젝트·저장소 루트 `supabase/` 설정은 건드리지 않음.
+
+64. **`role`이 `null`인 순간을 「관리자 아님」으로 판정 (R149)**
+   - 증상: 로그인·새로고침 직후 `role` 기반 가드가 관리자까지 내보냄(베타 강제 로그아웃, `/admin` → `/dashboard` 튕김).
+   - 원인: `AuthProvider`는 `users` 행 조회(`fetchProfile`)를 기다리지 않고 `isLoading`을 끝냄. 그 사이 `user`는 있고 `role`은 `null`임.
+   - 방어책: `role`로 판정하는 가드는 `isProfileLoading`이 `false`가 된 뒤에만 판정함. 조회 오류 시 이전 `role`을 유지하므로 토큰 갱신 중 일시 오류로 관리자가 강등되지 않음.
+

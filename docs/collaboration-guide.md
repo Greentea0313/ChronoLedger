@@ -211,8 +211,9 @@ c:\Projects\ChronoLedger\
 
 > 기준 규칙은 `.agents/rules/collaboration.md` §5임. 결정 근거는 [`claude-projects-rule-revision-review.md`](archive/claude-projects-rule-revision-review.md)(Gemini 4 Carbon `High` 조건부 승인)에 있음.
 
-- **큐 범위**: 직접 요청 스레드는 큐에 올리지 않음. 스레드·PR이 기록이고 `docs/progress.md`에 `(PR #N)`을 병기함. `docs/handoff.md` 큐는 Gemini·Codex·Copilot이 한 Step 이상 맡는 다중 모델 Run만 씀.
-- **착수 차단**: 활성 Run이 허용한 파일과 겹치면 수정하지 않고 중단·보고함. 로컬 미push 작업이 있는 파일은 로컬 `main` push 후 스레드를 시작함.
+- **큐 범위**(프로젝트 스레드에서 시작하는 과업 기준, 로컬 시작 다단계 과업은 §3.2대로 큐 등록 유지): 직접 요청 스레드는 큐에 올리지 않음. 스레드·PR이 기록이고 `docs/progress.md`에 `(PR #N)`을 병기함. `docs/handoff.md` 큐는 Gemini·Codex·Copilot이 등록 시점에 한 Step 이상을 실제로 맡는(사용자가 로컬 도구로 실행) 다중 모델 Run만 씀. Claude 스레드만 실행하는 작업은 큐 없이 직접 요청 PR 체인으로 처리함(2026-12-14 결정 D1).
+- **클라우드 Run 운영**(2026-12-14 결정 D2~D4): 등록은 `run.json`·워크트리 없이 큐 블록만 별도 선행 문서 PR로 하고 병합 후 Step을 시작함. Base는 등록 PR 분기 기준 `main` SHA, 블록 머리말에 로컬 도구용 §5.1 적용 안내를 적음. 앞선 Step이 `✅ DONE`이 아니면(비고에 병렬 병합 허용으로 이름을 적은 Step만 예외) 후속 Step PR 병합을 보류하고 사용자 확인을 받음. 병합 전 리뷰 Step이 있으면 그 대상 PR도 리뷰 Step DONE 전 병합하지 않음(PR 없는 Step의 DONE은 큐 갱신 PR·결과 코멘트 링크로 판정). Step PR은 큐 표를 고치지 않고, 상태 갱신은 병합 후 별도 단명 문서 PR에서만 하고 바로 병합함. 병합 전 리뷰가 뒤따르는 Maker는 PR을 연 직후 갱신 PR로 브랜치·PR·Target SHA를 적고 Reviewer 행을 `▶ READY`로 바꿈. 로컬 모델 Step은 브랜치 push·PR(리뷰는 PR 코멘트)로 넘기고 `main` 직접 push·큐 행 수정은 하지 않음(D4-1). Claude 전용 체인은 착수 전 열린 PR·`progress.md`로 앞 Step 병합·파일 겹침을 확인함(D5-2).
+- **착수 차단**: 활성 Run이 허용한 파일과 겹치면 수정하지 않고 중단·보고함. 활성 Run이 없으면 통과로 봄. 클라우드 등록 Run의 특정 Step에 배정된 스레드는 자기 `claude/*` 브랜치에서 그 Step 허용 파일만 수정 가능함(D4-2). 사용자 Step만 남은 Run은 활성 영역에서 「예약·보류·안건 요약」 표로 내리고 검사 대상에서 뺌(결정 D5). 로컬 미push 작업이 있는 파일은 로컬 `main` push 후 스레드를 시작함.
 - **모델 재배정**: Opus 조건이면 코디네이터가 Opus 스레드로 배정함. Sonnet이 도중에 만나면 push 후 인계 4요소(완료·남은 작업·결정/가정·검증 상태)와 함께 코디네이터에 재배정을 요청함(`⚠️ HANDOVER_NEEDED` 대신).
 - **PR 독립 리뷰**: 범위 밖 강행, 설계+구현 동시, 돈·원장·포인트 수식·`sql/**`·RLS·RPC 변경 PR은 새 컨텍스트의 별도 Opus `High` 리뷰 스레드가 필수임. 결과 정본은 GitHub PR 코멘트임.
 - **클라우드 검증**: `tsc`·lint·Vitest·더미 공개 변수 + `PUBLIC_CATALOG_ALLOW_EMPTY=1` 빌드(클라우드·CI 한정). `src-tauri/**` 변경은 사용자 Windows PC 통과가 병합 전 필수임.

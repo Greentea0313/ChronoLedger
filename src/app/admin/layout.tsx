@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/lib/auth-context'
 import { unsubscribeCurrentDevicePush } from '@/lib/push-notifications'
 import { supabase } from '@/lib/supabase/client'
+import { isBetaChannel } from '@/lib/app-channel'
+import { signOutFromBeta } from '@/lib/beta-guard'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
 import { BarChart3, Calendar, Inbox } from 'lucide-react'
@@ -17,19 +19,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     user,
     role,
     isLoading,
+    isProfileLoading,
     isAccountDeletionStatusLoading,
     accountDeletionStatus,
   } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const isBeta = isBetaChannel()
+  const betaEjectStartedRef = useRef(false)
 
+  // R149 (G2): wait for the profile read before judging `role`, so an admin is never bounced while it
+  // is still `null`. In beta a non-admin is signed out directly instead of passing through /dashboard.
   useEffect(() => {
     if (!isLoading && !user && !accountDeletionStatus) {
-      router.replace('/auth')
-    } else if (!isLoading && user && role !== 'admin') {
-      router.replace('/dashboard')
+      // After our own beta sign-out the eject path owns the redirect (keeps `?betaDenied=1`).
+      if (!betaEjectStartedRef.current) router.replace('/auth')
+    } else if (!isLoading && !isProfileLoading && user && role !== 'admin') {
+      if (!isBeta) {
+        router.replace('/dashboard')
+      } else if (!betaEjectStartedRef.current) {
+        betaEjectStartedRef.current = true
+        void signOutFromBeta().then((path) => router.replace(path))
+      }
     }
-  }, [accountDeletionStatus, isLoading, router, user, role])
+  }, [accountDeletionStatus, isBeta, isLoading, isProfileLoading, router, user, role])
 
   const handleLogout = async () => {
     setIsLoggingOut(true)
@@ -55,7 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return <AccountDeletionStatusScreen />
   }
 
-  if (isLoading || isAccountDeletionStatusLoading || !user) {
+  if (isLoading || isProfileLoading || isAccountDeletionStatusLoading || !user || (isBeta && role !== 'admin')) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-app text-content">
         <p role="status">인증 확인 중...</p>

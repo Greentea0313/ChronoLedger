@@ -3,6 +3,10 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-13 이관 (`R145` 완료)
+
+- [x] R145. [직접 요청 · 설계 결정 2026-12-10 · Gemini 4 Carbon 교차 리뷰 차단 0건(비차단 P4 3건) · PR #8 `main` 병합 `452ebc5` · 🐳 로컬 DB 게이트 통과(2026-12-10) · 운영 DB 적용·배포 완료(2026-12-13 사용자 확인)] 관심 일정 알림(`FAVORITE_START`·`FAVORITE_END_D1`) 사용자·일자당 `N건` 묶음 + 알림함 클릭 시 관심 일정 팝업 — [`docs/r145-schedule-notification-summary-spec.md`](r145-schedule-notification-summary-spec.md)
+
 ### 2026-12-07 이관 (`R142` 완료)
 
 - [x] R142. [Run `r142-account-deletion-storage` Step 1~4 완료 · Step 1 `97ed7d4`(GPT Codex)·Step 2 `44ebcd5`(Gemini 4 Neon)·Step 3 리뷰 `clean`·`main` 병합 `a13ed9e`(Claude Opus) · 사용자 운영 적용·정체 1건 `COMPLETED`·`release.bat` 배포 완료(2026-12-07) · 🐳] 계정 탈퇴 정리 실패 수정 — 운영 `chronoledger-account-purge`가 `storage.objects` 직접 삭제 차단(`protect_delete()`)으로 실패하던 구조를 개편해 `request_account_deletion` 직후 `pg_net` + 5분 `pg_cron`이 Edge Function(`purge-account-deletions`)으로 `user-icons/{user_id}/**`를 Storage API 삭제·검증한 뒤 DB 21개 개인 테이블 및 `auth.users`를 원자 삭제함(1~30분 백오프 최대 10회 후 `MANUAL_REVIEW`, `MANUAL_REVIEW` 문구 정정) — [`docs/r142-account-deletion-storage-spec.md`](specs/r142-account-deletion-storage-spec.md)

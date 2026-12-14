@@ -4,6 +4,45 @@
 
 본 문서는 제품 비전과 기획 결정을 기록한다. 상세 요구사항은 `md/SRS.md`, 기능/UI 요약은 `md/SPEC.md`, 실행 가능한 DB 초안은 `md/SCHEMA.sql`을 각각 기준으로 삼는다. 문서 간 충돌이 있으면 최신 날짜의 결정 보완과 SRS를 우선하며, 아래 복사된 과거 SQL은 참고용이다.
 
+## Claude 프로젝트 스레드의 다중 모델 Run 큐 운영 결정 (2026-12-14)
+
+- 배경: 프로젝트 스레드 도입 후 큐 운영에 틈 4곳이 확인됨(프로젝트 스레드 「다중 Run 큐 점검」, 2026-12-14). ① 사용자 확인만 남은 `r141-desktop-autostart`가 활성 영역을 차지해 넓은 허용 파일(`src-tauri/**`·설정 페이지·`package.json`)로 §5.2 시작 블록 검사의 거짓 양성을 만듦 ② `R146` Step 5 통합 리뷰가 Step 1~4 병합·운영 적용·배포 뒤 사후 등록됨(선행 Step 순서를 강제하는 곳 없음) ③ Step PR들이 같은 큐 표 행을 각자 고쳐 병합 충돌이 남(`25088c9`, `83f09f1`) ④ 클라우드 Run 등록 절차가 없어 `R146`은 임시로 「클라우드 등록, `run.json` 없음」 처리, 실행 스레드가 전부 Claude인데도 다중 모델 Run으로 등록됨.
+- **D1. 다중 모델 Run 정의**(클라우드 프로젝트 스레드에서 시작하는 과업 기준. 로컬 도구에서 시작하는 다단계 과업은 `collaboration.md` §3.2대로 큐 등록 유지 — Carbon P3-2): 등록 시점에 Claude가 아닌 모델(Gemini 계열·GPT Codex·GitHub Copilot)이 1순위 담당이고 사용자가 로컬 도구로 실제 실행할 Step이 1개 이상일 때만 다중 모델 Run임. 사용자 Step은 모델 Step으로 세지 않음. 등록 시점에 그 모델을 쓸 수 없다고 이미 알면(쿼터 소진, 사용자가 이번 Run 기간에 그 로컬 도구를 실행할 수 없다고 밝힘 등. 프로젝트 스레드에서 실행할 수 없다는 사실 자체는 이유가 아님 — PR 33 리뷰 P2-1) 처음부터 Claude를 담당으로 적고 다중 모델 Run으로 세지 않음. 다중 모델 Run이 아니면 큐에 등록하지 않고 직접 요청 PR 체인(Step마다 스레드·PR 1개, 순서는 코디네이터가 관리, `progress.md` 한 줄씩)으로 처리함. 등록 뒤 Claude Fallback이 대행해도 이미 등록된 Run은 그대로 둠.
+  - 이유: 큐는 프로젝트 스레드가 깨울 수 없는 로컬 모델에게 일을 넘기는 수단임. Claude만 실행하는 작업까지 큐에 올리면 표 갱신·충돌 비용만 생김.
+- **D2. 클라우드 Run 등록**: 프로젝트 스레드가 등록하는 Run은 `run.json`·워크트리·`New-CollaborationRun.ps1` 없이 `docs/handoff.md` 큐 블록만 씀. 등록은 문서만 바꾸는 별도 선행 PR로 하며, 그 PR이 `main`에 병합된 뒤에만 Step 작업을 시작함. 블록에는 「클라우드 등록」과 Base(등록 PR 분기 기준 `main` SHA. 등록 PR은 문서만 바꾸므로 코드·SQL 트리는 병합 후와 같음 — Carbon P3-4)를 적음. 블록 머리말에 「로컬 도구는 `collaboration.md` §5.1 적용(워크트리·`run.json` 없음, 브랜치 push와 PR·코멘트 인계, `docs/handoff.md` 미수정)」을 반드시 적어 큐만 읽는 로컬 도구도 §5.1로 분기하게 함(Carbon P2-3). 로컬 모델 Step은 Step PR 브랜치를 `git fetch origin <브랜치>`로 받아 읽음.
+  - **D2-1. Step 리뷰 Base**(2026-12-14 PR 35 Carbon 교차 검증 P3-1): 클라우드 등록 Run에서 단일 Step PR의 병합 전 리뷰 Base는 그 Step PR의 분기점(`git merge-base origin/main <Target>`)임. Maker가 큐 갱신 PR 비고에 `Base(merge-base) ↔ Target`으로 적음. Run 블록의 등록 Base는 Run 전체 누적·통합 리뷰 기준으로만 씀. 이유: Step은 최신 `origin/main`에서 분기하므로 등록 Base부터 비교하면 그사이 병합된 다른 PR·선행 Step 변경이 섞임.
+- **D3. 선행 Step 게이트**: 후속 Step의 PR은 표에서 앞선 Step이 모두 `✅ DONE`일 때만 병합함. 예외는 이 Step 비고에 병렬 병합 허용 대상으로 이름을 적은 미완료 Step뿐이며, 그 밖의 앞선 Step은 모두 `✅ DONE`이어야 함(Carbon P3-3). 병합 전 리뷰로 등록된 Reviewer Step이 있으면 그 대상 Maker Step의 PR도 리뷰 Step이 `✅ DONE`이 되기 전에 병합하지 않음. 조건이 안 맞는데 병합 요청을 받으면 병합을 보류하고 사용자에게 선행 Step 상태를 알림. 사용자가 순서 예외를 확인하면 병합하고, 그 확인을 해당 Step 비고에 적음. PR을 여는 것과 작업 병행은 막지 않음.
+  - **PR 없는 Step의 `✅ DONE`**(PR 33 리뷰 P2-3): 리뷰 Step(결과가 PR 코멘트)·사용자 Step은 결과가 나오면(코멘트 게시·사용자 확인) 그 Step을 수행한 쪽이 큐 갱신 PR(D4)에 `✅ DONE (코멘트 또는 확인 근거)`로 기록함. 게이트는 `main`의 `handoff.md`, 열린 큐 갱신 PR, 또는 결과 코멘트 링크 중 하나로 `✅ DONE`이 확인되면 통과로 봄. 큐 갱신 PR 병합을 기다리지 않아도 됨.
+- **D4. Step 상태 갱신 위치**: Step PR은 `docs/handoff.md` 큐 표를 고치지 않음(`progress.md`·`changelog.md` 한 줄은 지금처럼 Step PR에 넣고 충돌은 §5.10 방식). 큐 표의 상태·비고 갱신은 Step PR 병합 뒤 별도 문서 PR 한 곳에서만 함. 큐 갱신 PR은 쌓아 두지 않는 단명 문서 PR로, 사용자 확인을 받아 바로 병합함(미병합 동안 원격 `main`의 큐가 옛 상태로 남아 시작 블록 판정을 흐리기 때문). 이미 열린 큐 갱신 PR이 있으면 그 PR을 연 스레드가 커밋을 더하거나, 다른 스레드 브랜치에 push할 수 없으면 그 PR을 먼저 병합한 뒤 새 갱신 PR을 엶(Carbon P3-1). 그래도 충돌하면 §5.10처럼 base를 병합하고 양쪽 내용을 남김(rebase·force-push 금지).
+  - **병합 전 리뷰 인계 예외**(Carbon P2-2): 뒤에 병합 전 Reviewer Step(또는 미병합 브랜치를 읽는 로컬 Step)이 있는 Maker Step은 PR을 연 직후 큐 갱신 PR로 행 비고에 브랜치·PR 링크·Target SHA를 적고 상태를 `🔄 IN_PROGRESS (리뷰 대기)`로, 그 Reviewer 행을 `▶ READY`로 바꿈. Maker 행은 리뷰가 끝나고 PR이 병합된 뒤 `✅ DONE`으로 바꿈.
+- **D4-1. 클라우드 등록 Run의 로컬 모델 Step**(PR 33 리뷰 P2-4): 로컬 도구(Gemini·Codex·Copilot)가 클라우드 등록 Run의 Step을 맡으면 결과를 `claude/*` 또는 `collab/<run_id>` 브랜치로 push하고 PR(리뷰 Step은 PR 코멘트)로 넘김. `main`에 직접 병합·push하지 않고 큐 행도 고치지 않음. 마일스톤은 PR 본문·코멘트에 남김. 큐 상태는 D4대로 큐 갱신 PR에서만 바꿈. handoff 스킬 §1 마일스톤 커밋 절차는 이 경우 위 방식으로 대신함(스킬 문구 동기화는 남는 일).
+- **D4-2. 시작 블록 예외 확장**(PR 33 리뷰 P2-2, Carbon P2-1): 클라우드 등록 Run에는 `collab/<run_id>` 브랜치가 없으므로, 큐 행이나 코디네이터 지시문이 이 스레드를 그 Run의 특정 Step 담당으로 배정한 경우 이 스레드 자신의 `claude/*` 브랜치(또는 인계받은 `claude/*` 브랜치)에서 그 Step 행이 허용한 파일만 수정할 수 있음. 새 Step 착수에는 행 비고에 브랜치명이 없어도 됨. 같은 Run의 다른 Step 허용 파일은 예외가 아님.
+- **D5. 시작 블록과 활성 영역**: 활성 영역에는 모델이 실행할 Step이 남은 Run만 둠. 남은 Step이 모두 사용자 Step(배포·실기기 확인 등)이면 Run 블록을 「예약·보류·안건 요약」 표 한 줄(사용자 안내 포함)로 내리고 상세 기록은 `docs/archive/handoff-archive.md`로 옮김. 그 Run의 허용 파일은 시작 블록 검사 대상이 아님. 활성 Run이 하나도 없으면 §5.2 시작 블록 검사는 통과로 봄. `R141`에 바로 적용함. 이 구성은 로컬·클라우드가 함께 쓰므로 `docs/handoff.md` 머리말(이 파일 범위·예약 표 안내)에도 「사용자 확인 대기 Run 행」을 적음(PR 33 리뷰 P3-2).
+- **D5-1. PR 체인 도중 비 Claude Step**(PR 33 리뷰 P3-1): 큐 없이 진행하던 Claude 전용 PR 체인에 나중에 비 Claude 모델 Step(교차 모델 리뷰 등)이 생기면, 그 Step이 결과를 PR 코멘트로만 남기는 리뷰이면 등록 없이 처리하고 체인 PR 비고·`progress.md`에 적음. 파일을 바꾸는 Step이면 그 Step만 D2 방식으로 1행 Run 등록함.
+- **D5-2. PR 체인의 순서·겹침 확인**(PR 33 리뷰 P3-3): Claude 전용 체인은 시작 블록에 보이지 않음. 체인 Step 스레드는 착수 전 열린 PR 목록(`gh api repos/{owner}/{repo}/pulls?state=open`, `gh`가 없으면 `curl -fsSL https://api.github.com/repos/{owner}/{repo}/pulls?state=open` — Carbon P4-1)과 `docs/progress.md` 최근 줄로 앞 Step의 병합 여부와 파일 겹침을 확인하고, 겹치면 중단·보고함.
+- **D6. 코디네이터 안내**: 「스레드 생성 전 활성 Run과 선행 Step 상태를 읽어 지시문에 담음」은 코디네이터 동작이라 저장소 규칙이 아닌 프로젝트 지침 범위임. 저장소에는 넣지 않고 프로젝트 지침 수정안으로만 사용자에게 제안함.
+- `R141` 병합 SHA `1e379ab`는 원격 `main`에 있음을 확인함(`git fetch --unshallow` 후 `merge-base --is-ancestor` 참, 커밋 `1e379abb2fcd81b29a7ee34e2446235a59674d30`). 점검에서 「원격에 없음」으로 본 것은 클라우드 얕은 복제(shallow clone)에서 옛 커밋을 못 찾은 오판이라 정정하지 않음.
+- `collaboration.md` §5 머리말의 「로컬 도구는 §1–§4 그대로」에 예외(클라우드 등록 Run의 로컬 Step, 사용자 Step만 남은 Run 내림)를 적어 §5.1과의 모순을 없앰(Carbon P2-3).
+- 남는 일: `chronoledger-orchestrator`(클라우드 등록·closeout의 D5 내림)·handoff §1·`chronoledger-maker`·`chronoledger-reviewer`(D4-1 로컬 Step 인계)·`chronoledger-weekly-doc-audit`(사용자 Step만 남은 Run 예시) 스킬은 로컬 전제를 유지함. 그동안은 D2의 블록 머리말 안내로 로컬 도구를 §5.1로 보냄. → 2026-12-14 사용자 지시로 `chronoledger-docs-closeout` 포함 여섯 스킬에 동기화함(설계 변경 없음, PR #35). 프로젝트 지침의 다중 모델 Run 문구(「Gemini·Codex·Copilot 1 Step 이상 참여」)는 D1보다 넓어 D6 지침 수정안에 함께 넣음.
+
+## 주간 감사의 SQL 마이그레이션 보관 이관 직접 수행 결정 (2026-12-13)
+
+- 배경: 운영 적용 후 7일 지난 `sql/migrations/*.sql`을 `sql/archive/`로 옮기는 담당이 없어 후보가 누적됨(2026-11-30 1차 이관 25건 이후 갱신 없음, 2026-12-13 감사 보고서 7번 이월 후보 17건). 주간 감사는 `sql/**` 수정 금지라 보고만 했고, `chronoledger-sql-migration` §1-6은 작성자에게만 이동을 맡겼으며, `chronoledger-docs-closeout`은 SQL을 다루지 않음.
+- 사용자 결정: 주간 감사(`chronoledger-weekly-doc-audit`)가 보관 후보를 직접 `sql/archive/`로 이관함.
+- **D1. 운영 적용일 근거 = `sql/README.md` 표 B 행의 표지 하나**: 행의 「내용」 칸 맨 앞 `✅ 운영 적용 YYYY-MM-DD` 표지만 이관 근거로 씀. 날짜는 사용자가 운영 DB 적용을 확인한 날(적용일을 모르면 확인을 기록한 날)이며, 그 확인을 기록하는 세션이 같은 커밋에서 표지를 붙임(`chronoledger-docs-closeout` §1, `chronoledger-sql-migration` §1-6). 감사는 `handoff.md`·`to-do.md`·`progress.md` 서술에서 적용일을 추론해 옮기지 않음. 표지 없는 행은 문서에 적용 근거가 보여도 「표지 추가 후보」(근거 위치 병기)로 보고만 함.
+  - 이유: 무인 실행이 서술형 기록(「운영 DB 적용 완료(사용자 확인)」 등 표현이 제각각)을 해석해 파일을 옮기면 오판 시 되돌리기 전까지 잘못된 실행 안내가 남음. 한 곳·한 형식이면 `grep`으로 검증 가능함.
+- **D2. `sql/**` 수정 금지의 예외 범위**: 감사가 `sql/**`에서 할 수 있는 일은 ① `git mv sql/migrations/<파일> sql/archive/<파일>`(내용 변경 없음, rename 유사도 100%) ② 그 파일의 `sql/README.md` 표 B 행을 글자 그대로 잘라 `sql/archive/README.md` 이관 구역에 붙이기(새 구역의 제목·머리글·구분선 3줄 추가, 또는 같은 날 기존 구역의 건수 갱신 포함) 둘뿐임. `SCHEMA.sql`·`tests/**`·`seed/**`·마이그레이션 본문·README의 다른 문장·남는 행은 건드리지 않음.
+- **D3. 제외 가드(하나라도 걸리면 옮기지 않고 보고)**:
+  - 표지 날짜가 감사일(KST) 기준 7일 미만임.
+  - 행 또는 해당 R 항목(`docs/to-do.md` 줄·`docs/handoff.md` 행)에 `LOCAL_DB_DEFERRED`가 있음, 또는 그 R의 Run이 `docs/handoff.md`에 활성 상태로 남음. R 번호는 파일 이름(`MIGRATION_R<번호>[문자]_…`)에서만 찾고, 파일 이름에 R 번호가 없으면 제외함. 대조는 대소문자를 무시하고 `_REV…` 접미를 떼며 번호 뒤 문자 앞 하이픈을 허용함(`R107C` = `R107-C` = `r107c-…` Run ID). `docs/to-do.md`·`docs/archive/to-do-archive.md` 어디에서도 그 R 항목 줄을 못 찾으면 제외함(fail-closed).
+  - 옮기는 행을 뺀 `sql/README.md` 전체(표 B에 남는 행, §A·§C·§D 등 다른 절 포함)가 이 파일 이름을 언급함. R 번호로 쓴 선행 조건(`R107A 적용 후 실행함`)은 운영 적용 완료가 전제라 언급으로 보지 않음. 재실행 순서 안내가 실행 금지 폴더를 가리키게 되는 것을 막음. 함께 옮기는 행끼리의 언급은 허용하며, 남는 행이 없어질 때까지 반복 판정함.
+  - 파일 이름이 `src/**`·`scripts/**`·`.github/**`·`supabase/**`·`sql/tests/**`·`sql/seed/**`에서 참조됨(예: 테스트가 마이그레이션 파일을 직접 읽음). 주석만의 참조도 제외하되 보고서에 「코드 주석 참조」로 구분함.
+  - 파일 자체·`sql/README.md`·`sql/archive/README.md`에 미커밋 변경이 있음.
+- **D4. 대체(stale) 사유는 자동 이관 대상 아님**: 「구버전으로 대체됨」 판정은 어떤 함수·제약을 어느 파일이 완전히 덮는지 판단이 필요해 무인 이관에서 제외함. 대체 이관은 지금처럼 대체를 만든 변경의 작성자가 같은 변경에서 처리함(`chronoledger-sql-migration` §1-6). 감사는 표지 없이 대체로 보이는 파일을 「확인 필요」로 보고만 함.
+- 이관 형식: `sql/archive/README.md`에 `## 운영 적용 완료 후 이관된 마이그레이션 (YYYY-MM-DD 주간 감사 이관, N건)` 구역을 기존 이관 구역 바로 위(최신 우선)에 만들고 같은 머리글 행 아래에 표 B 순서대로 붙임. 같은 날 구역이 이미 있으면 그 표 끝에 이어 붙이고 건수만 고침. 붙인 행마다 `|` 개수(열 수+1)를 확인함(`docs/known-pitfalls.md` #41). `docs/**/*.md`·`.agents/**`·`CLAUDE.md`의 옛 경로 마크다운 링크만 새 경로로 고치고, 백틱 경로·`artifacts/**` 같은 이력 서술은 그대로 둠.
+- **D5. 감사 이관 PR의 리뷰·DB 게이트**: `sql/**` 변경이 D2 범위(rename 100% `git mv`와 README 행 이동)뿐인 감사 PR은 SQL 본문이 그대로라 독립 Opus 리뷰(`collaboration.md` §5.4)와 로컬 DB 게이트(`LOCAL_DB_DEFERRED`)를 면제하고, 사용자 확인 후 병합함. D2 밖 `sql/**` 변경이 하나라도 섞이면 면제하지 않음.
+- 기존 이월 후보의 실제 이관은 이 결정 PR에 넣지 않음. 표지 일괄 추가(사용자 운영 적용 확인 필요)와 첫 이관은 별도 제안으로 진행함.
+
 ## 캐릭터 등급·분류 미입력 기본값 `미분류` 결정 (2026-12-08)
 
 - 사용자 결정: 캐릭터의 등급·분류 값을 채우지 않으면 오류 없이 저장하고 `미분류`로 표시함. 입력 폼(관리자 캐릭터 폼·캐릭터 건의 폼)의 기본 선택지는 `미분류`이며 `*` 필수 표시와 필수 검증을 없앰.
@@ -1137,7 +1176,7 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 ## 2026-12-10 결정 갱신 (관심 일정 알림 N건 묶음·일정 팝업)
 
-- 상세 명세: [`docs/r145-schedule-notification-summary-spec.md`](../r145-schedule-notification-summary-spec.md). `R118` U3(일정 알림은 기존처럼 페이지 이동)를 이 항목으로 대체함(사용자 승인, 2026-12-10).
+- 상세 명세: [`docs/archive/specs/r145-schedule-notification-summary-spec.md`](../archive/specs/r145-schedule-notification-summary-spec.md). `R118` U3(일정 알림은 기존처럼 페이지 이동)를 이 항목으로 대체함(사용자 승인, 2026-12-10).
 - `R145-A`: 관심 일정 시작 당일(`FAVORITE_START`)·종료 1일 전(`FAVORITE_END_D1`) 알림을 일정 1건마다 1개에서 사용자·일자·종류당 1개로 묶음. 제목은 1건이어도 `오늘 시작하는 관심 일정 N건`·`내일 종료되는 관심 일정 N건`. 본문은 1건이면 기존 문구, 2건 이상이면 `<대표 일정 제목> 외 (N-1)건이 …`(제목 오름차순 첫 일정). 메모는 계속 넣지 않음.
 - `R145-B`: 상단 알림함에서 두 알림을 누르면 화면 이동 없이 그 날짜의 관심 일정(유형·게임·제목·기간) 팝업을 보이고 `캘린더에서 보기`로 해당 날짜 캘린더로 감. 기기 푸시 클릭은 기존처럼 캘린더로 이동함.
 
@@ -1154,3 +1193,9 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 사용자 결정: D1-A 게임 필수 유지(`game_id NOT NULL` 그대로), D2-A 표시 전용(지출 모달 연결 후보에 넣지 않음). 날짜 동기화 트리거 목록에는 넣어 「모든 종류 동기화」 의미를 유지함.
 - 표시: 시맨틱 `warning` 토큰 배지·점, 타일 배너 `OTHER`, 버전 카드 아래로 묶지 않음(`BROADCAST`와 같음). 기존 데이터 자동 이관 없음.
 - 상세 명세: [`docs/r147-schedule-other-category-spec.md`](../r147-schedule-other-category-spec.md).
+
+## 2026-12-14 결정 갱신 (알파·베타 채널 분리 — R149)
+
+- 사용자 결정: 「main=베타 채널」. Cloudflare Pages Production(`release`)=알파, Preview(`main`)=관리자 전용 베타, 빌드 변수 `NEXT_PUBLIC_APP_CHANNEL`로 구분함.
+- 접근 통제는 Cloudflare Access + 앱 내 관리자 가드, 보안 경계는 기존 RLS·RPC. 단일 Supabase 유지, 베타용 마이그레이션은 추가형만 운영 선적용. 데스크톱은 알파 단일 채널.
+- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md). Carbon 교차 검증(조건부 승인) 반영: 베타 서비스 워커 미등록, Google 로그인은 `main` Preview만, 프로필 로딩 완료 후 가드, 게스트·가입 경로 차단.
