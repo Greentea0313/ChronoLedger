@@ -17,6 +17,7 @@ import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
 import { useGuidedTour } from "@/components/tour/guided-tour-provider"
+import { AdminBetaPreviewCard } from "@/components/settings/admin-beta-preview-card"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
 import { requestAccountDeletion } from "@/lib/account-deletion"
@@ -215,6 +216,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           )}
+          <AdminBetaPreviewCard />
 
           {user?.id && <DataExportCard userId={user.id} />}
 

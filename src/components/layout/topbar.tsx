@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { NotificationBell } from "@/components/layout/notification-bell"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { isBetaChannel } from "@/lib/app-channel"
+import { useBetaFeatures } from "@/lib/use-beta-features"
 
 export const TOPBAR_NAV_ITEMS = [
   { href: "/dashboard", label: "홈" },
@@ -45,6 +46,10 @@ const controlClass =
 export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
   const pathname = usePathname()
   const { user, role, nickname } = useAuth()
+  // R149 D8·D9: the badge marks that beta features are on — "BETA" on the beta build, "BETA 미리보기"
+  // for a production-build admin who switched preview on.
+  const betaFeaturesOn = useBetaFeatures()
+  const betaBadgeLabel = !betaFeaturesOn ? null : isBetaChannel() ? "BETA" : "BETA 미리보기"
   const { name, avatarUrl: googleAvatarUrl } = resolveProfile(user)
   const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null)
   const [avatarFailed, setAvatarFailed] = useState(false)
@@ -106,12 +111,12 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
         <Link href="/dashboard" className="mr-2 inline-flex items-center text-2xl md:mr-4">
           <BrandLogo />
         </Link>
-        {isBetaChannel() && (
+        {betaBadgeLabel && (
           <span
             data-testid="beta-channel-badge"
-            className="-ml-1 mr-2 rounded-full border border-warning px-2 py-0.5 text-xs font-bold text-warning md:-ml-3 md:mr-4"
+            className="-ml-1 mr-2 whitespace-nowrap rounded-full border border-warning px-2 py-0.5 text-xs font-bold text-warning md:-ml-3 md:mr-4"
           >
-            BETA
+            {betaBadgeLabel}
           </span>
         )}
 

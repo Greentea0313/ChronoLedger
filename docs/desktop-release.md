@@ -55,7 +55,7 @@
 - Settings → General → Access policy로 Preview 배포 전체를 Cloudflare Access(관리자 이메일만 허용)로 막음. 운영 주소는 영향 없음.
 - 베타는 서비스 워커를 등록하지 않고(기존 등록 해지), 게스트·회원가입·기기 웹 푸시 등록을 숨김. 비관리자는 로그인 직후 로그아웃되어 `/auth?betaDenied=1`로 이동함.
 - Google 로그인은 `main.<Pages 프로젝트>.pages.dev`만 지원함(위 Redirect URL). 다른 PR Preview는 이메일 로그인으로 확인함.
-- 베타 전용 기능은 `isBetaChannel()`(`src/lib/app-channel.ts`)로 감싸 `main`에 병합하고, 졸업할 때 분기를 지운 뒤 릴리스함. 베타용 SQL은 알파와 호환되는 추가형만 운영 DB에 먼저 적용함.
+- 베타 전용 기능은 `useBetaFeatures()`(`src/lib/use-beta-features.ts`)로 감싸 `main`에 병합하고, 졸업할 때 분기를 지운 뒤 릴리스함. 베타 기능은 `<BetaFeatureGate>`로만 감쌈. 베타 빌드에서는 항상 켜지고, 운영 빌드(웹·데스크톱)에서는 관리자가 설정 → 개인 탭 「베타 기능 미리보기」를 켠 기기에서만 켜짐(기본 꺼짐, 상단 `BETA 미리보기`, R149 D8·D9). 운영 주소에서 보려면 `release.bat` 배포가 필요하고, 배포 전 확인은 베타 주소에서 함. 베타용 SQL은 알파와 호환되는 추가형만 운영 DB에 먼저 적용함.
 
 ### 2.4 첫 설정 (사용자, 1회)
 
