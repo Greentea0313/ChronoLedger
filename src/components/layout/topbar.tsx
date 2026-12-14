@@ -106,7 +106,7 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
           <BrandLogo />
         </Link>
 
-        <nav aria-label="주요 메뉴" className="order-3 flex w-full gap-1 md:order-none md:w-auto">
+        <nav aria-label="주요 메뉴" data-tour="nav" className="order-3 flex w-full gap-1 md:order-none md:w-auto">
           {TOPBAR_NAV_ITEMS.map((item) => {
             const active = isActive(item.href)
             return (

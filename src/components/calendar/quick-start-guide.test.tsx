@@ -43,4 +43,16 @@ describe("QuickStartGuide", () => {
     expect(screen.queryByText("빠른 시작 가이드")).toBeNull()
     expect(screen.getByRole("button", { name: /\? 빠른 시작 · 단축키/ })).toBeTruthy()
   })
+
+  it("R148: 튜토리얼 시작 버튼은 onStartTour가 있을 때만 보이고 누르면 호출한다", () => {
+    const onStartTour = vi.fn()
+    const { rerender } = render(
+      <QuickStartGuide isOpen isSignedIn onToggle={vi.fn()} onDismiss={vi.fn()} />,
+    )
+    expect(screen.queryByRole("button", { name: /튜토리얼 시작/ })).toBeNull()
+
+    rerender(<QuickStartGuide isOpen isSignedIn onToggle={vi.fn()} onDismiss={vi.fn()} onStartTour={onStartTour} />)
+    fireEvent.click(screen.getByRole("button", { name: /튜토리얼 시작/ }))
+    expect(onStartTour).toHaveBeenCalledTimes(1)
+  })
 })

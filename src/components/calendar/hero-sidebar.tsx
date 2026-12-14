@@ -768,7 +768,7 @@ export function HeroSidebarContent({
 
 export function HeroSidebar(props: HeroSidebarProps) {
   return (
-    <aside className="hidden w-[340px] lg:sticky lg:top-0 lg:block lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto pr-1">
+    <aside data-tour="sidebar" className="hidden w-[340px] lg:sticky lg:top-0 lg:block lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto pr-1">
       <HeroSidebarContent {...props} />
     </aside>
   )

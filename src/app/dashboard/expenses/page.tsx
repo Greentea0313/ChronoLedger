@@ -1238,7 +1238,7 @@ export default function ExpensesPage() {
           <h1 className="text-2xl font-bold text-primary">소비</h1>
           <p className="mt-1 text-sm text-content-secondary">카테고리별 지출 통계 및 전체 내역</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-tour="expenses-actions">
           {activeTab === "expenses" ? (
             <>
               <Button
@@ -1282,7 +1282,7 @@ export default function ExpensesPage() {
         onValueChange={(val) => setActiveTab(val as "expenses" | "subscriptions")}
         className="w-full"
       >
-        <TabsList className="bg-surface-2 border border-line">
+        <TabsList className="bg-surface-2 border border-line" data-tour="expenses-tabs">
           <TabsTrigger value="expenses" onClick={() => setActiveTab("expenses")}>
             지출 내역 및 통계
           </TabsTrigger>
@@ -1293,7 +1293,9 @@ export default function ExpensesPage() {
 
         {/* 탭 1: 지출 내역 및 통계 */}
         <TabsContent value="expenses" className="space-y-4 mt-4">
-          <TwoMonthBudgetCard comparison={twoMonthComparison} />
+          <div data-tour="expenses-budget">
+            <TwoMonthBudgetCard comparison={twoMonthComparison} />
+          </div>
           <div className="grid gap-4 lg:grid-cols-2">
             {/* 카테고리별 지출 비중 (원그래프) */}
             <Card className="flex flex-col">

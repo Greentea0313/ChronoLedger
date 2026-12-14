@@ -11,6 +11,7 @@ import { flushUsageNow, startUsageTracking, stopUsageTracking, trackScreen } fro
 import { getUsageScreenKey } from '@/lib/usage-screens'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
+import { GuidedTourProvider } from '@/components/tour/guided-tour-provider'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -100,12 +101,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-app text-content">
-      <Topbar onLogout={handleLogout} isLoggingOut={isLoggingOut} logoutError={logoutError} />
+    <GuidedTourProvider userId={user?.id ?? null}>
+      <div className="flex min-h-screen flex-col bg-app text-content">
+        <Topbar onLogout={handleLogout} isLoggingOut={isLoggingOut} logoutError={logoutError} />
 
-      <main className="flex-1 bg-app p-4 md:p-6 lg:p-8">
-        <div className="mx-auto w-full max-w-content">{children}</div>
-      </main>
-    </div>
+        <main className="flex-1 bg-app p-4 md:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-content">{children}</div>
+        </main>
+      </div>
+    </GuidedTourProvider>
   )
 }

@@ -982,7 +982,7 @@ export default function GamesPage() {
               : "내가 구독 중인 게임을 관리하고, 새로운 게임 및 일정을 요청합니다."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-tour="games-actions">
           <GameSelectModal onGameAdded={() => void loadGames()} triggerText="구독 추가" className="h-10 bg-primary hover:bg-primary-hover text-primary-foreground font-medium" />
           {!isAdmin && <RequestSubmissionModal triggerText="+ 추가 요청" className="h-10 border-line text-content hover:bg-surface-2 font-medium" />}
         </div>
@@ -995,7 +995,7 @@ export default function GamesPage() {
       )}
 
       {/* 내 구독 게임 그리드 섹션 */}
-      <Card className="border-line bg-surface">
+      <Card className="border-line bg-surface" data-tour="games-list">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div>
             <CardTitle className="text-lg font-bold text-content">내 구독 게임</CardTitle>

@@ -16,6 +16,7 @@ import { DesktopAutostartCard } from "@/components/settings/desktop-autostart-ca
 import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
+import { useGuidedTour } from "@/components/tour/guided-tour-provider"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
 import { requestAccountDeletion } from "@/lib/account-deletion"
@@ -26,6 +27,7 @@ type SettingsTab = "personal" | "notifications"
 
 export default function SettingsPage() {
   const { user, role, beginAccountDeletionTracking } = useAuth()
+  const { startTour } = useGuidedTour()
   const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
   const [activeTab, setActiveTab] = useState<SettingsTab>("personal")
   const [confirmationEmail, setConfirmationEmail] = useState("")
@@ -163,9 +165,13 @@ export default function SettingsPage() {
           <DesktopResolutionCard />
           <DesktopAutostartCard />
 
-          <FinanceSettingsCard />
+          <div data-tour="settings-finance">
+            <FinanceSettingsCard />
+          </div>
 
-          <StoreWalletWidget />
+          <div data-tour="settings-wallet">
+            <StoreWalletWidget />
+          </div>
 
           {!isAdmin && <UserRequestsCard />}
 
@@ -190,6 +196,21 @@ export default function SettingsPage() {
               </Button>
               {isLoadingSchedulePreference && <p role="status" className="text-xs text-content-secondary">설정을 불러오는 중...</p>}
               {schedulePreferenceError && <p role="alert" className="text-sm text-danger">{schedulePreferenceError}</p>}
+            </CardContent>
+          </Card>
+
+          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행). */}
+          <Card className="border-line text-content" data-tour="settings-tour">
+            <CardHeader>
+              <CardTitle>튜토리얼</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-content-secondary">
+                홈·게임·소비·설정 화면을 차례로 짚는 사용 안내를 다시 봅니다.
+              </p>
+              <Button type="button" variant="outline" onClick={startTour}>
+                튜토리얼 다시 보기
+              </Button>
             </CardContent>
           </Card>
 
