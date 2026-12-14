@@ -7,7 +7,7 @@ const { authState, from, downloadProfileAvatar } = vi.hoisted(() => ({
   downloadProfileAvatar: vi.fn(),
 }))
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: authState.user, role: authState.role, nickname: null, isProfileLoading: false }),
+  useAuth: () => ({ user: authState.user, role: authState.role, nickname: null, isLoading: false, isProfileLoading: false }),
 }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc: vi.fn() } }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/dashboard" }))
@@ -17,6 +17,7 @@ vi.mock("@/lib/storage-upload", () => ({
 }))
 
 import { Topbar, resolveProfile, TOPBAR_NAV_ITEMS } from "@/components/layout/topbar"
+import { ADMIN_BETA_PREVIEW_STORAGE_KEY } from "@/lib/use-beta-features"
 
 describe("TOPBAR_NAV_ITEMS", () => {
   it("exposes 홈, 소비, 게임 and 캐릭터 in order", () => {
@@ -100,17 +101,24 @@ describe("Topbar brand logo (R126-REV-001)", () => {
 })
 
 describe("Topbar beta badge (R149 G4·D8)", () => {
-  it("shows BETA to an admin on the production build but not to a regular user", () => {
+  it("shows BETA 미리보기 only to a production-build admin who switched preview on", () => {
     authState.user = { id: "u1" }
     authState.role = "admin"
+    window.localStorage.clear()
+    const off = render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
+    expect(screen.queryByTestId("beta-channel-badge")).toBeNull()
+    off.unmount()
+
+    window.localStorage.setItem(ADMIN_BETA_PREVIEW_STORAGE_KEY, "1")
     const admin = render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
-    expect(screen.getByTestId("beta-channel-badge").textContent).toBe("BETA")
+    expect(screen.getByTestId("beta-channel-badge").textContent).toBe("BETA 미리보기")
     admin.unmount()
 
     authState.role = "user"
     const member = render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
     expect(screen.queryByTestId("beta-channel-badge")).toBeNull()
     member.unmount()
+    window.localStorage.clear()
     authState.user = null
     authState.role = null
   })

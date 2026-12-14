@@ -16,6 +16,7 @@ import { DesktopAutostartCard } from "@/components/settings/desktop-autostart-ca
 import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
+import { AdminBetaPreviewCard } from "@/components/settings/admin-beta-preview-card"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
 import { requestAccountDeletion } from "@/lib/account-deletion"
@@ -192,6 +193,8 @@ export default function SettingsPage() {
               {schedulePreferenceError && <p role="alert" className="text-sm text-danger">{schedulePreferenceError}</p>}
             </CardContent>
           </Card>
+
+          <AdminBetaPreviewCard />
 
           {user?.id && <DataExportCard userId={user.id} />}
 
