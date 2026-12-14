@@ -13,6 +13,7 @@ import { flushUsageNow, startUsageTracking, stopUsageTracking, trackScreen } fro
 import { getUsageScreenKey } from '@/lib/usage-screens'
 import { AccountDeletionStatusScreen } from '@/components/auth/account-deletion-status'
 import { Topbar } from '@/components/layout/topbar'
+import { GuidedTourMount } from '@/components/tour/guided-tour-mount'
 import { GuidedTourProvider } from '@/components/tour/guided-tour-provider'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -133,7 +134,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <GuidedTourProvider userId={user?.id ?? null}>
+    <GuidedTourProvider>
       <div className="flex min-h-screen flex-col bg-app text-content">
         <Topbar onLogout={handleLogout} isLoggingOut={isLoggingOut} logoutError={logoutError} />
 
@@ -141,6 +142,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="mx-auto w-full max-w-content">{children}</div>
         </main>
       </div>
+      <GuidedTourMount userId={user?.id ?? null} />
     </GuidedTourProvider>
   )
 }

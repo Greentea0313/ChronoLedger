@@ -1,12 +1,5 @@
 // R148: 화면 이동형 단계 투어의 단계 정의와 완료 상태(localStorage) 저장.
 
-import { isBetaChannel } from "@/lib/app-channel"
-
-/** 투어 사용 가능 여부. 채널 판별 기준은 이 함수 한 곳에서만 바꿈(현재 베타 채널 한정). */
-export function isGuidedTourEnabled(): boolean {
-  return isBetaChannel()
-}
-
 export type GuidedTourRoute = "/dashboard" | "/dashboard/games" | "/dashboard/expenses" | "/dashboard/settings"
 
 export interface GuidedTourStep {

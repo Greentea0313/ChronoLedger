@@ -17,6 +17,7 @@ import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
 import { useGuidedTour } from "@/components/tour/guided-tour-provider"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 import { AdminBetaPreviewCard } from "@/components/settings/admin-beta-preview-card"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
@@ -200,7 +201,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행, 베타 한정). */}
+          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행). R149 D9 베타 기능 게이트 안에서만 표시. */}
+          <BetaFeatureGate>
           {isTourAvailable && (
           <Card className="border-line text-content" data-tour="settings-tour">
             <CardHeader>
@@ -216,6 +218,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           )}
+          </BetaFeatureGate>
           <AdminBetaPreviewCard />
 
           {user?.id && <DataExportCard userId={user.id} />}

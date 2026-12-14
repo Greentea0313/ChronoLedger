@@ -148,6 +148,17 @@ describe("SettingsPage", () => {
     expect(await screen.findByText("제출한 요청 내역이 없습니다.")).toBeTruthy()
   })
 
+  it("R148: 베타 기능 게이트가 꺼져 있으면 투어 호스트가 있어도 다시 보기 카드를 숨긴다", async () => {
+    guidedTour.isTourAvailable = true
+    try {
+      render(<SettingsPage />)
+      expect(await screen.findByText("스토어 지갑 관리")).toBeTruthy()
+      expect(screen.queryByRole("button", { name: "튜토리얼 다시 보기" })).toBeNull()
+    } finally {
+      guidedTour.isTourAvailable = false
+    }
+  })
+
   it("R148: 알파 채널에서는 튜토리얼 다시 보기 카드를 숨긴다", async () => {
     guidedTour.isTourAvailable = false
     render(<SettingsPage />)
@@ -156,6 +167,7 @@ describe("SettingsPage", () => {
   })
 
   it("R148: 베타 채널에서는 튜토리얼 다시 보기로 투어를 시작한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
     guidedTour.isTourAvailable = true
     guidedTour.startTour.mockClear()
     try {
@@ -164,6 +176,7 @@ describe("SettingsPage", () => {
       expect(guidedTour.startTour).toHaveBeenCalledTimes(1)
     } finally {
       guidedTour.isTourAvailable = false
+      vi.unstubAllEnvs()
     }
   })
 

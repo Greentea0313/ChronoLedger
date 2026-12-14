@@ -226,7 +226,7 @@ export default function DashboardPage() {
     setQuickStartOpenWithStorage(false)
   }, [setQuickStartOpenWithStorage])
 
-  // R148: 화면 이동형 투어(상태는 dashboard 레이아웃 Provider가 보관).
+  // R148: 화면 이동형 투어(상태는 dashboard 레이아웃 Provider가 보관). isTourAvailable은 R149 BetaFeatureGate 안 투어 호스트가 마운트될 때만 true.
   const { isTourAvailable, isTourOpen, tourCompleted, startTour } = useGuidedTour()
 
   useEffect(() => {

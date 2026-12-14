@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GuidedTourProvider, useGuidedTour } from "./guided-tour-provider"
+import { GuidedTourHost } from "./guided-tour-host"
 import { ANCHOR_WAIT_MS, ROUTE_WAIT_MS } from "./guided-tour"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { getGuidedTourStorageKey, getTourSteps } from "@/lib/guided-tour"
@@ -40,7 +41,8 @@ function Page({ anchors, hidden = [], modalOpen = false }: { anchors: string[]; 
 
 function renderTour(props: { anchors: string[]; hidden?: string[]; modalOpen?: boolean }, userId: string | null = "u1") {
   return render(
-    <GuidedTourProvider userId={userId}>
+    <GuidedTourProvider>
+        <GuidedTourHost userId={userId} />
       <Page {...props} />
     </GuidedTourProvider>,
   )
@@ -54,7 +56,6 @@ function clickNext(times = 1) {
 
 describe("GuidedTourProvider", () => {
   beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
     navigation.pathname = "/dashboard"
     navigation.push.mockReset()
     window.localStorage.clear()
@@ -65,18 +66,36 @@ describe("GuidedTourProvider", () => {
   })
 
   afterEach(() => {
-    vi.unstubAllEnvs()
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
-  it("알파 채널에서는 투어를 쓸 수 없고 시작해도 열리지 않는다", () => {
-    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "")
-    renderTour({ anchors: HOME_ANCHORS })
+  it("투어 호스트가 없으면(게이트 꺼짐) 투어를 쓸 수 없고 시작해도 열리지 않는다", () => {
+    render(
+      <GuidedTourProvider>
+        <Page anchors={HOME_ANCHORS} />
+      </GuidedTourProvider>,
+    )
     fireEvent.click(screen.getByText("start"))
     expect(screen.queryByRole("dialog")).toBeNull()
-    expect(screen.getByTestId("state").textContent).toBe("closed:false")
     expect(screen.getByTestId("available").textContent).toBe("false")
+    expect(screen.getByTestId("state").textContent).toBe("closed:null")
+  })
+
+  it("투어가 열린 상태에서 호스트가 언마운트되면(플래그 꺼짐) 투어가 닫히고 완료로 기록하지 않는다", () => {
+    const view = renderTour({ anchors: HOME_ANCHORS })
+    fireEvent.click(screen.getByText("start"))
+    expect(screen.getByRole("dialog")).toBeTruthy()
+    expect(screen.getByTestId("state").textContent).toBe("open:false")
+    view.rerender(
+      <GuidedTourProvider>
+        <Page anchors={HOME_ANCHORS} />
+      </GuidedTourProvider>,
+    )
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByTestId("state").textContent).toBe("closed:null")
+    expect(screen.getByTestId("available").textContent).toBe("false")
+    expect(window.localStorage.getItem(getGuidedTourStorageKey("u1"))).toBeNull()
   })
 
   it("1단계 환영 카드를 보이고 다음을 누르면 앵커를 하이라이트한다", () => {
@@ -116,7 +135,8 @@ describe("GuidedTourProvider", () => {
 
     navigation.pathname = "/dashboard/games"
     view.rerender(
-      <GuidedTourProvider userId="u1">
+      <GuidedTourProvider>
+        <GuidedTourHost userId="u1" />
         <Page anchors={["nav", "games-actions", "games-list"]} />
       </GuidedTourProvider>,
     )
@@ -140,7 +160,8 @@ describe("GuidedTourProvider", () => {
     clickNext(7)
     navigation.pathname = "/dashboard/games"
     view.rerender(
-      <GuidedTourProvider userId="u1">
+      <GuidedTourProvider>
+        <GuidedTourHost userId="u1" />
         <Page anchors={["games-list"]} />
       </GuidedTourProvider>,
     )
@@ -167,7 +188,8 @@ describe("GuidedTourProvider", () => {
     clickNext()
     navigation.pathname = "/dashboard/expenses"
     view.rerender(
-      <GuidedTourProvider userId="u1">
+      <GuidedTourProvider>
+        <GuidedTourHost userId="u1" />
         <Page anchors={HOME_ANCHORS} />
       </GuidedTourProvider>,
     )
@@ -197,7 +219,8 @@ describe("GuidedTourProvider", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" })
 
     view.rerender(
-      <GuidedTourProvider userId="u1">
+      <GuidedTourProvider>
+        <GuidedTourHost userId="u1" />
         <Page anchors={HOME_ANCHORS} modalOpen={false} />
       </GuidedTourProvider>,
     )
