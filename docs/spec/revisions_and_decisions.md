@@ -1199,3 +1199,10 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 사용자 결정: 「main=베타 채널」. Cloudflare Pages Production(`release`)=알파, Preview(`main`)=관리자 전용 베타, 빌드 변수 `NEXT_PUBLIC_APP_CHANNEL`로 구분함.
 - 접근 통제는 Cloudflare Access + 앱 내 관리자 가드, 보안 경계는 기존 RLS·RPC. 단일 Supabase 유지, 베타용 마이그레이션은 추가형만 운영 선적용. 데스크톱은 알파 단일 채널.
 - 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md). Carbon 교차 검증(조건부 승인) 반영: 베타 서비스 워커 미등록, Google 로그인은 `main` Preview만, 프로필 로딩 완료 후 가드, 게스트·가입 경로 차단.
+
+## 2026-12-14 결정 갱신 (운영 주소 관리자 베타 플래그 — R149 D8)
+
+- 사용자 결정: 「혼합안」. 관리자는 운영 주소에서도 베타 기능을 봄(`useBetaFeatures()` = 베타 빌드이거나 프로필 조회가 끝난 `users.role = 'admin'`). 베타 주소는 운영 배포 전 확인용으로 유지함.
+- 배경: 1차 설계(주소 분리)는 관리자가 매번 Cloudflare Access PIN을 받아야 해 사용자 요구(같은 주소)와 어긋남.
+- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md) D8·§7.1.
+
