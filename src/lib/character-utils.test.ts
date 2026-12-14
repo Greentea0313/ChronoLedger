@@ -14,6 +14,7 @@ import {
   normalizeMaxBreakthrough,
   normalizeMaxPresetSlots,
   splitCharacterRosterSections,
+  getRarityBulkTargets,
   type CharacterFilters,
   type ClassificationSchema,
   type GameCharacter,
@@ -358,5 +359,61 @@ describe("buildCharacterSections with a schema (R83)", () => {
   it("orders the unowned section by the first axis then name", () => {
     const sections = buildCharacterSections(chars, {}, schema)
     expect(sections.unowned.map((c) => c.id)).toEqual(["b", "d", "a", "c"])
+  })
+})
+
+describe("getRarityBulkTargets", () => {
+  const st = (o: Partial<{ is_owned: boolean; is_favorite: boolean }>) => ({
+    is_owned: false,
+    is_favorite: false,
+    favorite_sort_order: null,
+    breakthrough_level: 0,
+    custom_icon_path: null,
+    ...o,
+  })
+
+  it("collects unowned and missing-state characters into toOwn and excludes other/null rarities", () => {
+    const roster = [
+      makeCharacter("s1", "가", "5★"),
+      makeCharacter("s2", "나", "5★"),
+      makeCharacter("s3", "다", "5★"),
+      makeCharacter("f1", "라", "4★"),
+      makeCharacter("x1", "마", "3★"),
+      makeCharacter("n1", "바", null),
+    ]
+    const states = {
+      s1: st({ is_owned: true, is_favorite: true }),
+      s2: st({ is_owned: false }),
+      // s3 has no state row
+      f1: st({ is_owned: false }),
+    }
+    expect(getRarityBulkTargets(roster, states, "5★")).toEqual({
+      toOwn: ["s2", "s3"],
+      toUnown: ["s1"],
+      favoriteCount: 1,
+    })
+  })
+
+  it("counts all owned and favorite characters when everyone in the rarity is owned", () => {
+    const roster = [
+      makeCharacter("s1", "가", "5★"),
+      makeCharacter("s2", "나", "5★"),
+      makeCharacter("s3", "다", "5★"),
+    ]
+    const states = {
+      s1: st({ is_owned: true, is_favorite: true }),
+      s2: st({ is_owned: true, is_favorite: false }),
+      s3: st({ is_owned: true, is_favorite: true }),
+    }
+    expect(getRarityBulkTargets(roster, states, "5★")).toEqual({
+      toOwn: [],
+      toUnown: ["s1", "s2", "s3"],
+      favoriteCount: 2,
+    })
+  })
+
+  it("returns empty targets for empty rarity or unmatched rarity", () => {
+    expect(getRarityBulkTargets(characters, {}, "")).toEqual({ toOwn: [], toUnown: [], favoriteCount: 0 })
+    expect(getRarityBulkTargets(characters, {}, "SSR")).toEqual({ toOwn: [], toUnown: [], favoriteCount: 0 })
   })
 })

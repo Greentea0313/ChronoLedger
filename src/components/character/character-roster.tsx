@@ -7,6 +7,7 @@ import { CSS } from "@dnd-kit/utilities"
 import { ImagePlus, Loader2, RotateCcw, Star } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
   EMPTY_CHARACTER_FILTERS,
   buildCharacterSections,
   filterCharacters,
+  getRarityBulkTargets,
   moveFavoriteCharacter,
   type CharacterFilters,
   type ClassificationSchema,
@@ -352,10 +354,13 @@ interface CharacterRosterProps {
   favoriteOrderSupported?: boolean
   /** True while a reorder is being saved; ordering controls are locked. */
   isReordering?: boolean
+  /** True while a rarity bulk-ownership update is in flight. */
+  isBulkSaving?: boolean
   /** Classification option icons of the game (R64); empty/undefined renders text only. */
   classificationIcons?: ClassificationIconMap
   /** Receives the complete new favorite order (all favorites of the game). */
   onReorderFavorites?: (orderedIds: string[]) => void
+  onBulkSetOwned?: (rarity: string, owned: boolean) => Promise<boolean> | void
   onToggleOwned: (character: GameCharacter) => void
   onToggleFavorite: (character: GameCharacter) => void
   onSetBreakthrough: (character: GameCharacter, level: number) => void
@@ -374,8 +379,10 @@ export function CharacterRoster({
   isLoading,
   favoriteOrderSupported = true,
   isReordering = false,
+  isBulkSaving = false,
   classificationIcons,
   onReorderFavorites,
+  onBulkSetOwned,
   onToggleOwned,
   onToggleFavorite,
   onSetBreakthrough,
@@ -385,6 +392,7 @@ export function CharacterRoster({
   const [filters, setFilters] = useState<CharacterFilters>(EMPTY_CHARACTER_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [avatarSize, setAvatarSize] = useState<RosterAvatarSize>("md")
+  const [bulkConfirm, setBulkConfirm] = useState<{ rarity: string; owned: boolean } | null>(null)
 
   useEffect(() => {
     setAvatarSize(loadRosterAvatarSize())
@@ -432,6 +440,23 @@ export function CharacterRoster({
   }
   const selected = useMemo(() => characters.find((character) => character.id === selectedId) ?? null, [characters, selectedId])
 
+  const hasBusyCharacter = Object.values(busyIds).some(Boolean)
+  const bulkDisabled = isLoading || isReordering || isBulkSaving || hasBusyCharacter
+  const rarityButtons = useMemo(() => {
+    if (isLoading || characters.length === 0 || !onBulkSetOwned) return []
+    return schema.rarities.flatMap((rarity) => {
+      const targets = getRarityBulkTargets(characters, states, rarity)
+      if (targets.toOwn.length + targets.toUnown.length === 0) return []
+      const owned = targets.toOwn.length > 0
+      return [{ rarity, owned, label: owned ? `${rarity} 모두 보유` : `${rarity} 모두 해제` }]
+    })
+  }, [isLoading, characters, states, schema.rarities, onBulkSetOwned])
+
+  const confirmTargets = bulkConfirm ? getRarityBulkTargets(characters, states, bulkConfirm.rarity) : null
+  const confirmCount =
+    bulkConfirm && confirmTargets ? (bulkConfirm.owned ? confirmTargets.toOwn.length : confirmTargets.toUnown.length) : 0
+  const confirmFavoriteCount = confirmTargets?.favoriteCount ?? 0
+
   return (
     <div className="space-y-4">
       <CharacterFilterBar
@@ -442,26 +467,47 @@ export function CharacterRoster({
         classificationIcons={classificationIcons}
       />
 
-      <div className="flex items-center justify-end gap-2">
-        <span className="text-xs text-content-secondary">아바타 크기</span>
-        <div role="group" aria-label="아바타 크기" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-          {ROSTER_SIZE_KEYS.map((key) => {
-            const active = avatarSize === key
-            return (
-              <button
-                key={key}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {rarityButtons.length > 0 ? (
+          <div role="group" aria-label="희귀도별 보유 일괄 설정" className="flex flex-wrap items-center gap-1.5">
+            {rarityButtons.map((item) => (
+              <Button
+                key={item.rarity}
                 type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectAvatarSize(key)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-fast",
-                  active ? "bg-primary/15 text-primary" : "text-content-secondary hover:text-content",
-                )}
+                variant="outline"
+                size="sm"
+                disabled={bulkDisabled}
+                onClick={() => setBulkConfirm({ rarity: item.rarity, owned: item.owned })}
               >
-                {ROSTER_SIZE_OPTIONS[key].label}
-              </button>
-            )
-          })}
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-xs text-content-secondary">아바타 크기</span>
+          <div role="group" aria-label="아바타 크기" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+            {ROSTER_SIZE_KEYS.map((key) => {
+              const active = avatarSize === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectAvatarSize(key)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-fast",
+                    active ? "bg-primary/15 text-primary" : "text-content-secondary hover:text-content",
+                  )}
+                >
+                  {ROSTER_SIZE_OPTIONS[key].label}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -556,6 +602,39 @@ export function CharacterRoster({
         onSetBreakthrough={onSetBreakthrough}
         onChangeIcon={onChangeIcon}
         onRestoreIcon={onRestoreIcon}
+      />
+
+      <ConfirmDialog
+        open={!!bulkConfirm}
+        onOpenChange={(open) => {
+          if (!open && !isBulkSaving) setBulkConfirm(null)
+        }}
+        variant={bulkConfirm?.owned === false ? "danger" : "default"}
+        title={
+          bulkConfirm
+            ? bulkConfirm.owned
+              ? `${bulkConfirm.rarity} 캐릭터 일괄 보유`
+              : `${bulkConfirm.rarity} 캐릭터 일괄 해제`
+            : ""
+        }
+        description={
+          bulkConfirm
+            ? bulkConfirm.owned
+              ? `미보유 ${confirmCount}명을 보유로 표시합니다.`
+              : confirmFavoriteCount > 0
+                ? `보유 ${confirmCount}명을 미보유로 바꿉니다.\n즐겨찾기 ${confirmFavoriteCount}명도 함께 해제됩니다.`
+                : `보유 ${confirmCount}명을 미보유로 바꿉니다.`
+            : ""
+        }
+        confirmLabel={bulkConfirm?.owned === false ? "모두 해제" : "보유로 표시"}
+        isBusy={isBulkSaving}
+        onConfirm={async () => {
+          if (!bulkConfirm || !onBulkSetOwned) return
+          const latest = getRarityBulkTargets(characters, states, bulkConfirm.rarity)
+          const count = bulkConfirm.owned ? latest.toOwn.length : latest.toUnown.length
+          if (count === 0) return
+          await onBulkSetOwned(bulkConfirm.rarity, bulkConfirm.owned)
+        }}
       />
     </div>
   )

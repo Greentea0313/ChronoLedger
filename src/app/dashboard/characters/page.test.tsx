@@ -105,11 +105,14 @@ function execute(table: string, ctx: { op: string; filters: Record<string, unkno
     return { data: [], error: null }
   }
   if (db.writeError) return { data: null, error: db.writeError }
-  const payload = ctx.payload as Row
+  const payload = ctx.payload as Row | Row[]
   if (table === "user_characters" && ctx.op === "upsert") {
-    const existing = db.userCharacters.find((row) => row.character_id === payload.character_id)
-    if (existing) Object.assign(existing, payload)
-    else db.userCharacters.push({ is_favorite: false, breakthrough_level: 0, custom_icon_path: null, ...payload })
+    const items = Array.isArray(payload) ? payload : [payload]
+    items.forEach((item) => {
+      const existing = db.userCharacters.find((row) => row.character_id === item.character_id)
+      if (existing) Object.assign(existing, item)
+      else db.userCharacters.push({ is_favorite: false, breakthrough_level: 0, custom_icon_path: null, ...item })
+    })
   }
   if (table === "user_character_presets") {
     if (ctx.op === "insert") {
@@ -1331,6 +1334,130 @@ describe("CharactersPage", () => {
 
       await click(gameChip("다라게임"))
       expect(iconQueries).toEqual(["game-a", "game-b"])
+    })
+  })
+
+  describe("R150 rarity bulk ownership", () => {
+    function seedBulkScenario() {
+      db.userGames = [
+        {
+          id: "ug-1",
+          game_id: "game-a",
+          custom_icon_path: null,
+          games: {
+            id: "game-a",
+            name: "가나게임",
+            default_icon_url: null,
+            max_preset_slots: 4,
+            max_breakthrough: 6,
+            classification_schema: {
+              character_label: "캐릭터",
+              rarities: ["5★", "4★", "3★"],
+              axes: [{ key: "element", label: "속성", options: ["화염", "얼음"] }],
+            },
+          },
+        },
+      ]
+      db.characters = {
+        "game-a": [
+          { id: "c1", game_id: "game-a", name: "아케론", rarity: "5★", attributes: { element: "얼음" }, default_icon_url: null, is_pickup_only: false },
+          { id: "c2", game_id: "game-a", name: "블랙스완", rarity: "5★", attributes: { element: "화염" }, default_icon_url: null, is_pickup_only: false },
+          { id: "c3", game_id: "game-a", name: "갤러거", rarity: "4★", attributes: { element: "화염" }, default_icon_url: null, is_pickup_only: false },
+          { id: "c4", game_id: "game-a", name: "페라", rarity: "4★", attributes: { element: "얼음" }, default_icon_url: null, is_pickup_only: false },
+          { id: "c-pickup", game_id: "game-a", name: "픽업전용", rarity: "4★", attributes: { element: "화염" }, default_icon_url: null, is_pickup_only: true },
+        ],
+      }
+      db.userCharacters = [
+        { user_id: USER_ID, game_id: "game-a", character_id: "c1", is_owned: true, is_favorite: true, favorite_sort_order: 1, breakthrough_level: 2, custom_icon_path: "c1.webp" },
+        { user_id: USER_ID, game_id: "game-a", character_id: "c2", is_owned: true, is_favorite: false, favorite_sort_order: null, breakthrough_level: 0, custom_icon_path: null },
+        { user_id: USER_ID, game_id: "game-a", character_id: "c3", is_owned: true, is_favorite: false, favorite_sort_order: null, breakthrough_level: 4, custom_icon_path: null },
+      ]
+    }
+
+    it("renders rarity bulk buttons for populated rarities independent of active filters", async () => {
+      seedBulkScenario()
+      await renderPage()
+
+      const group = container.querySelector('[role="group"][aria-label="희귀도별 보유 일괄 설정"]')
+      expect(group).toBeTruthy()
+      const labels = Array.from(group!.querySelectorAll("button")).map((b) => b.textContent?.trim())
+      expect(labels).toEqual(["5★ 모두 해제", "4★ 모두 보유"])
+
+      // Filter to 5★ only: 4★ still shows "4★ 모두 보유" because bulk target ignores filters.
+      await click(chip("roster-rarity-filter", "5★") ?? null)
+      const labelsAfterFilter = Array.from(group!.querySelectorAll("button")).map((b) => b.textContent?.trim())
+      expect(labelsAfterFilter).toEqual(["5★ 모두 해제", "4★ 모두 보유"])
+    })
+
+    it("confirms and executes bulk own with 4-key upsert, and cancels without writing", async () => {
+      seedBulkScenario()
+      await renderPage()
+
+      await click(buttonByText("4★ 모두 보유")!)
+      expect(document.body.textContent).toContain("4★ 캐릭터 일괄 보유")
+      expect(document.body.textContent).toContain("미보유 1명을 보유로 표시합니다.")
+
+      await click(buttonByText("취소")!)
+      expect(writes.filter((w) => w.table === "user_characters")).toHaveLength(0)
+
+      await click(buttonByText("4★ 모두 보유")!)
+      await click(buttonByText("보유로 표시")!)
+
+      const upserts = writes.filter((w) => w.table === "user_characters" && w.op === "upsert")
+      expect(upserts).toHaveLength(1)
+      expect(upserts[0].options).toEqual({ onConflict: "user_id,character_id" })
+      const rows = upserts[0].payload as Row[]
+      expect(rows).toEqual([
+        { user_id: USER_ID, game_id: "game-a", character_id: "c4", is_owned: true },
+      ])
+      expect(Object.keys(rows[0]).sort()).toEqual(["character_id", "game_id", "is_owned", "user_id"])
+      expect(container.textContent).toContain("4★ 1명을 보유로 표시했습니다.")
+      expect(buttonByText("4★ 모두 해제")).toBeTruthy()
+    })
+
+    it("shows favorite count on bulk unown dialog and clears favorites locally while keeping breakthrough", async () => {
+      seedBulkScenario()
+      await renderPage()
+
+      await click(buttonByText("5★ 모두 해제")!)
+      expect(document.body.textContent).toContain("5★ 캐릭터 일괄 해제")
+      expect(document.body.textContent).toContain("보유 2명을 미보유로 바꿉니다.")
+      expect(document.body.textContent).toContain("즐겨찾기 1명도 함께 해제됩니다.")
+
+      await click(buttonByText("모두 해제")!)
+
+      const upserts = writes.filter((w) => w.table === "user_characters" && w.op === "upsert")
+      expect(upserts).toHaveLength(1)
+      const rows = upserts[0].payload as Row[]
+      expect(rows).toEqual([
+        { user_id: USER_ID, game_id: "game-a", character_id: "c1", is_owned: false },
+        { user_id: USER_ID, game_id: "game-a", character_id: "c2", is_owned: false },
+      ])
+      expect(container.textContent).toContain("5★ 2명을 미보유로 변경했습니다.")
+      expect(buttonByText("5★ 모두 보유")).toBeTruthy()
+
+      const c1Card = container.querySelector('[data-testid="character-card"][data-owned="false"]')
+      expect(c1Card).toBeTruthy()
+    })
+
+    it("blocks bulk write when offline and keeps local state unchanged on DB error", async () => {
+      seedBulkScenario()
+      await renderPage()
+
+      const onlineSpy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+      await click(buttonByText("4★ 모두 보유")!)
+      await click(buttonByText("보유로 표시")!)
+      onlineSpy.mockRestore()
+
+      expect(writes.filter((w) => w.table === "user_characters")).toHaveLength(0)
+      expect(container.textContent).toContain("오프라인 상태에서는")
+
+      db.writeError = { message: "bulk upsert failed" }
+      await click(buttonByText("4★ 모두 보유")!)
+      await click(buttonByText("보유로 표시")!)
+
+      expect(container.textContent).toContain("저장하지 못했습니다: bulk upsert failed")
+      expect(buttonByText("4★ 모두 보유")).toBeTruthy()
     })
   })
 })

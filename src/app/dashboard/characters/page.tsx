@@ -14,6 +14,7 @@ import { CharacterRoster } from "@/components/character/character-roster"
 import { loadClassificationIcons } from "@/lib/classification-icons"
 import { PresetBoard } from "@/components/character/preset-board"
 import {
+  getRarityBulkTargets,
   isCharacterSupported,
   normalizeCharacterRow,
   normalizeClassificationSchema,
@@ -116,6 +117,7 @@ export default function CharactersPage() {
   const [favoriteOrderSupported, setFavoriteOrderSupported] = useState(true)
   const [isReordering, setIsReordering] = useState(false)
   const reorderingRef = useRef(false)
+  const [isBulkSaving, setIsBulkSaving] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [activeTab, setActiveTab] = useState("roster")
   const [gameOrder, setGameOrder] = useState<string[]>([])
@@ -464,6 +466,81 @@ export default function CharactersPage() {
     await saveUserCharacter(character, { is_owned: !(characterStates[character.id]?.is_owned ?? false) })
   }
 
+  // Bulk-updates ownership for one rarity in a single upsert statement (R150).
+  const handleBulkSetOwned = async (rarity: string, owned: boolean): Promise<boolean> => {
+    if (!userId || !activeGameId || reorderingRef.current || isBulkSaving || Object.values(busyCharacterIds).some(Boolean)) {
+      return false
+    }
+    setNotice(null)
+    if (isOffline()) {
+      setNotice({ type: "error", text: OFFLINE_WRITE_MESSAGE })
+      return false
+    }
+    const targets = getRarityBulkTargets(characters, characterStates, rarity)
+    const targetIds = owned ? targets.toOwn : targets.toUnown
+    if (targetIds.length === 0) return false
+
+    const gameId = activeGameId
+    const targetSet = new Set(targetIds)
+    setIsBulkSaving(true)
+    setBusyCharacterIds((prev) => {
+      const next = { ...prev }
+      targetIds.forEach((id) => {
+        next[id] = true
+      })
+      return next
+    })
+    try {
+      const rows = targetIds.map((characterId) => ({
+        user_id: userId,
+        game_id: gameId,
+        character_id: characterId,
+        is_owned: owned,
+      }))
+      const { error } = await supabase.from("user_characters").upsert(rows, { onConflict: "user_id,character_id" })
+      if (error) {
+        setNotice({ type: "error", text: `저장하지 못했습니다: ${error.message}` })
+        return false
+      }
+      setUserCharacterRows((prev) => {
+        const updatedIds = new Set<string>()
+        const nextRows = prev.map((row) => {
+          if (row.game_id !== gameId || !targetSet.has(row.character_id)) return row
+          updatedIds.add(row.character_id)
+          if (owned) return { ...row, is_owned: true }
+          return { ...row, is_owned: false, is_favorite: false, favorite_sort_order: null }
+        })
+        targetIds.forEach((characterId) => {
+          if (updatedIds.has(characterId)) return
+          nextRows.push({
+            game_id: gameId,
+            character_id: characterId,
+            is_owned: owned,
+            is_favorite: false,
+            favorite_sort_order: null,
+            breakthrough_level: 0,
+            custom_icon_path: null,
+          })
+        })
+        return nextRows
+      })
+      setNotice({
+        type: "success",
+        text: owned ? `${rarity} ${targetIds.length}명을 보유로 표시했습니다.` : `${rarity} ${targetIds.length}명을 미보유로 변경했습니다.`,
+      })
+      return true
+    } finally {
+      setIsBulkSaving(false)
+      setBusyCharacterIds((prev) => {
+        const next = { ...prev }
+        targetIds.forEach((id) => {
+          next[id] = false
+        })
+        return next
+      })
+    }
+  }
+
   const handleToggleFavorite = async (character: GameCharacter) => {
     // Only owned characters can be favorites (R63).
     if (!(characterStates[character.id]?.is_owned ?? false)) return
@@ -665,8 +742,10 @@ export default function CharactersPage() {
                   isLoading={isCatalogLoading}
                   favoriteOrderSupported={favoriteOrderSupported}
                   isReordering={isReordering}
+                  isBulkSaving={isBulkSaving}
                   classificationIcons={classificationIcons}
                   onReorderFavorites={(ids) => void handleReorderFavorites(ids)}
+                  onBulkSetOwned={handleBulkSetOwned}
                   onToggleOwned={(character) => void handleToggleOwned(character)}
                   onToggleFavorite={(character) => void handleToggleFavorite(character)}
                   onSetBreakthrough={(character, level) => void handleSetBreakthrough(character, level)}
