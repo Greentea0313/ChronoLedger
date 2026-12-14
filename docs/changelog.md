@@ -1,5 +1,22 @@
 # 변경 이력
 
+## 2026-12-11 (기타 일정 표시색 변경, R147 후속)
+
+- **기타(`OTHER`) 일정 색**: 복각·비공식 표시와 겹치던 warning(황색)에서 전용 토큰 `--schedule-other`로 바꿈([PR 23](https://github.com/Greentea0313/ChronoLedger/pull/23) 청록 → [PR 24](https://github.com/Greentea0313/ChronoLedger/pull/24) 다홍으로 값 교체). 최종 값은 다크 `#FF7A50`, 라이트 `#C2411F`(`globals.css`·`tailwind.config.ts`). 일정 배너·종류 배지(사이드바·주간 목록·요청 화면)·모바일 도트에 공통 적용됨.
+
+## 2026-12-10 (일정 종류 「기타(OTHER)」 추가, R147)
+
+- **DB**: `MIGRATION_R147_SCHEDULE_OTHER_TYPE.sql`로 `game_schedules`·`schedule_requests`의 `schedule_type` CHECK 제약에 `OTHER`를 추가하고 `sync_version_expenses_trigger()`의 종류 목록에도 반영함. `SCHEMA.sql`·`TESTS.sql`(`R147-01`) 동기화. 설계 결정은 D1-A(게임 필수 유지)·D2-A(예정 지출 연결 없이 표시 전용)임.
+- **화면**: 캘린더 배너·종류 배지·주간 목록 필터·관리자 일정 폼·사용자 일정 요청 폼·공개 게임 페이지가 `OTHER`를 표시·입력함. 명세는 [`docs/r147-schedule-other-category-spec.md`](r147-schedule-other-category-spec.md), 구현은 [PR 20](https://github.com/Greentea0313/ChronoLedger/pull/20)임.
+
+## 2026-12-10 (사용자 행동 사용 통계 수집, R146)
+
+- **DB(Step 1, [PR 15](https://github.com/Greentea0313/ChronoLedger/pull/15))**: `MIGRATION_R146_USAGE_ANALYTICS.sql`로 허용 키 49개 목록·일별 집계 `user_usage_daily`·`users.usage_analytics_opt_out`(직접 변경 차단 트리거)·`record_usage_events`·`set_usage_analytics_opt_out`(끄면 기존 기록 즉시 삭제, D9-A)·`purge_expired_usage`(`pg_cron`, 90일 정리)·`get_admin_usage_stats`를 추가하고 탈퇴 정리에 연동함.
+- **수집기(Step 2, [PR 18](https://github.com/Greentea0313/ChronoLedger/pull/18))**: `src/lib/usage-tracker.ts`가 클릭·화면·탭·체류 시간을 모아 2분·화면 숨김·`pagehide`에 일괄 전송함. 계정 경계 폐기, 끄기·관리자·자동화 환경 제외, 오프라인 버퍼 유지, 재시도 3회를 포함함. `NFR-006` 예외를 `revisions_and_decisions.md`에 기록함.
+- **배선·고지(Step 3, [PR 19](https://github.com/Greentea0313/ChronoLedger/pull/19))**: 버튼 `data-track` 35개·탭 4곳·화면 별칭 표·로그아웃 직전 전송, 설정 「사용 통계 수집」 토글, 공개 `/privacy` 페이지(랜딩·sitemap 링크)를 추가함.
+- **관리자 화면(Step 4, [PR 17](https://github.com/Greentea0313/ChronoLedger/pull/17))**: `/admin/stats`에 「화면 · 기능 사용 현황」 섹션(7/30/90일 화면표·탭 비율·버튼 상위 20·미사용 버튼·수단별 비율, 표본 적음 표시)을 추가함.
+- **문구 보정**: `/privacy`에 웹 푸시 위탁 업체(브라우저 제조사의 푸시 서비스)를 더해 위탁 4곳으로 하고, IP 해시 용도를 「게스트 방문 등록 수 제한」으로 바로잡음(`914d3e0`).
+
 ## 2026-12-10 (관리자 유저 통계 '탈퇴 처리' 문구)
 
 - **관리자 유저 통계**: 가입·유지 현황 카드와 제외 계정 안내문의 `탈퇴 대기` 표기를 `탈퇴 처리`로 바꿈. 탈퇴는 유예 없이 즉시 시도되는 구조라 오해를 줄이기 위함이며, RPC·내부 필드(`pending_deletions`)는 그대로임.
