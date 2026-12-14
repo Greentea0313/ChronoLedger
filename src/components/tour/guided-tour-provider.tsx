@@ -2,8 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { GuidedTour } from "@/components/tour/guided-tour"
-import { isBetaChannel } from "@/lib/app-channel"
-import { getTourSteps, markGuidedTourCompleted, readGuidedTourCompleted } from "@/lib/guided-tour"
+import { getTourSteps, isGuidedTourEnabled, markGuidedTourCompleted, readGuidedTourCompleted } from "@/lib/guided-tour"
 
 interface GuidedTourContextValue {
   /** 베타 채널에서만 true(R148 베타 한정). false면 진입점·자동 시작을 모두 숨김. */
@@ -46,10 +45,13 @@ export function GuidedTourProvider({ userId, children }: GuidedTourProviderProps
     setTourCompleted(userId ? readGuidedTourCompleted(userId) : null)
   }, [userId])
 
-  const isTourAvailable = isBetaChannel()
+  const isTourAvailable = isGuidedTourEnabled()
+  // 투어가 끝나면 시작 전에 포커스가 있던 요소(시작 버튼 등)로 되돌림.
+  const returnFocusRef = useRef<HTMLElement | null>(null)
 
   const startTour = useCallback(() => {
     if (!isTourAvailable) return
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     directionRef.current = 1
     setIndex(0)
     setIsOpen(true)
@@ -57,6 +59,12 @@ export function GuidedTourProvider({ userId, children }: GuidedTourProviderProps
 
   const closeTour = useCallback(() => {
     setIsOpen(false)
+    const returnTarget = returnFocusRef.current
+    returnFocusRef.current = null
+    // 투어가 사라진 뒤에 옮겨야 카드의 포커스 되돌림 처리와 겹치지 않음.
+    if (returnTarget) setTimeout(() => {
+      if (returnTarget.isConnected) returnTarget.focus()
+    }, 0)
     if (userId) {
       markGuidedTourCompleted(userId)
       setTourCompleted(true)

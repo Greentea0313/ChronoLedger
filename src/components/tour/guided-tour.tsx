@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { findTourAnchor, getTourAnchorState, type GuidedTourStep } from "@/lib/guided-tour"
+import { findTourAnchor, getTourAnchorState, hasOtherOpenDialog, type GuidedTourStep } from "@/lib/guided-tour"
 
 interface GuidedTourProps {
   step: GuidedTourStep
@@ -34,6 +34,9 @@ const CARD_EST_HEIGHT = 220
 const VIEWPORT_MARGIN = 12
 const ANCHOR_POLL_MS = 100
 export const ANCHOR_WAIT_MS = 5000
+/** 화면 이동을 요청한 뒤 이 시간 안에 도착하지 못하면 투어를 끝냄. */
+export const ROUTE_WAIT_MS = 5000
+const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
 
 function normalizePath(pathname: string | null): string {
   if (!pathname) return ""
@@ -61,6 +64,9 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
   const [rect, setRect] = useState<AnchorRect | null>(null)
   const [viewport, setViewport] = useState({ width: 0, height: 0 })
   const cardRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  // 투어 밖 대화상자(기한 지난 지출 모달 등)가 열려 있으면 숨기고 대기함(Radix 모달은 body 클릭·포커스를 막음).
+  const [isSuspended, setIsSuspended] = useState(false)
   // 단계마다 경로 이동은 1회만 하고, 도착한 뒤 경로가 바뀌면(뒤로 가기 등) 사용자 이탈로 보고 종료함.
   const pushedIndexRef = useRef<number | null>(null)
   const arrivedIndexRef = useRef<number | null>(null)
@@ -82,7 +88,9 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
         pushedIndexRef.current = index
         callbacksRef.current.router.push(route)
       }
-      return
+      // 이동 실패·이동 중 뒤로 가기로 도착하지 못하면 대기 화면에 멈추지 않게 끝냄.
+      const routeTimer = setTimeout(() => callbacksRef.current.onClose(), ROUTE_WAIT_MS)
+      return () => clearTimeout(routeTimer)
     }
     arrivedIndexRef.current = index
 
@@ -124,6 +132,19 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
     }
   }, [anchor, index, pathname, route])
 
+  useEffect(() => {
+    const update = () => setIsSuspended(hasOtherOpenDialog(rootRef.current))
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state", "role"] })
+    return () => observer.disconnect()
+  }, [])
+
+  // 대기 중 화면이 다시 보이면(모달 닫힘) 카드에 포커스를 줌. 단계 진입 시에도 같음.
+  useEffect(() => {
+    if (!isSuspended) cardRef.current?.focus()
+  }, [isSuspended, status])
+
   const updateRect = useCallback(() => {
     setViewport({ width: window.innerWidth, height: window.innerHeight })
     setRect(measure(anchor))
@@ -132,7 +153,6 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
   useEffect(() => {
     if (status !== "ready") return
     setViewport({ width: window.innerWidth, height: window.innerHeight })
-    cardRef.current?.focus()
     window.addEventListener("resize", updateRect)
     window.addEventListener("scroll", updateRect, true)
     return () => {
@@ -145,9 +165,31 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
   const isReady = status === "ready"
 
   useEffect(() => {
+    if (isSuspended) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Tab") {
+        // 포커스 트랩: 카드 안 버튼 사이에서만 순환함.
+        const card = cardRef.current
+        if (!card) return
+        const focusables = Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+        if (focusables.length === 0) {
+          event.preventDefault()
+          card.focus()
+          return
+        }
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        const active = document.activeElement
+        if (event.shiftKey && (active === first || active === card || !card.contains(active))) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && (active === last || !card.contains(active))) {
+          event.preventDefault()
+          first.focus()
+        }
+      } else if (event.key === "Escape") {
         event.preventDefault()
+        event.stopPropagation()
         onClose()
       } else if (event.key === "ArrowRight" && isReady) {
         event.preventDefault()
@@ -159,7 +201,18 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [index, isReady, onClose, onNext, onPrev])
+  }, [index, isReady, isSuspended, onClose, onNext, onPrev])
+
+  // 카드 밖으로 빠진 포커스(마우스·스크립트)는 카드로 되돌림.
+  useEffect(() => {
+    if (isSuspended) return
+    const handleFocusIn = (event: FocusEvent) => {
+      const card = cardRef.current
+      if (card && event.target instanceof Node && !card.contains(event.target)) card.focus()
+    }
+    document.addEventListener("focusin", handleFocusIn)
+    return () => document.removeEventListener("focusin", handleFocusIn)
+  }, [isSuspended])
 
   const isMobile = viewport.width > 0 && viewport.width < MOBILE_BREAKPOINT
   let cardStyle: React.CSSProperties
@@ -187,7 +240,7 @@ export function GuidedTour({ step, index, total, onNext, onPrev, onClose, onSkip
   }
 
   return (
-    <div className="fixed inset-0 z-[60]" data-testid="guided-tour">
+    <div ref={rootRef} className={`fixed inset-0 z-[60]${isSuspended ? " hidden" : ""}`} data-testid="guided-tour" data-suspended={isSuspended ? "true" : undefined}>
       {/* 바깥 클릭을 막는 막. 하이라이트가 있으면 그 바깥 그림자가 화면을 어둡게 함. */}
       <div className={`absolute inset-0 ${rect ? "" : "bg-black/60"}`} aria-hidden="true" />
       {rect && (

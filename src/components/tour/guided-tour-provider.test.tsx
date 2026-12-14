@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GuidedTourProvider, useGuidedTour } from "./guided-tour-provider"
-import { ANCHOR_WAIT_MS } from "./guided-tour"
+import { ANCHOR_WAIT_MS, ROUTE_WAIT_MS } from "./guided-tour"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { getGuidedTourStorageKey, getTourSteps } from "@/lib/guided-tour"
 
 const { navigation } = vi.hoisted(() => ({
@@ -15,13 +16,19 @@ vi.mock("next/navigation", () => ({
 
 const HOME_ANCHORS = ["nav", "summary", "view-controls", "calendar", "sidebar", "quick-start"]
 
-function Page({ anchors, hidden = [] }: { anchors: string[]; hidden?: string[] }) {
+function Page({ anchors, hidden = [], modalOpen = false }: { anchors: string[]; hidden?: string[]; modalOpen?: boolean }) {
   const { startTour, isTourOpen, tourCompleted, isTourAvailable } = useGuidedTour()
   return (
     <div>
       <button type="button" onClick={startTour}>start</button>
       <span data-testid="available">{String(isTourAvailable)}</span>
       <span data-testid="state">{`${isTourOpen ? "open" : "closed"}:${String(tourCompleted)}`}</span>
+      <Dialog open={modalOpen}>
+        <DialogContent>
+          <DialogTitle>기한 지난 예정 지출</DialogTitle>
+          <DialogDescription>정리 필요</DialogDescription>
+        </DialogContent>
+      </Dialog>
       {anchors.map((anchor) => (
         <div key={anchor} data-tour={anchor} data-hidden={hidden.includes(anchor) ? "1" : undefined}>
           {anchor}
@@ -31,7 +38,7 @@ function Page({ anchors, hidden = [] }: { anchors: string[]; hidden?: string[] }
   )
 }
 
-function renderTour(props: { anchors: string[]; hidden?: string[] }, userId: string | null = "u1") {
+function renderTour(props: { anchors: string[]; hidden?: string[]; modalOpen?: boolean }, userId: string | null = "u1") {
   return render(
     <GuidedTourProvider userId={userId}>
       <Page {...props} />
@@ -178,5 +185,56 @@ describe("GuidedTourProvider", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(navigation.push).not.toHaveBeenCalled()
     expect(window.localStorage.length).toBe(0)
+  })
+
+  it("리뷰 P2: 투어 밖 모달(기한 지난 지출 등)이 열려 있으면 숨기고 대기하다가 닫히면 같은 단계로 다시 보인다", async () => {
+    const view = renderTour({ anchors: HOME_ANCHORS, modalOpen: true })
+    fireEvent.click(screen.getByText("start"))
+    const tour = screen.getByTestId("guided-tour")
+    expect(tour.getAttribute("data-suspended")).toBe("true")
+    expect(tour.className).toContain("hidden")
+    // 대기 중에는 투어가 키 입력을 받지 않음(Esc로 투어가 닫히지 않음)
+    fireEvent.keyDown(window, { key: "ArrowRight" })
+
+    view.rerender(
+      <GuidedTourProvider userId="u1">
+        <Page anchors={HOME_ANCHORS} modalOpen={false} />
+      </GuidedTourProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId("guided-tour").getAttribute("data-suspended")).toBeNull())
+    expect(screen.getByText("ChronoLedger 시작하기")).toBeTruthy()
+    clickNext()
+    expect(screen.getByText("주요 메뉴")).toBeTruthy()
+  })
+
+  it("리뷰 P3: Tab은 카드 안 버튼 사이에서만 순환하고 종료 시 시작 버튼으로 포커스를 되돌린다", async () => {
+    renderTour({ anchors: HOME_ANCHORS })
+    const start = screen.getByText("start")
+    start.focus()
+    fireEvent.click(start)
+    clickNext()
+    const skip = screen.getByRole("button", { name: "건너뛰기" })
+    const next = screen.getByRole("button", { name: "다음" })
+    next.focus()
+    fireEvent.keyDown(window, { key: "Tab" })
+    expect(document.activeElement).toBe(skip)
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true })
+    expect(document.activeElement).toBe(next)
+
+    fireEvent.click(skip)
+    await waitFor(() => expect(document.activeElement).toBe(start))
+  })
+
+  it("리뷰 P3: 화면 이동을 요청한 뒤 제한 시간 안에 도착하지 못하면 투어를 끝낸다", () => {
+    vi.useFakeTimers()
+    navigation.pathname = "/dashboard/settings"
+    renderTour({ anchors: [] })
+    fireEvent.click(screen.getByText("start"))
+    expect(navigation.push).toHaveBeenCalledWith("/dashboard")
+    act(() => {
+      vi.advanceTimersByTime(ROUTE_WAIT_MS + 100)
+    })
+    expect(screen.queryByTestId("guided-tour")).toBeNull()
+    expect(screen.getByTestId("state").textContent).toBe("closed:true")
   })
 })

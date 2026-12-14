@@ -1,5 +1,12 @@
 // R148: 화면 이동형 단계 투어의 단계 정의와 완료 상태(localStorage) 저장.
 
+import { isBetaChannel } from "@/lib/app-channel"
+
+/** 투어 사용 가능 여부. 채널 판별 기준은 이 함수 한 곳에서만 바꿈(현재 베타 채널 한정). */
+export function isGuidedTourEnabled(): boolean {
+  return isBetaChannel()
+}
+
 export type GuidedTourRoute = "/dashboard" | "/dashboard/games" | "/dashboard/expenses" | "/dashboard/settings"
 
 export interface GuidedTourStep {
@@ -68,7 +75,7 @@ export const GUIDED_TOUR_STEPS: readonly GuidedTourStep[] = [
     route: "/dashboard/games",
     anchor: "games-actions",
     title: "게임 구독",
-    body: "「구독 추가」로 플레이 중인 게임을 구독하면 그 게임의 일정만 캘린더에 표시됩니다. 목록에 없는 게임·일정은 「추가 요청」으로 요청합니다.",
+    body: "「구독 추가」로 플레이 중인 게임을 구독하면 그 게임의 일정만 캘린더에 표시됩니다. 일반 계정은 목록에 없는 게임·일정을 「추가 요청」으로 요청할 수 있습니다.",
     signedInOnly: true,
   },
   {
@@ -161,6 +168,13 @@ export function getTourAnchorState(element: HTMLElement | null): TourAnchorState
   if (!element) return "missing"
   const rect = element.getBoundingClientRect()
   return rect.width > 0 && rect.height > 0 ? "visible" : "hidden"
+}
+
+/** 투어 밖에 열린 대화상자(Radix Dialog·Vaul Drawer 등)가 있는지. 있으면 투어는 숨기고 대기함. */
+export function hasOtherOpenDialog(tourRoot: HTMLElement | null): boolean {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')).some(
+    (element) => !tourRoot?.contains(element) && element.getAttribute("data-state") !== "closed",
+  )
 }
 
 export function findTourAnchor(anchor: string): HTMLElement | null {
