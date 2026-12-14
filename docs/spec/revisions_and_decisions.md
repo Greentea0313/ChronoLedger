@@ -1213,3 +1213,8 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 베타 기능은 `<BetaFeatureGate>`(내장 ErrorBoundary)로만 감싸고, 큰 기능은 `next/dynamic` 분리, 베타 전용 새 페이지는 게이트+리다이렉트·sitemap 제외, 베타 기능 PR마다 테스트 3건 의무.
 - 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md) D9·§7.1.
 
+## 2026-12-14 결정 갱신 (희귀도별 보유 캐릭터 일괄 체크·해제 — R150)
+
+- 사용자 결정(질문 카드): 로스터 툴바에 희귀도별 버튼을 나란히 둠(필터와 무관, 그 희귀도 전체 대상). 미보유가 있으면 「모두 보유」, 전원 보유면 「모두 해제」로 동작함. 체크·해제 모두 확인 다이얼로그(대상 희귀도·인원 수, 해제 시 즐겨찾기 해제 인원 수) 필수.
+- 설계: 기존 `user_characters` 다건 `upsert` 1회(`user_id`·`game_id`·`character_id`·`is_owned` 4개 키만, 원자적). 즐겨찾기 정리는 기존 트리거가 수행함. SQL·RLS·RPC 변경 없음, 오프라인 쓰기 금지(`NFR-006`).
+- 상세 명세: [`docs/r150-rarity-bulk-ownership-spec.md`](../r150-rarity-bulk-ownership-spec.md). 명세 작성: `Claude Opus` (Chief Architect Fallback 1, `📐 SPEC_NEEDED` 대체 수행).

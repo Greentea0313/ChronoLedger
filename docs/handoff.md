@@ -13,7 +13,25 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **현재 활성 Run 없음** *(시작 블록 검사는 통과로 봄, `collaboration.md` §5.2)*
+#### 📐 희귀도별 보유 캐릭터 일괄 체크 기능 *(`SPEC_NEEDED` → `R150` 명세 확정, 2026-12-14)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE`** | **~~Gemini 4 Carbon~~ ➡️ Claude Opus (Fallback 1, `Medium`으로 수행)** — 원 배정: **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 희귀도별 보유 캐릭터 일괄 체크(대상 범위·일괄 해제/확인 다이얼로그·UI 위치·DB 저장 방식) 명세와 Step별 인수 기준을 확정함 | **`✅ DONE` (2026-12-14, `Claude Opus (Medium)` Fallback 1 대체 수행)**: [`r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md) — D1 툴바 희귀도별 버튼(필터 무관)·D2 체크·해제 모두(해제 시 즐겨찾기 인원 확인)·D3 항상 확인 다이얼로그. 다건 `upsert` 1회, SQL·RLS·RPC 변경 없음(🐳 불필요). Step A(Maker)·B(Reviewer) 인수 기준은 명세 §5 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ Step 1 완료 — R150 명세 §5 기준 Run 등록 차례` |
+
+##### 요구사항 접수 기록 (2026-12-14, Gemini 4 Hydrogen `Medium`, 직접 요청)
+
+1. **요청 이해**: 캐릭터 관리 화면(`/dashboard/characters`)의 보유 캐릭터 로스터에서 희귀도(예: 5성/4성, S/A 등 게임별 `classification_schema` 희귀도 축)별로 보유 여부를 한 번에 일괄 체크할 수 있는 기능이 필요함.
+2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: 승인된 명세·인수 기준이 없는 신규 제품/UX 기능이며 일괄 대상 범위·일괄 해제 허용 여부·즐겨찾기 연동 초기화 처리·DB 일괄 저장 방식 등 열린 설계 결정이 필요함.
+3. **열린 질문 (Carbon이 질문 카드로 결정)**:
+   - **일괄 대상 범위**: 게임 내 전체 희귀도별 버튼을 둘지, 현재 필터 바 조건(검색·보유·속성 등)이 적용된 목록에만 적용할지, 픽업 전용(`is_pickup_only`) 캐릭터 포함 여부.
+   - **일괄 해제·확인 절차**: 미보유 → 일괄 체크만 지원할지, 전부 보유 시 일괄 해제도 지원할지 여부(해제 시 `is_favorite`·`favorite_sort_order`도 함께 해제되므로 확인 다이얼로그 필요 여부).
+   - **UI 배치 및 게스트 모드**: `CharacterRoster` 상단 필터/툴바 영역 vs 각 희귀도 그룹 헤더 배치, 비로그인 게스트 모드에서 숨김/비활성화 처리.
+   - **DB 저장 방식**: 기존 `user_characters` 다건 `upsert`(`breakthrough_level`·`custom_icon_path`·`is_favorite` 기존 값 보존)로 처리할지, 별도 RPC가 필요한지 여부 및 오프라인 가드.
+4. **관련 파일·문서**: [`src/components/character/character-roster.tsx`](../src/components/character/character-roster.tsx), [`src/components/character/character-filter-bar.tsx`](../src/components/character/character-filter-bar.tsx), [`src/app/dashboard/characters/page.tsx`](../src/app/dashboard/characters/page.tsx) (`saveUserCharacter`·`handleToggleOwned`), `src/lib/character-utils.ts`
+
+- *(이전 활성 Run 없음 — 위 `SPEC_NEEDED` 처리 후 Run 등록)*
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
