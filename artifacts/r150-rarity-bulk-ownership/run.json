@@ -1,0 +1,16 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r150-rarity-bulk-ownership",
+    "created_at":  "2026-12-14T13:34:40.2372062+00:00",
+    "objective":  "R150 희귀도별 보유 캐릭터 일괄 체크·해제 UI 및 일괄 upsert 구현",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker): AC-1~AC-6 충족 — 툴바 희귀도별 일괄 체크/해제 버튼, 확인 다이얼로그(확인 시점 재계산·즐겨찾기 수), 4개 키 user_characters upsert 1회·오프라인 가드, 순수 함수/페이지 테스트 및 tsc·lint·Vitest 통과",
+                                "Step 2 (Reviewer): AC-1~AC-6 대조 정적 리뷰(upsert 4키·재계산·오프라인 가드) 및 review.json·test.json 스키마 검증 통과, main 병합·문서 마감"
+                            ],
+    "base_sha":  "e00ffb91a2b5453028f5e095d501b2f57b9942a7",
+    "target_sha":  null,
+    "branch":  "collab/r150-rarity-bulk-ownership",
+    "worktree_path":  ".worktrees/r150-rarity-bulk-ownership",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}
