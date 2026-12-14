@@ -1,6 +1,6 @@
 # R149 알파·베타 채널 분리 명세
 
-- 상태: 설계 결정(2026-12-14 사용자 승인 「main=베타 채널」), Carbon 교차 검증 조건부 승인(PR #34 `#issuecomment-7685994084`, P2 3건·P3 3건·P4 2건 반영), 1차 구현 PR #36 병합. 2026-12-14 사용자 결정 「혼합안」으로 D8 추가(운영 주소 관리자 베타 플래그)
+- 상태: 설계 결정(2026-12-14 사용자 승인 「main=베타 채널」), Carbon 교차 검증 조건부 승인(PR #34 `#issuecomment-7685994084`, P2 3건·P3 3건·P4 2건 반영), 1차 구현 PR #36 병합. 2026-12-14 사용자 결정 「혼합안」으로 D8 추가(운영 주소 관리자 베타 플래그), Carbon 교차 검증 반영 D9 추가(토글·게이트·누락 방지)
 - 결정 모델: Claude Opus (High), 직접 요청
 - 이 문서만으로 구현 규격이 완결됨. 사용자 검토용 비교표는 저장소 밖 설계안 문서(참고용)에 있음
 
@@ -31,12 +31,20 @@
 - **D6 베타 전용 기능 노출**: 기능을 `useBetaFeatures()`(D8)로 감싸 `main`에 병합함. 알파 빌드의 일반 유저에겐 숨겨짐. 졸업 시 분기 제거 커밋 후 `release.bat`
   - `isBetaChannel()`은 베타 주소 자체의 동작(가드·SW·게스트·푸시)에만 씀. 기능 노출 판정에는 쓰지 않음
 - **D8 운영 주소 관리자 베타 플래그**(2026-12-14 사용자 결정 「혼합안」)
-  - 판정: `useBetaFeatures()` = `isBetaChannel()`이면 `true`, 아니면 `user`가 있고 `isProfileLoading === false`이고 `role === 'admin'`일 때만 `true`
+  - 판정: `useBetaFeatures()` = `isBetaChannel()`이면 `true`, 아니면 `isLoading === false`·`user` 있음·`isProfileLoading === false`·`role === 'admin'`·D9 토글 켜짐일 때만 `true`
   - 관리자 판정은 `users.role`(현행 `useAuth().role`) 그대로 씀. 프로필 조회 전에는 `false` → 일반 유저에게 베타가 잠깐 보이는 일 없음
-  - UX 통제임. 베타 기능이 새 데이터·권한을 쓰면 반드시 DB(`app_metadata.role`)에서 판정함. 베타 코드는 운영 번들에 실려 나감(리뷰 P4-1)
+  - UX 통제임. 관리자 전용 DB 쓰기를 동반하는 베타 기능은 클라이언트 플래그와 무관하게 RLS·`SECURITY DEFINER` RPC에서 현행 기준(`app_metadata.role` OR `users.role`)으로 다시 검증함. 클라이언트 판정을 `app_metadata.role` 단독으로 바꾸지 않음(Carbon: `users.role`→JWT 동기화 트리거가 없어 `/admin`과 불일치 위험). 베타 코드는 운영 번들에 실려 나감(리뷰 P4-1)
   - 베타 기능은 플래그가 꺼져 있을 때 조회·부수 효과가 없도록 컴포넌트 경계에서 감쌈
   - 베타 주소(D1)는 유지: 운영 배포 전 `main` 상태를 확인할 때만 씀(PIN은 이때만)
-  - 「베타 기능 보기」 토글은 이번 범위에 넣지 않음(관리자가 알파 화면을 보려면 다른 계정·게스트로 확인)
+  - 「베타 기능 보기」 토글은 D9로 추가함(Carbon 교차 검증 반영)
+- **D9 관리자 「베타 기능 미리보기」 토글과 누락 방지 장치**(2026-12-14 Carbon 교차 검증 반영)
+  - 토글: DB 변경 없이 기기별 localStorage 키 `chronoledger:admin-beta-preview:v1` 하나. 운영 빌드(웹·데스크톱)에서 프로필 조회가 끝난 관리자에게만 설정 화면(개인 탭)에 노출. 기본값 꺼짐(opt-in). 베타 빌드는 토글 없이 항상 켜짐
+  - 목적: 관리자가 운영 주소에서 일반 유저 화면을 대조하고, 베타 기능 장애 시 재배포 없이 즉시 끄는 스위치(kill switch)
+  - 표시: 베타 빌드는 상단 `BETA`, 운영 빌드에서 토글이 켜진 관리자는 상단 `BETA 미리보기`
+  - 단일 게이트: 베타 기능은 `<BetaFeatureGate>`(`src/components/beta/beta-feature-gate.tsx`)로만 감쌈. 게이트가 꺼져 있으면 자식을 마운트하지 않고, 자식 예외는 내장 ErrorBoundary가 잡아 `null`을 그리고 `console.error`로 남김(주변 알파 화면 유지). 컴포넌트에서 `role === 'admin'`을 직접 비교해 베타 노출을 정하지 않음(졸업 시 `git grep BetaFeatureGate`로 전수 제거)
+  - 훅·번들 격리: 베타 전용 훅·`useEffect`·전역 리스너는 게이트 안쪽 자식 컴포넌트에만 둠. 큰 베타 기능(R148 투어 등)은 `next/dynamic(..., { ssr: false })`로 분리해 게이트가 꺼진 사용자는 청크를 불러오지 않게 함
+  - 새 라우트: 정적 export는 `src/app/**/page.tsx`를 운영에도 생성하므로, 베타 전용 페이지는 본문을 `<BetaFeatureGate fallback={<리다이렉트 />}>`로 감싸고 `sitemap.ts`에서 뺌
+  - 테스트 의무(베타 기능 PR마다 3건): ① 운영 빌드 + 비관리자·게스트 → 베타 DOM·전역 리스너 0건 ② 운영 빌드 + 관리자 + 토글 꺼짐 → 베타 DOM 0건 ③ 베타 빌드 또는 운영 빌드 + 관리자 + 토글 켜짐 → 정상 렌더, 자식 예외 시 주변 화면 유지
 - **D7 베타는 서비스 워커를 등록하지 않음**(Carbon P3-1). Access 리다이렉트와 `sw.js`·`manifest.json` 갱신 충돌을 피하고, 베타는 선행 검증용이라 오프라인 캐시가 필요 없음. 이미 등록된 SW가 있으면 해지함
 
 ## 3. 부수 영향
@@ -88,11 +96,13 @@
 
 1. 사용자 §5 설정(환경 변수·Cloudflare Access·Redirect URL)
 2. R149 구현 PR 병합(Opus 범위: 브라우저 라이프사이클·비동기 경합, 다른 모델 리뷰 필요)
-3. D8 구현 PR: `src/lib/use-beta-features.ts`(훅)·테스트, 상단 `BETA` 배지를 `useBetaFeatures()` 기준으로 바꿈(운영 주소 관리자에게도 표시)
-4. R148 투어 자동 시작·재시작 버튼을 `useBetaFeatures()`로 감싸 병합 → 배포 후 운영 주소에서 관리자만 15단계 확인 → 분기 제거 후 알파 배포
+3. D8·D9 구현 PR: `src/lib/use-beta-features.ts`(훅·토글 저장소), `<BetaFeatureGate>`, 설정 화면 토글 카드, 상단 배지(`BETA`/`BETA 미리보기`)와 테스트
+4. R148 투어를 `<BetaFeatureGate>`와 `next/dynamic`으로 감싸 병합 → 배포 후 운영 주소에서 관리자만 15단계 확인 → 분기 제거 후 알파 배포
 
-### 7.1 D8 수용 기준
+### 7.1 D8·D9 수용 기준
 
-- 운영 빌드에서 관리자(프로필 조회 완료)는 `useBetaFeatures() === true`, 비관리자·게스트·조회 중은 `false`
+- 운영 빌드에서 관리자(프로필 조회 완료)이고 토글이 켜졌을 때만 `useBetaFeatures() === true`. 토글 꺼짐·비관리자·게스트·조회 중은 `false`
 - 베타 빌드에서는 항상 `true`
-- 운영 빌드 관리자에게 `BETA` 배지가 보이고 일반 유저·게스트에겐 안 보임
+- 토글 카드는 운영 빌드의 로드된 관리자에게만 보이고, 바꾸면 새로고침 없이 배지·게이트에 바로 반영됨
+- 운영 빌드 관리자 + 토글 켜짐이면 `BETA 미리보기`, 베타 빌드면 `BETA`, 그 밖엔 배지 없음
+- `<BetaFeatureGate>`가 D9 테스트 3건을 만족함
