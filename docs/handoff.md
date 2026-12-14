@@ -3,7 +3,7 @@
 ## 🎯 Active AI Collaboration Dispatch Queue (현재 활성 협업 과제)
 
 > - **실행 절차**: `"인수인계 문서를 확인해"` 처리 절차는 handoff Skill(`.agents/skills/handoff/SKILL.md`)을 따름. 모델 역할·대체 체인·Gemini(`Hydrogen` 기본 $\to$ `Neon`/`Carbon` 승격)·Claude(`Sonnet` 기본 $\to$ `Opus` 승격) 기준은 `.agents/rules/collaboration.md`에만 둠.
-> - **이 파일 범위**: 사용자 알림 대기, 활성 Run, 중단 체크포인트, 예약·보류·안건 요약, 직전 완료 Run 1개만 둠. Run을 마감하면 직전 완료 Run 기록을 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md) 맨 위로 옮김.
+> - **이 파일 범위**: 사용자 알림 대기, 활성 Run(모델 Step이 남은 Run만), 중단 체크포인트, 예약·보류·안건 요약(사용자 확인만 남은 Run 행 포함), 직전 완료 Run 1개만 둠. Run을 마감하면 직전 완료 Run 기록을 [`docs/archive/handoff-archive.md`](archive/handoff-archive.md) 맨 위로 옮김.
 
 ### 📣 사용자 알림 대기 (User Notices)
 
@@ -21,7 +21,7 @@
 
 ### 🗓️ 예약·보류·안건 요약 (자동 실행 대상 아님)
 
-> 아래 항목은 `"인수인계 문서를 확인해"`로 자동 착수하지 않음. 사용자가 지목하면 Orchestrator가 Run으로 등록함.
+> 아래 항목은 `"인수인계 문서를 확인해"`로 자동 착수하지 않음. 미등록 안건은 사용자가 지목하면 Orchestrator가 Run으로 등록함. 이미 등록됐으나 사용자 Step만 남은 Run(예: `R141`)도 이 표에 한 줄로 두며, 사용자 확인 결과를 받으면 해당 R 항목에 기록하고 마감함(`collaboration.md` §5.2, 결정 2026-12-14 D5).
 
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
