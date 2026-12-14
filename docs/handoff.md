@@ -16,17 +16,24 @@
 #### 🧩 Run: `r150-rarity-bulk-ownership` *(`R150` 희귀도별 보유 캐릭터 일괄 체크·해제)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-14 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r150-rarity-bulk-ownership`, `collab/r150-rarity-bulk-ownership` *(매니페스트 `artifacts/r150-rarity-bulk-ownership/run.json`, 커밋 `4d9eb84`)*.
-- **리뷰 범위**: Base `e00ffb91a2b5453028f5e095d501b2f57b9942a7` ↔ Step 1 Target(Maker 기록 예정).
+- **리뷰 범위**: Base `e00ffb91a2b5453028f5e095d501b2f57b9942a7` ↔ Target `46bf2cdc8eda48b09a31fa3b8f13d287e4395d37`.
 - **명세**: [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md) §1(`D1`~`D3`)·§3(UI)·§4(저장 방식)·§5(`AC-1`~`AC-6`)·§6(범위 밖). DB 변경 없음(🐳 불필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
 - **모델 배정 근거**: 돈·원장·포인트·SQL/RLS/RPC 변경 및 비동기 경합 설계가 없는 표준 UI·상태·기존 `user_characters` 다건 `upsert` 과제이므로 Step 1(Maker)에 `Gemini 4 Hydrogen (Medium)`, Step 2(교차 모델 정적 리뷰)에 `Claude Sonnet (Medium)`을 배정함.
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (UI·쓰기·테스트)` | 명세 §3~§5(`AC-1`~`AC-6`) 구현: `getRarityBulkTargets` 순수 함수, `CharacterRoster` 툴바 희귀도별 토글 버튼(필터 무관), `ConfirmDialog` 확인(확인 시점 재계산·해제 시 즐겨찾기 인원 표시), `user_characters.upsert` 1회(4개 키만)·오프라인 가드·로컬 반영, 단위/페이지 테스트 및 `tsc`·`lint`·Vitest 통과 | 허용: `src/lib/character-utils.ts`(+테스트), `src/components/character/character-roster.tsx`(+신규 하위 컴포넌트), `src/app/dashboard/characters/page.tsx`·`page.test.tsx`, 관련 신규 테스트, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`preset-character-picker.tsx` 수정 금지) |
-| **2** | **`⏳ WAITING`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `GitHub Copilot` — Maker와 다른 모델)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`: `AC-1`~`AC-6` 대조, 특히 `upsert` 4개 키 전용·확인 시점 재계산·오프라인 가드) + 검증(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r150-rarity-bulk-ownership/**`, 루트 운영 문서 |
+| **1** | **`✅ DONE (SHA: 46bf2cd)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (UI·쓰기·테스트)` | 명세 §3~§5(`AC-1`~`AC-6`) 구현: `getRarityBulkTargets` 순수 함수, `CharacterRoster` 툴바 희귀도별 토글 버튼(필터 무관), `ConfirmDialog` 확인(확인 시점 재계산·해제 시 즐겨찾기 인원 표시), `user_characters.upsert` 1회(4개 키만)·오프라인 가드·로컬 반영, 단위/페이지 테스트 및 `tsc`·`lint`·Vitest 통과 | 허용: `src/lib/character-utils.ts`(+테스트), `src/components/character/character-roster.tsx`(+신규 하위 컴포넌트), `src/app/dashboard/characters/page.tsx`·`page.test.tsx`, 관련 신규 테스트, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`preset-character-picker.tsx` 수정 금지) |
+| **2** | **`▶ READY`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `GitHub Copilot` — Maker와 다른 모델)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`: `AC-1`~`AC-6` 대조, 특히 `upsert` 4개 키 전용·확인 시점 재계산·오프라인 가드) + 검증(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r150-rarity-bulk-ownership/**`, 루트 운영 문서 |
 | **3** | **`⏳ WAITING`** | **사용자** | `배포·확인` | `release.bat` 배포 → `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 확인 다이얼로그 포함) 동작 확인 | Step 2 병합 후 안내 |
 
-> **`R150` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R150` Step 1 구현을 진행함.
+> **`R150` 다음 단계**: **`Claude Sonnet (Medium)`** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `GitHub Copilot`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R150` Step 2 교차 모델 정적 리뷰·병합을 진행함.
+
+#### 📝 `r150-rarity-bulk-ownership` Step 1 완료 기록 (Gemini 4 Hydrogen `Medium`, 2026-12-14)
+
+- **Target SHA**: `46bf2cdc8eda48b09a31fa3b8f13d287e4395d37` (`collab/r150-rarity-bulk-ownership`, 원격 브랜치: push 안 함)
+- **변경 파일**: `src/lib/character-utils.ts`(`getRarityBulkTargets`), `src/lib/character-utils.test.ts`(+3건), `src/components/character/character-roster.tsx`(툴바 희귀도별 토글 버튼·`ConfirmDialog` 확인 시점 재계산·즐겨찾기 해제 수 안내), `src/app/dashboard/characters/page.tsx`(`handleBulkSetOwned`: 오프라인 가드·`user_characters.upsert` 1회 4개 키 전용·로컬 상태/즐겨찾기 정리), `src/app/dashboard/characters/page.test.tsx`(+4건)
+- **검증**: `npx tsc --noEmit` 통과, `npm run lint` 경고·오류 0건, `npx vitest run` **129개 파일 1,559개 테스트 전원 통과**, `git diff --check` 통과.
+- **다음**: Step 2 `Claude Sonnet (Medium)` Reviewer가 정적 리뷰·`review.json`/`test.json` 검증 및 `main` 병합을 수행함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
