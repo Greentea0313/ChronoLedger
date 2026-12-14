@@ -38,7 +38,7 @@ A `main` run has no `run.json`. `artifacts/schemas/run.schema.json` only accepts
 
 1. Write only the Run block in `docs/handoff.md`: no `run.json`, worktree or script. Mark it `클라우드 등록`, record Base as the `main` SHA the registration PR branches from, and add the header line `로컬 도구는 collaboration.md §5.1 적용(워크트리·run.json 없음, 브랜치 push와 PR·코멘트 인계, docs/handoff.md 미수정)`.
 2. Open it as a separate docs-only PR. No Step work starts until it merges.
-3. Step PRs never edit the queue table. Status changes go through short-lived queue-update PRs merged right after the user confirms (if one is already open, its opener adds the commit, or merge it first and open a new one); when a pre-merge Reviewer Step follows a Maker, the Maker records branch, PR and Target SHA in a queue-update PR right after opening its PR; a Step PR merges only when every earlier Step is `✅ DONE` (except Steps its note names as parallel), otherwise hold it and ask the user.
+3. Step PRs never edit the queue table. Status changes go through short-lived queue-update PRs merged right after the user confirms (if one is already open, its opener adds the commit, or merge it first and open a new one); when a pre-merge Reviewer Step follows a Maker, the Maker records branch, PR and Target SHA in a queue-update PR right after opening its PR; a Step PR merges only when every earlier Step is `✅ DONE` (except Steps its note names as parallel) and any pre-merge Reviewer Step for it is `✅ DONE`, otherwise hold it and ask the user.
 
 ## Reviewer selection and Gemini PoC
 

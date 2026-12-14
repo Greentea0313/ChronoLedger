@@ -24,6 +24,7 @@ Prepend new entries at the top of each file, preserve each file's existing forma
 ## 2. Keep the documents small (archive rules)
 
 - `docs/handoff.md` keeps only: the active Run table and its acceptance criteria, `### 📌 중단 체크포인트`, the reservation/hold/agenda summary table, and the **latest** finished Run record.
+- When a Run's remaining Steps are all user Steps (release, device checks), move it out of the active area into one row of the reservation table with its user instructions, Run ID and branch or worktree names, and move its records to the top of `docs/archive/handoff-archive.md` (`.agents/rules/collaboration.md` §5.2, D5). For a cloud-registered Run do this in the queue-update PR.
 - When a Run is closed out (merged or abandoned), move the previous "직전 완료 Run" block to the top of `docs/archive/handoff-archive.md` (right under its header) and put the newly finished Run in its place.
 - `docs/progress.md` and `docs/changelog.md`: keep about two weeks of entries. Move older entries to the top of `docs/archive/progress-archive.md` / `docs/archive/changelog-archive.md`.
 - `docs/to-do.md`: move finished `R` items (and sections with no open item) to the top of `docs/archive/to-do-archive.md` in the same step that ticks them. Never move an item that still has an open child. The weekly audit (`chronoledger-weekly-doc-audit`) moves anything left behind.
