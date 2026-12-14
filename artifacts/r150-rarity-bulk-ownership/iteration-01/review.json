@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "run_id": "r150-rarity-bulk-ownership",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "static-review",
+  "base_sha": "e00ffb91a2b5453028f5e095d501b2f57b9942a7",
+  "target_sha": "46bf2cdc8eda48b09a31fa3b8f13d287e4395d37",
+  "status": "findings",
+  "created_at": "2026-12-14T15:00:00+00:00",
+  "findings": [
+    {
+      "id": "R150-REV-001",
+      "severity": "P4",
+      "file": "src/app/dashboard/characters/page.test.tsx",
+      "line": 1,
+      "evidence": "추가된 페이지 테스트 4건은 표시·체크·해제·취소·오프라인·DB 오류를 다루지만, AC-5의 버튼 비활성 조건(즐겨찾기 순서 저장 중 isReordering, 개별 저장 중 busyIds, 일괄 진행 중 isBulkSaving)을 검증하는 케이스가 없음.",
+      "impact": "비활성 조건은 character-roster.tsx bulkDisabled 한 줄로 구현돼 현재는 올바름. 다만 이후 수정에서 조건이 빠져도 테스트가 잡지 못함.",
+      "recommendation": "선택 후속: isReordering·busyIds 참일 때 희귀도 버튼이 disabled인지 확인하는 컴포넌트 테스트 1건 추가."
+    },
+    {
+      "id": "R150-REV-002",
+      "severity": "P4",
+      "file": "src/app/dashboard/characters/page.tsx",
+      "line": 470,
+      "evidence": "handleBulkSetOwned의 중복 실행 가드는 isBulkSaving·busyCharacterIds 상태값(렌더 클로저)에 의존하며 reorderingRef 같은 ref 가드가 없음. 기존 saveUserCharacter·handleReorderFavorites도 같은 패턴이고, UI는 버튼 비활성화·ConfirmDialog isPending으로 막고 있음.",
+      "impact": "같은 렌더 틱 안에서 연속 호출되는 비정상 경로(실제 UI 조작으로는 재현 어려움)에서만 이중 upsert 가능. 두 번째 upsert도 같은 값이라 멱등하며 데이터 손상 없음.",
+      "recommendation": "조치 불필요. 필요하면 후속에서 ref 가드로 통일."
+    }
+  ]
+}

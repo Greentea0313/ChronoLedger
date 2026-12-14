@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "run_id": "r150-rarity-bulk-ownership",
+  "iteration": 1,
+  "agent": "Claude Sonnet (Medium)",
+  "role": "dynamic-test",
+  "base_sha": "e00ffb91a2b5453028f5e095d501b2f57b9942a7",
+  "target_sha": "46bf2cdc8eda48b09a31fa3b8f13d287e4395d37",
+  "status": "passed",
+  "created_at": "2026-12-14T14:50:00+00:00",
+  "finished_at": "2026-12-14T15:00:00+00:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript type check",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full run (129 files, 1559 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Static export build (dummy env)",
+      "command": "PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local Supabase DB check (no SQL change in Base..Target)",
+      "command": "git diff --name-only Base Target -- sql",
+      "status": "skipped",
+      "exit_code": null,
+      "log_path": null
+    }
+  ]
+}

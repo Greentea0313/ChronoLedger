@@ -8,7 +8,7 @@
                                 "Step 2 (Reviewer): AC-1~AC-6 대조 정적 리뷰(upsert 4키·재계산·오프라인 가드) 및 review.json·test.json 스키마 검증 통과, main 병합·문서 마감"
                             ],
     "base_sha":  "e00ffb91a2b5453028f5e095d501b2f57b9942a7",
-    "target_sha":  null,
+    "target_sha":  "46bf2cdc8eda48b09a31fa3b8f13d287e4395d37",
     "branch":  "collab/r150-rarity-bulk-ownership",
     "worktree_path":  ".worktrees/r150-rarity-bulk-ownership",
     "max_iterations":  3,
