@@ -322,3 +322,36 @@ export function validateClassificationTemplate(
   }
   return null
 }
+
+export type RarityBulkTargets = {
+  toOwn: string[]
+  toUnown: string[]
+  favoriteCount: number
+}
+
+/**
+ * Computes bulk-ownership target character IDs and affected favorite count for one rarity (R150).
+ */
+export function getRarityBulkTargets(
+  characters: readonly GameCharacter[],
+  states: Record<string, UserCharacterState>,
+  rarity: string,
+): RarityBulkTargets {
+  if (!rarity) return { toOwn: [], toUnown: [], favoriteCount: 0 }
+  const toOwn: string[] = []
+  const toUnown: string[] = []
+  let favoriteCount = 0
+
+  for (const character of characters) {
+    if (character.rarity !== rarity) continue
+    const state = states[character.id]
+    if (state?.is_owned) {
+      toUnown.push(character.id)
+      if (state.is_favorite) favoriteCount += 1
+    } else {
+      toOwn.push(character.id)
+    }
+  }
+
+  return { toOwn, toUnown, favoriteCount }
+}
