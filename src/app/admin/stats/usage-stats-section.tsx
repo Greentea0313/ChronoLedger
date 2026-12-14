@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { AlertCircle, MousePointerClick } from "lucide-react"
+import { AlertCircle, ChevronLeft, ChevronRight, MousePointerClick } from "lucide-react"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import { CLIENT_PLATFORM_LABELS, formatSharePercent } from "@/lib/admin-user-stats"
@@ -19,6 +19,8 @@ import {
   type UsagePeriodDays,
 } from "@/lib/admin-usage-stats"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+const BUTTON_PAGE_SIZE = 5
 
 function LowSampleBadge({ uniqueUsers }: { uniqueUsers: number }) {
   if (!isLowSample(uniqueUsers)) return null
@@ -43,6 +45,7 @@ export function UsageStatsSection() {
   const [isLoading, setIsLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [isMissingRpc, setIsMissingRpc] = useState(false)
+  const [buttonPage, setButtonPage] = useState(1)
   const requestIdRef = useRef(0)
 
   const load = useCallback(async (periodDays: UsagePeriodDays) => {
@@ -73,6 +76,7 @@ export function UsageStatsSection() {
         return
       }
       setStats(parsed)
+      setButtonPage(1)
     } catch (cause: unknown) {
       if (requestId !== requestIdRef.current) return
       setMessage(`사용 현황을 불러오는 중 오류가 발생함: ${cause instanceof Error ? cause.message : String(cause)}`)
@@ -87,6 +91,11 @@ export function UsageStatsSection() {
 
   const maxDwell = stats ? Math.max(...stats.screens.map((s) => s.total_dwell_ms), 0) : 0
   const tabGroups = stats ? groupTabsByScreen(stats.tabs) : []
+  const buttonTotalPages = stats ? Math.max(1, Math.ceil(stats.buttons.length / BUTTON_PAGE_SIZE)) : 1
+  const currentButtonPage = Math.min(buttonPage, buttonTotalPages)
+  const pagedButtons = stats
+    ? stats.buttons.slice((currentButtonPage - 1) * BUTTON_PAGE_SIZE, currentButtonPage * BUTTON_PAGE_SIZE)
+    : []
   const totalPlatformViews = stats ? stats.by_platform.reduce((sum, p) => sum + p.views, 0) : 0
 
   return (
@@ -238,7 +247,7 @@ export function UsageStatsSection() {
                         </tr>
                       </thead>
                       <tbody>
-                        {stats.buttons.map((button) => (
+                        {pagedButtons.map((button) => (
                           <tr key={button.key} data-testid={`usage-button-${button.key}`} className="border-b border-line/60">
                             <td className="py-2 pr-2 text-content">
                               {button.label}
@@ -250,6 +259,31 @@ export function UsageStatsSection() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                )}
+                {buttonTotalPages > 1 && (
+                  <div className="flex items-center justify-center gap-2" data-testid="usage-button-pagination">
+                    <button
+                      type="button"
+                      aria-label="이전 페이지"
+                      disabled={currentButtonPage === 1}
+                      onClick={() => setButtonPage(currentButtonPage - 1)}
+                      className="rounded-md border border-line bg-surface-2 p-1 text-content-secondary hover:text-content disabled:opacity-40"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span className="text-xs text-content-secondary">
+                      {currentButtonPage} / {buttonTotalPages} 페이지
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="다음 페이지"
+                      disabled={currentButtonPage === buttonTotalPages}
+                      onClick={() => setButtonPage(currentButtonPage + 1)}
+                      className="rounded-md border border-line bg-surface-2 p-1 text-content-secondary hover:text-content disabled:opacity-40"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
                   </div>
                 )}
                 <details className="rounded-lg border border-line bg-surface-2 p-3 text-sm" data-testid="usage-unused-buttons">
