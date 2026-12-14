@@ -15,6 +15,7 @@ import {
   type PushPlatform,
   type PushSupportState,
 } from "@/lib/push-notifications"
+import { isBetaChannel } from "@/lib/app-channel"
 import {
   getTauriCloseToTray,
   getTauriNotificationPermissionState,
@@ -659,185 +660,194 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
             </Button>
           </div>
 
-          {supportState === "tauri_desktop" && (
-            <div
-              data-testid="tauri-desktop-notification-controls"
-              className="space-y-3 rounded-md border border-line bg-surface-2 p-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-content">데스크톱 앱 알림 설정</p>
-                <span
-                  data-testid="tauri-permission-badge"
-                  className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-content-secondary"
-                >
-                  OS 권한: {TAURI_PERMISSION_LABELS[tauriPermission]}
-                </span>
-              </div>
-              <p className="text-xs text-content-secondary">
-                Windows 데스크톱 앱에서는 웹 푸시 대신 앱 실행 중 OS 네이티브 알림을 사용합니다. 창 닫기 시 시스템 트레이에 상주해 백그라운드에서도 알림을 받을 수 있습니다.
-              </p>
-
-              <div className="space-y-2.5 pt-1">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-content">데스크톱 OS 알림</p>
-                    <p className="text-xs text-content-secondary">
-                      앱이 켜져 있거나 시스템 트레이에 숨겨져 있을 때 새 알림을 Windows 토스트로 표시합니다.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    role="switch"
-                    aria-label="데스크톱 OS 알림"
-                    aria-checked={tauriOsNotificationsEnabled}
-                    onClick={handleToggleTauriOsNotifications}
-                    className="shrink-0"
-                  >
-                    {tauriOsNotificationsEnabled ? "켜짐" : "꺼짐"}
-                  </Button>
-                </div>
-
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-content">창 닫기(X) 시 시스템 트레이로 숨기기</p>
-                    <p className="text-xs text-content-secondary">
-                      창을 닫아도 앱을 시스템 트레이에 유지합니다. 트레이 아이콘 우클릭 → &apos;종료&apos;로 완전히 종료할 수 있습니다.
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    role="switch"
-                    aria-label="창 닫기(X) 시 시스템 트레이로 숨기기"
-                    aria-checked={tauriCloseToTray}
-                    onClick={() => void handleToggleTauriCloseToTray()}
-                    className="shrink-0"
-                  >
-                    {tauriCloseToTray ? "켜짐" : "꺼짐"}
-                  </Button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void handleSendTestTauriNotification()}
-                    disabled={isSendingTestNotification}
-                  >
-                    {isSendingTestNotification ? "테스트 알림 전송 중..." : "테스트 알림 보내기"}
-                  </Button>
-                </div>
-
-                {tauriTestMessage && (
-                  <p role="status" className="text-xs text-content-secondary">
-                    {tauriTestMessage}
-                  </p>
-                )}
-                {tauriTestError && (
-                  <p role="alert" className="text-xs text-danger">
-                    {tauriTestError}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-          {supportState === "ios_install_required" && (
-            <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
-              iPhone/iPad에서는 Safari 공유 버튼 → &apos;홈 화면에 추가&apos;로 설치한 웹 앱에서만 푸시 알림을 켤 수 있습니다.
+          {/* R149 (G5): the beta registers no service worker, so device web push is unavailable there. */}
+          {isBetaChannel() ? (
+            <p data-testid="beta-push-disabled" className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
+              베타 버전에서는 이 기기 웹 푸시 등록을 사용하지 않습니다. 알림 종류 설정은 그대로 적용됩니다.
             </p>
-          )}
-          {supportState === "unsupported" && (
-            <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
-              현재 브라우저는 웹 푸시 알림을 지원하지 않습니다. 앱 내 알림함(상단 벨)은 계속 이용할 수 있습니다.
-            </p>
-          )}
-          {supportState === "unconfigured" && (
-            <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
-              웹 푸시 공개키가 아직 설정되지 않았습니다. 환경 변수 적용 후 이 기기에서 푸시 알림을 켤 수 있습니다.
-            </p>
-          )}
-          {supportState === "supported" && permission === "denied" && (
-            <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-danger">
-              브라우저에서 알림 권한이 차단되어 있습니다. 브라우저 사이트 설정에서 알림 권한을 허용한 뒤 다시 시도해 주세요.
-            </p>
-          )}
-
-          {supportState === "supported" && permission !== "denied" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void handleSubscribeDevice()}
-                disabled={isLoading || !isPushTableAvailable || isSubscribing || isCurrentDeviceRegistered}
+          ) : (
+            <>
+            {supportState === "tauri_desktop" && (
+              <div
+                data-testid="tauri-desktop-notification-controls"
+                className="space-y-3 rounded-md border border-line bg-surface-2 p-3"
               >
-                {isSubscribing
-                  ? "푸시 알림 등록 중..."
-                  : isCurrentDeviceRegistered
-                    ? "이 기기에서 푸시 알림 사용 중"
-                    : "이 기기에서 푸시 알림 켜기"}
-              </Button>
-            </div>
-          )}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-content">데스크톱 앱 알림 설정</p>
+                  <span
+                    data-testid="tauri-permission-badge"
+                    className="rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-content-secondary"
+                  >
+                    OS 권한: {TAURI_PERMISSION_LABELS[tauriPermission]}
+                  </span>
+                </div>
+                <p className="text-xs text-content-secondary">
+                  Windows 데스크톱 앱에서는 웹 푸시 대신 앱 실행 중 OS 네이티브 알림을 사용합니다. 창 닫기 시 시스템 트레이에 상주해 백그라운드에서도 알림을 받을 수 있습니다.
+                </p>
 
-          {pushMessage && (
-            <p role="status" className="text-xs text-content-secondary">
-              {pushMessage}
-            </p>
-          )}
-          {pushError && (
-            <p role="alert" className="text-sm text-danger">
-              {pushError}
-            </p>
-          )}
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-content-secondary">등록된 푸시 기기 ({subscriptions.length})</p>
-            {subscriptions.length === 0 ? (
-              <p className="text-xs text-content-secondary">등록된 기기가 없습니다.</p>
-            ) : (
-              <ul className="space-y-2">
-                {subscriptions.map((sub) => {
-                  const isCurrent = Boolean(currentEndpoint && sub.endpoint === currentEndpoint)
-                  return (
-                    <li
-                      key={sub.id}
-                      className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface-2 px-3 py-2"
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-content">데스크톱 OS 알림</p>
+                      <p className="text-xs text-content-secondary">
+                        앱이 켜져 있거나 시스템 트레이에 숨겨져 있을 때 새 알림을 Windows 토스트로 표시합니다.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      role="switch"
+                      aria-label="데스크톱 OS 알림"
+                      aria-checked={tauriOsNotificationsEnabled}
+                      onClick={handleToggleTauriOsNotifications}
+                      className="shrink-0"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-content">
-                          {sub.user_agent_label}
-                          <span className="ml-2 text-xs font-normal text-content-secondary">
-                            {PLATFORM_LABELS[sub.platform] ?? sub.platform}
-                          </span>
-                          {isCurrent && (
-                            <span className="ml-1.5 text-xs font-normal text-primary">(현재 기기)</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-content-secondary">
-                          등록 {formatKstDate(sub.created_at)} · 최근 발송 {formatKstDate(sub.last_success_at)}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={`${sub.user_agent_label} 기기 해제`}
-                        onClick={() => void handleRemoveSubscription(sub)}
-                        disabled={removingSubId !== null || !isPushTableAvailable}
-                        className="shrink-0"
-                      >
-                        {removingSubId === sub.id ? "해제 중..." : "해제"}
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
+                      {tauriOsNotificationsEnabled ? "켜짐" : "꺼짐"}
+                    </Button>
+                  </div>
+
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-content">창 닫기(X) 시 시스템 트레이로 숨기기</p>
+                      <p className="text-xs text-content-secondary">
+                        창을 닫아도 앱을 시스템 트레이에 유지합니다. 트레이 아이콘 우클릭 → &apos;종료&apos;로 완전히 종료할 수 있습니다.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      role="switch"
+                      aria-label="창 닫기(X) 시 시스템 트레이로 숨기기"
+                      aria-checked={tauriCloseToTray}
+                      onClick={() => void handleToggleTauriCloseToTray()}
+                      className="shrink-0"
+                    >
+                      {tauriCloseToTray ? "켜짐" : "꺼짐"}
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleSendTestTauriNotification()}
+                      disabled={isSendingTestNotification}
+                    >
+                      {isSendingTestNotification ? "테스트 알림 전송 중..." : "테스트 알림 보내기"}
+                    </Button>
+                  </div>
+
+                  {tauriTestMessage && (
+                    <p role="status" className="text-xs text-content-secondary">
+                      {tauriTestMessage}
+                    </p>
+                  )}
+                  {tauriTestError && (
+                    <p role="alert" className="text-xs text-danger">
+                      {tauriTestError}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
+            {supportState === "ios_install_required" && (
+              <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
+                iPhone/iPad에서는 Safari 공유 버튼 → &apos;홈 화면에 추가&apos;로 설치한 웹 앱에서만 푸시 알림을 켤 수 있습니다.
+              </p>
+            )}
+            {supportState === "unsupported" && (
+              <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
+                현재 브라우저는 웹 푸시 알림을 지원하지 않습니다. 앱 내 알림함(상단 벨)은 계속 이용할 수 있습니다.
+              </p>
+            )}
+            {supportState === "unconfigured" && (
+              <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-content-secondary">
+                웹 푸시 공개키가 아직 설정되지 않았습니다. 환경 변수 적용 후 이 기기에서 푸시 알림을 켤 수 있습니다.
+              </p>
+            )}
+            {supportState === "supported" && permission === "denied" && (
+              <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-danger">
+                브라우저에서 알림 권한이 차단되어 있습니다. 브라우저 사이트 설정에서 알림 권한을 허용한 뒤 다시 시도해 주세요.
+              </p>
+            )}
+
+            {supportState === "supported" && permission !== "denied" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleSubscribeDevice()}
+                  disabled={isLoading || !isPushTableAvailable || isSubscribing || isCurrentDeviceRegistered}
+                >
+                  {isSubscribing
+                    ? "푸시 알림 등록 중..."
+                    : isCurrentDeviceRegistered
+                      ? "이 기기에서 푸시 알림 사용 중"
+                      : "이 기기에서 푸시 알림 켜기"}
+                </Button>
+              </div>
+            )}
+
+            {pushMessage && (
+              <p role="status" className="text-xs text-content-secondary">
+                {pushMessage}
+              </p>
+            )}
+            {pushError && (
+              <p role="alert" className="text-sm text-danger">
+                {pushError}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-content-secondary">등록된 푸시 기기 ({subscriptions.length})</p>
+              {subscriptions.length === 0 ? (
+                <p className="text-xs text-content-secondary">등록된 기기가 없습니다.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {subscriptions.map((sub) => {
+                    const isCurrent = Boolean(currentEndpoint && sub.endpoint === currentEndpoint)
+                    return (
+                      <li
+                        key={sub.id}
+                        className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface-2 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-content">
+                            {sub.user_agent_label}
+                            <span className="ml-2 text-xs font-normal text-content-secondary">
+                              {PLATFORM_LABELS[sub.platform] ?? sub.platform}
+                            </span>
+                            {isCurrent && (
+                              <span className="ml-1.5 text-xs font-normal text-primary">(현재 기기)</span>
+                            )}
+                          </p>
+                          <p className="text-xs text-content-secondary">
+                            등록 {formatKstDate(sub.created_at)} · 최근 발송 {formatKstDate(sub.last_success_at)}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={`${sub.user_agent_label} 기기 해제`}
+                          onClick={() => void handleRemoveSubscription(sub)}
+                          disabled={removingSubId !== null || !isPushTableAvailable}
+                          className="shrink-0"
+                        >
+                          {removingSubId === sub.id ? "해제 중..." : "해제"}
+                        </Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+            </>
+          )}
         </div>
       </CardContent>
     </Card>

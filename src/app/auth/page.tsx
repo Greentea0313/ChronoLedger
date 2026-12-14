@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { BrandLogo } from "@/components/layout/brand-logo"
 import { OAUTH_CALLBACK_ERROR_EVENT, startGoogleOAuth } from "@/lib/auth-adapter"
 import { useAuth } from "@/lib/auth-context"
+import { BETA_DENIED_MESSAGE, BETA_DENIED_QUERY, isBetaChannel } from "@/lib/app-channel"
 import { supabase } from "@/lib/supabase/client"
 
 export default function AuthPage() {
@@ -21,6 +22,7 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState("")
   const [messageIsError, setMessageIsError] = useState(false)
+  const isBeta = isBetaChannel()
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -33,6 +35,10 @@ export default function AuthPage() {
     if (params.get("accountDeleted") === "1") {
       setMessage("계정 삭제가 완료되었습니다.")
       setMessageIsError(false)
+    }
+    if (params.get(BETA_DENIED_QUERY) === "1") {
+      setMessage(BETA_DENIED_MESSAGE)
+      setMessageIsError(true)
     }
     const oauthError = params.get("oauthError")?.trim()
     if (oauthError) {
@@ -152,25 +158,30 @@ export default function AuthPage() {
                 이메일 로그인
               </Button>
 
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full text-content-secondary"
-                onClick={() => router.push("/dashboard")}
-                disabled={loading}
-              >
-                게스트로 일정 둘러보기
-              </Button>
-              <Button
-                type="button"
-                onClick={() => router.push("/auth/signup")}
-                variant="outline"
-                size="lg"
-                className="w-full"
-                disabled={loading}
-              >
-                회원가입
-              </Button>
+              {/* R149 (G3): the admin-only beta offers neither guest entry nor sign-up. */}
+              {!isBeta && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full text-content-secondary"
+                    onClick={() => router.push("/dashboard")}
+                    disabled={loading}
+                  >
+                    게스트로 일정 둘러보기
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => router.push("/auth/signup")}
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
+                    disabled={loading}
+                  >
+                    회원가입
+                  </Button>
+                </>
+              )}
             </div>
           </form>
 

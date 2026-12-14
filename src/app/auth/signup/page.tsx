@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
+import { isBetaChannel } from "@/lib/app-channel"
 import { supabase } from "@/lib/supabase/client"
 
 const NICKNAME_MAX_LENGTH = 20
@@ -22,11 +23,18 @@ export default function SignUpPage() {
   const [message, setMessage] = useState("")
   const [messageIsError, setMessageIsError] = useState(false)
 
+  const isBeta = isBetaChannel()
+
   useEffect(() => {
+    // R149 (G3): accounts are created only on alpha; the beta sends sign-up visits back to /auth.
+    if (isBeta) {
+      router.replace("/auth")
+      return
+    }
     if (!isLoading && user) {
       router.replace("/dashboard")
     }
-  }, [user, isLoading, router])
+  }, [isBeta, user, isLoading, router])
 
   const handleSignUp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -69,6 +77,8 @@ export default function SignUpPage() {
       setLoading(false)
     }
   }
+
+  if (isBeta) return null
 
   return (
     <div data-theme="dark" className="flex min-h-screen items-center justify-center bg-app p-4 text-content md:p-6">

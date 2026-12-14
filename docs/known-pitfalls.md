@@ -252,3 +252,9 @@
    - 증상: 사용자 PC에서 `npx supabase@2.120.0 start`가 DB 포트 `54322` 바인딩에 실패함(2026-12-10).
    - 원인: Windows(Hyper-V·WSL2)가 동적으로 예약한 TCP 포트 범위(당시 `54283~54382`)가 Supabase 로컬 기본 포트 `543xx`와 겹침. 예약 범위는 `netsh interface ipv4 show excludedportrange protocol=tcp`로 확인함.
    - 방어책: 저장소 밖 작업 폴더의 `config.toml`에서 `api`·`db`·`shadow_db` 등 포트를 예약 범위 밖(예: `563xx`)으로 옮기고, `psql -p`도 같은 포트로 바꿈. 운영 프로젝트·저장소 루트 `supabase/` 설정은 건드리지 않음.
+
+64. **`role`이 `null`인 순간을 「관리자 아님」으로 판정 (R149)**
+   - 증상: 로그인·새로고침 직후 `role` 기반 가드가 관리자까지 내보냄(베타 강제 로그아웃, `/admin` → `/dashboard` 튕김).
+   - 원인: `AuthProvider`는 `users` 행 조회(`fetchProfile`)를 기다리지 않고 `isLoading`을 끝냄. 그 사이 `user`는 있고 `role`은 `null`임.
+   - 방어책: `role`로 판정하는 가드는 `isProfileLoading`이 `false`가 된 뒤에만 판정함. 조회 오류 시 이전 `role`을 유지하므로 토큰 갱신 중 일시 오류로 관리자가 강등되지 않음.
+

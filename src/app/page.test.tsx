@@ -27,6 +27,13 @@ describe("RootPage (R133)", () => {
     expect(screen.getByRole("link", { name: "개인정보 안내" })).toHaveAttribute("href", "/privacy")
   })
 
+  it("베타 채널에서는 게스트로 둘러보기 링크를 숨긴다 (R149 G3)", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    render(<RootPage />)
+    expect(screen.queryByRole("link", { name: "게스트로 둘러보기" })).toBeNull()
+    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/auth")
+  })
+
   it("NEXT_PUBLIC_SITE_URL이 있으면 canonical 루트 URL을 포함한다", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://gacha-note.pages.dev")
     const meta = await generateMetadata()
