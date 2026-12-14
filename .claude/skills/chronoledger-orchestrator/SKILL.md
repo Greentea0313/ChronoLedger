@@ -38,7 +38,7 @@ A `main` run has no `run.json`. `artifacts/schemas/run.schema.json` only accepts
 
 1. Write only the Run block in `docs/handoff.md`: no `run.json`, worktree or script. Mark it `클라우드 등록`, record Base as the `main` SHA the registration PR branches from, and add the header line `로컬 도구는 collaboration.md §5.1 적용(워크트리·run.json 없음, 브랜치 push와 PR·코멘트 인계, docs/handoff.md 미수정)`.
 2. Open it as a separate docs-only PR. No Step work starts until it merges.
-3. Step PRs never edit the queue table. Status changes go through short-lived queue-update PRs merged right after the user confirms; a Step PR merges only when every earlier Step is `✅ DONE` (except Steps its note names as parallel), otherwise hold it and ask the user.
+3. Step PRs never edit the queue table. Status changes go through short-lived queue-update PRs merged right after the user confirms (if one is already open, its opener adds the commit, or merge it first and open a new one); when a pre-merge Reviewer Step follows a Maker, the Maker records branch, PR and Target SHA in a queue-update PR right after opening its PR; a Step PR merges only when every earlier Step is `✅ DONE` (except Steps its note names as parallel), otherwise hold it and ask the user.
 
 ## Reviewer selection and Gemini PoC
 
@@ -58,6 +58,6 @@ Continue without asking when the request is clear, the repository is clean, all 
 - Each row lists `Primary Model (Level) (Fallback: 1st / 2nd)` with the default reasoning level from `.agents/rules/collaboration.md` §1 (an exception needs a short reason), allowed files and acceptance criteria. Mark `🐳 Docker Desktop 필요` on rows that need local Supabase.
 - **Short acceptance criteria**: when a design or research document exists, keep column/type/constraint details there and give each Step in `docs/handoff.md` a section pointer (`docs/<file>.md §N`) plus at most 8 lines of key checks. Keep `run.json` `acceptance_criteria` to one line per Step. Step completion records stay within about 8 lines; details belong in the commit and the review artifacts.
 - **Single active pointer**: only the current executable step is `▶ READY`; dependent steps are `⏳ WAITING`. Reservations and agenda items go to the reservation summary table and are never auto-started.
-- **Multi-model scope**: register only when §3.2's definition holds or the task is a multi-step task started from a local tool. If a Run's remaining Steps are all user Steps, move it to one row of the reservation table with its user instructions and archive its records (`.agents/rules/collaboration.md` §5.2).
-- After registering, summarize the queue, tell the user which model to switch to and to enter `"인수인계 문서를 확인해"`, and end the turn.
+- **Multi-model scope**: register only when §3.2's definition holds or the task is a multi-step task started from a local tool. If a Run's remaining Steps are all user Steps, move it to one row of the reservation table with its user instructions, Run ID and branch or worktree names, and archive its records (`.agents/rules/collaboration.md` §5.2).
+- After registering, summarize the queue (for a cloud registration, the registration PR must merge before the local model is called), tell the user which model to switch to and to enter `"인수인계 문서를 확인해"`, and end the turn.
 - **Run closeout**: when only user Steps remain, move the Run out of the active area as above. After merge, move the previous finished Run record to `docs/archive/handoff-archive.md` and keep only the new one as "직전 완료 Run" (`chronoledger-docs-closeout` §2).
