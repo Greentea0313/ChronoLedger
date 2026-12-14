@@ -1197,4 +1197,4 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 
 - 사용자 결정: 「main=베타 채널」. Cloudflare Pages Production(`release`)=알파, Preview(`main`)=관리자 전용 베타, 빌드 변수 `NEXT_PUBLIC_APP_CHANNEL`로 구분함.
 - 접근 통제는 Cloudflare Access + 앱 내 관리자 가드, 보안 경계는 기존 RLS·RPC. 단일 Supabase 유지, 베타용 마이그레이션은 추가형만 운영 선적용. 데스크톱은 알파 단일 채널.
-- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md). 구현은 Carbon 교차 검증 후 진행함.
+- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md). Carbon 교차 검증(조건부 승인) 반영: 베타 서비스 워커 미등록, Google 로그인은 `main` Preview만, 프로필 로딩 완료 후 가드, 게스트·가입 경로 차단.
