@@ -202,7 +202,7 @@ export default function SettingsPage() {
           </Card>
 
           {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행). R149 D9 베타 기능 게이트 안에서만 표시. */}
-          <BetaFeatureGate>
+          <BetaFeatureGate feature="guided-tour">
           {isTourAvailable && (
           <Card className="border-line text-content" data-tour="settings-tour">
             <CardHeader>

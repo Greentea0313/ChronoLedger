@@ -6,6 +6,8 @@ const { useAuth, navigation } = vi.hoisted(() => ({
   navigation: { pathname: "/dashboard", push: vi.fn() },
 }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
+// R149 D10: these cases cover the beta gate, so pin the feature to beta whatever the registry says.
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
   useRouter: () => ({ push: navigation.push, replace: vi.fn() }),

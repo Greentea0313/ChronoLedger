@@ -1,5 +1,7 @@
 param(
   [string]$Version = "",
+  # R149 D10: comma-separated beta feature IDs to graduate without prompting, or "none".
+  [string]$Graduate = "",
   [switch]$DryRun
 )
 
@@ -72,6 +74,121 @@ try {
     $updated = $regex.Replace($content, $Replacement)
     if (-not $DryRun) {
       [System.IO.File]::WriteAllText($fullPath, $updated, [System.Text.UTF8Encoding]::new($false))
+    }
+  }
+
+  # R149 D10: graduate ready beta features to alpha before the version bump.
+  # Messages stay in English: Windows PowerShell 5.1 misreads Korean in a UTF-8 script without BOM.
+  $registryPath = "src/lib/beta-features.json"
+  $registryFullPath = Join-Path $repoRoot $registryPath
+  if (Test-Path $registryFullPath) {
+    $registry = [System.IO.File]::ReadAllText($registryFullPath, [System.Text.UTF8Encoding]::new($false)) | ConvertFrom-Json
+
+    $lastTag = ((& git tag -l --merged HEAD --sort=-v:refname "desktop-v*") | Select-Object -First 1)
+    if ($LASTEXITCODE -ne 0) { throw "Failed to list desktop release tags." }
+    $previous = $null
+    if ($lastTag) {
+      $inTag = ((& git ls-tree --name-only $lastTag -- $registryPath) | Out-String).Trim()
+      if ($LASTEXITCODE -ne 0) { throw "Failed to read $registryPath at $lastTag." }
+      if ($inTag) {
+        $previous = ((& git show "${lastTag}:$registryPath") | Out-String) | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw "Failed to read $registryPath at $lastTag." }
+      }
+    }
+
+    $candidates = @()
+    $notReady = @()
+    foreach ($prop in $registry.PSObject.Properties) {
+      $entry = $prop.Value
+      if ($entry.status -ne "beta") { continue }
+      if ($entry.ready -ne $true) { $notReady += $prop.Name; continue }
+      # Already beta and ready at the last release means it was held back then: list it, unselected.
+      $held = $false
+      if ($previous -and ($previous.PSObject.Properties.Name -contains $prop.Name)) {
+        $before = $previous.($prop.Name)
+        $held = ($before.status -eq "beta" -and $before.ready -eq $true)
+      }
+      $candidates += [pscustomobject]@{ Id = $prop.Name; Selected = (-not $held); Held = $held; Sql = $entry.sql }
+    }
+
+    if ($notReady.Count -gt 0) {
+      Write-Host "Beta features not ready (ready: false), staying beta: $($notReady -join ', ')"
+    }
+
+    if ($candidates.Count -gt 0) {
+      if ($Graduate) {
+        $requested = @($Graduate.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "none" })
+        foreach ($id in $requested) {
+          if (-not ($candidates.Id -contains $id)) { throw "'$id' is not a ready beta feature in $registryPath." }
+        }
+        foreach ($candidate in $candidates) { $candidate.Selected = ($requested -contains $candidate.Id) }
+      } else {
+        $since = if ($lastTag) { "since $lastTag" } else { "(no previous desktop tag)" }
+        Write-Host "Beta features ready to graduate to alpha $since`:" -ForegroundColor Cyan
+        while ($true) {
+          for ($i = 0; $i -lt $candidates.Count; $i++) {
+            $mark = if ($candidates[$i].Selected) { "[x]" } else { "[ ]" }
+            $hint = if ($candidates[$i].Held) { "  (held back at the last release)" } else { "" }
+            Write-Host ("  {0}. {1} {2}{3}" -f ($i + 1), $mark, $candidates[$i].Id, $hint)
+          }
+          $answer = (Read-Host "Numbers to toggle (comma-separated), or Enter to continue").Trim()
+          if (-not $answer) { break }
+          foreach ($token in $answer.Split(",")) {
+            $number = 0
+            if ([int]::TryParse($token.Trim(), [ref]$number) -and $number -ge 1 -and $number -le $candidates.Count) {
+              $candidates[$number - 1].Selected = -not $candidates[$number - 1].Selected
+            } else {
+              Write-Host "Ignored '$($token.Trim())'." -ForegroundColor Yellow
+            }
+          }
+        }
+      }
+
+      $selected = @($candidates | Where-Object { $_.Selected })
+      if ($selected.Count -gt 0) {
+        $graduateIds = @($selected | ForEach-Object { $_.Id })
+        foreach ($feature in $selected) {
+          if ($feature.Sql) {
+            Write-Host "WARNING: '$($feature.Id)' depends on SQL '$($feature.Sql)'. Make sure it is applied to the production DB." -ForegroundColor Yellow
+          }
+        }
+        if (-not $Graduate) {
+          $confirm = Read-Host "Graduate to alpha (shown to all users): $($graduateIds -join ', '). Continue? (y/N)"
+          if ($confirm.Trim().ToLowerInvariant() -ne "y") {
+            throw "Release aborted: graduation was not confirmed. Nothing was changed."
+          }
+        }
+
+        $registryText = [System.IO.File]::ReadAllText($registryFullPath, [System.Text.UTF8Encoding]::new($false))
+        foreach ($id in $graduateIds) {
+          $statusRegex = [regex]::new('("' + [regex]::Escape($id) + '"\s*:\s*\{[^{}]*?"status"\s*:\s*")beta(")')
+          if ($statusRegex.Matches($registryText).Count -ne 1) {
+            throw "Expected one status field for '$id' in $registryPath."
+          }
+          $registryText = $statusRegex.Replace($registryText, '${1}alpha${2}')
+        }
+
+        if ($DryRun) {
+          Write-Host "[DryRun] Would set status to alpha for: $($graduateIds -join ', '); would run tsc, lint and Vitest, then commit."
+        } else {
+          [System.IO.File]::WriteAllText($registryFullPath, $registryText, [System.Text.UTF8Encoding]::new($false))
+          try {
+            foreach ($check in @(@("npx", "tsc", "--noEmit"), @("npm", "run", "lint"), @("npx", "vitest", "run"))) {
+              Write-Host "Running $($check -join ' ')..."
+              & $check[0] $check[1..($check.Count - 1)]
+              if ($LASTEXITCODE -ne 0) { throw "'$($check -join ' ')' failed after graduating $($graduateIds -join ', ')." }
+            }
+          } catch {
+            & git checkout -- $registryPath
+            Write-Host "Restored $registryPath. Nothing was committed or pushed." -ForegroundColor Red
+            throw
+          }
+          & git add -- $registryPath
+          if ($LASTEXITCODE -ne 0) { throw "git add $registryPath failed." }
+          & git commit -m "chore(release): graduate beta features to alpha ($($graduateIds -join ', '))"
+          if ($LASTEXITCODE -ne 0) { throw "git commit for graduation failed." }
+        }
+      }
     }
   }
 
