@@ -8,6 +8,7 @@ import { DesktopCalendar, type DesktopCalendarDay } from "@/components/calendar/
 import { CalendarGameFilter, type GameFilterOption } from "@/components/calendar/calendar-game-filter"
 import { CalendarBgCustomizer } from "@/components/calendar/calendar-bg-customizer"
 import { QuickStartGuide } from "@/components/calendar/quick-start-guide"
+import { useGuidedTour } from "@/components/tour/guided-tour-provider"
 import {
   clearCalendarBgRecord,
   DEFAULT_CALENDAR_BG_SETTINGS,
@@ -224,6 +225,9 @@ export default function DashboardPage() {
   const handleDismissQuickStart = useCallback(() => {
     setQuickStartOpenWithStorage(false)
   }, [setQuickStartOpenWithStorage])
+
+  // R148: 화면 이동형 투어(상태는 dashboard 레이아웃 Provider가 보관). isTourAvailable은 R149 BetaFeatureGate 안 투어 호스트가 마운트될 때만 true.
+  const { isTourAvailable, isTourOpen, tourCompleted, startTour } = useGuidedTour()
 
   useEffect(() => {
     if (!user?.id) return
@@ -681,6 +685,25 @@ export default function DashboardPage() {
   const isOnboardingModalOpen = Boolean(
     user && hasLoadedInitial && !error && userGames.length === 0 && onboardingDismissed === false,
   )
+  // R148: 로그인 사용자 첫 방문 시 다른 모달·시트가 모두 닫힌 뒤 투어를 자동 시작함.
+  const canAutoStartTour =
+    isTourAvailable &&
+    Boolean(user) &&
+    hasLoadedInitial &&
+    !error &&
+    tourCompleted === false &&
+    !isOnboardingModalOpen &&
+    overdueExpenses.length === 0 &&
+    payingExpense === null &&
+    detailExpenseId === null &&
+    !isExpenseModalOpen &&
+    !isMobileDrawerOpen &&
+    !isWeeklyPlannedOpen &&
+    !isTourOpen
+  useEffect(() => {
+    if (canAutoStartTour) startTour()
+  }, [canAutoStartTour, startTour])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
@@ -697,7 +720,8 @@ export default function DashboardPage() {
         detailExpenseId !== null ||
         overdueExpenses.length > 0 ||
         isMobileDrawerOpen ||
-        isOnboardingModalOpen
+        isOnboardingModalOpen ||
+        isTourOpen
       ) {
         return
       }
@@ -737,6 +761,7 @@ export default function DashboardPage() {
     isMobileDrawerOpen,
     isOnboardingModalOpen,
     isOnline,
+    isTourOpen,
     overdueExpenses.length,
     payingExpense,
     switchViewMode,
@@ -1181,8 +1206,9 @@ export default function DashboardPage() {
         isSignedIn={Boolean(user)}
         onToggle={handleToggleQuickStart}
         onDismiss={handleDismissQuickStart}
+        onStartTour={isTourAvailable ? startTour : undefined}
       />
-      <section aria-label="오늘/이번 주 요약" data-testid="dashboard-summary" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-4">
+      <section aria-label="오늘/이번 주 요약" data-testid="dashboard-summary" data-tour="summary" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-4">
         <button
           data-track="btn:calendar.today"
           type="button"
@@ -1281,7 +1307,7 @@ export default function DashboardPage() {
       {/* grid-cols-1 = minmax(0, 1fr): long single-line titles must not widen the mobile column and the page. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="view-controls">
             <div role="group" aria-label="보기 방식" className="inline-flex rounded-md border border-line bg-surface-2 p-0.5 text-sm">
               {([["calendar", "캘린더형"], ["weekly", "주차별 리스트"]] as const).map(([mode, label]) => (
                 <button
@@ -1314,6 +1340,7 @@ export default function DashboardPage() {
               </button>
             )}
           </div>
+          <div data-tour="calendar">
           {viewMode === "weekly" ? (
             <WeeklyScheduleList
               year={year}
@@ -1387,6 +1414,7 @@ export default function DashboardPage() {
             }
           />
           )}
+          </div>
           <MobileDrawer
             open={isMobileDrawerOpen}
             onOpenChange={setIsMobileDrawerOpen}

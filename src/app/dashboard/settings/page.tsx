@@ -16,6 +16,8 @@ import { DesktopAutostartCard } from "@/components/settings/desktop-autostart-ca
 import { DesktopResolutionCard } from "@/components/settings/desktop-resolution-card"
 import { NotificationSettingsCard } from "@/components/settings/notification-settings-card"
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
+import { useGuidedTour } from "@/components/tour/guided-tour-provider"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 import { AdminBetaPreviewCard } from "@/components/settings/admin-beta-preview-card"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
@@ -27,6 +29,7 @@ type SettingsTab = "personal" | "notifications"
 
 export default function SettingsPage() {
   const { user, role, beginAccountDeletionTracking } = useAuth()
+  const { isTourAvailable, startTour } = useGuidedTour()
   const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
   const [activeTab, setActiveTab] = useState<SettingsTab>("personal")
   const [confirmationEmail, setConfirmationEmail] = useState("")
@@ -164,9 +167,13 @@ export default function SettingsPage() {
           <DesktopResolutionCard />
           <DesktopAutostartCard />
 
-          <FinanceSettingsCard />
+          <div data-tour="settings-finance">
+            <FinanceSettingsCard />
+          </div>
 
-          <StoreWalletWidget />
+          <div data-tour="settings-wallet">
+            <StoreWalletWidget />
+          </div>
 
           {!isAdmin && <UserRequestsCard />}
 
@@ -194,6 +201,24 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+          {/* R148: 화면 이동형 튜토리얼 다시 보기(1단계 홈 화면부터 진행). R149 D9 베타 기능 게이트 안에서만 표시. */}
+          <BetaFeatureGate>
+          {isTourAvailable && (
+          <Card className="border-line text-content" data-tour="settings-tour">
+            <CardHeader>
+              <CardTitle>튜토리얼</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-content-secondary">
+                홈·게임·소비·설정 화면을 차례로 짚는 사용 안내를 다시 봅니다.
+              </p>
+              <Button type="button" variant="outline" onClick={startTour}>
+                튜토리얼 다시 보기
+              </Button>
+            </CardContent>
+          </Card>
+          )}
+          </BetaFeatureGate>
           <AdminBetaPreviewCard />
 
           {user?.id && <DataExportCard userId={user.id} />}

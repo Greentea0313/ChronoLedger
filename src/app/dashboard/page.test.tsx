@@ -12,7 +12,9 @@ const {
   ensureMonthlySubscriptionExpenses,
   downloadUserIcon,
   loadSchedulePreference,
+  guidedTour,
 } = vi.hoisted(() => ({
+  guidedTour: { isTourAvailable: false, isTourOpen: false, tourCompleted: null as boolean | null, startTour: vi.fn() },
   from: vi.fn(),
   useAuth: vi.fn(),
   ensureMonthlySubscriptionExpenses: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock("@/lib/subscription-sync", () => ({ ensureMonthlySubscriptionExpenses })
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from } }))
 vi.mock("@/lib/storage-upload", () => ({ downloadUserIcon }))
 vi.mock("@/lib/schedule-preferences", () => ({ loadSchedulePreference }))
+vi.mock("@/components/tour/guided-tour-provider", () => ({ useGuidedTour: () => guidedTour }))
 
 function createQueryBuilder() {
   const query = {
@@ -700,6 +703,53 @@ describe("DashboardPage", () => {
       await waitFor(() => expect(screen.queryByText("구독할 게임을 선택하세요")).toBeNull())
       expect(window.localStorage.getItem("gachanote:game-order:user-1")).toBe('["game-1"]')
       await waitFor(() => expect(from.mock.calls.filter(([table]) => table === "user_games").length).toBeGreaterThan(loadsBefore))
+    })
+
+    it("R148: (베타) 첫 방문 로그인 사용자는 모달이 모두 닫힌 뒤 투어를 자동 시작한다", async () => {
+      mockUserWithoutGames()
+      guidedTour.isTourAvailable = true
+      guidedTour.tourCompleted = false
+      guidedTour.startTour.mockClear()
+      try {
+        render(<DashboardPage />)
+        expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+        await waitFor(() => expect(guidedTour.startTour).toHaveBeenCalled())
+        expect(screen.getByRole("button", { name: /튜토리얼 시작/ })).toBeTruthy()
+      } finally {
+        guidedTour.isTourAvailable = false
+        guidedTour.tourCompleted = null
+      }
+    })
+
+    it("R148: 알파 채널은 투어를 자동 시작하지 않고 기존 빠른 시작 가이드만 보인다", async () => {
+      mockUserWithoutGames()
+      guidedTour.tourCompleted = false
+      guidedTour.startTour.mockClear()
+      try {
+        render(<DashboardPage />)
+        expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+        expect(screen.getByText("빠른 시작 가이드")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: /튜토리얼 시작/ })).toBeNull()
+        expect(guidedTour.startTour).not.toHaveBeenCalled()
+      } finally {
+        guidedTour.tourCompleted = null
+      }
+    })
+
+    it("R148: 게임 온보딩 모달이 열려 있으면 투어를 자동 시작하지 않는다", async () => {
+      window.localStorage.removeItem("gachanote:game-onboarding-dismissed:user-1")
+      mockUserWithoutGames()
+      guidedTour.isTourAvailable = true
+      guidedTour.tourCompleted = false
+      guidedTour.startTour.mockClear()
+      try {
+        render(<DashboardPage />)
+        expect(await screen.findByText("구독할 게임을 선택하세요")).toBeTruthy()
+        expect(guidedTour.startTour).not.toHaveBeenCalled()
+      } finally {
+        guidedTour.isTourAvailable = false
+        guidedTour.tourCompleted = null
+      }
     })
 
     it("does not open for guests", async () => {

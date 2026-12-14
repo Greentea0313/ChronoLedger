@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { HelpCircle, Keyboard, X } from "lucide-react"
+import { HelpCircle, Keyboard, PlayCircle, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 interface QuickStartGuideProps {
@@ -7,6 +7,8 @@ interface QuickStartGuideProps {
   isSignedIn: boolean
   onToggle: () => void
   onDismiss: () => void
+  /** R148: 단계형 투어 시작. */
+  onStartTour?: () => void
 }
 
 const SHORTCUT_ITEMS = [
@@ -19,7 +21,7 @@ const SHORTCUT_ITEMS = [
 ] as const
 
 /** FR-001 비차단 원칙을 따르는 선택형 접이식 빠른 시작 및 데스크톱 단축키 안내. */
-export function QuickStartGuide({ isOpen, isSignedIn, onToggle, onDismiss }: QuickStartGuideProps) {
+export function QuickStartGuide({ isOpen, isSignedIn, onToggle, onDismiss, onStartTour }: QuickStartGuideProps) {
   return (
     <div className="space-y-2" data-testid="quick-start-guide">
       <div className="flex items-center justify-end">
@@ -28,6 +30,7 @@ export function QuickStartGuide({ isOpen, isSignedIn, onToggle, onDismiss }: Qui
           variant="outline"
           size="sm"
           aria-expanded={isOpen}
+          data-tour="quick-start"
           onClick={onToggle}
           className="h-8 gap-1.5 text-xs text-content-secondary hover:text-content"
         >
@@ -62,6 +65,18 @@ export function QuickStartGuide({ isOpen, isSignedIn, onToggle, onDismiss }: Qui
               닫기
             </Button>
           </div>
+
+          {onStartTour && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={onStartTour}
+              className="mt-3 h-8 gap-1.5 text-xs"
+            >
+              <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              튜토리얼 시작
+            </Button>
+          )}
 
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
             <div className="rounded-md border border-line bg-surface-2 p-2.5">
