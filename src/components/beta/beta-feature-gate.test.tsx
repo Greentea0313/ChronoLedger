@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
+const { graduated } = vi.hoisted(() => ({ graduated: new Set<string>() }))
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: (id: string) => graduated.has(id) }))
 
 import { ADMIN_BETA_PREVIEW_STORAGE_KEY } from "@/lib/use-beta-features"
 import { BetaFeatureGate } from "./beta-feature-gate"
@@ -27,7 +29,7 @@ function Screen({ broken = false }: { broken?: boolean }) {
   return (
     <main>
       <p>alpha-body</p>
-      <BetaFeatureGate>{broken ? <Broken /> : <BetaFeature />}</BetaFeatureGate>
+      <BetaFeatureGate feature="guided-tour">{broken ? <Broken /> : <BetaFeature />}</BetaFeatureGate>
     </main>
   )
 }
@@ -46,6 +48,7 @@ describe("BetaFeatureGate (R149 D9 required cases)", () => {
   beforeEach(() => {
     useAuth.mockReset()
     listener.mockReset()
+    graduated.clear()
     window.localStorage.clear()
     addListener = vi.spyOn(window, "addEventListener")
   })
@@ -101,9 +104,33 @@ describe("BetaFeatureGate (R149 D9 required cases)", () => {
     }
   })
 
+  it("④ graduated (registry status alpha): renders for a production regular user and guest (R149 D10)", () => {
+    graduated.add("guided-tour")
+    for (const overrides of [{ role: "user" }, { user: null, role: null }]) {
+      useAuth.mockReturnValue(auth(overrides))
+      const view = render(<Screen />)
+      expect(screen.getByTestId("beta-feature")).toBeInTheDocument()
+      view.unmount()
+    }
+    expect(betaListenerCount()).toBe(2)
+  })
+
+  it("④ graduated: a throwing child still keeps the alpha body", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      graduated.add("guided-tour")
+      useAuth.mockReturnValue(auth({ role: "user" }))
+      render(<Screen broken />)
+      expect(screen.getByText("alpha-body")).toBeInTheDocument()
+      expect(errorSpy).toHaveBeenCalled()
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+
   it("renders the fallback while beta features are off", () => {
     useAuth.mockReturnValue(auth({ role: "user" }))
-    render(<BetaFeatureGate fallback={<p>redirecting</p>}><BetaFeature /></BetaFeatureGate>)
+    render(<BetaFeatureGate feature="guided-tour" fallback={<p>redirecting</p>}><BetaFeature /></BetaFeatureGate>)
     expect(screen.getByText("redirecting")).toBeInTheDocument()
   })
 })

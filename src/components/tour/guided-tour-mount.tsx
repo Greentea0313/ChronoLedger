@@ -12,7 +12,7 @@ const GuidedTourHost = dynamic(
 /** R148 투어 진입점. 베타 기능 게이트 안에서만 투어 호스트를 마운트함. */
 export function GuidedTourMount({ userId }: { userId: string | null }) {
   return (
-    <BetaFeatureGate>
+    <BetaFeatureGate feature="guided-tour">
       <GuidedTourHost userId={userId} />
     </BetaFeatureGate>
   )

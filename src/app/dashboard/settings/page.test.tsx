@@ -41,6 +41,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
+// R149 D10: these cases cover the beta gate, so pin the feature to beta whatever the registry says.
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 vi.mock("@/lib/account-deletion", () => ({ requestAccountDeletion }))
 vi.mock("@/lib/schedule-preferences", () => ({ loadSchedulePreference, saveSchedulePreference }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))

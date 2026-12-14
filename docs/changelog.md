@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 2026-12-14 (배포 시 베타 기능 일괄 졸업, R149 D10)
+
+- **레지스트리**: 베타 기능을 `src/lib/beta-features.json`(`status`·`ready`·`sql`·`note`)에 등록하고 `<BetaFeatureGate feature="<ID>">`로 지정함. `status: alpha`면 모든 유저에게 렌더됨. R148 투어는 `guided-tour`(`ready: false`)로 등록함.
+- **release.bat**: 마지막 `desktop-v*` 태그 이후 준비된 베타 기능을 목록으로 보여주고 번호로 제외·확인받은 뒤 `alpha`로 바꿔 tsc·lint·Vitest 통과 시 커밋하고 기존 배포를 이어 감. 후보가 없으면 기존과 같음. `-Graduate`·`-DryRun` 지원.
+
 ## 2026-12-11 (기타 일정 표시색 변경, R147 후속)
 
 - **기타(`OTHER`) 일정 색**: 복각·비공식 표시와 겹치던 warning(황색)에서 전용 토큰 `--schedule-other`로 바꿈([PR 23](https://github.com/Greentea0313/ChronoLedger/pull/23) 청록 → [PR 24](https://github.com/Greentea0313/ChronoLedger/pull/24) 다홍으로 값 교체). 최종 값은 다크 `#FF7A50`, 라이트 `#C2411F`(`globals.css`·`tailwind.config.ts`). 일정 배너·종류 배지(사이드바·주간 목록·요청 화면)·모바일 도트에 공통 적용됨.
