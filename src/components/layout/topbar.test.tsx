@@ -96,3 +96,20 @@ describe("Topbar brand logo (R126-REV-001)", () => {
     expect(within(home).getAllByRole("img", { name: "가챠노트" })).toHaveLength(1)
   })
 })
+
+describe("Topbar beta badge (R149 G4)", () => {
+  it("shows BETA only on the beta channel", () => {
+    authState.user = null
+    const view = render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
+    expect(screen.queryByTestId("beta-channel-badge")).toBeNull()
+    view.unmount()
+
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    try {
+      render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
+      expect(screen.getByTestId("beta-channel-badge").textContent).toBe("BETA")
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})

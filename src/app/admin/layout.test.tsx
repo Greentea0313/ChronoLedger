@@ -1,8 +1,9 @@
 import "@testing-library/jest-dom/vitest"
 import { render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { replaceMock, usePathnameMock, useAuthMock } = vi.hoisted(() => ({
+const { replaceMock, usePathnameMock, useAuthMock, signOutMock } = vi.hoisted(() => ({
+  signOutMock: vi.fn(),
   replaceMock: vi.fn(),
   usePathnameMock: vi.fn(),
   useAuthMock: vi.fn(),
@@ -22,8 +23,10 @@ vi.mock("@/lib/push-notifications", () => ({
 }))
 
 vi.mock("@/lib/supabase/client", () => ({
-  supabase: { auth: { signOut: vi.fn().mockResolvedValue({ error: null }) } },
+  supabase: { auth: { signOut: (...args: unknown[]) => signOutMock(...args) } },
 }))
+
+vi.mock("@/lib/usage-tracker", () => ({ stopUsageTracking: vi.fn() }))
 
 vi.mock("@/components/layout/topbar", () => ({
   Topbar: () => <div data-testid="topbar" />,
@@ -40,6 +43,42 @@ describe("AdminLayout (134-8)", () => {
     replaceMock.mockReset()
     usePathnameMock.mockReset()
     useAuthMock.mockReset()
+    signOutMock.mockReset().mockResolvedValue({ error: null })
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("does not bounce an admin while the profile read is still running (R149 G2)", () => {
+    usePathnameMock.mockReturnValue("/admin")
+    useAuthMock.mockReturnValue({
+      user: { id: "admin-1" },
+      role: null,
+      isLoading: false,
+      isProfileLoading: true,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+    render(<AdminLayout><div>admin-child</div></AdminLayout>)
+    expect(replaceMock).not.toHaveBeenCalled()
+    expect(screen.queryByText("admin-child")).toBeNull()
+  })
+
+  it("signs a beta non-admin out directly instead of passing through /dashboard (R149 G2)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    usePathnameMock.mockReturnValue("/admin")
+    useAuthMock.mockReturnValue({
+      user: { id: "user-1" },
+      role: "user",
+      isLoading: false,
+      isProfileLoading: false,
+      isAccountDeletionStatusLoading: false,
+      accountDeletionStatus: null,
+    })
+    render(<AdminLayout><div>admin-child</div></AdminLayout>)
+    await vi.waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth?betaDenied=1"))
+    expect(replaceMock).not.toHaveBeenCalledWith("/dashboard")
+    expect(signOutMock).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText("admin-child")).toBeNull()
   })
 
   it("관리자 접속 시 유저 통계(/admin/stats) 탭을 렌더링하고 현재 경로면 활성 스타일을 적용한다", () => {

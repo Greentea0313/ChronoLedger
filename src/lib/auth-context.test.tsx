@@ -160,4 +160,52 @@ describe("AuthProvider", () => {
       errorSpy.mockRestore()
     }
   })
+
+  it("reports isProfileLoading until the profile read finishes and keeps the role on a failed re-read (R149)", async () => {
+    let resolveProfile: (value: unknown) => void = () => {}
+    maybeSingle.mockImplementationOnce(() => new Promise((resolve) => { resolveProfile = resolve }))
+    getSession.mockResolvedValue({
+      data: { session: { access_token: "token", user: { id: "admin-1" } } },
+      error: null,
+    })
+    function ProfileState() {
+      const { role, isProfileLoading } = useAuth()
+      return (
+        <div>
+          <span data-testid="role">{role ?? "none"}</span>
+          <span data-testid="profile-loading">{String(isProfileLoading)}</span>
+        </div>
+      )
+    }
+    render(<AuthProvider><ProfileState /></AuthProvider>)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("true")
+    expect(screen.getByTestId("role").textContent).toBe("none")
+
+    await act(async () => { resolveProfile({ data: { role: "admin", nickname: "관리자" }, error: null }) })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("false")
+    expect(screen.getByTestId("role").textContent).toBe("admin")
+
+    maybeSingle.mockResolvedValueOnce({ data: null, error: { message: "network" } })
+    await act(async () => {
+      authChange?.("TOKEN_REFRESHED", { access_token: "token-2", user: { id: "admin-1" } })
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId("profile-loading").textContent).toBe("false")
+    expect(screen.getByTestId("role").textContent).toBe("admin")
+  })
+
+  it("finishes isProfileLoading even when the users row is missing (R149)", async () => {
+    getSession.mockResolvedValue({
+      data: { session: { access_token: "token", user: { id: "user-9" } } },
+      error: null,
+    })
+    function ProfileState() {
+      const { role, isProfileLoading } = useAuth()
+      return <span data-testid="profile">{`${String(isProfileLoading)}:${role ?? "none"}`}</span>
+    }
+    render(<AuthProvider><ProfileState /></AuthProvider>)
+    await act(async () => { await Promise.resolve(); await Promise.resolve() })
+    expect(screen.getByTestId("profile").textContent).toBe("false:none")
+  })
 })

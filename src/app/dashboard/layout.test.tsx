@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const {
   replaceMock, useAuthMock, syncUserClientPlatformMock, syncGuestClientPlatformMock, syncTauriCloseToTrayMock,
@@ -210,5 +210,71 @@ describe("DashboardLayout client platform sync (135-7)", () => {
       await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth"))
       expect(order).toEqual(["flush", "signOut"])
     })
+  })
+})
+
+describe("DashboardLayout beta channel guard (R149 G1)", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    replaceMock.mockReset()
+    useAuthMock.mockReset()
+    syncUserClientPlatformMock.mockReset().mockResolvedValue(true)
+    syncGuestClientPlatformMock.mockReset().mockResolvedValue(true)
+    syncTauriCloseToTrayMock.mockReset().mockResolvedValue(undefined)
+    usePathnameMock.mockReset().mockReturnValue("/dashboard")
+    startUsageTrackingMock.mockReset().mockResolvedValue(true)
+    stopUsageTrackingMock.mockReset()
+    flushUsageNowMock.mockReset().mockResolvedValue(undefined)
+    signOutMock.mockReset().mockResolvedValue({ error: null })
+  })
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  const authState = (overrides: Record<string, unknown>) => ({
+    user: { id: "user-1" },
+    role: "admin",
+    isLoading: false,
+    isProfileLoading: false,
+    isAccountDeletionStatusLoading: false,
+    accountDeletionStatus: null,
+    ...overrides,
+  })
+
+  it("sends a signed-out visitor to /auth without rendering children or recording a guest visit", async () => {
+    useAuthMock.mockReturnValue(authState({ user: null, role: null }))
+    render(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth"))
+    expect(screen.queryByText("dashboard-child")).toBeNull()
+    expect(syncGuestClientPlatformMock).not.toHaveBeenCalled()
+  })
+
+  it("keeps an admin whose profile is still loading and fires no write until it finishes", async () => {
+    useAuthMock.mockReturnValue(authState({ role: null, isProfileLoading: true }))
+    const view = render(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    await Promise.resolve()
+    expect(screen.queryByText("dashboard-child")).toBeNull()
+    expect(signOutMock).not.toHaveBeenCalled()
+    expect(replaceMock).not.toHaveBeenCalled()
+    expect(syncUserClientPlatformMock).not.toHaveBeenCalled()
+    expect(startUsageTrackingMock).not.toHaveBeenCalled()
+
+    useAuthMock.mockReturnValue(authState({}))
+    view.rerender(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    expect(screen.getByText("dashboard-child")).toBeTruthy()
+    await waitFor(() => expect(syncUserClientPlatformMock).toHaveBeenCalledWith("user-1"))
+    expect(startUsageTrackingMock).toHaveBeenCalledWith("user-1")
+    expect(signOutMock).not.toHaveBeenCalled()
+  })
+
+  it("signs a non-admin out with the usage buffer discarded instead of flushed", async () => {
+    useAuthMock.mockReturnValue(authState({ role: "user" }))
+    render(<DashboardLayout><div>dashboard-child</div></DashboardLayout>)
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/auth?betaDenied=1"))
+    expect(stopUsageTrackingMock).toHaveBeenCalled()
+    expect(signOutMock).toHaveBeenCalledTimes(1)
+    expect(flushUsageNowMock).not.toHaveBeenCalled()
+    expect(screen.queryByText("dashboard-child")).toBeNull()
+    expect(syncUserClientPlatformMock).not.toHaveBeenCalled()
+    expect(startUsageTrackingMock).not.toHaveBeenCalled()
   })
 })

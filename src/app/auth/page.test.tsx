@@ -141,5 +141,18 @@ describe("AuthPage", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("인증 응답에 코드가 없습니다.")
   })
+
+  it("hides guest entry and sign-up on the beta channel and explains a beta denial (R149 G3)", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    window.history.replaceState({}, "", "/auth?betaDenied=1")
+    try {
+      render(<AuthPage />)
+      expect(screen.queryByRole("button", { name: "게스트로 일정 둘러보기" })).toBeNull()
+      expect(screen.queryByRole("button", { name: "회원가입" })).toBeNull()
+      expect(screen.getByText(/베타 버전은 관리자 계정만/)).toBeTruthy()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })
 

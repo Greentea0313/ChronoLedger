@@ -125,4 +125,15 @@ describe("SignUpPage", () => {
     expect(screen.getByRole("alert").textContent).toContain("User already registered")
     expect(replace).not.toHaveBeenCalled()
   })
+
+  it("sends beta visitors back to /auth without showing the form (R149 G3)", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    try {
+      render(<SignUpPage />)
+      expect(replace).toHaveBeenCalledWith("/auth")
+      expect(screen.queryByRole("button", { name: "가입하기" })).toBeNull()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })
