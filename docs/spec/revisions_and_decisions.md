@@ -1200,6 +1200,19 @@ GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticate
 - 접근 통제는 Cloudflare Access + 앱 내 관리자 가드, 보안 경계는 기존 RLS·RPC. 단일 Supabase 유지, 베타용 마이그레이션은 추가형만 운영 선적용. 데스크톱은 알파 단일 채널.
 - 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md). Carbon 교차 검증(조건부 승인) 반영: 베타 서비스 워커 미등록, Google 로그인은 `main` Preview만, 프로필 로딩 완료 후 가드, 게스트·가입 경로 차단.
 
+## 2026-12-14 결정 갱신 (운영 주소 관리자 베타 플래그 — R149 D8)
+
+- 사용자 결정: 「혼합안」. 관리자는 운영 주소에서도 베타 기능을 봄(`useBetaFeatures()` = 베타 빌드이거나 프로필 조회가 끝난 `users.role = 'admin'`). 베타 주소는 운영 배포 전 확인용으로 유지함.
+- 배경: 1차 설계(주소 분리)는 관리자가 매번 Cloudflare Access PIN을 받아야 해 사용자 요구(같은 주소)와 어긋남.
+- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md) D8·§7.1.
+
+## 2026-12-14 결정 갱신 (관리자 베타 미리보기 토글·단일 게이트 — R149 D9)
+
+- Carbon 교차 검증(PR #38) 반영: 관리자 판정은 `users.role` 유지(JWT 단독 전환 반대), 관리자 전용 DB 쓰기는 RLS·RPC에서 이중 검증.
+- 운영 빌드 관리자용 기기별 localStorage 토글(기본 꺼짐), 켜지면 상단 `BETA 미리보기`. 베타 빌드는 항상 켜짐. 베타 주소·Cloudflare Access 유지.
+- 베타 기능은 `<BetaFeatureGate>`(내장 ErrorBoundary)로만 감싸고, 큰 기능은 `next/dynamic` 분리, 베타 전용 새 페이지는 게이트+리다이렉트·sitemap 제외, 베타 기능 PR마다 테스트 3건 의무.
+- 상세 명세: [`docs/r149-alpha-beta-channel-spec.md`](../r149-alpha-beta-channel-spec.md) D9·§7.1.
+
 ## 2026-12-14 결정 갱신 (희귀도별 보유 캐릭터 일괄 체크·해제 — R150)
 
 - 사용자 결정(질문 카드): 로스터 툴바에 희귀도별 버튼을 나란히 둠(필터와 무관, 그 희귀도 전체 대상). 미보유가 있으면 「모두 보유」, 전원 보유면 「모두 해제」로 동작함. 체크·해제 모두 확인 다이얼로그(대상 희귀도·인원 수, 해제 시 즐겨찾기 해제 인원 수) 필수.
