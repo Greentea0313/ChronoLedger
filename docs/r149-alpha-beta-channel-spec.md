@@ -61,6 +61,7 @@
   - CI: 졸업 커밋은 `main` push 뒤 CI가 돌지만 배포를 막지 않음. 대신 스크립트가 로컬에서 tsc·lint·Vitest를 통과해야 커밋함. `release` 브랜치 fast-forward 규칙(R132)은 그대로임
   - 분기 코드 정리: 졸업한 기능의 게이트·레지스트리 항목 제거는 급하지 않음. 다음 정리 PR에서 `git grep 'feature="<ID>"'`로 지움
   - 테스트 의무 추가(D9 3건에 더해): ④ `status: alpha`인 기능은 운영 빌드 비관리자·게스트에게도 렌더됨. 레지스트리 형식 검사 테스트 1건
+  - 기능별 D9 테스트 3건은 `vi.mock("@/lib/beta-features")`로 `isBetaFeatureGraduated`를 `false`로 고정함. 그러지 않으면 졸업 직후 `release.bat`의 Vitest가 그 기능의 베타 전용 기대값 때문에 실패해 졸업이 막힘. 졸업 상태 노출은 게이트 테스트 ④가 맡음
 - **D7 베타는 서비스 워커를 등록하지 않음**(Carbon P3-1). Access 리다이렉트와 `sw.js`·`manifest.json` 갱신 충돌을 피하고, 베타는 선행 검증용이라 오프라인 캐시가 필요 없음. 이미 등록된 SW가 있으면 해지함
 
 ## 3. 부수 영향
