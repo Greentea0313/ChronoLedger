@@ -13,25 +13,20 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 희귀도별 보유 캐릭터 일괄 체크 기능 *(`SPEC_NEEDED` → `R150` 명세 확정, 2026-12-14)*
+#### 🧩 Run: `r150-rarity-bulk-ownership` *(`R150` 희귀도별 보유 캐릭터 일괄 체크·해제)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-14 등록)*
 
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+- **워크트리·브랜치**: `.worktrees/r150-rarity-bulk-ownership`, `collab/r150-rarity-bulk-ownership` *(매니페스트 `artifacts/r150-rarity-bulk-ownership/run.json`, 커밋 `4d9eb84`)*.
+- **리뷰 범위**: Base `e00ffb91a2b5453028f5e095d501b2f57b9942a7` ↔ Step 1 Target(Maker 기록 예정).
+- **명세**: [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md) §1(`D1`~`D3`)·§3(UI)·§4(저장 방식)·§5(`AC-1`~`AC-6`)·§6(범위 밖). DB 변경 없음(🐳 불필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
+- **모델 배정 근거**: 돈·원장·포인트·SQL/RLS/RPC 변경 및 비동기 경합 설계가 없는 표준 UI·상태·기존 `user_characters` 다건 `upsert` 과제이므로 Step 1(Maker)에 `Gemini 4 Hydrogen (Medium)`, Step 2(교차 모델 정적 리뷰)에 `Claude Sonnet (Medium)`을 배정함.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE`** | **~~Gemini 4 Carbon~~ ➡️ Claude Opus (Fallback 1, `Medium`으로 수행)** — 원 배정: **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 희귀도별 보유 캐릭터 일괄 체크(대상 범위·일괄 해제/확인 다이얼로그·UI 위치·DB 저장 방식) 명세와 Step별 인수 기준을 확정함 | **`✅ DONE` (2026-12-14, `Claude Opus (Medium)` Fallback 1 대체 수행)**: [`r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md) — D1 툴바 희귀도별 버튼(필터 무관)·D2 체크·해제 모두(해제 시 즐겨찾기 인원 확인)·D3 항상 확인 다이얼로그. 다건 `upsert` 1회, SQL·RLS·RPC 변경 없음(🐳 불필요). Step A(Maker)·B(Reviewer) 인수 기준은 명세 §5 |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ Step 1 완료 — R150 명세 §5 기준 Run 등록 차례` |
+| **1** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* | `Maker (UI·쓰기·테스트)` | 명세 §3~§5(`AC-1`~`AC-6`) 구현: `getRarityBulkTargets` 순수 함수, `CharacterRoster` 툴바 희귀도별 토글 버튼(필터 무관), `ConfirmDialog` 확인(확인 시점 재계산·해제 시 즐겨찾기 인원 표시), `user_characters.upsert` 1회(4개 키만)·오프라인 가드·로컬 반영, 단위/페이지 테스트 및 `tsc`·`lint`·Vitest 통과 | 허용: `src/lib/character-utils.ts`(+테스트), `src/components/character/character-roster.tsx`(+신규 하위 컴포넌트), `src/app/dashboard/characters/page.tsx`·`page.test.tsx`, 관련 신규 테스트, 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**`·`preset-character-picker.tsx` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Claude Sonnet (`Medium`)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `GitHub Copilot` — Maker와 다른 모델)* | `Reviewer` | Base↔Target 정적 리뷰(`review.json`: `AC-1`~`AC-6` 대조, 특히 `upsert` 4개 키 전용·확인 시점 재계산·오프라인 가드) + 검증(`test.json`), 통과 시 `main` 병합·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r150-rarity-bulk-ownership/**`, 루트 운영 문서 |
+| **3** | **`⏳ WAITING`** | **사용자** | `배포·확인` | `release.bat` 배포 → `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 확인 다이얼로그 포함) 동작 확인 | Step 2 병합 후 안내 |
 
-##### 요구사항 접수 기록 (2026-12-14, Gemini 4 Hydrogen `Medium`, 직접 요청)
-
-1. **요청 이해**: 캐릭터 관리 화면(`/dashboard/characters`)의 보유 캐릭터 로스터에서 희귀도(예: 5성/4성, S/A 등 게임별 `classification_schema` 희귀도 축)별로 보유 여부를 한 번에 일괄 체크할 수 있는 기능이 필요함.
-2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: 승인된 명세·인수 기준이 없는 신규 제품/UX 기능이며 일괄 대상 범위·일괄 해제 허용 여부·즐겨찾기 연동 초기화 처리·DB 일괄 저장 방식 등 열린 설계 결정이 필요함.
-3. **열린 질문 (Carbon이 질문 카드로 결정)**:
-   - **일괄 대상 범위**: 게임 내 전체 희귀도별 버튼을 둘지, 현재 필터 바 조건(검색·보유·속성 등)이 적용된 목록에만 적용할지, 픽업 전용(`is_pickup_only`) 캐릭터 포함 여부.
-   - **일괄 해제·확인 절차**: 미보유 → 일괄 체크만 지원할지, 전부 보유 시 일괄 해제도 지원할지 여부(해제 시 `is_favorite`·`favorite_sort_order`도 함께 해제되므로 확인 다이얼로그 필요 여부).
-   - **UI 배치 및 게스트 모드**: `CharacterRoster` 상단 필터/툴바 영역 vs 각 희귀도 그룹 헤더 배치, 비로그인 게스트 모드에서 숨김/비활성화 처리.
-   - **DB 저장 방식**: 기존 `user_characters` 다건 `upsert`(`breakthrough_level`·`custom_icon_path`·`is_favorite` 기존 값 보존)로 처리할지, 별도 RPC가 필요한지 여부 및 오프라인 가드.
-4. **관련 파일·문서**: [`src/components/character/character-roster.tsx`](../src/components/character/character-roster.tsx), [`src/components/character/character-filter-bar.tsx`](../src/components/character/character-filter-bar.tsx), [`src/app/dashboard/characters/page.tsx`](../src/app/dashboard/characters/page.tsx) (`saveUserCharacter`·`handleToggleOwned`), `src/lib/character-utils.ts`
-
-- *(이전 활성 Run 없음 — 위 `SPEC_NEEDED` 처리 후 Run 등록)*
+> **`R150` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot` / `GPT Codex`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R150` Step 1 구현을 진행함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 

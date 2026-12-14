@@ -6,6 +6,20 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 📐 이관된 `SPEC_NEEDED` 기록: 희귀도별 보유 캐릭터 일괄 체크 기능 (`R150`, 2026-12-14)
+
+- **후속 Run**: [`r150-rarity-bulk-ownership`](../r150-rarity-bulk-ownership-spec.md) (2026-12-14 등록 완료, `Gemini 4 Hydrogen Medium` Orchestrator).
+
+| 순서 | 상태 | 담당 모델 (Level) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE`** | **~~Gemini 4 Carbon~~ ➡️ Claude Opus (Fallback 1, `Medium`으로 수행)** | `Chief Architect (설계만, src/** 수정 금지)` | 열린 질문 결정, 희귀도별 보유 캐릭터 일괄 체크 명세 및 Step별 인수 기준 확정 | [`docs/r150-rarity-bulk-ownership-spec.md`](../r150-rarity-bulk-ownership-spec.md) — D1 툴바 희귀도별 버튼(필터 무관)·D2 체크/해제 모두·D3 항상 확인 다이얼로그, 다건 `upsert` 1회, SQL·RLS·RPC 변경 없음 |
+| **2** | **`✅ DONE`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정 | `r150-rarity-bulk-ownership` Run 등록(`.worktrees/r150-rarity-bulk-ownership`, Base `e00ffb9`) 및 `handoff-archive.md` 이관 완료 |
+
+- **요구사항 접수 기록 (2026-12-14, Gemini 4 Hydrogen `Medium`, 직접 요청)**:
+  - **요청 이해**: `/dashboard/characters` 보유 캐릭터 로스터에서 게임별 `classification_schema` 희귀도 축 기준으로 보유 여부를 일괄 체크하는 기능.
+  - **이관 사유**: 승인된 명세 없는 신규 UX 기능 및 대상 범위·일괄 해제·즐겨찾기 연동·DB 저장 방식 결정 필요.
+  - **관련 파일**: `src/components/character/character-roster.tsx`, `src/components/character/character-filter-bar.tsx`, `src/app/dashboard/characters/page.tsx`, `src/lib/character-utils.ts`.
+
 ### ⏸️ 사용자 확인만 남아 활성 영역에서 내린 Run 이관: `r141-desktop-autostart` *(`R141` 데스크톱 앱 부팅 시 자동 실행 옵션)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
 - **이관 사유 (2026-12-14)**: 남은 Step이 사용자 Step 3뿐이라 `collaboration.md` §5.2·결정 D5(`docs/spec/revisions_and_decisions.md` 2026-12-14)에 따라 활성 영역에서 내림. 남은 사용자 확인은 `docs/handoff.md` 「예약·보류·안건 요약」 표 `R141` 행에 있음. 아래 `R141 다음 단계` 문단은 Step 2 전 기록이라 지금은 해당 없음. `main` 병합 `1e379ab`는 원격 `main`에 있음(2026-12-14 확인).
