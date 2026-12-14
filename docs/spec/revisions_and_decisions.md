@@ -22,7 +22,7 @@
 - **D6. 코디네이터 안내**: 「스레드 생성 전 활성 Run과 선행 Step 상태를 읽어 지시문에 담음」은 코디네이터 동작이라 저장소 규칙이 아닌 프로젝트 지침 범위임. 저장소에는 넣지 않고 프로젝트 지침 수정안으로만 사용자에게 제안함.
 - `R141` 병합 SHA `1e379ab`는 원격 `main`에 있음을 확인함(`git fetch --unshallow` 후 `merge-base --is-ancestor` 참, 커밋 `1e379abb2fcd81b29a7ee34e2446235a59674d30`). 점검에서 「원격에 없음」으로 본 것은 클라우드 얕은 복제(shallow clone)에서 옛 커밋을 못 찾은 오판이라 정정하지 않음.
 - `collaboration.md` §5 머리말의 「로컬 도구는 §1–§4 그대로」에 예외(클라우드 등록 Run의 로컬 Step, 사용자 Step만 남은 Run 내림)를 적어 §5.1과의 모순을 없앰(Carbon P2-3).
-- 남는 일: `chronoledger-orchestrator`(클라우드 등록·closeout의 D5 내림)·handoff §1·`chronoledger-maker`·`chronoledger-reviewer`(D4-1 로컬 Step 인계)·`chronoledger-weekly-doc-audit`(사용자 Step만 남은 Run 예시) 스킬은 로컬 전제를 유지함. 그동안은 D2의 블록 머리말 안내로 로컬 도구를 §5.1로 보냄. → 2026-12-14 사용자 지시로 다섯 스킬에 동기화함(설계 변경 없음, PR #34). 스킬 동기화는 별도 요청 시 정함. 프로젝트 지침의 다중 모델 Run 문구(「Gemini·Codex·Copilot 1 Step 이상 참여」)는 D1보다 넓어 D6 지침 수정안에 함께 넣음.
+- 남는 일: `chronoledger-orchestrator`(클라우드 등록·closeout의 D5 내림)·handoff §1·`chronoledger-maker`·`chronoledger-reviewer`(D4-1 로컬 Step 인계)·`chronoledger-weekly-doc-audit`(사용자 Step만 남은 Run 예시) 스킬은 로컬 전제를 유지함. 그동안은 D2의 블록 머리말 안내로 로컬 도구를 §5.1로 보냄. → 2026-12-14 사용자 지시로 다섯 스킬에 동기화함(설계 변경 없음, PR #35). 스킬 동기화는 별도 요청 시 정함. 프로젝트 지침의 다중 모델 Run 문구(「Gemini·Codex·Copilot 1 Step 이상 참여」)는 D1보다 넓어 D6 지침 수정안에 함께 넣음.
 
 ## 주간 감사의 SQL 마이그레이션 보관 이관 직접 수행 결정 (2026-12-13)
 
