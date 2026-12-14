@@ -13,12 +13,12 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 희귀도별 보유 캐릭터 일괄 체크 기능 *(`SPEC_NEEDED`, 2026-12-14 접수)*
+#### 📐 희귀도별 보유 캐릭터 일괄 체크 기능 *(`SPEC_NEEDED` → `R150` 명세 확정, 2026-12-14)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 희귀도별 보유 캐릭터 일괄 체크(대상 범위·일괄 해제/확인 다이얼로그·UI 위치·DB 저장 방식) 명세와 Step별 인수 기준을 확정함 | `⏳ 명세 대기` |
-| **2** | `⏳ WAITING` | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 완료 대기` |
+| **1** | **`✅ DONE`** | **~~Gemini 4 Carbon~~ ➡️ Claude Opus (Fallback 1, `Medium`으로 수행)** — 원 배정: **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`의 열린 질문을 사용자 질문 카드로 결정하고, 희귀도별 보유 캐릭터 일괄 체크(대상 범위·일괄 해제/확인 다이얼로그·UI 위치·DB 저장 방식) 명세와 Step별 인수 기준을 확정함 | **`✅ DONE` (2026-12-14, `Claude Opus (Medium)` Fallback 1 대체 수행)**: [`r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md) — D1 툴바 희귀도별 버튼(필터 무관)·D2 체크·해제 모두(해제 시 즐겨찾기 인원 확인)·D3 항상 확인 다이얼로그. 다건 `upsert` 1회, SQL·RLS·RPC 변경 없음(🐳 불필요). Step A(Maker)·B(Reviewer) 인수 기준은 명세 §5 |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ Step 1 완료 — R150 명세 §5 기준 Run 등록 차례` |
 
 ##### 요구사항 접수 기록 (2026-12-14, Gemini 4 Hydrogen `Medium`, 직접 요청)
 
