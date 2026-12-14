@@ -6,6 +6,30 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🗂️ 직전 완료 Run 이관: `r145-pr8-cross-review` *(`R145` 관심 일정 알림 N건 묶음·일정 팝업, [PR 8](https://github.com/Greentea0313/ChronoLedger/pull/8) 교차 모델 리뷰)* · **Orchestrator**: Claude Opus `High` *(프로젝트 스레드, 2026-12-10 등록)*
+
+- **배경**: PR 8 Maker가 Claude라 사용자가 다른 모델의 리뷰를 요청함(`collaboration.md` §5.4 교차 모델 권장). 기존 Opus 독립 리뷰 결과는 PR 8 코멘트 `7571820314`에 있음.
+- **워크트리·브랜치**: 별도 워크트리·`run.json` 없음. PR 8 브랜치 `claude/project-thread-gb4mto`를 `git fetch origin claude/project-thread-gb4mto` 후 그대로 읽음(수정 금지).
+- **명세**: [`docs/archive/specs/r145-schedule-notification-summary-spec.md`](archive/specs/r145-schedule-notification-summary-spec.md)(PR 8 브랜치에만 있음), `docs/spec/revisions_and_decisions.md` R145 항목.
+- **리뷰 범위**: Base `609765b5f390284a40efaab181a4609b5c01e2ed` ↔ Target `bce98df18fdb410cf50a3b7de4471797e5dbba31`. PR 8 head가 Target과 다르면 `🛑 BLOCKED`로 기록하고 중단함.
+- **DB 변경**: 있음(`MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql`, `SCHEMA.sql`, `TESTS.sql`). 🐳 로컬 DB 게이트는 통과 기록 있음(2026-12-10, 업그레이드 경로·신규 경로 모두 `TESTS.sql` 2회 PASS, PR 8 코멘트) → Reviewer는 재실행 선택.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`✅ DONE ([코멘트 7572303881](https://github.com/Greentea0313/ChronoLedger/pull/8#issuecomment-7572303881))`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: GPT Codex — Maker·기존 리뷰와 다른 모델, Claude 계열 대체 불가)* | `Reviewer (Cross-Model)` | Base↔Target 정적 리뷰: ① `enqueue_daily_notifications` 사용자별 묶음(`GROUP BY f.user_id`)·건수 문구·1건 문구·중복 방지 키·수신 거부·탈퇴 대기 제외 ② 마이그레이션 재실행 안전성·`SCHEMA.sql` 일치 ③ `notification-bell.tsx`·`notification-schedule-popup.tsx` 팝업 동작·오프라인·접근성 ④ `TESTS.sql` R145 블록이 명세 수용 기준을 덮는지. `tsc`·`lint`·Vitest·`next build` 재실행 | 결과는 PR 8 GitHub 코멘트 1건(P1–P4, 파일·줄·근거·영향·권고)이 정본이며 `review.json` 없음. 코드 수정·병합 금지. 끝나면 이 행을 `✅ DONE (리뷰 코멘트 링크)`로 바꾸고 `docs/progress.md` PR 8 줄에 `리뷰: <모델>` 병기 |
+| **2** | **`✅ DONE (PR 8 main 병합 452ebc5, 2026-12-10 · 운영 DB 적용·배포 2026-12-13 사용자 확인)`** | **사용자** | `병합 결정` | Step 1 결과 확인 후 PR 8 병합 여부 결정, 병합 시 운영 DB에 마이그레이션 적용·`release.bat` 배포 | 차단 결함 0건(비차단 P4 3건)으로 병합 가능. 적용 날 `enqueue_daily_notifications()` 수동 재실행 금지(`A7`) |
+
+> **`R145` 마감 (2026-12-13, 사용자 확인)**: PR 8 `main` 병합(`452ebc5`)·운영 DB `MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql` 적용·배포 완료. 남은 항목은 비차단 P4 3건뿐임. PR 브랜치 `claude/project-thread-gb4mto`는 삭제함.
+
+#### 📝 `r145-pr8-cross-review` Step 1 완료 기록 (Gemini 4 Carbon `High`, 2026-12-10)
+
+- **리뷰 범위·정본 산출물**: Base `609765b5f390284a40efaab181a4609b5c01e2ed` ↔ Target `bce98df18fdb410cf50a3b7de4471797e5dbba31`(PR 8 live head 일치 확인, 13개 파일 `+727 / -18`). 정본 코멘트: [PR 8 `#issuecomment-7572303881`](https://github.com/Greentea0313/ChronoLedger/pull/8#issuecomment-7572303881) (`review.json`·코드 수정·병합 없음).
+- **판정 (`APPROVE`, 차단 결함 0건 · 비차단 P4 3건)**: `SCHEMA.sql`·마이그레이션 함수 본문(7,016자) 바이트 단위 일치, 3~8번 절·`SECURITY DEFINER`·`service_role` 단독 권한·사용자별 `GROUP BY`·유니크 조인·`ON CONFLICT DO NOTHING`·토글 opt-out·탈퇴 대기 제외·메모 미포함 및 팝업 본인 RLS·오프라인·포커스 복귀·시맨틱 토큰 모두 명세와 일치함(선행 리뷰에서 누락으로 적힌 `145B-3` 0건 Vitest는 `notification-schedule-popup.test.tsx:101-109`에 이미 포함됨을 교차 확인함).
+  - `R145-XREV-001` (P4): `TESTS.sql` `R145A-01`이 `FAVORITE_START`는 `N=3`, `FAVORITE_END_D1`은 `N=1`만 검증해 반대편 단건·다건 본문 분기 대칭 단언이 없음(SQL 본문은 정확함).
+  - `R145-XREV-002` (P4): 대표 일정 `array_agg`가 `btrim` 전 원문 `s.title`로 정렬해 선행 공백 제목이 있을 때만 정규화 제목 순과 달라질 수 있음.
+  - `R145-XREV-003` (P4): `NotificationSchedulePopup` `useEffect` 재실행 시 `rows`/`failed` 선초기화 없음(현재는 닫힘 시 언마운트되어 미재현).
+- **동적 검증 (Target 분리 워크트리 재실행 후 삭제)**: `tsc --noEmit` 통과, `npm run lint` 경고·오류 0건, 전체 Vitest **114파일 1,425건 전원 통과**, `npm run build`(정적 35/35·CSP 30 HTML)·`check-public-pages`(14개) 통과. 🐳 로컬 DB 게이트는 PR 8 코멘트 `7571985830`(2경로 `TESTS.sql` 2회 PASS·함수 84개 md5 일치) 확인함.
+
 ### 🗂️ 직전 완료 Run 이관: `r143-desktop-exe-rename` *(`R143` 데스크톱 실행 파일명 `GachaNote.exe` 변경 및 자동 실행 경로 이전)* · **Orchestrator**: Claude Sonnet `Medium` *(Hydrogen Fallback 1 대행, 2026-12-07 등록)*
 
 - **배경**: 작업 관리자 `시작 앱`에 `app`·게시자 빈칸으로 표시됨(사용자 확인). 설치본의 `FileDescription`·`CompanyName`·`MuiCache` 이름은 이미 정상이고 파일명 `app.exe`(Cargo 패키지명)만 `app`임. 상세는 예약·보류·안건 표 `R143` 행.
