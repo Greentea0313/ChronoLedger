@@ -55,6 +55,8 @@ async function handleClick(event: MouseEvent<HTMLAnchorElement>, url: string) {
 
 /** 메모 등 저장값은 그대로 두고 표시 단계에서만 http(s) 주소를 하이퍼링크로 렌더링함. */
 export function LinkifiedText({ text }: { text: string }): ReactNode {
+  // 데스크톱에서는 target=_blank를 쓰지 않음: tauri-plugin-shell 초기화 스크립트가 _blank 앵커를 자동으로 열어 직접 open 호출과 겹쳐 2회 열림.
+  const desktop = isDesktopRuntime()
   return (
     <>
       {splitLinks(text).map((part, idx) =>
@@ -62,7 +64,7 @@ export function LinkifiedText({ text }: { text: string }): ReactNode {
           <a
             key={idx}
             href={part.value}
-            target="_blank"
+            target={desktop ? undefined : "_blank"}
             rel="noopener noreferrer"
             onClick={(event) => void handleClick(event, part.value)}
             className="break-all text-primary underline underline-offset-2 hover:opacity-80"

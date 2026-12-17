@@ -45,6 +45,9 @@ describe("LinkifiedText", () => {
     render(<LinkifiedText text="https://a.com" />)
     const notPrevented = fireEvent.click(screen.getByRole("link"))
     expect(notPrevented).toBe(false)
+    // 플러그인 자동 열기와 중복되지 않도록 target=_blank 없음.
+    expect(screen.getByRole("link").getAttribute("target")).toBeNull()
     await vi.waitFor(() => expect(open).toHaveBeenCalledWith("https://a.com"))
+    expect(open).toHaveBeenCalledTimes(1)
   })
 })
