@@ -1,6 +1,6 @@
 param(
   [string]$Version = "",
-  # R149 D10: comma-separated beta feature IDs to graduate without prompting, or "none".
+  # R149 D10: comma-separated beta feature IDs to graduate without prompting (ready or not), or "none".
   [string]$Graduate = "",
   [switch]$DryRun
 )
@@ -77,7 +77,7 @@ try {
     }
   }
 
-  # R149 D10: graduate ready beta features to alpha before the version bump.
+  # R149 D10: ask which beta features to graduate to alpha before the version bump.
   # Messages stay in English: Windows PowerShell 5.1 misreads Korean in a UTF-8 script without BOM.
   $registryPath = "src/lib/beta-features.json"
   $registryFullPath = Join-Path $repoRoot $registryPath
@@ -108,28 +108,25 @@ try {
       }
     }
 
+    # Every beta feature is a candidate, ready or not: the user decides at each release.
     $candidates = @()
-    $notReady = @()
     foreach ($prop in $registry.PSObject.Properties) {
       $entry = $prop.Value
       if ($entry.status -ne "beta") { continue }
-      if ($entry.ready -ne $true) { $notReady += $prop.Name; continue }
+      $isReady = ($entry.ready -eq $true)
       # Already beta and ready at the last release means it was held back then: list it, unselected.
       $held = $false
       if ($previous -and ($previous.PSObject.Properties.Name -contains $prop.Name)) {
         $before = $previous.($prop.Name)
         $held = ($before.status -eq "beta" -and $before.ready -eq $true)
       }
-      $candidates += [pscustomobject]@{ Id = $prop.Name; Selected = (-not $held); Held = $held; Sql = $entry.sql }
-    }
-
-    if ($notReady.Count -gt 0) {
-      Write-Host "Beta features not ready (ready: false), staying beta: $($notReady -join ', ')"
+      # Default selection: ready and not held. Not-ready features are unselected until the user toggles them on.
+      $candidates += [pscustomobject]@{ Id = $prop.Name; Ready = $isReady; Selected = ($isReady -and -not $held); Held = $held; Sql = $entry.sql }
     }
 
     $requested = @($Graduate.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne "none" })
     foreach ($id in $requested) {
-      if (-not ($candidates.Id -contains $id)) { throw "'$id' is not a ready beta feature in $registryPath." }
+      if (-not ($candidates.Id -contains $id)) { throw "'$id' is not a beta feature in $registryPath." }
     }
 
     if ($candidates.Count -gt 0) {
@@ -137,12 +134,19 @@ try {
         foreach ($candidate in $candidates) { $candidate.Selected = ($requested -contains $candidate.Id) }
       } else {
         $since = if ($lastTag) { "since $lastTag" } else { "(no previous desktop tag)" }
-        Write-Host "Beta features ready to graduate to alpha $since`:" -ForegroundColor Cyan
-        while ($true) {
+        Write-Host "Beta features that can graduate to alpha $since`:" -ForegroundColor Cyan
+        Write-Host "(not-ready features can be included too; ready flag does not block graduation)"
+        # Without an interactive console, never graduate by default.
+        $interactive = -not [Console]::IsInputRedirected
+        if (-not $interactive) {
+          Write-Host "Non-interactive input: no beta feature will be graduated. Use -Graduate <ids> to choose." -ForegroundColor Yellow
+          foreach ($candidate in $candidates) { $candidate.Selected = $false }
+        }
+        while ($interactive) {
           for ($i = 0; $i -lt $candidates.Count; $i++) {
             $mark = if ($candidates[$i].Selected) { "[x]" } else { "[ ]" }
-            $hint = if ($candidates[$i].Held) { "  (held back at the last release)" } else { "" }
-            Write-Host ("  {0}. {1} {2}{3}" -f ($i + 1), $mark, $candidates[$i].Id, $hint)
+            $state = if (-not $candidates[$i].Ready) { "  (not ready)" } elseif ($candidates[$i].Held) { "  (ready, held back at the last release)" } else { "  (ready)" }
+            Write-Host ("  {0}. {1} {2}{3}" -f ($i + 1), $mark, $candidates[$i].Id, $state)
           }
           $answer = (Read-Host "Numbers to toggle (comma-separated), or Enter to continue").Trim()
           if (-not $answer) { break }
@@ -161,6 +165,9 @@ try {
       if ($selected.Count -gt 0) {
         $graduateIds = @($selected | ForEach-Object { $_.Id })
         foreach ($feature in $selected) {
+          if (-not $feature.Ready) {
+            Write-Host "WARNING: '$($feature.Id)' is marked ready: false but will graduate because you selected it." -ForegroundColor Yellow
+          }
           if ($feature.Sql) {
             Write-Host "WARNING: '$($feature.Id)' depends on SQL '$($feature.Sql)'. Make sure it is applied to the production DB." -ForegroundColor Yellow
           }
