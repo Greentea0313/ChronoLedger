@@ -91,6 +91,7 @@ interface HeroScheduleGroup {
 }
 
 import { IncomeModal } from "@/components/finance/income-modal"
+import { LinkifiedText } from "@/components/ui/linkified-text"
 
 export interface HeroSidebarProps {
   selectedDateLabel: string
@@ -482,7 +483,7 @@ export function HeroSidebarContent({
                               {parentLabel(item)}
                               {item.memo && (
                                 <p className="pl-3 text-[11px] text-content-secondary whitespace-pre-wrap">
-                                  {item.memo}
+                                  <LinkifiedText text={item.memo} />
                                 </p>
                               )}
                             </li>
@@ -518,7 +519,7 @@ export function HeroSidebarContent({
                           {/* Line 4: 메모 (있는 경우) */}
                           {group.items[0].memo && (
                             <p className="relative z-10 text-[11px] text-content-secondary mt-0.5 whitespace-pre-wrap">
-                              {group.items[0].memo}
+                              <LinkifiedText text={group.items[0].memo} />
                             </p>
                           )}
                         </>
@@ -582,7 +583,7 @@ export function HeroSidebarContent({
                                       />
                                     </div>
                                     {child.memo && (
-                                      <p className="text-[11px] text-content-secondary whitespace-pre-wrap">{child.memo}</p>
+                                      <p className="text-[11px] text-content-secondary whitespace-pre-wrap"><LinkifiedText text={child.memo} /></p>
                                     )}
                                   </li>
                                 ))}
