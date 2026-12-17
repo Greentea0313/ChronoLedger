@@ -49,13 +49,13 @@
   - 요구: `release.bat`을 실행하면 마지막 배포 이후 베타로 들어온 기능을 한 번에 알파(일반 유저 공개)로 보냄. 별도 실행기는 만들지 않음
   - 레지스트리: `src/lib/beta-features.json` 한 파일. 키 = 기능 ID(kebab-case), 값 = `{ "status": "beta"|"alpha", "ready": boolean, "sql": string?, "note": string }`
     - `status`: `beta`면 D8·D9 규칙대로 노출, `alpha`면 졸업(모든 빌드·모든 유저에게 노출)
-    - `ready`: 기능 완료 표지. `false`면 배포 시 졸업 후보에서 자동 제외. 기능 PR은 `ready: false`로 넣고, 알파로 내보내도 될 때 `true`로 바꾸는 커밋을 따로 둠
+    - `ready`: 기능 완료 표지. 졸업 단계 목록의 기본 선택값만 정함(`false`는 기본 제외, 사용자가 켜면 졸업 가능; 2026-12-17 사용자 결정으로 목록 제외에서 변경). 기능 PR은 `ready: false`로 넣고, 알파로 내보내도 될 때 `true`로 바꾸는 커밋을 따로 둠
     - `sql`: 기능이 의존하는 마이그레이션 이름. 있으면 졸업 확인 전에 운영 DB 적용 확인 경고를 출력함(스크립트는 DB를 조회하지 않음)
   - 게이트: `<BetaFeatureGate feature="<ID>">`로 기능 ID를 필수 지정함. `status === "alpha"`면 `useBetaFeatures()`와 무관하게 자식을 렌더함. ErrorBoundary는 졸업 후에도 유지함. 관리자 미리보기 토글(D9 kill switch)은 졸업한 기능에 영향 없음(되돌리기는 `beta`로 바꿔 재배포)
-  - 졸업 후보 판정(스크립트): 마지막 배포 태그 = HEAD의 조상인 `desktop-v*` 중 가장 높은 버전. 지금 `status: beta`·`ready: true`이고, 그 태그 시점 레지스트리에서는 「`beta`·`ready: true`」가 아니었던 기능(새로 추가됐거나 그 뒤 `ready`가 됨) → 기본 포함. 태그 시점에도 이미 `beta`·`ready: true`였던 기능(지난 배포 때 제외한 것) → 목록에 보이되 기본 제외. `ready: false` → 목록에 표시만 하고 선택 불가. 태그나 그 시점 레지스트리가 없으면 모두 새 기능으로 봄
+  - 졸업 후보 판정(스크립트): 마지막 배포 태그 = HEAD의 조상인 `desktop-v*` 중 가장 높은 버전. 지금 `status: beta`이고, 그 태그 시점 레지스트리에서는 「`beta`·`ready: true`」가 아니었던 기능(새로 추가됐거나 그 뒤 `ready`가 됨) → 기본 포함. 태그 시점에도 이미 `beta`·`ready: true`였던 기능(지난 배포 때 제외한 것) → 목록에 보이되 기본 제외. `ready: false` → 목록에 「not ready」로 표시하고 기본 제외, 사용자가 번호로 켜면 졸업(경고 출력). 비대화형 입력이면 아무것도 졸업하지 않음. 태그나 그 시점 레지스트리가 없으면 모두 새 기능으로 봄
   - 실행 순서(`scripts/release-desktop.ps1`): 기존 사전 검사(main·깨끗한 트리·태그 중복) → `git fetch --tags origin`(실패 시 중단, 다른 클론에서 배포한 태그 반영) → 졸업 단계 → 기존 버전 올림·main push·`main:release` fast-forward·태그 push
     - 졸업 단계: 후보 목록 출력 → 번호로 포함/제외 전환(엔터로 확정) → `sql` 경고 → `y` 확인 → 레지스트리 값을 `alpha`로 바꿈 → `npx tsc --noEmit`·`npm run lint`·`npx vitest run` → 실패하거나 Ctrl+C로 끊기면 `finally`에서 레지스트리를 되돌리고 중단 → 통과하면 별도 커밋 `chore(release): graduate beta features to alpha (<ID>, ...)`
-    - 후보·보류 기능이 없으면 지금과 똑같이 동작함(질문 없음). 확인에서 `y`가 아니면 졸업 없이 배포를 계속할지 다시 묻지 않고 중단함(의도하지 않은 배포 방지)
+    - 베타 기능이 없으면 지금과 똑같이 동작함(질문 없음). 확인에서 `y`가 아니면 졸업 없이 배포를 계속할지 다시 묻지 않고 중단함(의도하지 않은 배포 방지)
     - `-Graduate "<ID>,<ID>"`(또는 `none`)로 질문 없이 지정 가능. `-DryRun`은 후보와 바뀔 내용만 출력하고 파일을 바꾸지 않음
     - 스크립트 출력은 영어(Windows PowerShell 5.1이 BOM 없는 UTF-8 스크립트의 한글을 깨뜨림)
     - 태그 시점 레지스트리(`git show`)는 `[Console]::OutputEncoding`을 잠시 UTF-8로 바꿔 읽음. 한글 Windows 기본 CP949로 읽으면 한글 `note` 뒤 닫는 따옴표가 깨져 JSON 해석이 실패함(PR 39 리뷰 P2)
@@ -130,7 +130,7 @@
 
 - 레지스트리 형식 오류(`status` 값, `ready` 누락)는 Vitest에서 실패함
 - `status: alpha` 기능은 운영 빌드 비관리자·게스트에게 렌더되고, `beta` 기능은 D9 3건을 그대로 만족함
-- 졸업 후보가 없으면 `release.bat`이 질문 없이 기존과 같은 순서로 진행됨. 출력은 태그 fetch와 `ready: false` 기능 안내 한 줄만 더해짐
+- 베타 기능이 없으면 `release.bat`이 질문 없이 기존과 같은 순서로 진행됨. 베타 기능이 있으면 `ready: false` 포함 전체를 매번 목록으로 묻고, 비대화형이면 졸업 없이 진행함
 - 후보가 있으면 목록·제외 선택·확인 뒤에만 레지스트리가 바뀌고, 로컬 검사 실패·Ctrl+C 시 레지스트리가 원래대로 돌아가고 태그·push 없이 멈춤
 - 한글 `note`가 있는 태그 시점 레지스트리도 CP949 콘솔에서 읽힘
 - `-DryRun`은 어떤 파일도 바꾸지 않음
