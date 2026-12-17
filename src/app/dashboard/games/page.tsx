@@ -41,6 +41,7 @@ import { FavoriteScheduleActions } from "@/components/calendar/favorite-schedule
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
 import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Edit3, FileText, Gamepad2, ImagePlus, Loader2, Trash2, Wallet, X } from "lucide-react"
+import { LinkifiedText, hasLink } from "@/components/ui/linkified-text"
 
 const GAMES_PER_PAGE = 12
 
@@ -264,7 +265,9 @@ function ScheduleTree({
       )}
       {schedule.memo && (
         <p className="text-xs text-content-muted mt-1 whitespace-pre-wrap">
-          {schedule.memo.includes("/")
+          {hasLink(schedule.memo)
+            ? <LinkifiedText text={schedule.memo} />
+            : schedule.memo.includes("/")
             ? schedule.memo
                 .split("/")
                 .map((part) => part.trim())
