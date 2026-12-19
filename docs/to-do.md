@@ -107,6 +107,10 @@
 - [x] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
   - [ ] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가
+- [ ] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 🐳 로컬 DB 통과(2026-12-19 사용자 PC, PR 코멘트 `#issuecomment-7874047587`) · 독립 Opus 리뷰 대기] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](r151-admin-request-notification-spec.md)
+  - [x] 로컬 Supabase 게이트(`SCHEMA.sql` 새 설치·마이그레이션 2회·`TESTS.sql` 85 PASS, R135 단언 2개는 임시 사본에서만 무력화)
+  - [ ] 독립 Opus 리뷰 → `main` 병합 → 운영 SQL Editor 적용
+  - [ ] 후속(별도): `TESTS.sql` R135 블록 시간 의존 결함 — `get_admin_user_stats` 기준 시각은 고정 fixture(`kst_today=2026-12-07`)인데 플랫폼 기록은 실제 `NOW()`라 기준일 이후 `tracked_platform_users=0`으로 실패함(`origin/main`에서도 재현)
 - [ ] R149. [설계 결정 「main=베타 채널」(2026-12-14 사용자 승인) · Carbon 교차 검증 조건부 승인·반영 · 명세 [PR #34](https://github.com/Greentea0313/ChronoLedger/pull/34) · 구현 PR 진행 중 · 사용자 1회 설정(Pages 변수·Cloudflare Access·Redirect URL) 대기] 알파(일반 유저)·베타(관리자 전용) 채널 분리 — [`docs/r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md)
 - [ ] R144. [📝 AGENDA (2026-12-08 등록, 사용자 지목 시에만 착수 · 자동 착수·재개 추천 금지)] 페르소나 기반 UX 시뮬레이션 봇(Playwright + Claude, Preview·테스트 환경 한정, 기존 `Usage Simulation Bot`과 별도) — 착수 시 `📐 SPEC_NEEDED`부터. 기준: `docs/handoff.md` 예약·보류·안건 표 `R144`
 - [ ] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 대기] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` 예약·보류·안건 표 `R141` 행(Run 기록은 `docs/archive/handoff-archive.md`)

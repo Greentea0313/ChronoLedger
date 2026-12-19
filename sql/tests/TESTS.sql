@@ -196,6 +196,8 @@
 --                                  opt-out 즉시 삭제(D9-A)·FOR SHARE 경합 직렬화·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
 --                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
 --   R147-01 DB fixture / admin      OTHER 일정 등록·연결 PLANNED 지출 날짜 동기화·OTHER 복각과 미정의 종류 거부·OTHER 요청 승인 반영.
+--   R151-01 DB fixture / A·admin    요청·건의 제출 시 관리자 알림: 관리자별 KST 하루 1행 묶음·대기 건수·안읽음 복귀·push_status 유지, 제출자·삭제 대기 관리자 제외,
+--                                  비PENDING 삽입 무시, 내용·제출자 미노출, 함수 API 실행 차단, 알림 실패 시 제출 유지.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -8967,6 +8969,130 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R146 admin usage stats exclusions, distinct users, dwell average, KST windows, ranking and unused keys
+
+-- R151 admin request/feedback submission notifications: daily bundle per admin, exclusions, no re-push, failure isolation.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_admin UUID := gen_random_uuid();
+    v_admin_profile UUID := gen_random_uuid();
+    v_admin_pending UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_key UUID := '00000000-0000-0000-0000-000000000151'::uuid;
+    v_id UUID;
+    v_id2 UUID;
+    v_row public.notifications%ROWTYPE;
+    v_pending INTEGER;
+    v_count INTEGER;
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) VALUES
+        (v_user, 'authenticated', 'authenticated', 'r151-user-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_admin, 'authenticated', 'authenticated', 'r151-admin-' || replace(v_admin::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb),
+        (v_admin_profile, 'authenticated', 'authenticated', 'r151-adminp-' || replace(v_admin_profile::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
+        (v_admin_pending, 'authenticated', 'authenticated', 'r151-admind-' || replace(v_admin_pending::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb);
+    UPDATE public.users SET role = 'admin' WHERE id = v_admin_profile;
+    INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status) VALUES (v_admin_pending, repeat('5', 64), 'PENDING');
+    PERFORM set_config('chronoledger.r151_user', v_user::text, true);
+    PERFORM set_config('chronoledger.r151_admin', v_admin::text, true);
+    PERFORM set_config('chronoledger.r151_admin_profile', v_admin_profile::text, true);
+    PERFORM set_config('chronoledger.r151_admin_pending', v_admin_pending::text, true);
+
+    IF has_function_privilege('authenticated', 'public.notify_admins_of_request_submission()', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.notify_admins_of_request_submission()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R151 notify function must not be callable by API roles';
+    END IF;
+    IF (SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_notify_admins_request_submitted' AND NOT tgisinternal) <> 4 THEN
+        RAISE EXCEPTION 'FAIL: R151 submission trigger must exist on all four request tables';
+    END IF;
+
+    -- 1) A normal user's feedback creates one bundled row per eligible admin.
+    PERFORM set_config('request.jwt.claim.sub', v_user::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.feedback_requests(user_id, category, title, content) VALUES (v_user, '기타', 'R151 secret title', 'R151 secret content');
+    RESET ROLE;
+
+    SELECT (SELECT count(*) FROM public.schedule_requests WHERE request_status = 'PENDING')
+         + (SELECT count(*) FROM public.character_requests WHERE request_status = 'PENDING')
+         + (SELECT count(*) FROM public.game_requests WHERE request_status = 'PENDING')
+         + (SELECT count(*) FROM public.feedback_requests WHERE request_status = 'PENDING') INTO v_pending;
+    FOR v_id IN SELECT unnest(ARRAY[v_admin, v_admin_profile]) LOOP
+        SELECT * INTO v_row FROM public.notifications WHERE user_id = v_id AND kind = 'ADMIN_REQUEST_SUBMITTED';
+        GET DIAGNOSTICS v_count = ROW_COUNT;
+        IF v_count <> 1 OR v_row.scheduled_for <> v_today OR v_row.source_id <> v_key
+           OR v_row.link_path <> '/admin/requests' OR v_row.read_at IS NOT NULL
+           OR v_row.title <> '새 요청·건의가 접수되었습니다 (대기 ' || v_pending || '건)'
+           OR position('건의 ' IN v_row.body) = 0 THEN
+            RAISE EXCEPTION 'FAIL: R151 first submission row is wrong for admin %: % / %', v_id, v_row.title, v_row.body;
+        END IF;
+        IF position('R151 secret' IN v_row.title || v_row.body) > 0 OR position('example.invalid' IN v_row.title || v_row.body) > 0 THEN
+            RAISE EXCEPTION 'FAIL: R151 notification exposes request content or submitter';
+        END IF;
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id IN (v_user, v_admin_pending)) THEN
+        RAISE EXCEPTION 'FAIL: R151 submitter or deletion-pending admin received a notification';
+    END IF;
+
+    -- 2) A second submission the same day refreshes the same row, re-marks it unread and does not reset push status.
+    SELECT id INTO v_id FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
+    UPDATE public.notifications SET read_at = NOW(), push_status = 'SENT', created_at = NOW() - INTERVAL '1 hour'
+    WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id IN (v_admin, v_admin_profile);
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.game_requests(user_id, name, memo) VALUES (v_user, 'R151 game request', NULL);
+    RESET ROLE;
+    SELECT * INTO v_row FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
+    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED') <> 1
+       OR v_row.id <> v_id OR v_row.read_at IS NOT NULL OR v_row.push_status <> 'SENT'
+       OR v_row.created_at < NOW() - INTERVAL '1 minute'
+       OR v_row.title <> '새 요청·건의가 접수되었습니다 (대기 ' || (v_pending + 1) || '건)'
+       OR position('게임 ' IN v_row.body) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R151 same-day submission did not refresh the bundled row: % / % / %', v_row.title, v_row.read_at, v_row.push_status;
+    END IF;
+
+    -- 3) An admin's own submission does not notify that admin (other admins still refresh).
+    UPDATE public.notifications SET read_at = NOW() WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id IN (v_admin, v_admin_profile);
+    PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_admin, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.game_requests(user_id, name, memo) VALUES (v_admin, 'R151 admin own request', NULL);
+    RESET ROLE;
+    IF (SELECT read_at FROM public.notifications WHERE user_id = v_admin AND kind = 'ADMIN_REQUEST_SUBMITTED') IS NULL THEN
+        RAISE EXCEPTION 'FAIL: R151 admin was notified about their own submission';
+    END IF;
+    IF (SELECT read_at FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED') IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R151 other admins were not notified about an admin submission';
+    END IF;
+
+    -- 4) A non-PENDING insert (admin-managed row) does not fire the trigger.
+    UPDATE public.notifications SET read_at = NOW() WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id = v_admin_profile;
+    INSERT INTO public.game_requests(user_id, name, memo, request_status) VALUES (v_user, 'R151 already rejected', NULL, 'REJECTED');
+    IF (SELECT read_at FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED') IS NULL THEN
+        RAISE EXCEPTION 'FAIL: R151 non-PENDING insert must not notify admins';
+    END IF;
+    PERFORM set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated')::text, true);
+END $$;
+RESET ROLE;
+
+-- 5) A notification failure never blocks the submission (kind temporarily disallowed inside this rollback-only transaction).
+ALTER TABLE public.notifications DROP CONSTRAINT notifications_kind_check;
+ALTER TABLE public.notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN ('REQUEST_APPROVED')) NOT VALID;
+DELETE FROM public.notifications WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id = current_setting('chronoledger.r151_admin_profile')::uuid;
+INSERT INTO public.game_requests(user_id, name, memo) VALUES (current_setting('chronoledger.r151_user')::uuid, 'R151 isolation request', NULL);
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.game_requests WHERE name = 'R151 isolation request' AND request_status = 'PENDING') THEN
+        RAISE EXCEPTION 'FAIL: R151 submission was rolled back by a notification failure';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id = current_setting('chronoledger.r151_admin_profile')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R151 failed notification insert left a row';
+    END IF;
+END $$;
+ALTER TABLE public.notifications DROP CONSTRAINT notifications_kind_check;
+ALTER TABLE public.notifications ADD CONSTRAINT notifications_kind_check CHECK (
+    kind IN ('FAVORITE_START', 'FAVORITE_END_D1', 'EXPENSE_D1', 'EXPENSE_DUE_TODAY', 'EXPENSE_AUTO_CONFIRMED', 'GAME_BUDGET_80', 'GAME_BUDGET_100', 'MONTHLY_REPORT', 'REQUEST_APPROVED', 'REQUEST_REJECTED', 'FEEDBACK_ANSWERED', 'GALAXY_STORE_ATTENDANCE', 'ADMIN_REQUEST_SUBMITTED')
+);
+\echo PASS: R151 admin submission notifications bundle per admin per day, skip self/pending admins, keep push status and never block submissions
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
