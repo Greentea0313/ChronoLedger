@@ -11,7 +11,7 @@
   - `schedule_requests`·`character_requests`·`game_requests`: `request_status` `PENDING`/`APPROVED`/`REJECTED`
   - `feedback_requests`(R84 건의): `PENDING`/`ANSWERED`/`CLOSED`, 하루 제출 수 제한 트리거(`BEFORE INSERT`) 있음
 - 알림 방향: 승인·반려·답변 RPC(`approve_*`/`reject_*_request`, `answer_feedback_request`)가 **요청자에게만** `notifications` 행 삽입. 제출 시 관리자 알림 없음
-- 알림 전달: `notifications` `AFTER INSERT` 트리거 `trg_notifications_send_webhook` → Edge Function `send-notifications` → `claim_pending_push_notifications`가 `push_enabled`·구독 기기·종류별 토글을 보고 푸시. `INSERT`에만 반응하므로 `ON CONFLICT DO UPDATE`로 갱신된 행은 다시 푸시되지 않음
+- 알림 전달: `notifications` `AFTER INSERT` 트리거 `trg_notifications_send_webhook` → Edge Function `send-notifications` → `claim_pending_push_notifications`가 `push_enabled`·구독 기기·종류별 토글을 보고 푸시. 웹훅 트리거는 문 단위(`FOR EACH STATEMENT`)라 `ON CONFLICT DO UPDATE` 경로에서도 호출되지만, `claim_*`은 `push_status = 'PENDING'`인 행만 집으므로 `push_status`를 건드리지 않는 갱신은 다시 푸시되지 않음(독립 리뷰 N1 정정)
 - 묶음 선례: 일일 알림이 부분 고유 인덱스 `uq_notifications_daily_source (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL`로 하루 1건을 보장함(R145 N건 묶음)
 - 데스크톱 OS 토스트(`tauri-notifications.ts`): 알림 `id` 기준 seen 집합 → 같은 행의 내용 갱신은 다시 토스트하지 않음
 - 관리자 판정: 정책·RPC와 같이 `auth.users.raw_app_meta_data ->> 'role' = 'admin'` 또는 `public.users.role = 'admin'`
@@ -32,7 +32,8 @@
   - 실패한 제출(검증 오류·하루 제한·재시도 전 첫 시도)은 트랜잭션이 롤백돼 알림도 남지 않음
 - **수신자**: 관리자 전원 중 ① 제출자 본인 제외 ② 계정 삭제 대기 제외. 종류별 수신 토글 없음(D2-B)
 - **묶음**: `scheduled_for = KST 오늘`, `source_id = 고정 상수 00000000-0000-0000-0000-000000000151`(묶음 키 전용, 실제 행 참조 아님)로 넣고 `ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO UPDATE`
-  - 갱신 시: `title`·`body`를 최신 대기 건수로, `read_at = NULL`(안읽음 복귀), `created_at = NOW()`(알림함 맨 위로). `push_status`는 그대로 → 재푸시 없음
+  - 갱신 시: `title`·`body`를 최신 대기 건수로, `read_at = NULL`(안읽음 복귀), `created_at = NOW()`(알림함 맨 위로). `push_status`는 그대로 → 재푸시 없음(웹훅 호출 1회는 생기나 집을 행이 없음)
+  - 표시 건수는 접수 시점 값이며, 관리자가 승인·반려·답변해도 그날 행은 갱신하지 않음(독립 리뷰 N2, 수용 기준 밖 — 후속 판단)
   - 관리자가 오늘 알림을 삭제했으면 다음 제출에서 새 행·새 푸시가 생김(의도된 동작)
 - **문구**(대기 건수는 4개 테이블 `PENDING` 합계, 0건 종류는 생략)
   - 제목: `새 요청·건의가 접수되었습니다 (대기 N건)`

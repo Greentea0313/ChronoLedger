@@ -3652,8 +3652,9 @@ GRANT EXECUTE ON FUNCTION public.delete_notifications(UUID[]) TO authenticated;
 
 -- R151 관리자 요청·건의 접수 알림 (docs/r151-admin-request-notification-spec.md).
 -- One row per admin per KST day (bundle key = fixed source_id + scheduled_for). Later submissions on the
--- same day refresh the pending counts and mark the row unread again; the push webhook only fires on INSERT,
--- so an admin gets at most one push per day. Titles, contents and submitter identity are never included.
+-- same day refresh the pending counts and mark the row unread again. The refresh keeps push_status, so
+-- claim_pending_push_notifications never picks the row again (the statement-level webhook still fires, but finds
+-- nothing new) and an admin gets at most one push per day. Titles, contents and submitter identity are never included.
 CREATE OR REPLACE FUNCTION public.notify_admins_of_request_submission()
 RETURNS TRIGGER AS $$
 DECLARE
