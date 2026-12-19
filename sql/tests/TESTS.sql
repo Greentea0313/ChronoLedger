@@ -7750,8 +7750,9 @@ BEGIN
     END IF;
 END $$;
 
+-- Seed relative to the fixed R134 reference time so the admin summary below does not depend on the run date.
 INSERT INTO public.user_client_platforms(user_id, client_platform, first_seen_at, last_seen_at)
-VALUES (current_setting('chronoledger.r134_user_id')::uuid, 'desktop', NOW() - INTERVAL '10 days', NOW() - INTERVAL '1 day');
+VALUES (current_setting('chronoledger.r134_user_id')::uuid, 'desktop', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '10 days', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 day');
 SELECT set_config('chronoledger.r135_first_seen', (SELECT first_seen_at::text FROM public.user_client_platforms WHERE user_id = current_setting('chronoledger.r134_user_id')::uuid AND client_platform = 'desktop'), true);
 
 SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r134_user_id'), true);
