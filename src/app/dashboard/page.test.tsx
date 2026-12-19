@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import DashboardPage from "./page"
 import { getGridRange } from "@/lib/calendar-utils"
 
@@ -1373,7 +1373,8 @@ describe("DashboardPage summary bar (R105)", () => {
 })
 
 describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim", () => {
-  const now = new Date()
+  // 실제 시계(KST 주 경계·일요일 새벽)에 따라 결과가 달라지지 않도록 수요일 정오로 고정한다.
+  const now = new Date(2026, 11, 9, 12, 0, 0)
   // 화면의 주차·완료 흐림은 PC 로컬 날짜, 기한 지난 예정 지출 판정은 KST 날짜를 쓴다. 두 날짜가 달라지는 시간대(CI는 UTC)에서도
   // 예정 지출이 기한 초과로 잡히지 않도록 예정 지출 마감일은 둘 중 늦은 날로 둔다.
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
@@ -1381,10 +1382,16 @@ describe("DashboardPage R121-C weekly confirm modal & confirmedScheduleIds dim",
   const plannedDue = today > kstToday ? today : kstToday
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(now)
     window.localStorage.clear()
     window.localStorage.setItem("gachanote:game-onboarding-dismissed:user-1", "1")
     loadSchedulePreference.mockResolvedValue({ showUnofficialSchedules: false, isAvailable: true })
     ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it("opens the payment confirmation modal from [확정] and dims only schedules whose linked expenses are all CONFIRMED", async () => {
