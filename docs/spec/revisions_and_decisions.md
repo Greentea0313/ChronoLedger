@@ -6,7 +6,7 @@
 
 ## R151 관리자 요청·건의 접수 알림 결정 (2026-12-19)
 
-- 배경: 사용자의 일정·캐릭터·게임 요청과 건의 제출 시 관리자에게 가는 알림이 없음(처리 결과 알림은 요청자 방향만 있음). 상세: [`docs/r151-admin-request-notification-spec.md`](../r151-admin-request-notification-spec.md)
+- 배경: 사용자의 일정·캐릭터·게임 요청과 건의 제출 시 관리자에게 가는 알림이 없음(처리 결과 알림은 요청자 방향만 있음). 상세: [`docs/r151-admin-request-notification-spec.md`](../archive/specs/r151-admin-request-notification-spec.md)
 - **D1-A. 관리자별 KST 하루 1건 묶음**: 첫 제출 때 알림 생성·푸시, 같은 날 이후 제출은 같은 행의 대기 건수 갱신·안읽음 복귀만 함(재푸시 없음). 이유: 제출이 몰려도 푸시 폭주가 없고 본문이 현재 대기 건수를 보여 줌
 - **D2-B. 수신 토글 없음**: 관리자는 항상 받음. 설정 화면·`notification_settings` 변경 없음. 웹 푸시는 기존 `push_enabled`·기기 구독 조건을 따름
 - 공통: 제출자 본인·계정 삭제 대기 관리자 제외, 요청 제목·건의 내용·제출자 정보는 알림에 넣지 않음, 알림 실패는 제출을 막지 않음

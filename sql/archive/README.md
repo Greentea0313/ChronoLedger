@@ -2,6 +2,13 @@
 
 > **실행 금지**: 이 디렉터리의 파일은 구버전으로 대체되었거나 운영 DB 적용 완료 후 7일 이상 지나 이관된 이력 보관용 파일임. 신규 DB 설치는 [`sql/SCHEMA.sql`](../SCHEMA.sql) 1회 실행을 사용함.
 
+## 운영 적용 완료 후 이관된 마이그레이션 (2026-12-20 주간 감사 이관, 2건)
+
+| 파일 | 내용 | 확인 쿼리 → 기대 결과 |
+| :--- | :--- | :--- |
+| `MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql` | ✅ 운영 적용 2026-12-10 R120 적용 후 실행함(`R145-A`, 명세 `docs/r145-schedule-notification-summary-spec.md` §2). `enqueue_daily_notifications()` 1·2번 절만 바꿔 `FAVORITE_START`·`FAVORITE_END_D1`을 관심 일정 1건마다 1행 → 사용자·일자·종류당 요약 1행(`title = '오늘 시작하는 관심 일정 N건'`·`'내일 종료되는 관심 일정 N건'`, `source_id = user_id`)으로 만듦. 본문은 1건이면 기존 문구, 2건 이상이면 `<대표 제목> 외 (N-1)건이 …`(메모 미포함). 3~8번 절·R120 링크 정리·R114 호출, 알림 종류·테이블·인덱스·RLS·cron·결제 RPC는 바꾸지 않음. 이미 쌓인 건별 행은 그대로 둠. ⚠️ 적용한 날에는 `enqueue_daily_notifications()`를 손으로 다시 실행하지 않음(그날 09:00 건별 행 옆에 요약 1건이 더 생길 수 있음). ⚠️ `enqueue_daily_notifications()`를 재정의하는 구버전(`R39`·`R84`·`R107B`·`R107C`·`R114`·`R118`·`R119`·`R120` 마이그레이션)을 이후 재실행했다면 이 파일도 다시 실행함. 재실행 안전 | 함수·권한: `SELECT position('건이 오늘 시작합니다.' IN pg_get_functiondef('public.enqueue_daily_notifications()'::regprocedure)) > 0 AS fav_summary, position('관심 일정이 있습니다' IN pg_get_functiondef('public.enqueue_daily_notifications()'::regprocedure)) = 0 AS old_title_gone, position('galaxy_store_url_updated_at' IN pg_get_functiondef('public.enqueue_daily_notifications()'::regprocedure)) > 0 AS r120_kept, has_function_privilege('authenticated', 'public.enqueue_daily_notifications()', 'EXECUTE') AS auth_exec;` → `true, true, true, false` |
+| `MIGRATION_R147_SCHEDULE_OTHER_TYPE.sql` | ✅ 운영 적용 2026-12-10 일정 종류에 `OTHER`(기타: 콜라보·외부 행사 등 인게임 외 일정)를 추가함(`R147`, 명세 `docs/r147-schedule-other-category-spec.md`). `game_schedules`·`schedule_requests`의 `*_schedule_type_check`를 5종으로 재생성하고 `sync_version_expenses_trigger()` 종류 목록에 `OTHER`를 추가함. 게임 필수·`PICKUP` 전용 복각/캐릭터 제약은 그대로임. ⚠️ `MIGRATION_R33_SCHEDULE_RERUN_AND_BROADCAST.sql` 등 구버전 일정 종류 제약·동기화 트리거를 이후 재실행했다면 이 파일도 다시 실행함. 웹·데스크톱 배포보다 먼저 적용함. 재실행 안전 | `SELECT conrelid::regclass, pg_get_constraintdef(oid) FROM pg_constraint WHERE conname IN ('game_schedules_schedule_type_check', 'schedule_requests_schedule_type_check');` → 2행 모두 `'OTHER'` 포함. `SELECT prosrc LIKE '%''OTHER''%' FROM pg_proc WHERE oid = 'public.sync_version_expenses_trigger()'::regprocedure;` → `true` |
+
 ## 운영 적용 완료 후 이관된 마이그레이션 (2026-12-14 주간 감사 이관, 19건)
 
 | 파일 | 내용 | 확인 쿼리 → 기대 결과 |
