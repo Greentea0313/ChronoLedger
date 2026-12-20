@@ -62,6 +62,8 @@ export function NotificationSchedulePopup({
 
   useEffect(() => {
     let cancelled = false
+    setRows(null)
+    setFailed(false)
     void (async () => {
       try {
         const { data, error } = await supabase
@@ -74,7 +76,10 @@ export function NotificationSchedulePopup({
           setFailed(true)
           return
         }
-        const mapped = ((data ?? []) as unknown as ScheduleQueryRow[]).map((row) => {
+        // R152: the end notice skips single schedules (start = end), so the popup lists the same set.
+        const queried = (data ?? []) as unknown as ScheduleQueryRow[]
+        const visible = kind === "FAVORITE_END_D1" ? queried.filter((row) => row.start_date < row.end_date) : queried
+        const mapped = visible.map((row) => {
           const game = Array.isArray(row.games) ? row.games[0] : row.games
           return {
             id: row.id,

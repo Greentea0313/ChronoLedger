@@ -134,6 +134,8 @@
 --   R145A-01 DB fixture 역할       FAVORITE_START/FAVORITE_END_D1 사용자·일자·종류당 요약 1행('… 관심 일정 N건', source_id=user_id)·
 --                                  N=0 미생성·1건 기존 본문·N건 '<대표> 외 (N-1)건' 본문·비관심/다른 날짜 제외·메모 비노출·
 --                                  당일 재실행 N 불변·설정 행 없음 기본 true·토글 끔 및 탈퇴 대기 사용자 제외.
+--   R152-01 DB fixture 역할        FAVORITE_END_D1 단일 일정(start_date=end_date) 제외·단일 일정 FAVORITE_START 유지·
+--                                  START N=1/END N=2 본문 대칭 단언·대표 제목은 표시 식(btrim·폴백) 기준 정렬.
 --   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
 --                                  삼성 HTTPS URL CHECK 허용/거부, PC-only SKIPPED·모바일 구독 클레임,
 --                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
@@ -4072,6 +4074,99 @@ BEGIN
     DELETE FROM auth.users WHERE id = v_user_c;
 END $$;
 \echo PASS: R145A FAVORITE_START/FAVORITE_END_D1 per-user summary, single-item body, privacy, dedupe, opt-out, and pending-deletion checks
+
+-- R152-01: FAVORITE_END_D1 skips single schedules (start_date = end_date); FAVORITE_START still covers them.
+-- Also closes R145-XREV-001 (FAVORITE_START N=1 body, FAVORITE_END_D1 N=2 body) and R145-XREV-002 (the
+-- representative title is ordered by the displayed btrim/fallback expression, so a blank title shown as
+-- '관심 일정' does not jump ahead of 'R152 …' titles just because its raw value is whitespace).
+-- Uses a dedicated user D so earlier fixtures do not affect N.
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '', true);
+DO $$
+DECLARE
+    v_game_id UUID := current_setting('chronoledger.test_game_id')::uuid;
+    v_user_d UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_tomorrow DATE := v_today + 1;
+    v_single_today UUID;
+    v_single_tomorrow UUID;
+    v_end_ga UUID;
+    v_end_na UUID;
+    v_end_blank UUID;
+    v_nt public.notifications%ROWTYPE;
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user_d, 'authenticated', 'authenticated', 'r152-' || replace(v_user_d::text, '-', '') || '@example.invalid', '',
+            '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+    DELETE FROM public.notification_settings WHERE user_id = v_user_d;
+
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R152 오늘 단일', 'BROADCAST', v_today, v_today, 'R152 비밀 메모1') RETURNING id INTO v_single_today;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R152 내일 단일', 'OTHER', v_tomorrow, v_tomorrow, NULL) RETURNING id INTO v_single_tomorrow;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R152 나 종료', 'PICKUP', v_today - 4, v_tomorrow, NULL) RETURNING id INTO v_end_na;
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, 'R152 가 종료', 'VERSION', v_today - 2, v_tomorrow, 'R152 비밀 메모2') RETURNING id INTO v_end_ga;
+
+    INSERT INTO public.user_favorite_schedules(user_id, schedule_id)
+    VALUES (v_user_d, v_single_today), (v_user_d, v_single_tomorrow), (v_user_d, v_end_na), (v_user_d, v_end_ga);
+
+    PERFORM public.enqueue_daily_notifications();
+
+    -- A single schedule starting today still gets the start notice (N=1 keeps the old body).
+    SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_START';
+    IF NOT FOUND
+       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_START') <> 1
+       OR v_nt.title <> '오늘 시작하는 관심 일정 1건'
+       OR v_nt.body <> 'R152 오늘 단일 일정이 오늘 시작합니다.'
+       OR v_nt.scheduled_for IS DISTINCT FROM v_today THEN
+        RAISE EXCEPTION 'FAIL: R152 FAVORITE_START N=1 for a single schedule malformed (title=%, body=%)', v_nt.title, v_nt.body;
+    END IF;
+
+    -- The single schedule ending tomorrow is left out: N=2, not 3 (N>=2 body).
+    SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1';
+    IF NOT FOUND
+       OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1') <> 1
+       OR v_nt.title <> '내일 종료되는 관심 일정 2건'
+       OR v_nt.body <> 'R152 가 종료 외 1건이 내일 종료합니다.'
+       OR v_nt.scheduled_for IS DISTINCT FROM v_tomorrow
+       OR position('메모' IN v_nt.title || v_nt.body) > 0 THEN
+        RAISE EXCEPTION 'FAIL: R152 FAVORITE_END_D1 did not exclude the single schedule or N=2 body malformed (title=%, body=%)',
+            v_nt.title, v_nt.body;
+    END IF;
+
+    -- R145-XREV-002: a whitespace-only title is displayed as '관심 일정' and must sort by that, after 'R152 …'.
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
+    VALUES (v_game_id, '   ', 'PICKUP', v_today - 1, v_tomorrow, NULL) RETURNING id INTO v_end_blank;
+    INSERT INTO public.user_favorite_schedules(user_id, schedule_id) VALUES (v_user_d, v_end_blank);
+    DELETE FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1';
+    PERFORM public.enqueue_daily_notifications();
+    SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1';
+    IF NOT FOUND
+       OR v_nt.title <> '내일 종료되는 관심 일정 3건'
+       OR v_nt.body <> 'R152 가 종료 외 2건이 내일 종료합니다.' THEN
+        RAISE EXCEPTION 'FAIL: R152 representative title not ordered by displayed title (title=%, body=%)', v_nt.title, v_nt.body;
+    END IF;
+
+    -- Only single schedules end tomorrow -> no FAVORITE_END_D1 row at all.
+    DELETE FROM public.user_favorite_schedules WHERE user_id = v_user_d AND schedule_id IN (v_end_ga, v_end_na, v_end_blank);
+    DELETE FROM public.notifications WHERE user_id = v_user_d;
+    PERFORM public.enqueue_daily_notifications();
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1') THEN
+        RAISE EXCEPTION 'FAIL: R152 generated FAVORITE_END_D1 for a user whose only ending favourite is a single schedule';
+    END IF;
+    IF (SELECT count(*) FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_START') <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R152 single schedule lost its FAVORITE_START notice';
+    END IF;
+
+    DELETE FROM public.notifications WHERE user_id = v_user_d;
+    DELETE FROM public.notification_settings WHERE user_id = v_user_d;
+    DELETE FROM public.user_favorite_schedules WHERE schedule_id IN (v_single_today, v_single_tomorrow, v_end_ga, v_end_na, v_end_blank);
+    DELETE FROM public.game_schedules WHERE id IN (v_single_today, v_single_tomorrow, v_end_ga, v_end_na, v_end_blank);
+    DELETE FROM auth.users WHERE id = v_user_d;
+END $$;
+\echo PASS: R152 FAVORITE_END_D1 single-schedule exclusion, START N=1 / END N=2 bodies, and displayed-title ordering checks
 
 -- User A's PENDING account deletion request (R13-07) is only needed up to R35; later blocks write as user A.
 DELETE FROM public.account_deletion_requests WHERE user_id = :'test_user_id'::uuid AND status_token_hash = repeat('a', 64);
