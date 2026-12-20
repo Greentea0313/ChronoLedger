@@ -108,7 +108,8 @@
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
   - [ ] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가
 - [x] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7873489655`) · 🐳 로컬 DB 통과(`#issuecomment-7874047587`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](archive/specs/r151-admin-request-notification-spec.md)
-  - [ ] 후속(비차단, 선택): 리뷰 `N2` 승인·반려 후 그날 알림의 「대기 N건」이 접수 시점 값으로 남음(문구 변경 또는 처리 RPC 갱신은 사용자 판단) · `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강
+  - [ ] 후속 `N2`: [구현 [PR #50](https://github.com/Greentea0313/ChronoLedger/pull/50) · 독립 Opus 리뷰 대기 · `LOCAL_DB_DEFERRED` · 운영 SQL 미적용] 사용자 결정(2026-12-20)대로 「대기 N건」 → `오늘 요청·건의 N건 접수됨`(KST 오늘 접수 건수, 처리 시 갱신 없음) — `MIGRATION_R151B_ADMIN_REQUEST_NOTIFICATION_COUNT.sql`
+  - [ ] 후속(비차단, 선택): 리뷰 `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강
 - [x] R152. [설계 확정(2026-12-20 사용자 승인) · 구현 [PR #47](https://github.com/Greentea0313/ChronoLedger/pull/47) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7881270723`, P4-1 반영) · 🐳 로컬 DB 통과(`#issuecomment-7882839991`) · `main` 병합·운영 DB 적용 완료(2026-12-20 사용자 확인)] 단일 일정(시작일 = 종료일) 관심 일정 종료 1일 전 알림 제외, `R145-XREV-001~003` 함께 처리 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R152
   - [ ] 사용자: `release.bat` 배포(웹·데스크톱) 후 알림함 종료 일정 팝업·설정 설명 확인
 - [ ] R149. [설계 결정 「main=베타 채널」(2026-12-14 사용자 승인) · Carbon 교차 검증 조건부 승인·반영 · 명세 [PR #34](https://github.com/Greentea0313/ChronoLedger/pull/34) · 구현 PR 진행 중 · 사용자 1회 설정(Pages 변수·Cloudflare Access·Redirect URL) 대기] 알파(일반 유저)·베타(관리자 전용) 채널 분리 — [`docs/r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md)
