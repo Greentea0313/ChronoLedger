@@ -56,20 +56,20 @@
 
 ### 보안·경쟁력 검토 후속 (2026-11-26 등록 · Claude Opus · [`docs/security-and-competitiveness-review.md`](security-and-competitiveness-review.md))
 
-- [ ] R111. [2026-11-26 `main` 직접 커밋(사용자 지시, 로컬 DB 통과 전 병합 예외) · 운영 DB 적용·확인 쿼리 완료(사용자) · 🐳 로컬 `TESTS.sql` 미실행(`⚠️ LOCAL_DB_DEFERRED`, 이 PC에 Docker 없음)] 보안 상위 3건: ① S1 `MIGRATION_USERS_PROFILE_PRIVACY.sql`(`users` 본인 행 SELECT, 가입 닉네임 이메일 미사용, 닉네임 64자 CHECK) ② S2 빌드 후 인라인 스크립트 해시 기반 CSP 메타 주입(`scripts/inject-csp.mjs`)·HSTS·Permissions-Policy ③ S3 CI 워크플로(`.github/workflows/ci.yml`)
-  - [ ] 🐳 로컬 Supabase에서 마이그레이션 2회 멱등·`TESTS.sql` `PRIV-01` 포함 전체 PASS 확인
+- [x] R111. [2026-11-26 `main` 직접 커밋(사용자 지시, 로컬 DB 통과 전 병합 예외) · 운영 DB 적용·확인 쿼리 완료(사용자) · 🐳 로컬 `TESTS.sql`·데스크톱 CSP·빌드 명령 확인 완료(사용자, 2026-12-20)] 보안 상위 3건: ① S1 `MIGRATION_USERS_PROFILE_PRIVACY.sql`(`users` 본인 행 SELECT, 가입 닉네임 이메일 미사용, 닉네임 64자 CHECK) ② S2 빌드 후 인라인 스크립트 해시 기반 CSP 메타 주입(`scripts/inject-csp.mjs`)·HSTS·Permissions-Policy ③ S3 CI 워크플로(`.github/workflows/ci.yml`)
+  - [x] 🐳 로컬 Supabase에서 마이그레이션 2회 멱등·`TESTS.sql` `PRIV-01` 포함 전체 PASS 확인(사용자, 2026-12-20)
   - [x] 운영 DB `MIGRATION_USERS_PROFILE_PRIVACY.sql` 적용·README 확인 쿼리 확인(사용자, 2026-11-26)
-  - [ ] 데스크톱(Tauri) 설치본에서 CSP 적용 후 로그인·알림·업데이트 배너 동작 확인(사용자, 미검증)
-  - [ ] Cloudflare Pages 빌드 명령이 `npm run build`인지 확인(`next build` 직접 실행 시 CSP 미주입)
+  - [x] 데스크톱(Tauri) 설치본에서 CSP 적용 후 로그인·알림·업데이트 배너 동작 확인(사용자, 2026-12-20)
+  - [x] Cloudflare Pages 빌드 명령이 `npm run build`인지 확인(`next build` 직접 실행 시 CSP 미주입)(사용자, 2026-12-20)
 - [ ] R112. [후보 · 사용자 지목 시] 보안·경쟁력 검토 나머지 항목(S4~S7, F1~F5, A1~A4, C1~C10) — 우선순위는 문서 §5
 - [x] R113. [Run `r113-data-export` 완료·`main` 병합 `7f2e4d9`(2026-11-26, Iteration 02 리뷰 `clean`) · 사용자 웹·Windows 설치본 저장 확인 완료(113-7) · 후속: CSV 날짜순 정렬 `e0e3f84`] 데이터 내보내기·백업(JSON 전체, 지출·수익 CSV, 복원 제외) — 명세 [`docs/r113-r116-data-budget-public-spec.md`](archive/specs/r113-r116-data-budget-public-spec.md) §3
-  - [ ] 사용자 확인: 웹과 Windows 설치본에서 파일 저장 1회씩 확인(113-7)
+  - [x] 사용자 확인: 웹과 Windows 설치본에서 파일 저장 1회씩 확인(113-7)
 - [x] R114. [**운영 DB 적용·확인 쿼리·실기기 예산 목록 확인 완료(사용자, 2026-11-26)** · Run `r114-game-budgets` 병합 `b161592`(2026-11-26, Iteration 02 리뷰 clean, 🐳 격리 DB 업그레이드·신규 경로 PASS, Vitest 1,122개 통과)] 게임별 월 예산(경고·알림만)·월간 과금 리포트 — 같은 명세 §4
-  - [ ] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 예산 UI·알림·월간 리포트 확인
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 예산 UI·알림·월간 리포트 확인
 - [x] R115. [**운영 DB 적용·확인 쿼리·배포·실제 가져오기·취소 확인 완료(사용자, 2026-11-27)** · Run `r115-csv-import` 병합 `35f4461`(2026-11-26, Iteration 02 리뷰 clean, 🐳 격리 DB 업그레이드·신규 경로 PASS, Vitest 1,146개 통과)] CSV 결제 내역 가져오기(확정 기록, 자산·포인트 미반영) — 같은 명세 §5
-  - [ ] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 실제 CSV 1개 가져오기·취소 확인
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 실제 CSV 1개 가져오기·취소 확인
 - [x] R117. [**운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)** · Step 1·2 완료 · `main` 병합 `065fe4a` · 🐳 격리 DB 두 경로 PASS] 게임별 캐릭터 분류 축 최대 2개 → 3개 확대(`R116`보다 먼저).
-  - [ ] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 게임 하나의 세 번째 축 설정 및 390/900/1280 화면·필터 확인
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 게임 하나의 세 번째 축 설정 및 390/900/1280 화면·필터 확인
 - [x] R119. [**완료(2026-11-30)** · Run `r119-galaxy-attendance-and-tauri-tray` Step 1~7 완료 · `main` 병합 `f53605b`·A10-R1 후속 병합 `e7b63a8` · `desktop-v0.4.0` · 🐳] 갤럭시 스토어 출석체크 모바일 전용 일일 알림(KST 09:00, 기본 `OFF`, 주간 링크 개인 설정 및 `/dashboard/open-galaxy-store` 브리지) + Tauri 데스크톱 시스템 트레이 상주(창 닫기 숨김·백그라운드 60초 폴링) 및 OS 알림 ON/OFF·테스트 발송 — [`docs/r119-galaxy-attendance-and-tauri-tray-spec.md`](archive/specs/r119-galaxy-attendance-and-tauri-tray-spec.md)
   - [x] 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` 재배포, `main` push, `desktop-v0.4.0` 릴리스 완료(사용자 알림, 2026-11-30)
   - [x] 사용자 확인: 설치된 PWA에서 `[출석체크 열기]`로 앱 내 출석체크 진입, Windows 트레이·토스트(`119B-7`) 확인 완료(사용자, 2026-11-30)
@@ -81,7 +81,7 @@
 - [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 독립 리뷰 완료(Claude Sonnet, 차단 0건) · 사용자 로고 확인 대기] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
   - [x] 독립 리뷰: Claude Sonnet (`Medium`) — 차단 0건, P4 `R126-REV-001`(접근성 이름 테스트)은 테스트 보강으로 반영됨(2026-12-01)
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
-- [ ] R123. [CSV 생성 완료(2026-12-01, 123건·R115 파서 검증 통과) · **남음(사용자)**: 테스트 계정 지출 페이지 `[CSV 가져오기]`로 삽입 확인] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 같은 명세 §5
+- [x] R123. [CSV 생성 완료(2026-12-01, 123건·R115 파서 검증 통과) · 테스트 계정 `[CSV 가져오기]` 삽입 확인 완료(사용자, 2026-12-20)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 같은 명세 §5
 - [x] R127. [Run `r127-usage-simulation-bot` 완료 · `main` 병합 `817f2e7` · 수동 실행 #1 녹색(사용자, 2026-12-01) · 열린 후속 2건 · DB 변경 없음] GitHub Actions 예약(일 1회)·수동 실행 경량 Node 실사용 시뮬레이션 테스트 봇(전용 계정 로그인, 알림 OFF 격리, 30일 자동 skip 종료, 대시보드·지출 조회 및 메모·관심일정 생성·즉시 물리 삭제 왕복, RPC 금지, Discord/Slack 웹훅 실패 알림) — [`docs/r127-usage-simulation-bot-spec.md`](archive/specs/r127-usage-simulation-bot-spec.md)
   - [x] 사용자 확인: 봇 전용 계정·Secrets 등록, 수동 실행 #1 녹색(모든 단계 ok, 메모 삭제 재조회로 `[SIM-BOT]` 잔여 없음 확인)(`127-8`, 2026-12-01)
   - [x] `R127-REV-001` (P3) 실패 알림 단계 조건을 `if: failure()`로 단순화 — `main` 직접 수정(2026-12-01), 회귀 테스트 2건
@@ -90,11 +90,11 @@
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](archive/specs/r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
-  - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"·발견된 페이지 15로 바뀌었는지(제출 직후 "가져올 수 없음", 하루쯤 뒤 확인)
+  - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"으로 바뀌었는지 — 2026-12-20 재제출함, 발견된 페이지는 18(공개 페이지가 늘어 15 아님)로 표시, 성공 상태 확인 대기
   - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
 - [ ] R133. [Run `r133-public-landing-page` 완료 · `main` 병합 `3dd1aee` · 운영 배포 `439a0b0`(데스크톱 0.5.9) · 사용자 확인 2026-12-05 · 색인 요청만 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
   - [x] 사용자 확인: 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드·실제 URL 테스트 정상(2026-12-05)
-  - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`)
+  - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`) — 2026-12-20 확인: 색인 안 된 4개는 favicon·manifest·`/auth`·`/dashboard`로 의도된 비색인이라 정상으로 보임, 닫을지 사용자 확인 대기
 - [x] R134. [Run `r134-admin-user-stats` 완료 · `main` 병합 `b908839`(2026-12-06, 리뷰 P4 2건 비차단) · 운영 DB·배포·실화면 확인 완료 · 🐳] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md)
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
@@ -108,20 +108,20 @@
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
   - [ ] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가
 - [x] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7873489655`) · 🐳 로컬 DB 통과(`#issuecomment-7874047587`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](archive/specs/r151-admin-request-notification-spec.md)
-  - [ ] 후속 `N2`: [구현 [PR #50](https://github.com/Greentea0313/ChronoLedger/pull/50) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7887533924`, P3·P4 반영) · 🐳 로컬 DB 통과(`#issuecomment-7887758988`) · 사용자 병합·운영 SQL 적용 대기] 사용자 결정(2026-12-20)대로 「대기 N건」 → `오늘 요청·건의 N건 접수됨`(KST 오늘 접수 건수, 처리 시 갱신 없음) — `MIGRATION_R151B_ADMIN_REQUEST_NOTIFICATION_COUNT.sql`
+  - [x] 후속 `N2`: [구현 [PR #50](https://github.com/Greentea0313/ChronoLedger/pull/50) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7887533924`, P3·P4 반영) · 🐳 로컬 DB 통과(`#issuecomment-7887758988`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 사용자 결정(2026-12-20)대로 「대기 N건」 → `오늘 요청·건의 N건 접수됨`(KST 오늘 접수 건수, 처리 시 갱신 없음) — `MIGRATION_R151B_ADMIN_REQUEST_NOTIFICATION_COUNT.sql`
   - [ ] 후속(비차단, 선택): 리뷰 `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강
 - [x] R152. [설계 확정(2026-12-20 사용자 승인) · 구현 [PR #47](https://github.com/Greentea0313/ChronoLedger/pull/47) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7881270723`, P4-1 반영) · 🐳 로컬 DB 통과(`#issuecomment-7882839991`) · `main` 병합·운영 DB 적용 완료(2026-12-20 사용자 확인)] 단일 일정(시작일 = 종료일) 관심 일정 종료 1일 전 알림 제외, `R145-XREV-001~003` 함께 처리 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R152
   - [ ] 사용자: `release.bat` 배포(웹·데스크톱) 후 알림함 종료 일정 팝업·설정 설명 확인
 - [ ] R149. [설계 결정 「main=베타 채널」(2026-12-14 사용자 승인) · Carbon 교차 검증 조건부 승인·반영 · 명세 [PR #34](https://github.com/Greentea0313/ChronoLedger/pull/34) · 구현 PR 진행 중 · 사용자 1회 설정(Pages 변수·Cloudflare Access·Redirect URL) 대기] 알파(일반 유저)·베타(관리자 전용) 채널 분리 — [`docs/r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md)
 - [ ] R144. [📝 AGENDA (2026-12-08 등록, 사용자 지목 시에만 착수 · 자동 착수·재개 추천 금지)] 페르소나 기반 UX 시뮬레이션 봇(Playwright + Claude, Preview·테스트 환경 한정, 기존 `Usage Simulation Bot`과 별도) — 착수 시 `📐 SPEC_NEEDED`부터. 기준: `docs/handoff.md` 예약·보류·안건 표 `R144`
-- [ ] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 대기] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` 예약·보류·안건 표 `R141` 행(Run 기록은 `docs/archive/handoff-archive.md`)
+- [x] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 확인 완료(2026-12-20)] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` 예약·보류·안건 표 `R141` 행(Run 기록은 `docs/archive/handoff-archive.md`)
   - [x] Step 1 (`Gemini 4 Hydrogen` Maker) · [x] Step 2 (`Claude Opus` 리뷰·병합)
   - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
   - [x] 사용자 확인 2부 ①(2026-12-08): 재부팅 후 부팅 직후 트레이에 아이콘 표시됨
-  - [ ] 사용자 확인 2부 ②: 창 깜빡임 여부·알림 폴링 확인 → 토글 끄고 재부팅해 자동 실행 안 됨 확인
+  - [x] 사용자 확인 2부 ②(2026-12-20): 창 깜빡임 여부·알림 폴링 확인 → 토글 끄고 재부팅해 자동 실행 안 됨 확인
 - [x] R143. [Run `r143-desktop-exe-rename` Step 1~3 완료 · `main` 병합 `bacf147`(2026-12-07, P4 1건 비차단) · 사용자 Step 4 확인 완료(2026-12-08) · `R141` 후속] 데스크톱 실행 파일명 `GachaNote.exe` 변경(`tauri.conf.json` `mainBinaryName`) 및 업데이트 후 Windows 릴리스 시작 시 `HKCU\...\Run` 자동 실행 경로 자동 복구(`repair_autostart_path`, 작업 관리자 비활성 상태 보존) — [`docs/archive/specs/r143-desktop-exe-rename-spec.md`](archive/specs/r143-desktop-exe-rename-spec.md)
   - [x] Step 1 (`Claude Opus High` 명세 `b74da11`) · [x] Step 2 (`Gemini 4 Hydrogen Medium` 구현 `e6fb85b`) · [x] Step 3 (`Gemini 4 Carbon High` 리뷰 `164735c`·`main` 병합 `bacf147`)
-  - [x] 사용자 확인(`143-8`, 2026-12-08, 앱 안 업데이트 후 설치 폴더 `GachaNote.exe` 단독 존재·`Run` 경로 `GachaNote.exe` 갱신(레지스트리 직접 확인)·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 변경 확인함; 마감 정리 대기) — 원 항목: `release.bat` 배포 → 자동 실행이 켜진 기존 설치본 앱 안 업데이트 → 설치 폴더 `GachaNote.exe` 단독 존재·`HKCU\...\Run` 경로 갱신·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 `GachaNote`(항목 1개)·바로 가기·설정 토글·로그인 딥링크 확인
+  - [x] 사용자 확인(`143-8`, 2026-12-08, 앱 안 업데이트 후 설치 폴더 `GachaNote.exe` 단독 존재·`Run` 경로 `GachaNote.exe` 갱신(레지스트리 직접 확인)·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 변경 확인함) — 원 항목: `release.bat` 배포 → 자동 실행이 켜진 기존 설치본 앱 안 업데이트 → 설치 폴더 `GachaNote.exe` 단독 존재·`HKCU\...\Run` 경로 갱신·재부팅 트레이 상주·작업 관리자 `시작 앱` 이름 `GachaNote`(항목 1개)·바로 가기·설정 토글·로그인 딥링크 확인
   - [ ] 후속(P4, 선택): `R143-REV-001` 관리자 권한 실행 상태에서 자동 실행을 켠 경우 `auto-launch` `Dynamic` 모드가 `HKLM\...\Run`에 등록해 비승격 `HKCU` 복구 대상에서 제외됨(토글 끄기→켜기로 해소)
 - [x] R139. [Run `r139-guest-login-visit-ratio` Step 1~3 완료 · `main` 병합 `71359c0`(2026-12-07, P4 2건 비차단) · 사용자 Step 4 확인 완료(2026-12-07) · 🐳] 외부 도구 없는 `/dashboard` 게스트·로그인 접속 비율 자체 집계(`guest_client_visits` `SHA-256` 해시·Zero-PII, `record_guest_client_visit` 봇 차단·회선당 일 20대 상한, 로그인 전환 시 무연결 해시 삭제, `90일` 보관 `pg_cron` 자동 정리, `/admin/stats` 오늘·7일·30일 비율 막대 및 게스트 수단 분포) — [`docs/archive/specs/r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md)
   - [x] Step 1 (`GPT Codex` Maker 🐳): `MIGRATION_R139_GUEST_VISIT_STATS.sql`·`SCHEMA.sql`·`README.md`·`TESTS.sql`(`R139-01`)·`database.types.ts` 구현 및 로컬 Supabase 2경로 PASS
@@ -151,7 +151,7 @@
   - [x] R107-B. [Run `r107b-due-today-notification` 완료·`main` 병합 `a84c6de`(2026-11-25, iteration-01 리뷰 발견 0건, 🐳 로컬 2경로 2회 멱등·`TESTS.sql` 49개 PASS, Vitest 1,037개 통과) · **운영 DB 적용·확인 쿼리 검증 완료(사용자, 2026-11-25), 앱 배포(`main` push)만 남음**] "오늘 결제 예정 N건" 알림(`EXPENSE_DUE_TODAY`, `notification_settings.expense_due_today`)
   - [x] R107-C. [Run `r107c-auto-confirm` 완료·`main` 병합 `9268bf0`(2026-11-26, iteration-01 P4 2건 비차단, 🐳 로컬 2경로 각 2회 멱등·`TESTS.sql` 54개·`C-5` 2세션 병렬 3종 PASS, Vitest 78파일/1,074개·`next build` 통과) · **운영 DB `MIGRATION_R107C_AUTO_CONFIRM.sql` 적용·확인 쿼리 검증 완료(사용자, 2026-11-26) · 남음(사용자): `main` push 배포·구독 모달 `자동 확정` 동작 1회 확인**] 템플릿별 자동 확정(`auto_confirm`, 스토어 결제수단 한정, `process_expense_payment` core 추출, 환불 롤백 원자화, `EXPENSE_AUTO_CONFIRMED` 요약 알림, 구독 모달 토글·자동 확정 배지) — Run `r107c-auto-confirm` (인수 기준 `C-1`~`C-12`)
   - [x] R107C-REV-001·002. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · ② 운영 DB 적용·검증 완료(사용자, 2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/r107c-auto-confirm/iteration-01/review.json`] ① `src/components/subscription/subscription-modal.tsx` 수정 저장 시 미결제 `PLANNED` 지출 동기화 `update`에 `payment_method`·`point_platform` 포함 보완, ② `expenses.auto_confirmed_at` 상태 불변식 `CHECK (auto_confirmed_at IS NULL OR status <> 'PLANNED')` 선택 보강(자산·원장 영향 없음).
-  - [ ] R107 미결 질문 6건 사용자 확인 (명세 §9, 기본값으로 진행 가능)
+  - [x] R107 미결 질문 6건 사용자 확인 (명세 §9) — 현행 기본값 그대로 승인(사용자, 2026-12-20), 자동 확정 동작 확인 완료
 - [x] R109. [Run `r109-icon-storage-migration` 구현·리뷰 완료·`main` 병합 `7f54ef1`(2026-11-25, iteration-01 P4 2건 비차단, 🐳 로컬 2경로 각 2회 멱등·`TESTS.sql` 51개 PASS, Vitest 78파일/1,067개·`next build` 통과) · **남음(사용자): 운영 DB `MIGRATION_R109_GAME_ASSETS_STORAGE.sql` 적용 → `main` push 배포 → `/admin` `[아이콘 Storage 일괄 이전]` 실행**] 공용 게임·캐릭터 기본 아이콘을 공개 읽기 Storage 버킷 `game-assets`(SHA-256 해시 경로·1년 캐시·관리자 전용 쓰기 RLS, 비공개 `user-icons` 유지)로 이전하고 관리자 등록·승인(`approve_schedule_request` `p_pickup_icon_overrides` 포함)·`/admin` 1클릭 일괄 이전 버튼 및 `public/sw.js` Cache-First 이미지 캐시(상한 500개)를 도입함 — 확정 명세 [`docs/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) (Step 1 Claude Opus `High` DB/RLS 🐳 → Step 2 Gemini 4 Neon `High` 업로드·관리자·SW → Step 3 Gemini 4 Carbon `High` 리뷰·병합 🐳 → Step 4 Gemini 4 Hydrogen 마감):
   - [x] R109-REV-001·002. [Run `p4-followups-r108-r109` 완료·`main` 병합 `c52705c`(2026-11-25) · P4 · 선택 후속 · 리뷰 `artifacts/r109-icon-storage-migration/iteration-01/review.json`] ① `src/app/admin/page.tsx` `handleBulkMigrateGameAssets`의 `game_characters` 조회가 전체 카탈로그 1,000명 초과 전에 `.range()` 페이지네이션 또는 미이전 서버 필터를 쓰도록 보완, ② `pendingAssetMigrationCount` 배지 숫자가 선택 게임 외 미이전 캐릭터도 반영하도록 선택 보완(동작 영향 없음).
   - [x] R109-REV-003. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/p4-followups-r108-r109/iteration-01/review.json` `P4F-REV-001`] `src/app/admin/page.tsx` 캐릭터 저장·삭제 핸들러에서 `fetchCharacters()`와 함께 `fetchPendingCharacterAssetCount()`도 호출해 `[아이콘 Storage 일괄 이전 (N)]` 배지 숫자가 새로고침 없이 맞도록 보완(배지 표시만 영향, DB 변경 없음, 담당: Claude Sonnet)
