@@ -1,6 +1,8 @@
 -- R151 N2 follow-up: the admin submission notice counts today's (KST) submissions instead of the PENDING total,
--- so approving/rejecting/answering never leaves a stale "pending N" number. Function body only; triggers, kind
--- constraint and bundling are unchanged. Run after MIGRATION_R151_ADMIN_REQUEST_NOTIFICATION.sql. Safe to reapply.
+-- so approving/rejecting/answering never leaves a stale "pending N" number, and pins created_at on non-admin
+-- schedule/character/game request inserts (feedback is already pinned) so a backdated row cannot hide the notice.
+-- Notify triggers, kind constraint and bundling are unchanged. Run after MIGRATION_R151_ADMIN_REQUEST_NOTIFICATION.sql
+-- (re-run this file if R151 is re-applied later: R151 redefines the notify function with the old wording). Safe to reapply.
 -- Decision: docs/spec/revisions_and_decisions.md "R151 후속 N2" (2026-12-20).
 BEGIN;
 
@@ -64,5 +66,36 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 REVOKE ALL ON FUNCTION public.notify_admins_of_request_submission() FROM PUBLIC, anon, authenticated;
+
+-- R151 N2 (PR #50 review P3): the admin notice counts today's submissions by created_at, so non-admin inserts
+-- must not backdate it. Same admin rule as enforce_daily_feedback_request_limit(), which already pins feedback.
+CREATE OR REPLACE FUNCTION public.pin_request_created_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
+       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = NEW.user_id AND u.role = 'admin') THEN
+        RETURN NEW;
+    END IF;
+    NEW.created_at := NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.pin_request_created_at() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.schedule_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.schedule_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.character_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.character_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.game_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.game_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
 
 COMMIT;

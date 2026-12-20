@@ -198,7 +198,7 @@
 --                                  opt-out 즉시 삭제(D9-A)·FOR SHARE 경합 직렬화·직접 열 수정 차단·재수집, 탈퇴 대기 42501·anon 거부, 90일 정리 경계·멱등·service_role 전용·pg_cron,
 --                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
 --   R147-01 DB fixture / admin      OTHER 일정 등록·연결 PLANNED 지출 날짜 동기화·OTHER 복각과 미정의 종류 거부·OTHER 요청 승인 반영.
---   R151-01 DB fixture / A·admin    요청·건의 제출 시 관리자 알림: 관리자별 KST 하루 1행 묶음·오늘 접수 건수(처리 후 불변·자정 전 제외, N2)·안읽음 복귀·push_status 유지, 제출자·삭제 대기 관리자 제외,
+--   R151-01 DB fixture / A·admin    요청·건의 제출 시 관리자 알림: 관리자별 KST 하루 1행 묶음·오늘 접수 건수(처리 후 불변·자정 전/다음 자정 제외·비관리자 created_at 고정, N2)·안읽음 복귀·push_status 유지, 제출자·삭제 대기 관리자 제외,
 --                                  비PENDING 삽입 무시, 내용·제출자 미노출, 함수 API 실행 차단, 알림 실패 시 제출 유지.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
@@ -9101,6 +9101,11 @@ BEGIN
     IF (SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_notify_admins_request_submitted' AND NOT tgisinternal) <> 4 THEN
         RAISE EXCEPTION 'FAIL: R151 submission trigger must exist on all four request tables';
     END IF;
+    IF (SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_pin_request_created_at' AND NOT tgisinternal) <> 3
+       OR has_function_privilege('authenticated', 'public.pin_request_created_at()', 'EXECUTE')
+       OR has_function_privilege('anon', 'public.pin_request_created_at()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R151 created_at pin trigger must exist on schedule/character/game requests and stay API-uncallable';
+    END IF;
 
     -- 1) A normal user's feedback creates one bundled row per eligible admin.
     PERFORM set_config('request.jwt.claim.sub', v_user::text, true);
@@ -9163,6 +9168,24 @@ BEGIN
     SELECT * INTO v_row FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
     IF v_row.title <> '오늘 요청·건의 ' || (v_submitted + 2) || '건 접수됨' THEN
         RAISE EXCEPTION 'FAIL: R151 submission from before KST midnight must not be counted today: %', v_row.title;
+    END IF;
+    -- A non-admin cannot backdate created_at to hide the submission from the notice (PR #50 review P3).
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.game_requests(user_id, name, memo, created_at) VALUES (v_user, 'R151 backdated', NULL, '2000-01-01T00:00:00Z');
+    RESET ROLE;
+    SELECT * INTO v_row FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
+    IF (SELECT created_at FROM public.game_requests WHERE user_id = v_user AND name = 'R151 backdated') < v_day_start
+       OR v_row.title <> '오늘 요청·건의 ' || (v_submitted + 3) || '건 접수됨' THEN
+        RAISE EXCEPTION 'FAIL: R151 backdated non-admin submission must be pinned to NOW() and counted: %', v_row.title;
+    END IF;
+    -- Upper bound: a row at the next KST midnight is not counted today.
+    UPDATE public.game_requests SET created_at = v_day_start + INTERVAL '1 day' WHERE user_id = v_user AND name = 'R151 backdated';
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.game_requests(user_id, name, memo) VALUES (v_user, 'R151 upper bound check', NULL);
+    RESET ROLE;
+    SELECT * INTO v_row FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
+    IF v_row.title <> '오늘 요청·건의 ' || (v_submitted + 3) || '건 접수됨' THEN
+        RAISE EXCEPTION 'FAIL: R151 submission at the next KST midnight must not be counted today: %', v_row.title;
     END IF;
 
     -- 3) An admin's own submission does not notify that admin (other admins still refresh).
