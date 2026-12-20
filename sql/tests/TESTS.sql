@@ -4078,7 +4078,7 @@ END $$;
 -- R152-01: FAVORITE_END_D1 skips single schedules (start_date = end_date); FAVORITE_START still covers them.
 -- Also closes R145-XREV-001 (FAVORITE_START N=1 body, FAVORITE_END_D1 N=2 body) and R145-XREV-002 (the
 -- representative title is ordered by the displayed btrim/fallback expression, so a blank title shown as
--- '관심 일정' does not jump ahead of 'R152 …' titles just because its raw value is whitespace).
+-- '관심 일정' does not jump ahead of '가 …' titles just because its raw value is whitespace).
 -- Uses a dedicated user D so earlier fixtures do not affect N.
 SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT set_config('request.jwt.claims', '', true);
@@ -4105,9 +4105,9 @@ BEGIN
     INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
     VALUES (v_game_id, 'R152 내일 단일', 'OTHER', v_tomorrow, v_tomorrow, NULL) RETURNING id INTO v_single_tomorrow;
     INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
-    VALUES (v_game_id, 'R152 나 종료', 'PICKUP', v_today - 4, v_tomorrow, NULL) RETURNING id INTO v_end_na;
+    VALUES (v_game_id, '나 R152 종료', 'PICKUP', v_today - 4, v_tomorrow, NULL) RETURNING id INTO v_end_na;
     INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
-    VALUES (v_game_id, 'R152 가 종료', 'VERSION', v_today - 2, v_tomorrow, 'R152 비밀 메모2') RETURNING id INTO v_end_ga;
+    VALUES (v_game_id, '가 R152 종료', 'VERSION', v_today - 2, v_tomorrow, 'R152 비밀 메모2') RETURNING id INTO v_end_ga;
 
     INSERT INTO public.user_favorite_schedules(user_id, schedule_id)
     VALUES (v_user_d, v_single_today), (v_user_d, v_single_tomorrow), (v_user_d, v_end_na), (v_user_d, v_end_ga);
@@ -4129,14 +4129,15 @@ BEGIN
     IF NOT FOUND
        OR (SELECT count(*) FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1') <> 1
        OR v_nt.title <> '내일 종료되는 관심 일정 2건'
-       OR v_nt.body <> 'R152 가 종료 외 1건이 내일 종료합니다.'
+       OR v_nt.body <> '가 R152 종료 외 1건이 내일 종료합니다.'
        OR v_nt.scheduled_for IS DISTINCT FROM v_tomorrow
        OR position('메모' IN v_nt.title || v_nt.body) > 0 THEN
         RAISE EXCEPTION 'FAIL: R152 FAVORITE_END_D1 did not exclude the single schedule or N=2 body malformed (title=%, body=%)',
             v_nt.title, v_nt.body;
     END IF;
 
-    -- R145-XREV-002: a whitespace-only title is displayed as '관심 일정' and must sort by that, after 'R152 …'.
+    -- R145-XREV-002: a whitespace-only title is displayed as '관심 일정' and must sort by that, after '가 …'.
+    -- Titles start with Hangul so the expectation holds under any collation ('가' < '관' everywhere).
     INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, memo)
     VALUES (v_game_id, '   ', 'PICKUP', v_today - 1, v_tomorrow, NULL) RETURNING id INTO v_end_blank;
     INSERT INTO public.user_favorite_schedules(user_id, schedule_id) VALUES (v_user_d, v_end_blank);
@@ -4145,7 +4146,7 @@ BEGIN
     SELECT * INTO v_nt FROM public.notifications WHERE user_id = v_user_d AND kind = 'FAVORITE_END_D1';
     IF NOT FOUND
        OR v_nt.title <> '내일 종료되는 관심 일정 3건'
-       OR v_nt.body <> 'R152 가 종료 외 2건이 내일 종료합니다.' THEN
+       OR v_nt.body <> '가 R152 종료 외 2건이 내일 종료합니다.' THEN
         RAISE EXCEPTION 'FAIL: R152 representative title not ordered by displayed title (title=%, body=%)', v_nt.title, v_nt.body;
     END IF;
 

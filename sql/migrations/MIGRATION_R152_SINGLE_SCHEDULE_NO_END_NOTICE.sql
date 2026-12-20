@@ -9,6 +9,8 @@
 -- sql/SCHEMA.sql (= MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql). No table, constraint, index, RLS, cron, toggle
 -- or payment RPC change. Already queued FAVORITE_END_D1 rows are kept as they are.
 -- Apply after MIGRATION_R145_FAVORITE_SCHEDULE_SUMMARY.sql. Re-runnable.
+-- Production order: apply this SQL first, then release the web/desktop build. The new end-notice popup also drops
+-- single schedules, so a build released before this SQL would show fewer rows than the notice count.
 
 BEGIN;
 
