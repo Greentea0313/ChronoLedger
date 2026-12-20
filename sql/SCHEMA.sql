@@ -3656,13 +3656,14 @@ GRANT EXECUTE ON FUNCTION public.delete_notifications(UUID[]) TO authenticated;
 
 -- R151 관리자 요청·건의 접수 알림 (docs/r151-admin-request-notification-spec.md).
 -- One row per admin per KST day (bundle key = fixed source_id + scheduled_for). Later submissions on the
--- same day refresh the pending counts and mark the row unread again. The refresh keeps push_status, so
+-- same day refresh today's submission counts (R151 N2) and mark the row unread again. The refresh keeps push_status, so
 -- claim_pending_push_notifications never picks the row again (the statement-level webhook still fires, but finds
 -- nothing new) and an admin gets at most one push per day. Titles, contents and submitter identity are never included.
 CREATE OR REPLACE FUNCTION public.notify_admins_of_request_submission()
 RETURNS TRIGGER AS $$
 DECLARE
     v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_day_start TIMESTAMPTZ := (NOW() AT TIME ZONE 'Asia/Seoul')::date::timestamp AT TIME ZONE 'Asia/Seoul';
     v_schedule INTEGER;
     v_character INTEGER;
     v_game INTEGER;
@@ -3672,10 +3673,12 @@ DECLARE
 BEGIN
     -- A notification failure must never block the user's submission.
     BEGIN
-        SELECT count(*) INTO v_schedule FROM public.schedule_requests WHERE request_status = 'PENDING';
-        SELECT count(*) INTO v_character FROM public.character_requests WHERE request_status = 'PENDING';
-        SELECT count(*) INTO v_game FROM public.game_requests WHERE request_status = 'PENDING';
-        SELECT count(*) INTO v_feedback FROM public.feedback_requests WHERE request_status = 'PENDING';
+        -- R151 N2: count today's (KST) submissions regardless of their current status, so the number never
+        -- goes stale when admins approve, reject or answer them. The row is not refreshed on processing.
+        SELECT count(*) INTO v_schedule FROM public.schedule_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day';
+        SELECT count(*) INTO v_character FROM public.character_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day';
+        SELECT count(*) INTO v_game FROM public.game_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day';
+        SELECT count(*) INTO v_feedback FROM public.feedback_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day';
         v_total := v_schedule + v_character + v_game + v_feedback;
         IF v_total < 1 THEN
             RETURN NULL;
@@ -3690,8 +3693,8 @@ BEGIN
         SELECT
             a.id,
             'ADMIN_REQUEST_SUBMITTED',
-            '새 요청·건의가 접수되었습니다 (대기 ' || v_total::text || '건)',
-            '대기 중: ' || array_to_string(v_parts, ' · ') || '. 요청 관리에서 확인하세요.',
+            '오늘 요청·건의 ' || v_total::text || '건 접수됨',
+            '오늘 접수: ' || array_to_string(v_parts, ' · ') || '. 요청 관리에서 확인하세요.',
             '/admin/requests',
             '00000000-0000-0000-0000-000000000151'::uuid,
             v_today
@@ -3740,6 +3743,37 @@ CREATE TRIGGER trg_notify_admins_request_submitted
 AFTER INSERT ON public.feedback_requests
 FOR EACH ROW WHEN (NEW.request_status = 'PENDING')
 EXECUTE FUNCTION public.notify_admins_of_request_submission();
+
+-- R151 N2 (PR #50 review P3): the admin notice counts today's submissions by created_at, so non-admin inserts
+-- must not backdate it. Same admin rule as enforce_daily_feedback_request_limit(), which already pins feedback.
+CREATE OR REPLACE FUNCTION public.pin_request_created_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
+       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = NEW.user_id AND u.role = 'admin') THEN
+        RETURN NEW;
+    END IF;
+    NEW.created_at := NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.pin_request_created_at() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.schedule_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.schedule_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.character_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.character_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
+
+DROP TRIGGER IF EXISTS trg_pin_request_created_at ON public.game_requests;
+CREATE TRIGGER trg_pin_request_created_at
+BEFORE INSERT ON public.game_requests
+FOR EACH ROW EXECUTE FUNCTION public.pin_request_created_at();
 
 CREATE OR REPLACE FUNCTION public.answer_feedback_request(
     p_request_id UUID,

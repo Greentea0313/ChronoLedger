@@ -27,15 +27,17 @@
 
 ## 3. 확정 설계 (D1-A·D2-B)
 
+> ⚠️ 2026-12-20 `R151` 후속 N2(PR #50)로 표시 건수·문구가 「KST 오늘 접수 건수」·`오늘 요청·건의 N건 접수됨`으로 바뀌고, 일정·캐릭터·게임 요청 비관리자 삽입의 `created_at`이 `NOW()`로 고정됨. 아래 「대기 건수」 표현은 결정 당시 기록임(`docs/spec/revisions_and_decisions.md` 「R151 후속 N2」)
+
 - **알림 종류**: `ADMIN_REQUEST_SUBMITTED` 신설(`notifications_kind_check` 재생성)
 - **발생 시점**: 4개 요청 테이블 `AFTER INSERT FOR EACH ROW` 트리거 `trg_notify_admins_request_submitted` → 함수 `notify_admins_of_request_submission()`(`SECURITY DEFINER`, `SET search_path = public`, 직접 호출 권한 `REVOKE`)
   - 실패한 제출(검증 오류·하루 제한·재시도 전 첫 시도)은 트랜잭션이 롤백돼 알림도 남지 않음
 - **수신자**: 관리자 전원 중 ① 제출자 본인 제외 ② 계정 삭제 대기 제외. 종류별 수신 토글 없음(D2-B)
 - **묶음**: `scheduled_for = KST 오늘`, `source_id = 고정 상수 00000000-0000-0000-0000-000000000151`(묶음 키 전용, 실제 행 참조 아님)로 넣고 `ON CONFLICT (user_id, kind, source_id, scheduled_for) WHERE scheduled_for IS NOT NULL DO UPDATE`
-  - 갱신 시: `title`·`body`를 최신 대기 건수로, `read_at = NULL`(안읽음 복귀), `created_at = NOW()`(알림함 맨 위로). `push_status`는 그대로 → 재푸시 없음(웹훅 호출 1회는 생기나 집을 행이 없음)
-  - 표시 건수는 접수 시점 값이며, 관리자가 승인·반려·답변해도 그날 행은 갱신하지 않음(독립 리뷰 N2, 수용 기준 밖 — 후속 판단)
+  - 갱신 시: `title`·`body`를 최신 대기 건수로(⚠️ 2026-12-20 N2 이후 「KST 오늘 접수 건수」), `read_at = NULL`(안읽음 복귀), `created_at = NOW()`(알림함 맨 위로). `push_status`는 그대로 → 재푸시 없음(웹훅 호출 1회는 생기나 집을 행이 없음)
+  - 표시 건수는 접수 시점 값이며, 관리자가 승인·반려·답변해도 그날 행은 갱신하지 않음(독립 리뷰 N2, 수용 기준 밖 — 후속 판단) → ⚠️ 2026-12-20 N2 결정으로 숫자를 오늘 접수 건수로 바꿔 처리 후에도 어긋나지 않게 함(처리 시 갱신 없음 유지, `docs/spec/revisions_and_decisions.md` 「R151 후속 N2」)
   - 관리자가 오늘 알림을 삭제했으면 다음 제출에서 새 행·새 푸시가 생김(의도된 동작)
-- **문구**(대기 건수는 4개 테이블 `PENDING` 합계, 0건 종류는 생략)
+- **문구**(대기 건수는 4개 테이블 `PENDING` 합계, 0건 종류는 생략) — ⚠️ 2026-12-20 후속 N2로 「KST 오늘 접수 건수」·`오늘 요청·건의 N건 접수됨`으로 바뀜(`docs/spec/revisions_and_decisions.md` 「R151 후속 N2」)
   - 제목: `새 요청·건의가 접수되었습니다 (대기 N건)`
   - 본문 예: `대기 중: 일정 2 · 캐릭터 1 · 건의 1. 요청 관리에서 확인하세요.`
   - 링크: `/admin/requests`
