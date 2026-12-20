@@ -1804,7 +1804,7 @@ export default function AdminPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5 self-end sm:self-center sm:shrink-0 max-w-full">
                             <Button
                               variant="outline"
                               size="sm"
