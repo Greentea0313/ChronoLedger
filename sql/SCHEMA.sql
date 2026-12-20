@@ -2977,7 +2977,8 @@ BEGIN
         f.user_id,
         'FAVORITE_START',
         '오늘 시작하는 관심 일정 ' || count(*)::text || '건',
-        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) ORDER BY s.title, s.id))[1]
+        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150)
+            ORDER BY left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150), s.id))[1]
             || CASE WHEN count(*) = 1 THEN ' 일정이 오늘 시작합니다.'
                     ELSE ' 외 ' || (count(*) - 1)::text || '건이 오늘 시작합니다.' END,
         '/dashboard?date=' || to_char(v_today, 'YYYY-MM-DD'),
@@ -2995,12 +2996,14 @@ BEGIN
     v_inserted_count := v_inserted_count + v_rows;
 
     -- 2) 관심 일정 종료 1일 전 요약 (FAVORITE_END_D1, R145-A): 사용자·일자당 1건, 일정 제목만 포함하고 민감 메모 제외
+    --    R152: 단일 일정(start_date = end_date, 영구 개방·짧은 방송 등)은 종료 알림에서 제외함. 시작 알림(1번 절)은 그대로 받음.
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
     SELECT
         f.user_id,
         'FAVORITE_END_D1',
         '내일 종료되는 관심 일정 ' || count(*)::text || '건',
-        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150) ORDER BY s.title, s.id))[1]
+        (array_agg(left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150)
+            ORDER BY left(coalesce(nullif(btrim(s.title), ''), '관심 일정'), 150), s.id))[1]
             || CASE WHEN count(*) = 1 THEN ' 일정이 내일 종료합니다.'
                     ELSE ' 외 ' || (count(*) - 1)::text || '건이 내일 종료합니다.' END,
         '/dashboard?date=' || to_char(v_tomorrow, 'YYYY-MM-DD'),
@@ -3010,6 +3013,7 @@ BEGIN
     JOIN public.game_schedules s ON s.id = f.schedule_id
     LEFT JOIN public.notification_settings ns ON ns.user_id = f.user_id
     WHERE s.end_date = v_tomorrow
+      AND s.start_date < s.end_date
       AND coalesce(ns.favorite_schedule_end_d1, true) = true
       AND NOT public.account_deletion_is_pending(f.user_id)
     GROUP BY f.user_id

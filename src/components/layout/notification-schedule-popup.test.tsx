@@ -112,6 +112,31 @@ describe("NotificationBell schedule popup (R145-B)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /관심 일정/ })).toBeNull())
   })
 
+  it("leaves single schedules out of the FAVORITE_END_D1 list but keeps them for FAVORITE_START (R152)", async () => {
+    const data = [
+      { id: "s1", title: "영구 개방", schedule_type: "OTHER", is_rerun: false, start_date: "2026-12-11", end_date: "2026-12-11", games: { name: "가게임" } },
+      { id: "s2", title: "픽업 종료", schedule_type: "PICKUP", is_rerun: false, start_date: "2026-12-01", end_date: "2026-12-11", games: { name: "나게임" } },
+    ]
+    mockTables(
+      [
+        notification("e", { kind: "FAVORITE_END_D1", scheduled_for: "2026-12-11", link_path: "/dashboard?date=2026-12-11" }),
+      ],
+      { data, error: null },
+    )
+    const { unmount } = render(<NotificationBell userId="u1" />)
+    await clickNotification("알림 e")
+    const endDialog = await screen.findByRole("dialog", { name: "12월 11일 종료되는 관심 일정" })
+    await waitFor(() => expect(within(endDialog).getAllByTestId("schedule-popup-row")).toHaveLength(1))
+    expect(within(endDialog).getByTestId("schedule-popup-row").textContent).toContain("픽업 종료")
+    unmount()
+
+    mockTables([notification("s", { scheduled_for: "2026-12-11", link_path: "/dashboard?date=2026-12-11" })], { data, error: null })
+    render(<NotificationBell userId="u1" />)
+    await clickNotification("알림 s")
+    const startDialog = await screen.findByRole("dialog", { name: "12월 11일 시작하는 관심 일정" })
+    await waitFor(() => expect(within(startDialog).getAllByTestId("schedule-popup-row")).toHaveLength(2))
+  })
+
   it("shows a failure state and closes without navigating", async () => {
     mockTables([notification("a")], { data: null, error: { message: "boom" } })
     render(<NotificationBell userId="u1" />)
