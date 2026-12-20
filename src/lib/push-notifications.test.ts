@@ -7,6 +7,7 @@ import {
   getPushSupportState,
   isMobileClientRuntime,
   isValidGalaxyStoreAttendanceUrl,
+  extractGalaxyStoreUrlFromShareText,
   normalizeAndValidateGalaxyStoreUrl,
   subscribeCurrentDevicePush,
   unsubscribeCurrentDevicePush,
@@ -217,6 +218,16 @@ describe("push-notifications helper (R96)", () => {
     }
     expect(isValidGalaxyStoreAttendanceUrl(" https://samsung.com ")).toBe(false)
     expect(isValidGalaxyStoreAttendanceUrl(null)).toBe(false)
+  })
+})
+
+describe("extractGalaxyStoreUrlFromShareText", () => {
+  it("공유 문구에서 링크만 추출함", () => {
+    const url = "https://gmp.samsungapps.com/s/bq7Y3"
+    expect(extractGalaxyStoreUrlFromShareText(`출석만 해도 매주 터지는 쿠폰 혜택! 지금 갤럭시 스토어로 놀러오세요!\n${url}`)).toBe(url)
+    expect(extractGalaxyStoreUrlFromShareText(`놀러오세요!${url}`)).toBe(url)
+    expect(extractGalaxyStoreUrlFromShareText(`${url}\n`)).toBe(`${url}\n`)
+    expect(extractGalaxyStoreUrlFromShareText("링크 없음")).toBe("링크 없음")
   })
 })
 

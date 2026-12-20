@@ -121,6 +121,18 @@ export function normalizeAndValidateGalaxyStoreUrl(raw: string): GalaxyStoreUrlV
   return { ok: true, value: trimmed }
 }
 
+/**
+ * 공유하기 문구(예: "출석만 해도 ... 놀러오세요!\nhttps://gmp.samsungapps.com/s/xxxx")를 붙여넣은 경우 마지막 https:// 링크만 추출.
+ * 링크가 없거나 한 개 이하의 순수 URL이면 입력을 그대로 반환하며, 검증은 normalizeAndValidateGalaxyStoreUrl이 담당.
+ */
+export function extractGalaxyStoreUrlFromShareText(raw: string): string {
+  const matches = raw.match(/https:\/\/[^\s]+/g)
+  if (!matches) return raw
+  const last = matches[matches.length - 1]
+  // 순수 URL 입력(앞뒤 공백 제외)은 원문 유지: 내부 공백 등 기존 검증 오류를 그대로 노출
+  return raw.trim() === last ? raw : last
+}
+
 /** R119 (A3/A10): DB 등에서 읽은 주간 출석체크 링크가 즉시 리다이렉트해도 안전한지 검증. */
 export function isValidGalaxyStoreAttendanceUrl(url: string | null | undefined): url is string {
   if (typeof url !== "string" || url.length === 0 || url !== url.trim()) return false
