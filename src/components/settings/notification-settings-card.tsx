@@ -9,6 +9,7 @@ import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import {
   getCurrentDevicePushEndpoint,
   getPushSupportState,
+  extractGalaxyStoreUrlFromShareText,
   normalizeAndValidateGalaxyStoreUrl,
   subscribeCurrentDevicePush,
   unsubscribeBrowserPushIfMatching,
@@ -387,7 +388,7 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
       setGalaxyUrlError(OFFLINE_WRITE_MESSAGE)
       return
     }
-    const validated = normalizeAndValidateGalaxyStoreUrl(rawValue)
+    const validated = normalizeAndValidateGalaxyStoreUrl(extractGalaxyStoreUrlFromShareText(rawValue))
     if (!validated.ok) {
       setGalaxyUrlError(validated.error)
       return
@@ -579,7 +580,7 @@ export function NotificationSettingsCard({ userId }: { userId: string }) {
                         type="url"
                         value={galaxyUrlInput}
                         onChange={(event) => {
-                          setGalaxyUrlInput(event.target.value)
+                          setGalaxyUrlInput(extractGalaxyStoreUrlFromShareText(event.target.value))
                           setGalaxyUrlError(null)
                           setGalaxyUrlMessage(null)
                         }}
