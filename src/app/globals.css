@@ -175,6 +175,18 @@ html[data-tone="v2"] [data-theme="light"] {
   --chip-active-border: 185 193 242;
 }
 
+/* R154 beta: selected filter chips get a check and semibold text so selection is not shown by colour alone. */
+.chip-selected-check {
+  display: none;
+}
+html[data-tone="v2"] .chip-selected-check {
+  display: inline-block;
+  vertical-align: -0.125em;
+}
+html[data-tone="v2"] .filter-chip[aria-pressed="true"] {
+  font-weight: 600;
+}
+
 /* 내비게이션 에셋 라이트/다크 테마 동기화 */
 .nav-asset-dark {
   display: block;

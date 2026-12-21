@@ -1,5 +1,6 @@
 "use client"
 
+import { Check } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
@@ -22,12 +23,14 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors duration-fast",
+        "filter-chip min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors duration-fast",
         active
           ? "border-chip-active-border bg-chip-active text-chip-active-foreground"
           : "border-chip-border bg-chip text-chip-foreground hover:text-content",
       )}
     >
+      {/* R154: non-colour selected cue (check + semibold); globals.css shows it only under the beta tone. */}
+      {active && <Check aria-hidden="true" data-testid="chip-selected-check" className="chip-selected-check mr-1 h-3 w-3" />}
       {children}
     </button>
   )

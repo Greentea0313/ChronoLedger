@@ -70,6 +70,12 @@ describe("R154 기본 톤 토큰", () => {
     })
   })
 
+  it("필터 칩 선택 표시(체크·굵게)는 베타에서만 보임", () => {
+    expect(css).toMatch(/\.chip-selected-check \{\n  display: none;\n\}/)
+    expect(css).toContain('html[data-tone="v2"] .chip-selected-check {\n  display: inline-block;')
+    expect(css).toContain('html[data-tone="v2"] .filter-chip[aria-pressed="true"] {\n  font-weight: 600;')
+  })
+
   it("로그인 화면처럼 data-theme을 고정한 하위 영역에도 베타 값이 같은 규칙으로 적용됨", () => {
     for (const theme of ["dark", "light"]) {
       expect(css).toContain(`html[data-tone="v2"][data-theme="${theme}"],\nhtml[data-tone="v2"] [data-theme="${theme}"] {`)
