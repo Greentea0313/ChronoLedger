@@ -4,6 +4,13 @@
 
 본 문서는 제품 비전과 기획 결정을 기록한다. 상세 요구사항은 `md/SRS.md`, 기능/UI 요약은 `md/SPEC.md`, 실행 가능한 DB 초안은 `md/SCHEMA.sql`을 각각 기준으로 삼는다. 문서 간 충돌이 있으면 최신 날짜의 결정 보완과 SRS를 우선하며, 아래 복사된 과거 SQL은 참고용이다.
 
+## R154 다크·라이트 기본 톤 조정 결정 (2026-12-21)
+
+- 상세 명세: [`docs/r154-default-tone-spec.md`](../r154-default-tone-spec.md)
+- 사용자 결정: D1 다크는 밝히고 라이트는 조금 어둡게 / D2 다크 첫 시안(배경 `#151a28`, 칸·카드 `#1f2537`, 테두리 `#2e3650`) / D3 라이트 수정안(배경 `#eff1f6`, 칸 `#f8f9fc`, 카드 `#f5f6fa`, 테두리 `#dadfe9`) / D4 R149 베타 기능 `default-tone-v2`로 먼저 공개
+- Opus 설계: 캘린더 날짜 칸 전용 `--tile` 토큰, 다크 배지 대비 회귀 방지용 `--schedule-pickup`·`--schedule-broadcast` 토큰, 베타 값은 `html[data-tone="v2"]`에서만 적용
+- 구현은 별도 커밋, 독립 Opus 리뷰
+
 ## R153 일정 보기 버전 트리 결정 (2026-12-21, Carbon 조건부 승인·반영)
 
 - 상세 명세: [`docs/r153-schedule-version-tree-spec.md`](../r153-schedule-version-tree-spec.md). 2026-12-02 안 A로 없앤 버전별 계층 보기를 중복 없는 트리로 되살림

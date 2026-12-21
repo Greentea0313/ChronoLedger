@@ -64,6 +64,9 @@ const config: Config = {
         green: { 300: token("success"), 400: token("success") },
         yellow: { 300: token("warning"), 400: token("warning") },
         "schedule-other": token("schedule-other"),
+        "schedule-pickup": token("schedule-pickup"),
+        "schedule-broadcast": token("schedule-broadcast"),
+        tile: token("tile"),
       },
       textColor: { white: token("text-primary") },
       borderColor: {

@@ -37,6 +37,28 @@ describe("DesktopCalendar", () => {
     expect(memoDot.parentElement?.className).toContain("justify-center")
   })
 
+  it("R154: 커스텀 배경이 없으면 선택되지 않은 날짜 칸은 칸 전용 bg-tile 토큰을 씀", () => {
+    render(
+      <DesktopCalendar
+        year={2026}
+        month={10}
+        selectedDate="2026-10-06"
+        onSelectDate={vi.fn()}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        days={[
+          { date: "2026-10-06", day: 6, inCurrentMonth: true, schedules: [], icons: [], hasMemo: false },
+          { date: "2026-10-07", day: 7, inCurrentMonth: true, schedules: [], icons: [], hasMemo: false },
+        ]}
+      />,
+    )
+
+    const tile = screen.getByRole("button", { name: "2026-10-07" })
+    expect(tile.className).toContain("bg-tile")
+    expect(tile.className).not.toContain("bg-app")
+    expect(screen.getByRole("button", { name: "2026-10-06" }).className).not.toContain("bg-tile")
+  })
+
   it("renders a BROADCAST banner and mobile dot", () => {
     render(
       <DesktopCalendar
@@ -59,7 +81,7 @@ describe("DesktopCalendar", () => {
 
     expect(screen.getByText("BROADCAST")).toBeTruthy()
     expect(screen.getByTitle("특별방송 일정 있음")).toBeTruthy()
-    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-[#FF4A42]")
+    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-schedule-broadcast")
   })
 
   it("renders an OTHER banner and vermilion mobile dot (R147)", () => {
@@ -250,6 +272,7 @@ describe("DesktopCalendar", () => {
 
     const unselectedTile = screen.getByRole("button", { name: "2026-10-07" })
     expect(unselectedTile.getAttribute("style")).toContain("rgb(var(--surface) / 0.35)")
+    expect(unselectedTile.className).not.toContain("bg-tile")
   })
 
   it("해당 날짜가 today일 경우 데스크톱(md+)에서는 #EFBF04 '오늘' 배지를 표시하고 모바일(< md)에서는 타일 금색 테두리 강조만 적용한다", () => {
