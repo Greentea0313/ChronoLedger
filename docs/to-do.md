@@ -117,7 +117,7 @@
   - [ ] 후속 `R154-F2`(**베타 졸업 차단**): 조정된 강조색(`--primary`) 베타 화면 사용자 확인. 되돌리면 캘린더 밖 `primary/10`·`/15` 칩 25곳 글자 토큰 분리 후에만 `ready: true`(명세 §4.5). 선택된 날짜 칸 안 배지 대비(다크 VERSION 새 미달, 명세 §4.2) 해결 방향도 이때 정해 반영. 베타 캐릭터 필터 칩 선택 상태의 색 외 단서(체크·굵게, 명세 §10.3) 유지·화면 확인(필수)
   - [ ] 베타 주소 실데이터로 라이트·다크 카드·사이드바 경계 확인(리뷰 P3-3)
   - [ ] 개정 2(명세 §10): 다크 중성 회색 톤(D5)·캐릭터 필터 칩(D6), 베타 안에서만 — [PR #59](https://github.com/Greentea0313/ChronoLedger/pull/59)
-  - [ ] 개정 3(명세 §11): 라이트 선택 안 된 칩·`--border` 회색 짙게(D7), 베타 안에서만 — PR 올림
+  - [ ] 개정 3(명세 §11): 라이트 선택 안 된 칩·`--border` 회색 짙게(D7), 흰 분류 아이콘 어두운 원형 바탕(D8), 베타 안에서만 — PR 올림
   - [ ] 후속 `R154-F3`(선택): 다른 화면 「채운 강조색 토글」을 캐릭터 필터 칩 모양으로 통일할지 결정
 - [ ] R155. [명세 [PR #57](https://github.com/Greentea0313/ChronoLedger/pull/57) · 사용자 결정 U1~U4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7914574759`)·`CREV-001~006` 반영 · 구현 PR [PR #58](https://github.com/Greentea0313/ChronoLedger/pull/58) · 독립 Opus 리뷰 대기 · 🐳 로컬 Supabase 게이트 통과(2026-12-21, `LOCAL_DB_DEFERRED` 해소)] 일정 「주기 콘텐츠」 지정 필드(`is_recurring_content`, 지정 시 항상 「상시·주기 콘텐츠」, 미지정 걸침 콘텐츠는 「버전 밖 일정」) — [`docs/r155-recurring-content-flag-spec.md`](r155-recurring-content-flag-spec.md)
   - [ ] 🐳 로컬 Supabase: 업그레이드(마이그레이션 2회)·신규 설치 두 경로 `TESTS.sql` 통과
