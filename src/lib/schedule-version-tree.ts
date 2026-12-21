@@ -121,6 +121,27 @@ export function groupByPeriod<T extends TreeSchedule>(schedules: readonly T[]): 
   return groups.sort((a, b) => compareByPeriod(a.period, b.period))
 }
 
+export interface TitleGroup<T extends TreeSchedule> {
+  /** Trimmed title shared by every item. */
+  title: string
+  /** Same-titled schedules, earliest period first: each one is a period line under a single row. */
+  items: T[]
+}
+
+/** Merges same-titled schedules into one row (spec §12.4). Rows sort by earliest period, then title. */
+export function groupByTitle<T extends TreeSchedule>(schedules: readonly T[]): TitleGroup<T>[] {
+  const byTitle = new Map<string, T[]>()
+  schedules.forEach((schedule) => {
+    const key = schedule.title.trim()
+    const list = byTitle.get(key)
+    if (list) list.push(schedule)
+    else byTitle.set(key, [schedule])
+  })
+  const groups: TitleGroup<T>[] = []
+  byTitle.forEach((items, title) => groups.push({ title, items: [...items].sort(compareByPeriod) }))
+  return groups.sort((a, b) => compareByPeriod(a.items[0], b.items[0]) || a.title.localeCompare(b.title, "ko"))
+}
+
 export interface VersionNode<T extends TreeSchedule> {
   version: T
   isMonthly: boolean
@@ -136,9 +157,11 @@ export interface ScheduleTreeResult<T extends TreeSchedule> {
   hasVersions: boolean
   ongoingVersions: VersionNode<T>[]
   upcomingVersions: VersionNode<T>[]
-  /** CONTENTS that do not fit inside any version (상시·주기 콘텐츠). */
-  recurring: ScheduleGroup<T>[]
-  /** PICKUP/BROADCAST/OTHER that start in no version (버전 밖 일정). */
+  /** BROADCAST/OTHER never belong to a version: they get their own 이벤트 section (spec §12.3). */
+  events: ScheduleGroup<T>[]
+  /** CONTENTS that do not fit inside any version (상시·주기 콘텐츠), same-titled ones merged into one row. */
+  recurring: TitleGroup<T>[]
+  /** PICKUP that starts in no version (버전 밖 일정). */
   outside: ScheduleGroup<T>[]
   /** Tree-less layout for a game without versions. */
   flat: { ongoing: ScheduleGroup<T>[]; upcoming: ScheduleGroup<T>[] }
@@ -181,8 +204,13 @@ export function buildScheduleTree<T extends TreeSchedule>(
   const childrenOf = new Map<string, T[]>()
   const recurring: T[] = []
   const outside: T[] = []
+  const events: T[] = []
   live.forEach((schedule) => {
     if (schedule.schedule_type === "VERSION") return
+    if (schedule.schedule_type === "BROADCAST" || schedule.schedule_type === "OTHER") {
+      events.push(schedule)
+      return
+    }
     const candidates = parents.filter((version) =>
       schedule.schedule_type === "CONTENTS" ? isWithin(schedule, version) : startsWithin(schedule, version),
     )
@@ -224,7 +252,8 @@ export function buildScheduleTree<T extends TreeSchedule>(
     hasVersions,
     ongoingVersions: nodes("ongoing"),
     upcomingVersions: nodes("upcoming"),
-    recurring: hasVersions ? groupByPeriod(recurring.filter(keep)) : [],
+    events: hasVersions ? groupByPeriod(events.filter(keep)) : [],
+    recurring: hasVersions ? groupByTitle(recurring.filter(keep)) : [],
     outside: hasVersions ? groupByPeriod(outside.filter(keep)) : [],
     flat: hasVersions ? { ongoing: [], upcoming: [] } : { ongoing: flatSource("ongoing"), upcoming: flatSource("upcoming") },
     past: past.filter(keep),
