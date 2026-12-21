@@ -33,6 +33,15 @@ import {
   registerPickupOnlyCharacter,
 } from "@/lib/pickup-character-registration"
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
+import {
+  RECURRING_CONTENT_CONSTRAINT,
+  RECURRING_CONTENT_MIGRATION_MESSAGE,
+  RECURRING_CONTENT_SUGGESTED_HINT,
+  RECURRING_CONTENT_TYPE_MESSAGE,
+  fetchRecurringContentKeys,
+  isMissingRecurringContentColumnError,
+  recurringContentKey,
+} from "@/lib/recurring-content"
 import { CustomSelect } from "@/components/ui/custom-select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -172,8 +181,19 @@ interface ScheduleItem {
   memo: string | null
   is_official?: boolean
   is_rerun?: boolean
+  /** R155 admin flag; absent on a database without the migration. */
+  is_recurring_content?: boolean | null
   pickup_character_ids?: string[] | null
   games?: { id?: string; name?: string; default_icon_url?: string | null } | null
+}
+
+/** R155: small 「주기」 marker next to the type badge of a flagged CONTENTS schedule. */
+function RecurringContentBadge() {
+  return (
+    <span className="shrink-0 whitespace-nowrap text-xs font-semibold px-2 py-0.5 rounded bg-info/15 text-info border border-info/30">
+      주기
+    </span>
+  )
 }
 
 export default function AdminPage() {
@@ -298,6 +318,11 @@ export default function AdminPage() {
   const [gameId, setGameId] = useState("")
   const [scheduleType, setScheduleType] = useState<"VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER">("VERSION")
   const [isRerun, setIsRerun] = useState(false)
+  // R155: 주기 콘텐츠 flag. Untouched new forms may be pre-checked from same-titled flagged rounds (recurringKeys).
+  const [isRecurringContent, setIsRecurringContent] = useState(false)
+  const [isRecurringTouched, setIsRecurringTouched] = useState(false)
+  const [originalIsRecurringContent, setOriginalIsRecurringContent] = useState<boolean | null>(null)
+  const [recurringKeys, setRecurringKeys] = useState<Set<string>>(() => new Set())
   const [pickupCharacterIds, setPickupCharacterIds] = useState<string[]>([])
   const [pickupSearch, setPickupSearch] = useState("")
   const [originalPickupIds, setOriginalPickupIds] = useState<string[]>([])
@@ -470,14 +495,19 @@ export default function AdminPage() {
     }
   }, [])
 
+  const refreshRecurringKeys = useCallback(async () => {
+    setRecurringKeys(await fetchRecurringContentKeys())
+  }, [])
+
   useEffect(() => {
     if (role === "admin") {
       void fetchGames()
       void fetchCharacters()
       void fetchPendingCharacterAssetCount()
       void fetchSchedules()
+      void refreshRecurringKeys()
     }
-  }, [fetchCharacters, fetchGames, fetchPendingCharacterAssetCount, fetchSchedules, role])
+  }, [fetchCharacters, fetchGames, fetchPendingCharacterAssetCount, fetchSchedules, refreshRecurringKeys, role])
 
   // R64: classification option icons of one game at a time: the open template editor's game, otherwise the character tab's game.
   // Hoisted above the early returns because the effect below must run unconditionally.
@@ -525,6 +555,9 @@ export default function AdminPage() {
     setGameId(selectedGameFilter || "")
     setScheduleType("VERSION")
     setIsRerun(false)
+    setIsRecurringContent(false)
+    setIsRecurringTouched(false)
+    setOriginalIsRecurringContent(null)
     setIsOfficial(true)
     setIsSingleDate(false)
     setTitle("")
@@ -562,6 +595,10 @@ export default function AdminPage() {
     setGameId(schedule.game_id)
     setScheduleType(schedule.schedule_type)
     setIsRerun(schedule.is_rerun === true)
+    // R155-CREV-002: a copy inherits the source flag as is; the suggestion never overrides it (inserted as a new row).
+    setIsRecurringContent(schedule.is_recurring_content === true)
+    setIsRecurringTouched(true)
+    setOriginalIsRecurringContent(null)
     setIsOfficial(schedule.is_official ?? true)
     setIsSingleDate(schedule.start_date === schedule.end_date)
     setTitle(schedule.title)
@@ -582,6 +619,9 @@ export default function AdminPage() {
     setGameId(schedule.game_id)
     setScheduleType(schedule.schedule_type)
     setIsRerun(schedule.is_rerun === true)
+    setIsRecurringContent(schedule.is_recurring_content === true)
+    setIsRecurringTouched(true)
+    setOriginalIsRecurringContent(schedule.is_recurring_content === true)
     setIsOfficial(schedule.is_official ?? true)
     setIsSingleDate(schedule.start_date === schedule.end_date)
     setTitle(schedule.title)
@@ -620,6 +660,17 @@ export default function AdminPage() {
       setReturnToPastModal(false)
     }
   }
+
+  // R155 §4.2: an untouched new (non-copy) CONTENTS form is pre-checked when the same game already has a flagged round with
+  // this title. The admin can uncheck it; a manual choice is never overwritten when the title changes afterwards.
+  const isRecurringSuggested =
+    !editingScheduleId &&
+    !isRecurringTouched &&
+    scheduleType === "CONTENTS" &&
+    !!gameId &&
+    title.trim() !== "" &&
+    recurringKeys.has(recurringContentKey(gameId, title))
+  const recurringChecked = scheduleType === "CONTENTS" && (isRecurringTouched ? isRecurringContent : isRecurringContent || isRecurringSuggested)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -667,10 +718,22 @@ export default function AdminPage() {
         ? { start_at: startAt, end_at: endAt, start_at_estimated: !!startAt && startEstimated, end_at_estimated: !!endAt && endEstimated }
         : {}),
       ...(isRerun ? { is_rerun: true } : editingScheduleId && originalIsRerun ? { is_rerun: false } : {}),
+      // R155: same pattern as is_rerun so a database without the column keeps working for unflagged schedules.
+      ...(recurringChecked
+        ? { is_recurring_content: true }
+        : editingScheduleId && originalIsRecurringContent
+          ? { is_recurring_content: false }
+          : {}),
       ...pickupPayload,
     }
 
     const describeWriteError = (error: { code?: string; message?: string }, fallback: string) => {
+      // R155 checks come first (spec §4.2, R155-CREV-005): the R33/R52 texts below also match 42703/23514.
+      const hasRecurringField = "is_recurring_content" in schedulePayload
+      if (hasRecurringField && isMissingRecurringContentColumnError(error)) return RECURRING_CONTENT_MIGRATION_MESSAGE
+      if (error.code === "23514" && (hasRecurringField || (error.message ?? "").includes(RECURRING_CONTENT_CONSTRAINT))) {
+        return RECURRING_CONTENT_TYPE_MESSAGE
+      }
       const migrationError = error.code === "42703" || error.code === "PGRST204" || error.code === "23514"
       if (Object.keys(pickupPayload).length > 0 && (migrationError || (error.message ?? "").includes("픽업 캐릭터"))) {
         return "R52 마이그레이션이 적용되지 않았거나 픽업 캐릭터 조건(같은 게임의 캐릭터·최대 8명·픽업 일정 전용)을 위반했습니다. 관리자에게 DB 마이그레이션 적용을 요청해 주세요."
@@ -707,6 +770,7 @@ export default function AdminPage() {
         setMessage({ type: "success", text: timesDropped ? `일정이 수정되었습니다. ${SCHEDULE_TIME_PENDING_MESSAGE}` : "일정이 성공적으로 수정되었습니다." })
         setIsModalOpen(false)
         void fetchSchedules()
+        void refreshRecurringKeys()
         void fetchPastSchedules()
         if (returnToPastModal) {
           setIsPastModalOpen(true)
@@ -725,6 +789,7 @@ export default function AdminPage() {
         setMessage({ type: "success", text: timesDropped ? `일정이 추가되었습니다. ${SCHEDULE_TIME_PENDING_MESSAGE}` : "일정이 성공적으로 추가되었습니다." })
         setIsModalOpen(false)
         void fetchSchedules()
+        void refreshRecurringKeys()
         void fetchPastSchedules()
         if (returnToPastModal) {
           setIsPastModalOpen(true)
@@ -1785,6 +1850,7 @@ export default function AdminPage() {
                                 {gameName}
                               </span>
                               <ScheduleTypeBadge type={schedule.schedule_type} isRerun={schedule.is_rerun === true} size="md" />
+                              {schedule.schedule_type === "CONTENTS" && schedule.is_recurring_content === true && <RecurringContentBadge />}
                               {schedule.is_official === false && (
                                 <span className="shrink-0 whitespace-nowrap text-xs font-semibold px-2 py-0.5 rounded bg-warning/15 text-warning border border-warning/30">
                                   비공식
@@ -2476,6 +2542,7 @@ export default function AdminPage() {
                           {gameName}
                         </span>
                         <ScheduleTypeBadge type={schedule.schedule_type} isRerun={schedule.is_rerun === true} size="md" />
+                        {schedule.schedule_type === "CONTENTS" && schedule.is_recurring_content === true && <RecurringContentBadge />}
                         {schedule.is_official === false && (
                           <span className="shrink-0 whitespace-nowrap text-xs font-semibold px-2 py-0.5 rounded bg-warning/15 text-warning border border-warning/30">
                             비공식
@@ -2618,6 +2685,7 @@ export default function AdminPage() {
                     setIsRerun(false)
                     resetPickupState()
                   }
+                  if (nextType !== "CONTENTS") setIsRecurringContent(false)
                 }}
               >
                 <option value="VERSION">버전 (VERSION)</option>
@@ -2632,6 +2700,22 @@ export default function AdminPage() {
                 <Checkbox checked={isRerun} onChange={(event) => setIsRerun(event.target.checked)} />
                 복각 일정
               </label>
+            )}
+            {scheduleType === "CONTENTS" && (
+              <div className="space-y-1">
+                <label className="flex items-center gap-2 text-sm text-content">
+                  <Checkbox
+                    checked={recurringChecked}
+                    onChange={(event) => {
+                      setIsRecurringContent(event.target.checked)
+                      setIsRecurringTouched(true)
+                    }}
+                  />
+                  주기 콘텐츠
+                </label>
+                <p className="text-xs text-content-secondary">기간과 관계없이 일정 보기의 「상시·주기 콘텐츠」에 모아 보여 줌</p>
+                {isRecurringSuggested && <p className="text-xs text-info">{RECURRING_CONTENT_SUGGESTED_HINT}</p>}
+              </div>
             )}
             {scheduleType === "PICKUP" && gameId && (
               <section aria-label={`픽업 ${pickupLabel} 선택`} className="space-y-2">

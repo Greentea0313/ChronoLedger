@@ -17,6 +17,13 @@ import { isLocalStaticGameAssetUrl, uploadGameAssetFromSource } from "@/lib/game
 import { formatSchedulePeriod } from "@/lib/schedule-time"
 import { ICON_MIGRATION_PENDING_MESSAGE, isIconRequiredByUnappliedMigration } from "@/lib/pickup-character-registration"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  RECURRING_CONTENT_MIGRATION_MESSAGE,
+  RECURRING_CONTENT_SUGGESTED_HINT,
+  fetchRecurringContentKeys,
+  recurringContentKey,
+} from "@/lib/recurring-content"
 
 type GameRequest = {
   id: string
@@ -118,10 +125,20 @@ export default function AdminRequestsPage() {
   const isOnline = useOnlineStatus()
   const [pickupCharacters, setPickupCharacters] = useState<Record<string, { name: string; iconUrl: string | null }>>({})
   const [defaultIconUrls, setDefaultIconUrls] = useState<Record<string, string>>({})
+  // R155: same-titled flagged rounds (pre-check suggestion) and the admin's explicit choices per new CONTENTS request.
+  const [recurringKeys, setRecurringKeys] = useState<Set<string>>(() => new Set())
+  const [recurringChoices, setRecurringChoices] = useState<Record<string, boolean>>({})
   // R81: request whose replacement icon is being registered in the shared image dialog.
   const [iconDialogRequest, setIconDialogRequest] = useState<{ id: string; name: string } | null>(null)
 
   const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+
+  /** R155 §4.2: only a new CONTENTS request offers 「주기 콘텐츠로 승인」 (edit requests keep the target's flag in the RPC). */
+  const offersRecurringChoice = (request: ScheduleRequest) => !request.target_schedule_id && request.schedule_type === "CONTENTS"
+  const isRecurringSuggested = (request: ScheduleRequest) =>
+    offersRecurringChoice(request) && recurringKeys.has(recurringContentKey(request.game_id, request.title))
+  const isRecurringChecked = (request: ScheduleRequest) =>
+    offersRecurringChoice(request) && (recurringChoices[request.id] ?? isRecurringSuggested(request))
 
   const fetchRequests = useCallback(async () => {
     setIsDataLoading(true)
@@ -179,6 +196,9 @@ export default function AdminRequestsPage() {
         console.error("건의 대기열을 불러오지 못했습니다:", feedbackCause)
         setFeedbackRequests([])
       }
+
+      // R155: the flagged-title lookup only pre-checks a box; it resolves to an empty set on any failure.
+      setRecurringKeys(await fetchRecurringContentKeys())
 
       // Pickup avatars are decoration: look up only the referenced characters and never block the list on failure (NR-10).
       const pickupIds = Array.from(new Set((sData ?? []).flatMap((request) => request.pickup_character_ids ?? [])))
@@ -406,13 +426,16 @@ export default function AdminRequestsPage() {
             }
           }
           const hasOverrides = Object.keys(pickupIconOverrides).length > 0
-          const { error: rpcError } = await supabase.rpc(
-            "approve_schedule_request",
-            hasOverrides
-              ? { p_request_id: id, p_pickup_icon_overrides: pickupIconOverrides }
-              : { p_request_id: id },
-          )
+          // R155-CREV-001: the third argument is sent only when checked, so a database with the 2-argument function keeps
+          // approving unflagged requests (an extra argument there is PGRST202 and must not trigger the direct-write fallback).
+          const asRecurring = targetReq ? isRecurringChecked(targetReq) : false
+          const { error: rpcError } = await supabase.rpc("approve_schedule_request", {
+            p_request_id: id,
+            ...(hasOverrides ? { p_pickup_icon_overrides: pickupIconOverrides } : {}),
+            ...(asRecurring ? { p_is_recurring_content: true } : {}),
+          })
 
+          if (rpcError && asRecurring && isMissingRpcError(rpcError)) throw new Error(RECURRING_CONTENT_MIGRATION_MESSAGE)
           if (rpcError) {
             // 폴백: 함수 부재(PGRST202/42883)일 때만 game_schedules 직접 삽입/수정 및 schedule_requests 상태 갱신
             // 그 외 RPC 오류(이미 처리됨, 픽업 캐릭터 검증 실패 등)는 그대로 표시한다 (R52-REV-003).
@@ -747,6 +770,23 @@ export default function AdminRequestsPage() {
                       </ul>
                     )}
                     {req.memo && <p className="text-sm text-content-secondary mt-2">메모: {req.memo}</p>}
+                    {offersRecurringChoice(req) && (
+                      <div className="mt-2 space-y-1">
+                        <label className="flex items-center gap-2 text-sm text-content">
+                          <Checkbox
+                            checked={isRecurringChecked(req)}
+                            onChange={(event) => {
+                              const checked = event.target.checked
+                              setRecurringChoices((prev) => ({ ...prev, [req.id]: checked }))
+                            }}
+                          />
+                          주기 콘텐츠로 승인
+                        </label>
+                        {recurringChoices[req.id] === undefined && isRecurringSuggested(req) && (
+                          <p className="text-xs text-info">{RECURRING_CONTENT_SUGGESTED_HINT}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-2 w-full md:w-auto mt-2 md:mt-0">
                     <Button
