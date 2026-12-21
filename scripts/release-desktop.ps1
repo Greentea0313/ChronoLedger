@@ -264,11 +264,54 @@ try {
     throw "git push origin main:release failed (fast-forward rejected or remote diverged). Aborting before creating/pushing tag $tagName. Reconcile 'release' with 'main' without --force and retry."
   }
 
-  & git tag $tagName
-  if ($LASTEXITCODE -ne 0) { throw "git tag $tagName failed." }
+  # The tag is the last step: main and release are already pushed and are never rolled back (no force push).
+  # If tagging or the tag push fails (or Ctrl+C), remove only the tag this run created so a retry is not blocked.
+  # The tag did not exist locally or on origin at the start of this run, so any copy of it now belongs to this run.
+  $tagCreated = $false
+  $tagPushed = $false
+  try {
+    & git tag $tagName
+    if ($LASTEXITCODE -ne 0) { throw "git tag $tagName failed." }
+    $tagCreated = $true
 
-  & git push origin $tagName
-  if ($LASTEXITCODE -ne 0) { throw "git push origin $tagName failed." }
+    & git push origin $tagName
+    if ($LASTEXITCODE -ne 0) { throw "git push origin $tagName failed." }
+    $tagPushed = $true
+  } finally {
+    if (-not $tagPushed) {
+      # A rollback problem must not hide the original error, so report instead of throwing here.
+      if ($tagCreated) {
+        & git tag -d $tagName
+        if ($LASTEXITCODE -eq 0) {
+          Write-Host "Rolled back local tag $tagName." -ForegroundColor Yellow
+        } else {
+          Write-Host "Could not delete local tag $tagName. Run: git tag -d $tagName" -ForegroundColor Red
+        }
+      }
+      # A failed push can still have reached origin (e.g. the connection dropped after it was accepted).
+      $remoteNow = (& git ls-remote --tags origin "refs/tags/$tagName")
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "Could not check origin for tag $tagName. If it exists, delete it with: git push origin :refs/tags/$tagName" -ForegroundColor Red
+      } elseif ($remoteNow) {
+        Write-Host "Tag $tagName exists on origin. It may already have started the desktop build workflow; deleting it does not cancel a running build." -ForegroundColor Yellow
+        $deleteRemote = $false
+        if (-not [Console]::IsInputRedirected) {
+          $deleteRemote = ((Read-Host "Delete remote tag $tagName from origin? (y/N)").Trim().ToLowerInvariant() -eq "y")
+        }
+        if ($deleteRemote) {
+          & git push origin ":refs/tags/$tagName"
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Deleted remote tag $tagName." -ForegroundColor Yellow
+          } else {
+            Write-Host "Could not delete remote tag. Run: git push origin :refs/tags/$tagName" -ForegroundColor Red
+          }
+        } else {
+          Write-Host "Remote tag kept. To delete it: git push origin :refs/tags/$tagName" -ForegroundColor Yellow
+        }
+      }
+      Write-Host "main and release were already pushed and are unchanged. Re-run with the same version to retry; the bump commit is skipped." -ForegroundColor Yellow
+    }
+  }
 
   Write-Host "[OK] Pushed main, production web (release), and tag $tagName." -ForegroundColor Green
 }
