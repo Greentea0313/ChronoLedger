@@ -162,14 +162,14 @@ html[data-tone="v2"] [data-theme="light"] {
   --bg: 239 241 246;
   --surface: 245 246 250;
   --surface-2: 241 243 248;
-  --border: 218 223 233;
+  --border: 210 215 226;
   --tile: 248 249 252;
   --primary: 70 86 190;
   --primary-hover: 56 71 170;
   --schedule-pickup: 70 86 190;
-  --chip-bg: 230 233 240;
-  --chip-text: 69 76 94;
-  --chip-border: 211 216 228;
+  --chip-bg: 212 217 227;
+  --chip-text: 52 59 75;
+  --chip-border: 180 188 203;
   --chip-active-bg: 223 227 251;
   --chip-active-text: 47 59 166;
   --chip-active-border: 185 193 242;
