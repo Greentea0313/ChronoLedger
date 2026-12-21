@@ -5,6 +5,7 @@ import {
   compareByPeriod,
   getPeriodGroupKey,
   groupByPeriod,
+  groupByTitle,
   isMonthlyVersionTitle,
   type TreeSchedule,
   type TreeScheduleType,
@@ -91,12 +92,28 @@ describe("buildScheduleTree (R153)", () => {
     expect(childIdsOf([a, b, pickup], "a")).toEqual(["p"])
   })
 
-  it("T9: pickups, broadcasts and others that start in no version go to 버전 밖 일정", () => {
+  it("T9: a pickup that starts in no version goes to 버전 밖 일정", () => {
     const version = s("v", "VERSION", "2027-02-10", "2027-02-20")
-    const items = [s("p", "PICKUP", "2026-12-15", "2026-12-25"), s("b", "BROADCAST", "2027-03-01", "2027-03-01"), s("o", "OTHER", "2027-02-01", "2027-02-02")]
-    const tree = buildScheduleTree([version, ...items], { clock: CLOCK })
-    expect(ids(tree.outside).sort()).toEqual(["b", "o", "p"])
+    const tree = buildScheduleTree([version, s("p", "PICKUP", "2026-12-15", "2026-12-25")], { clock: CLOCK })
+    expect(ids(tree.outside)).toEqual(["p"])
     expect(tree.recurring).toEqual([])
+  })
+
+  it("T21: a broadcast or other inside a version period is not its child but an 이벤트", () => {
+    const version = s("v", "VERSION", "2026-12-01", "2026-12-31")
+    const items = [s("b", "BROADCAST", "2026-12-25", "2026-12-25"), s("o", "OTHER", "2026-12-26", "2026-12-30")]
+    const tree = buildScheduleTree([version, ...items], { clock: CLOCK })
+    expect(ids(tree.events).sort()).toEqual(["b", "o"])
+    expect(tree.ongoingVersions[0]).toMatchObject({ childCount: 0, groups: [] })
+    expect(tree.outside).toEqual([])
+  })
+
+  it("T22: a broadcast or other outside every version is an 이벤트 too", () => {
+    const version = s("v", "VERSION", "2027-02-10", "2027-02-20")
+    const items = [s("b", "BROADCAST", "2027-03-01", "2027-03-01"), s("o", "OTHER", "2027-02-01", "2027-02-02")]
+    const tree = buildScheduleTree([version, ...items], { clock: CLOCK })
+    expect(ids(tree.events).sort()).toEqual(["b", "o"])
+    expect(tree.outside).toEqual([])
   })
 
   it("T10: a one-day version is never a parent", () => {
@@ -132,14 +149,13 @@ describe("buildScheduleTree (R153)", () => {
     expect(tree.past.map((item) => item.id)).toEqual(["old"])
   })
 
-  it("T17: a date-only month version covers a pickup or broadcast that starts at 19:00 on its last day", () => {
+  it("T17: a date-only month version covers a pickup that starts at 19:00 on its last day", () => {
     const nov = s("nov", "VERSION", "2026-11-01", "2026-11-30", { title: "11월" })
     const dec = s("dec", "VERSION", "2026-12-01", "2026-12-31", { title: "12월" })
-    const broadcast = s("br", "BROADCAST", "2026-11-30", "2026-11-30", { st: "19:00", et: "20:00" })
     const pickup = s("pk", "PICKUP", "2026-11-30", "2026-12-10", { st: "19:00" })
     const clock = { now: new Date("2026-11-15T03:00:00Z"), today: "2026-11-15" }
-    expect(childIdsOf([nov, dec, broadcast, pickup], "nov", clock).sort()).toEqual(["br", "pk"])
-    expect(childIdsOf([nov, dec, broadcast, pickup], "dec", clock)).toEqual([])
+    expect(childIdsOf([nov, dec, pickup], "nov", clock)).toEqual(["pk"])
+    expect(childIdsOf([nov, dec, pickup], "dec", clock)).toEqual([])
   })
 
   it("T20: an already ended pickup inside a running version appears only in the past record", () => {
@@ -175,6 +191,7 @@ describe("buildScheduleTree (R153)", () => {
     const tree = buildScheduleTree(all, { clock: CLOCK })
     const placed = [
       ...[...tree.ongoingVersions, ...tree.upcomingVersions].flatMap((n) => [n.version.id, ...ids(n.groups)]),
+      ...ids(tree.events),
       ...ids(tree.recurring),
       ...ids(tree.outside),
       ...tree.past.map((item) => item.id),
@@ -196,6 +213,37 @@ describe("buildScheduleTree (R153)", () => {
     expect(ids(ongoing.groups)).toEqual(["p1"])
     expect(tree.upcomingVersions.map((n) => [n.version.id, n.groups.length])).toEqual([["v2", 0]])
     expect(tree.outside).toEqual([])
+  })
+})
+
+describe("same-title merge (R153 §12.4)", () => {
+  it("T23: same-titled contents become one row with period lines in start order", () => {
+    const items = [
+      s("c3", "CONTENTS", "2027-01-20", "2027-02-10", { title: "바닷속 폐허" }),
+      s("c1", "CONTENTS", "2026-12-01", "2026-12-20", { title: "바닷속 폐허" }),
+      s("x", "CONTENTS", "2026-12-05", "2026-12-25", { title: "역경의 탑" }),
+      s("c2", "CONTENTS", "2026-12-25", "2027-01-10", { title: "바닷속 폐허" }),
+    ]
+    const rows = groupByTitle(items)
+    expect(rows.map((row) => [row.title, row.items.map((item) => item.id)])).toEqual([
+      ["바닷속 폐허", ["c1", "c2", "c3"]],
+      ["역경의 탑", ["x"]],
+    ])
+  })
+
+  it("T24: titles that differ only by surrounding spaces merge", () => {
+    const rows = groupByTitle([s("a", "CONTENTS", "2026-12-01", "2026-12-10", { title: "탑 " }), s("b", "CONTENTS", "2026-12-15", "2026-12-25", { title: "탑" })])
+    expect(rows).toHaveLength(1)
+    expect(rows[0].items.map((item) => item.id)).toEqual(["a", "b"])
+  })
+
+  it("applies to 상시·주기 콘텐츠 in the tree and keeps favourites per schedule", () => {
+    const version = s("v", "VERSION", "2026-12-01", "2026-12-31")
+    const a = s("a", "CONTENTS", "2026-11-01", "2026-12-10", { title: "폐허" })
+    const b = s("b", "CONTENTS", "2026-12-20", "2027-01-10", { title: "폐허" })
+    expect(buildScheduleTree([version, a, b], { clock: CLOCK }).recurring).toHaveLength(1)
+    const filtered = buildScheduleTree([version, a, b], { clock: CLOCK, onlyFavorites: true, favoriteIds: new Set(["b"]) })
+    expect(filtered.recurring.map((row) => row.items.map((item) => item.id))).toEqual([["b"]])
   })
 })
 
