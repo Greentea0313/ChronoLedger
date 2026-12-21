@@ -24,8 +24,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       className={cn(
         "min-h-[32px] rounded-full border px-3 text-xs font-medium transition-colors duration-fast",
         active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-line-control bg-surface-2 text-content-secondary hover:text-content",
+          ? "border-chip-active-border bg-chip-active text-chip-active-foreground"
+          : "border-chip-border bg-chip text-chip-foreground hover:text-content",
       )}
     >
       {children}

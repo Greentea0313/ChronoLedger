@@ -24,6 +24,23 @@ describe("CharacterFilterBar", () => {
     expect(row.className).not.toContain("flex-wrap")
   })
 
+  it("R154: selected and unselected chips use the filter chip tokens", () => {
+    render(
+      <CharacterFilterBar schema={schema} filters={EMPTY_CHARACTER_FILTERS} onChange={vi.fn()} idPrefix="roster" />,
+    )
+    const chips = within(screen.getByTestId("roster-rarity-filter")).getAllByRole("button")
+    const [all, sixStar] = chips
+    expect(all.getAttribute("aria-pressed")).toBe("true")
+    expect(all.className).toContain("bg-chip-active")
+    expect(all.className).toContain("text-chip-active-foreground")
+    expect(all.className).toContain("border-chip-active-border")
+    expect(sixStar.getAttribute("aria-pressed")).toBe("false")
+    expect(sixStar.className).toContain("bg-chip ")
+    expect(sixStar.className).toContain("text-chip-foreground")
+    expect(sixStar.className).toContain("border-chip-border")
+    expect(sixStar.className).not.toContain("bg-chip-active")
+  })
+
   it("renders one filter row per axis for a three-axis template (R117)", () => {
     const threeAxis = {
       ...schema,

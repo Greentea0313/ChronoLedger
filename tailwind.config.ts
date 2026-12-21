@@ -67,6 +67,14 @@ const config: Config = {
         "schedule-pickup": token("schedule-pickup"),
         "schedule-broadcast": token("schedule-broadcast"),
         tile: token("tile"),
+        chip: {
+          DEFAULT: token("chip-bg"),
+          foreground: token("chip-text"),
+          border: token("chip-border"),
+          active: token("chip-active-bg"),
+          "active-foreground": token("chip-active-text"),
+          "active-border": token("chip-active-border"),
+        },
       },
       textColor: { white: token("text-primary") },
       borderColor: {
