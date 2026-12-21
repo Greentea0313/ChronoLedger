@@ -3,5 +3,10 @@
     "status": "alpha",
     "ready": false,
     "note": "R148 화면 이동형 투어 튜토리얼"
+  },
+  "schedule-version-tree": {
+    "status": "beta",
+    "ready": false,
+    "note": "R153 일정 보기 버전 트리"
   }
 }

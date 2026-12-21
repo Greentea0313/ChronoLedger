@@ -4,7 +4,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react"
 import { isBetaFeatureGraduated, type BetaFeatureId } from "@/lib/beta-features"
 import { useBetaFeatures } from "@/lib/use-beta-features"
 
-class BetaErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class BetaErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -16,7 +16,8 @@ class BetaErrorBoundary extends Component<{ children: ReactNode }, { failed: boo
   }
 
   render() {
-    return this.state.failed ? null : this.props.children
+    // R153-CREV-001: a feature that is the whole screen body passes `fallback` so a failure shows the alpha version, not a blank.
+    return this.state.failed ? <>{this.props.fallback ?? null}</> : this.props.children
   }
 }
 
@@ -24,7 +25,7 @@ interface BetaFeatureGateProps {
   /** Registry ID in src/lib/beta-features.json (R149 D10). */
   feature: BetaFeatureId
   children: ReactNode
-  /** Rendered when beta features are off (e.g. a redirect for a beta-only page). */
+  /** Rendered when beta features are off (e.g. a redirect for a beta-only page) and when the children throw. */
   fallback?: ReactNode
 }
 
@@ -36,5 +37,5 @@ interface BetaFeatureGateProps {
 export function BetaFeatureGate({ feature, children, fallback = null }: BetaFeatureGateProps) {
   const enabled = useBetaFeatures()
   if (!enabled && !isBetaFeatureGraduated(feature)) return <>{fallback}</>
-  return <BetaErrorBoundary>{children}</BetaErrorBoundary>
+  return <BetaErrorBoundary fallback={fallback}>{children}</BetaErrorBoundary>
 }

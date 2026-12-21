@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -42,6 +43,13 @@ import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
 import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Edit3, FileText, Gamepad2, ImagePlus, Loader2, Trash2, Wallet, X } from "lucide-react"
 import { LinkifiedText, hasLink } from "@/components/ui/linkified-text"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
+
+// R153 beta: the version tree chunk is only fetched once the gate is open (R149 D9).
+const ScheduleVersionTreeView = dynamic(
+  () => import("@/components/game/schedule-version-tree-view").then((mod) => mod.ScheduleVersionTreeView),
+  { ssr: false, loading: () => <p className="text-sm text-content-secondary">불러오는 중...</p> },
+)
 
 const GAMES_PER_PAGE = 12
 
@@ -406,13 +414,38 @@ function ScheduleDialog({
               {onlyFavorites && schedules.length > 0 ? "관심 일정으로 등록한 일정이 없습니다." : "표시할 일정이 없습니다."}
             </p>
           ) : (
-            <ScheduleTree
-              schedules={visibleSchedules}
-              expenses={expenses}
-              pickupCharacters={pickupCharacters}
-              favoriteScheduleIds={favoriteScheduleIds}
-              onToggleFavorite={onToggleFavorite}
-            />
+            <BetaFeatureGate
+              feature="schedule-version-tree"
+              fallback={
+                <ScheduleTree
+                  schedules={visibleSchedules}
+                  expenses={expenses}
+                  pickupCharacters={pickupCharacters}
+                  favoriteScheduleIds={favoriteScheduleIds}
+                  onToggleFavorite={onToggleFavorite}
+                />
+              }
+            >
+              <ScheduleVersionTreeView
+                schedules={schedules}
+                today={today}
+                onlyFavorites={onlyFavorites === true}
+                pickupCharacters={pickupCharacters}
+                favoriteScheduleIds={favoriteScheduleIds}
+                onToggleFavorite={onToggleFavorite}
+                getVersionExpense={(version) => (expenses ? summarizeExpensesInRange(expenses, version.start_date, version.end_date) : null)}
+                getPickupExpense={(pickup) => (expenses ? summarizePickupExpenses(expenses, pickup.id) : null)}
+                renderPast={(pastIds) => (
+                  <ScheduleTree
+                    schedules={schedules.filter((schedule) => pastIds.has(schedule.id))}
+                    expenses={expenses}
+                    pickupCharacters={pickupCharacters}
+                    favoriteScheduleIds={favoriteScheduleIds}
+                    onToggleFavorite={onToggleFavorite}
+                  />
+                )}
+              />
+            </BetaFeatureGate>
           )}
         </div>
       </DialogContent>

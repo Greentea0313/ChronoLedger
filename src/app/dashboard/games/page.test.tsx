@@ -3,6 +3,8 @@ import { createRoot, type Root } from "react-dom/client"
 import { Simulate } from "react-dom/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import GamesPage from "./page"
+import { buildScheduleTree } from "@/lib/schedule-version-tree"
+import { ADMIN_BETA_PREVIEW_STORAGE_KEY } from "@/lib/use-beta-features"
 
 const { from, rpc, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, preparePersonalImageBlob, loadSchedulePreference, getKstToday } = vi.hoisted(() => ({
   uploadUserIcon: vi.fn(),
@@ -29,6 +31,11 @@ vi.mock("@/lib/image-resizer", async (importOriginal) => ({
 }))
 vi.mock("@/lib/schedule-preferences", () => ({ loadSchedulePreference }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday }))
+// R153: spy wrapper so one test can make the tree throw (the real function stays the default).
+vi.mock("@/lib/schedule-version-tree", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/schedule-version-tree")>()
+  return { ...actual, buildScheduleTree: vi.fn(actual.buildScheduleTree) }
+})
 
 const mockUserGames = [
   {
@@ -1352,6 +1359,235 @@ describe("GamesPage", () => {
       expect(container.textContent).toContain("원신")
       expect(buttonsByText("월 예산 설정")).toHaveLength(0)
       expect(Array.from(document.body.querySelectorAll("button")).some((b) => b.textContent?.includes("월 예산"))).toBe(false)
+    })
+  })
+
+  describe("R153 일정 보기 버전 트리 (베타)", () => {
+    const row = (id: string, type: string, title: string, start: string, end: string) => ({
+      id, game_id: "game-1", title, schedule_type: type, start_date: start, end_date: end, memo: null,
+    })
+    const treeRows = [
+      row("ver-now", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
+      row("pk-a", "PICKUP", "픽업 A", "2026-11-05", "2026-11-20"),
+      row("pk-b", "PICKUP", "픽업 B", "2026-11-05", "2026-11-20"),
+      row("pk-c", "PICKUP", "픽업 C", "2026-11-05", "2026-11-20"),
+      row("ct-in", "CONTENTS", "콘텐츠 안", "2026-11-10", "2026-11-25"),
+      row("ct-out", "CONTENTS", "상시 콘텐츠", "2026-11-10", "2026-12-20"),
+      row("ended", "PICKUP", "끝난 픽업", "2026-11-02", "2026-11-08"),
+      row("old", "PICKUP", "지난 픽업", "2026-10-01", "2026-10-10"),
+      row("ver-next", "VERSION", "12월", "2026-12-01", "2026-12-31"),
+      row("nx-fav", "PICKUP", "예정 픽업", "2026-12-05", "2026-12-20"),
+      row("nx-b", "PICKUP", "예정 B", "2026-12-06", "2026-12-20"),
+      row("nx-c", "BROADCAST", "예정 방송", "2026-12-10", "2026-12-10"),
+      row("outside", "PICKUP", "밖 픽업", "2027-03-01", "2027-03-10"),
+    ]
+    const flush = async () => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+    }
+    const body = () => document.body
+    const versionButton = (id: string) => body().querySelector(`button[aria-controls="tree-${id}"]`) as HTMLButtonElement | null
+    const star = (label: string) => body().querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement | null
+    const filterButton = () => Array.from(body().querySelectorAll("button")).find((b) => b.textContent === "관심 일정만") as HTMLButtonElement | undefined
+    const favoritesFor = (ids: string[]) => ({
+      select: vi.fn().mockResolvedValue({ data: ids.map((schedule_id) => ({ schedule_id })), error: null }),
+      insert: vi.fn().mockResolvedValue({ error: null }),
+      delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
+    })
+
+    async function openTree(options: { schedules?: unknown[]; favorites?: string[]; expenses?: unknown[]; waitForTree?: boolean } = {}) {
+      const favorites = favoritesFor(options.favorites ?? [])
+      from.mockImplementation((table: string) => {
+        if (table === "user_favorite_schedules") return favorites
+        const q = createQuery(table)
+        if (table === "game_schedules") {
+          q.then = vi.fn((resolve: (val: unknown) => unknown) => Promise.resolve({ data: options.schedules ?? treeRows, error: null }).then(resolve))
+        }
+        if (table === "expenses" && options.expenses) {
+          q.then = vi.fn((resolve: (val: unknown) => unknown) => Promise.resolve({ data: options.expenses, error: null }).then(resolve))
+        }
+        return q
+      })
+      await act(async () => root.render(<GamesPage />))
+      const scheduleBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("일정 보기"))
+      await act(async () => {
+        Simulate.click(scheduleBtn!)
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      for (let i = 0; i < 30 && options.waitForTree !== false && !body().querySelector('button[aria-controls^="tree-"]'); i += 1) await flush()
+      await flush()
+      return favorites
+    }
+
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    })
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      window.localStorage.clear()
+    })
+
+    it("opens the running version and folds the upcoming one; clicks and favourite toggles keep the choice", async () => {
+      await openTree({ favorites: [] })
+      expect(versionButton("ver-now")?.getAttribute("aria-expanded")).toBe("true")
+      expect(versionButton("ver-next")?.getAttribute("aria-expanded")).toBe("false")
+      expect(body().textContent).toContain("월 단위")
+
+      await act(async () => Simulate.click(versionButton("ver-next")!))
+      expect(versionButton("ver-next")?.getAttribute("aria-expanded")).toBe("true")
+      await act(async () => Simulate.click(versionButton("ver-now")!))
+      expect(versionButton("ver-now")?.getAttribute("aria-expanded")).toBe("false")
+
+      await act(async () => Simulate.click(star("예정 B 관심 일정 등록")!))
+      await flush()
+      expect(versionButton("ver-next")?.getAttribute("aria-expanded")).toBe("true")
+      expect(versionButton("ver-now")?.getAttribute("aria-expanded")).toBe("false")
+    })
+
+    it("shows a favourite of a folded version outside the hidden list and omits its other children", async () => {
+      await openTree({ favorites: ["nx-fav"] })
+      const list = body().querySelector("#tree-ver-next") as HTMLElement
+      expect(list.hidden).toBe(true)
+      expect(list.children).toHaveLength(0)
+      const preview = body().querySelector('[role="group"][aria-label="12월 관심 일정"]') as HTMLElement
+      expect(preview.textContent).toContain("예정 픽업")
+      expect(preview.textContent).toContain("접힘 · 관심 일정만 보임 (나머지 2개)")
+      expect(list.contains(preview)).toBe(false)
+      expect(body().textContent).not.toContain("예정 B")
+      expect(versionButton("ver-next")?.textContent).toContain("하위 3개 · 관심 1개")
+    })
+
+    it("writes one date line for schedules with the same period and none on their rows", async () => {
+      await openTree()
+      const group = Array.from(body().querySelectorAll("ul[aria-labelledby]")).find((ul) => ul.textContent?.includes("픽업 A")) as HTMLElement
+      expect(group.querySelectorAll(":scope > li")).toHaveLength(3)
+      expect(group.textContent).not.toContain("2026-11-05")
+      const dateLine = body().querySelector(`#${group.getAttribute("aria-labelledby")}`)
+      expect(dateLine?.textContent).toContain("2026-11-05 ~ 2026-11-20")
+    })
+
+    it("places every non-past schedule once, sorts the rest into 상시·주기 / 버전 밖, and keeps past ones in the record", async () => {
+      await openTree({ favorites: [] })
+      await act(async () => Simulate.click(versionButton("ver-next")!))
+      ;["픽업 A", "콘텐츠 안", "상시 콘텐츠", "예정 B", "예정 방송", "밖 픽업"].forEach((title) => expect(countOccurrences(title)).toBe(1))
+      expect(body().querySelector('section[aria-label="상시·주기 콘텐츠"]')?.textContent).toContain("상시 콘텐츠")
+      expect(body().querySelector('section[aria-label="버전 밖 일정"]')?.textContent).toContain("밖 픽업")
+      expect(body().textContent).toContain("지난 일정 기록 (2건)")
+      expect(body().textContent).not.toContain("끝난 픽업")
+      expect(countOccurrences("끝난 픽업")).toBe(0)
+    })
+
+    it("shows version totals for members, the version's own progress bar and linked pickup spending", async () => {
+      await openTree({
+        favorites: [],
+        expenses: [
+          { id: "e1", title: "a", final_amount: 5000, status: "CONFIRMED", target_date: "2026-11-03", end_date: null, pickup_schedule_id: "pk-a" },
+          { id: "e2", title: "b", final_amount: 7000, status: "PLANNED", target_date: "2026-11-20", end_date: "2026-11-22", pickup_schedule_id: null },
+        ],
+      })
+      const totals = Array.from(body().querySelectorAll('[data-testid="version-expense-summary"]')).map((el) => el.textContent)
+      expect(totals).toEqual(["확정 5,000원 · 예정 7,000원", "확정 0원 · 예정 0원"])
+      expect(body().querySelector('[data-testid="pickup-expense-summary"]')?.textContent).toBe("픽업 과금: 확정 5,000원 · 예정 0원")
+      expect(body().querySelectorAll('[role="progressbar"]')).toHaveLength(1)
+      expect(body().querySelector('[data-testid="dday-badge"]')?.textContent).toBe("D-21")
+      expect(versionButton("ver-now")?.textContent).toContain("하위 4개")
+    })
+
+    it("hides amounts for guests and keeps only the child count", async () => {
+      useAuth.mockReturnValue({ user: null, role: null })
+      await openTree()
+      expect(body().querySelectorAll('[data-testid="version-expense-summary"]')).toHaveLength(0)
+      expect(versionButton("ver-now")?.textContent).toContain("하위 4개")
+      expect(versionButton("ver-now")?.textContent).not.toContain("원")
+    })
+
+    it("관심 일정만: keeps a non-favourite version holding a favourite open, with N/M text and no 버전 밖 spill", async () => {
+      await openTree({ favorites: ["nx-fav"] })
+      await act(async () => Simulate.click(filterButton()!))
+      expect(versionButton("ver-next")?.getAttribute("aria-expanded")).toBe("true")
+      expect(versionButton("ver-next")?.textContent).toContain("하위 3개 중 관심 1개")
+      expect(body().textContent).toContain("예정 픽업")
+      expect(versionButton("ver-now")).toBeNull()
+      expect(body().querySelector('section[aria-label="버전 밖 일정"]')).toBeNull()
+      expect(body().textContent).not.toContain("지난 일정 기록")
+    })
+
+    it("관심 일정만 with no favourites keeps the empty message, and past-only favourites show just the record", async () => {
+      await openTree({ favorites: [] })
+      await act(async () => Simulate.click(filterButton()!))
+      expect(body().textContent).toContain("관심 일정으로 등록한 일정이 없습니다.")
+      await act(async () => root.unmount())
+      root = createRoot(container)
+      await openTree({ favorites: ["old"] })
+      await act(async () => Simulate.click(filterButton()!))
+      expect(body().querySelector('section[aria-label="진행 중인 일정"]')).toBeNull()
+      expect(body().textContent).toContain("지난 일정 기록 (1건)")
+    })
+
+    it("keeps a flat grouped list for a game without versions", async () => {
+      await openTree({ schedules: [row("p1", "PICKUP", "픽업 A", "2026-11-05", "2026-11-20"), row("c1", "CONTENTS", "콘텐츠 B", "2026-11-05", "2026-11-20")], waitForTree: false })
+      await flush()
+      expect(body().textContent).toContain("진행 중인 일정 · ON AIR")
+      expect(body().textContent).toContain("픽업 A")
+      expect(body().textContent).not.toContain("상시·주기 콘텐츠")
+      expect(body().textContent).not.toContain("버전 밖 일정")
+      expect(body().querySelector('button[aria-controls^="tree-"]')).toBeNull()
+    })
+
+    it("R149 ①: production regular users and guests keep the current list", async () => {
+      vi.unstubAllEnvs()
+      for (const auth of [{ user: { id: "test-user-id" }, role: "user" }, { user: null, role: null }]) {
+        useAuth.mockReturnValue(auth)
+        await openTree({ waitForTree: false })
+        expect(body().textContent).toContain("픽업 A")
+        expect(body().querySelector('button[aria-controls^="tree-"]')).toBeNull()
+        await act(async () => root.unmount())
+        body().querySelectorAll('[role="dialog"]').forEach((el) => el.remove())
+        root = createRoot(container)
+      }
+    })
+
+    it("R149 ②: an admin with the preview switch off keeps the current list", async () => {
+      vi.unstubAllEnvs()
+      useAuth.mockReturnValue({ user: { id: "test-user-id" }, role: "admin", isLoading: false, isProfileLoading: false })
+      await openTree({ waitForTree: false })
+      expect(body().textContent).toContain("픽업 A")
+      expect(body().querySelector('button[aria-controls^="tree-"]')).toBeNull()
+    })
+
+    it("R149 ③: the beta build shows the tree, and a tree that throws falls back to the current list", async () => {
+      await openTree()
+      expect(versionButton("ver-now")).not.toBeNull()
+      await act(async () => root.unmount())
+      body().querySelectorAll('[role="dialog"]').forEach((el) => el.remove())
+      root = createRoot(container)
+
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+      const actual = await vi.importActual<typeof import("@/lib/schedule-version-tree")>("@/lib/schedule-version-tree")
+      vi.mocked(buildScheduleTree).mockImplementation(() => {
+        throw new Error("boom")
+      })
+      try {
+        await openTree({ waitForTree: false })
+        for (let i = 0; i < 10; i += 1) await flush()
+        expect(body().textContent).toContain("진행 중인 일정 · ON AIR")
+        expect(body().textContent).toContain("픽업 A")
+        expect(body().querySelector('button[aria-controls^="tree-"]')).toBeNull()
+        expect(errorSpy).toHaveBeenCalled()
+      } finally {
+        vi.mocked(buildScheduleTree).mockImplementation(actual.buildScheduleTree)
+        errorSpy.mockRestore()
+      }
+    })
+
+    it("R149 ③: a production admin with the switch on sees the tree", async () => {
+      vi.unstubAllEnvs()
+      window.localStorage.setItem(ADMIN_BETA_PREVIEW_STORAGE_KEY, "1")
+      useAuth.mockReturnValue({ user: { id: "test-user-id" }, role: "admin", isLoading: false, isProfileLoading: false })
+      await openTree()
+      expect(versionButton("ver-now")).not.toBeNull()
     })
   })
 })
