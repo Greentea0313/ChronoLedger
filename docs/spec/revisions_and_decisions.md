@@ -4,6 +4,15 @@
 
 본 문서는 제품 비전과 기획 결정을 기록한다. 상세 요구사항은 `md/SRS.md`, 기능/UI 요약은 `md/SPEC.md`, 실행 가능한 DB 초안은 `md/SCHEMA.sql`을 각각 기준으로 삼는다. 문서 간 충돌이 있으면 최신 날짜의 결정 보완과 SRS를 우선하며, 아래 복사된 과거 SQL은 참고용이다.
 
+## R155 주기 콘텐츠 지정 필드 결정 (2026-12-21, Carbon 조건부 승인·반영)
+
+- 상세 명세: [`docs/r155-recurring-content-flag-spec.md`](../r155-recurring-content-flag-spec.md). R153 일정 보기에서 같은 주기 콘텐츠(명조 `역경의 탑`)가 기간에 따라 버전 하위와 「상시·주기 콘텐츠」로 갈리던 문제 해결
+- 사용자 결정: U1 관리자가 일정마다 「주기 콘텐츠」 지정(`game_schedules.is_recurring_content`, `CONTENTS` 전용) / U2 지정 콘텐츠는 기간과 관계없이 「상시·주기 콘텐츠」 한 곳, 같은 이름 한 행 / U3 기존 데이터는 이름 2회+ 반복 후보만 제안, 자동 확정 없음 / U4 지정 안 된 콘텐츠가 어느 버전에도 완전히 들어가지 않으면 「버전 밖 일정」
+- 기각: 이름 반복 자동 판별, 현행 유지, 게임별 이름 목록 테이블, `content_kind` 열거형, `schedule_requests` 컬럼 추가(명세 §10)
+- Opus 설계: `approve_schedule_request`에 `p_is_recurring_content BOOLEAN DEFAULT NULL`(단일 오버로드, 수정 요청 `NULL`은 대상 값 유지·종류 변경 시 `false`), 관리자 폼 같은 제목 지정 이력 미리 체크, 승인 화면은 체크했을 때만 새 인자 전송
+- Carbon 교차 검증(PR #57 `#issuecomment-7914574759`): C1~C5 승인, 더 나은 후보 없음. `R155-CREV-001~006` 명세 §12 반영
+- 운영 순서: SQL 적용 → 확인 쿼리 → 백필(관리자 선택) → 구현 PR 병합(베타) → `release.bat`
+
 ## R154 다크·라이트 기본 톤 조정 결정 (2026-12-21)
 
 - 상세 명세: [`docs/r154-default-tone-spec.md`](../r154-default-tone-spec.md)
