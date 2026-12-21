@@ -34,6 +34,7 @@
 3. `main`을 push함(Preview 빌드).
 4. `git push origin main:release`로 `release`를 fast-forward함(운영 웹 배포). 거부되면 태그를 만들지 않고 멈춤(R132-B).
 5. 그 커밋에 태그 `desktop-vX.Y.Z`를 붙여 push함. 태그·`package.json`·`Cargo.toml` 버전이 다르면 워크플로가 빌드 전에 실패함.
+   - 태그 생성·push가 실패하거나 Ctrl+C로 끊기면 이번 실행이 만든 로컬 태그를 지워 같은 버전으로 재시도할 수 있게 함. push 실패 후에도 원격에 태그가 남았으면 삭제 여부를 y/N(기본 N)으로 묻고, 비대화형이면 삭제 명령만 안내함. `main`·`release` push와 이전 태그·커밋은 되돌리지 않음(force 금지). 원격 태그를 지워도 이미 시작된 Actions 빌드는 취소되지 않음.
 6. Actions 성공 후 Release에 NSIS 설치본·`.sig`·`latest.json`이 있는지, Cloudflare Pages Production 배포가 `release` 커밋으로 끝났는지 확인함.
 
 ### 2.1 `release` 브랜치 규칙 (R132)
