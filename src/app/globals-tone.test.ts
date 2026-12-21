@@ -56,17 +56,18 @@ describe("R154 기본 톤 토큰", () => {
       bg: "239 241 246",
       surface: "245 246 250",
       "surface-2": "241 243 248",
-      border: "218 223 233",
+      border: "210 215 226",
       tile: "248 249 252",
       primary: "70 86 190",
       "primary-hover": "56 71 170",
       "schedule-pickup": "70 86 190",
-      "chip-bg": "230 233 240",
-      "chip-text": "69 76 94",
-      "chip-border": "211 216 228",
+      "chip-bg": "212 217 227",
+      "chip-text": "52 59 75",
+      "chip-border": "180 188 203",
       "chip-active-bg": "223 227 251",
       "chip-active-text": "47 59 166",
       "chip-active-border": "185 193 242",
+      "chip-icon-backdrop": "75 83 104",
     })
   })
 
@@ -74,6 +75,13 @@ describe("R154 기본 톤 토큰", () => {
     expect(css).toMatch(/\.chip-selected-check \{\n  display: none;\n\}/)
     expect(css).toContain('html[data-tone="v2"] .chip-selected-check {\n  display: inline-block;')
     expect(css).toContain('html[data-tone="v2"] .filter-chip[aria-pressed="true"] {\n  font-weight: 600;')
+  })
+
+  it("라이트 베타에서만 필터 아이콘에 어두운 원형 바탕을 깔아 흰 아이콘이 보이게 함", () => {
+    const rule = 'html[data-tone="v2"][data-theme="light"] .chip-option-icon,\nhtml[data-tone="v2"] [data-theme="light"] .chip-option-icon {'
+    expect(css).toContain(rule)
+    expect(css.slice(css.indexOf(rule))).toMatch(/^[^}]*background-color: rgb\(var\(--chip-icon-backdrop\)\);/)
+    expect(css.match(/\.chip-option-icon/g)).toHaveLength(2)
   })
 
   it("로그인 화면처럼 data-theme을 고정한 하위 영역에도 베타 값이 같은 규칙으로 적용됨", () => {
