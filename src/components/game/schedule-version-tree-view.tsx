@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
-import { Calendar } from "lucide-react"
+import { Calendar, Star } from "lucide-react"
 import { getPeriodProgress } from "@/lib/calendar-utils"
 import { formatSchedulePeriod, getScheduleEndLabel, getScheduleStatus, type ScheduleClock } from "@/lib/schedule-time"
 import { buildScheduleTree, groupByPeriod, type ScheduleGroup, type TitleGroup, type TreeSchedule, type VersionNode } from "@/lib/schedule-version-tree"
@@ -242,6 +242,7 @@ export function ScheduleVersionTreeView({
   /** Same-titled schedules as one row: title once, one period line each, one row-level star (spec §12.4). */
   const renderTitleRow = (row: TitleGroup<TreeViewSchedule>) => {
     const allFavorite = row.items.every((item) => isFavorite(item.id))
+    const mixed = !allFavorite && row.items.some((item) => isFavorite(item.id))
     const first = row.items[0]
     return (
       <li key={row.title} className="space-y-2 py-2">
@@ -269,6 +270,10 @@ export function ScheduleVersionTreeView({
                 <p className="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary">
                   <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{formatSchedulePeriod(item, { style: "full" })}</span>
+                  {mixed && isFavorite(item.id) && <Star className="h-3 w-3 shrink-0 fill-current text-warning" aria-label="관심 일정" />}
+                  {item.is_official === false && (
+                    <span className="shrink-0 rounded bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">[비공식]</span>
+                  )}
                   {ongoing && (
                     <span data-testid="dday-badge" className="shrink-0 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold text-content">
                       {getScheduleEndLabel(item, clock)}

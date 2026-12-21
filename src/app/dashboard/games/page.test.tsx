@@ -1532,6 +1532,38 @@ describe("GamesPage", () => {
       expect(insert).toHaveBeenCalledTimes(2)
     })
 
+    const mergedRows = [
+      row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
+      { ...row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"), is_official: false },
+      row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"),
+    ]
+
+    it("R153 개선: marks only the unofficial period line of a merged row", async () => {
+      loadSchedulePreference.mockResolvedValueOnce({ showUnofficialSchedules: true, isAvailable: true })
+      await openTree({ schedules: mergedRows })
+      const lines = Array.from(body().querySelectorAll('section[aria-label="상시·주기 콘텐츠"] li li'))
+      expect(lines).toHaveLength(2)
+      expect(lines.filter((line) => line.textContent?.includes("[비공식]"))).toHaveLength(1)
+    })
+
+    it("R153 개선: row star removes every favourite when all are favourites", async () => {
+      loadSchedulePreference.mockResolvedValueOnce({ showUnofficialSchedules: true, isAvailable: true })
+      const { delete: del } = await openTree({ schedules: mergedRows, favorites: ["r1", "r2"] })
+      await act(async () => Simulate.click(star("바닷속 폐허 관심 일정 해제")!))
+      await flush()
+      expect(del).toHaveBeenCalledTimes(2)
+    })
+
+    it("R153 개선: row star registers only the missing one when mixed, and marks the favourite period", async () => {
+      loadSchedulePreference.mockResolvedValueOnce({ showUnofficialSchedules: true, isAvailable: true })
+      const { insert } = await openTree({ schedules: mergedRows, favorites: ["r1"] })
+      const section = body().querySelector('section[aria-label="상시·주기 콘텐츠"]') as HTMLElement
+      expect(section.querySelectorAll('svg[aria-label="관심 일정"]')).toHaveLength(1)
+      await act(async () => Simulate.click(star("바닷속 폐허 관심 일정 등록")!))
+      await flush()
+      expect(insert).toHaveBeenCalledTimes(1)
+    })
+
     it("R153 개선: draws pickup avatars at 44px", async () => {
       await openTree({
         schedules: [
