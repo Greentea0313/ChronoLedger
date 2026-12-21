@@ -5,12 +5,12 @@
     "note": "R148 화면 이동형 투어 튜토리얼"
   },
   "schedule-version-tree": {
-    "status": "beta",
+    "status": "alpha",
     "ready": false,
     "note": "R153 일정 보기 버전 트리"
   },
   "default-tone-v2": {
-    "status": "beta",
+    "status": "alpha",
     "ready": false,
     "note": "R154 다크·라이트 기본 톤 조정"
   }
