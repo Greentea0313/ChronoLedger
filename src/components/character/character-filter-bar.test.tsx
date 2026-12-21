@@ -24,6 +24,28 @@ describe("CharacterFilterBar", () => {
     expect(row.className).not.toContain("flex-wrap")
   })
 
+  it("R154: selected and unselected chips use the filter chip tokens and only the selected chip carries the check cue", () => {
+    render(
+      <CharacterFilterBar schema={schema} filters={EMPTY_CHARACTER_FILTERS} onChange={vi.fn()} idPrefix="roster" />,
+    )
+    const chips = within(screen.getByTestId("roster-rarity-filter")).getAllByRole("button")
+    const [all, sixStar] = chips
+    const classes = (el: HTMLElement) => el.className.split(/\s+/)
+
+    expect(all.getAttribute("aria-pressed")).toBe("true")
+    expect(classes(all)).toEqual(expect.arrayContaining(["filter-chip", "bg-chip-active", "text-chip-active-foreground", "border-chip-active-border"]))
+    expect(classes(all)).not.toContain("bg-primary")
+    expect(classes(all)).not.toContain("text-primary-foreground")
+    expect(within(all).getByTestId("chip-selected-check").getAttribute("aria-hidden")).toBe("true")
+    expect(all.textContent).toBe("전체")
+
+    expect(sixStar.getAttribute("aria-pressed")).toBe("false")
+    expect(classes(sixStar)).toEqual(expect.arrayContaining(["filter-chip", "bg-chip", "text-chip-foreground", "border-chip-border"]))
+    expect(classes(sixStar)).not.toContain("bg-chip-active")
+    expect(classes(sixStar)).not.toContain("bg-surface-2")
+    expect(within(sixStar).queryByTestId("chip-selected-check")).toBeNull()
+  })
+
   it("renders one filter row per axis for a three-axis template (R117)", () => {
     const threeAxis = {
       ...schema,

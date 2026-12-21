@@ -16,27 +16,41 @@ describe("R154 기본 톤 토큰", () => {
   const dark = tokens(":root,\n[data-theme=\"dark\"]")
   const light = tokens("[data-theme=\"light\"] {")
 
-  it("베타가 꺼진 화면은 지금 렌더 색과 같음: 칸=배경, 픽업 글자=primary, 특별방송=#FF4A42", () => {
+  it("베타가 꺼진 화면은 지금 렌더 색과 같음: 칸=배경, 픽업 글자=primary, 특별방송=#FF4A42, 필터 칩=기존 토큰", () => {
     for (const theme of [dark, light]) {
       expect(theme.tile).toBe(theme.bg)
       expect(theme["schedule-pickup"]).toBe(theme.primary)
       expect(theme["schedule-broadcast"]).toBe("255 74 66")
     }
+    expect(tokens(":root,\n[data-theme] {")).toEqual({
+      "chip-bg": "var(--surface-2)",
+      "chip-text": "var(--text-secondary)",
+      "chip-border": "var(--control-border)",
+      "chip-active-bg": "var(--primary)",
+      "chip-active-text": "var(--on-primary)",
+      "chip-active-border": "var(--primary)",
+    })
     expect(dark.bg).toBe("15 17 21")
     expect(light.surface).toBe("255 255 255")
   })
 
   it("베타(data-tone=v2) 값은 명세 §3.2와 같음", () => {
     expect(tokens('html[data-tone="v2"][data-theme="dark"]')).toEqual({
-      bg: "21 26 40",
-      surface: "31 37 55",
-      "surface-2": "39 46 69",
-      border: "46 54 80",
-      tile: "31 37 55",
+      bg: "27 29 33",
+      surface: "33 35 40",
+      "surface-2": "42 45 51",
+      border: "52 55 62",
+      tile: "35 37 42",
       primary: "155 168 255",
       "primary-hover": "175 186 255",
       "schedule-pickup": "155 168 255",
       "schedule-broadcast": "255 122 115",
+      "chip-bg": "39 41 47",
+      "chip-text": "179 187 200",
+      "chip-border": "62 65 73",
+      "chip-active-bg": "43 53 102",
+      "chip-active-text": "212 217 255",
+      "chip-active-border": "74 86 160",
     })
     expect(tokens('html[data-tone="v2"][data-theme="light"]')).toEqual({
       bg: "239 241 246",
@@ -47,7 +61,19 @@ describe("R154 기본 톤 토큰", () => {
       primary: "70 86 190",
       "primary-hover": "56 71 170",
       "schedule-pickup": "70 86 190",
+      "chip-bg": "230 233 240",
+      "chip-text": "69 76 94",
+      "chip-border": "211 216 228",
+      "chip-active-bg": "223 227 251",
+      "chip-active-text": "47 59 166",
+      "chip-active-border": "185 193 242",
     })
+  })
+
+  it("필터 칩 선택 표시(체크·굵게)는 베타에서만 보임", () => {
+    expect(css).toMatch(/\.chip-selected-check \{\n  display: none;\n\}/)
+    expect(css).toContain('html[data-tone="v2"] .chip-selected-check {\n  display: inline-block;')
+    expect(css).toContain('html[data-tone="v2"] .filter-chip[aria-pressed="true"] {\n  font-weight: 600;')
   })
 
   it("로그인 화면처럼 data-theme을 고정한 하위 영역에도 베타 값이 같은 규칙으로 적용됨", () => {

@@ -126,18 +126,35 @@
   --shadow-modal: 0 20px 60px rgba(27, 35, 52, 0.16);
 }
 
+/* R154 filter chips: defaults point at the tokens the chip used before, so non-beta screens are unchanged. */
+:root,
+[data-theme] {
+  --chip-bg: var(--surface-2);
+  --chip-text: var(--text-secondary);
+  --chip-border: var(--control-border);
+  --chip-active-bg: var(--primary);
+  --chip-active-text: var(--on-primary);
+  --chip-active-border: var(--primary);
+}
+
 /* R154 beta (default-tone-v2): brighter dark and softer light tones. DefaultToneMount sets html[data-tone="v2"]. */
 html[data-tone="v2"][data-theme="dark"],
 html[data-tone="v2"] [data-theme="dark"] {
-  --bg: 21 26 40;
-  --surface: 31 37 55;
-  --surface-2: 39 46 69;
-  --border: 46 54 80;
-  --tile: 31 37 55;
+  --bg: 27 29 33;
+  --surface: 33 35 40;
+  --surface-2: 42 45 51;
+  --border: 52 55 62;
+  --tile: 35 37 42;
   --primary: 155 168 255;
   --primary-hover: 175 186 255;
   --schedule-pickup: 155 168 255;
   --schedule-broadcast: 255 122 115;
+  --chip-bg: 39 41 47;
+  --chip-text: 179 187 200;
+  --chip-border: 62 65 73;
+  --chip-active-bg: 43 53 102;
+  --chip-active-text: 212 217 255;
+  --chip-active-border: 74 86 160;
 }
 
 html[data-tone="v2"][data-theme="light"],
@@ -150,6 +167,24 @@ html[data-tone="v2"] [data-theme="light"] {
   --primary: 70 86 190;
   --primary-hover: 56 71 170;
   --schedule-pickup: 70 86 190;
+  --chip-bg: 230 233 240;
+  --chip-text: 69 76 94;
+  --chip-border: 211 216 228;
+  --chip-active-bg: 223 227 251;
+  --chip-active-text: 47 59 166;
+  --chip-active-border: 185 193 242;
+}
+
+/* R154 beta: selected filter chips get a check and semibold text so selection is not shown by colour alone. */
+.chip-selected-check {
+  display: none;
+}
+html[data-tone="v2"] .chip-selected-check {
+  display: inline-block;
+  vertical-align: -0.125em;
+}
+html[data-tone="v2"] .filter-chip[aria-pressed="true"] {
+  font-weight: 600;
 }
 
 /* 내비게이션 에셋 라이트/다크 테마 동기화 */
