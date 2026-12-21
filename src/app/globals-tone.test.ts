@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-const css = readFileSync(join(__dirname, "globals.css"), "utf8")
+// Windows checkouts use CRLF line endings; selectors below contain "\n".
+const css = readFileSync(join(__dirname, "globals.css"), "utf8").replace(/\r\n/g, "\n")
 
 /** Custom properties declared in the first rule whose selector list starts with `selector`. */
 function tokens(selector: string): Record<string, string> {
