@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { Calendar } from "lucide-react"
 import { getPeriodProgress } from "@/lib/calendar-utils"
 import { formatSchedulePeriod, getScheduleEndLabel, getScheduleStatus, type ScheduleClock } from "@/lib/schedule-time"
-import { buildScheduleTree, groupByPeriod, type ScheduleGroup, type TreeSchedule, type VersionNode } from "@/lib/schedule-version-tree"
+import { buildScheduleTree, groupByPeriod, type ScheduleGroup, type TitleGroup, type TreeSchedule, type VersionNode } from "@/lib/schedule-version-tree"
 import { FavoriteScheduleActions } from "@/components/calendar/favorite-schedule-actions"
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
@@ -86,10 +86,10 @@ export function ScheduleVersionTreeView({
     const avatars = getPickupAvatars(schedule, pickupCharacters)
     const pickupExpense = schedule.schedule_type === "PICKUP" ? getPickupExpense(schedule) : null
     return (
-      <li key={schedule.id} className="space-y-1 py-1">
+      <li key={schedule.id} className="space-y-1.5 py-2">
         <div className="flex items-start gap-2">
-          <PickupAvatars avatars={avatars} size={20} />
-          <span className="min-w-0 flex-1 break-words text-[13px] font-semibold text-content">
+          <PickupAvatars avatars={avatars} size={44} />
+          <span className={`min-w-0 flex-1 break-words text-[13px] font-semibold text-content ${avatars.length > 0 ? "self-center" : ""}`}>
             <SlashLines text={schedule.title} />
           </span>
           {schedule.is_official === false && (
@@ -115,7 +115,7 @@ export function ScheduleVersionTreeView({
   }
 
   const renderGroups = (groups: ScheduleGroup<TreeViewSchedule>[], scope: string, listLabel?: string, listId?: string, hidden = false) => (
-    <ul id={listId} aria-label={listLabel} hidden={hidden} className="space-y-2">
+    <ul id={listId} aria-label={listLabel} hidden={hidden} className="space-y-4">
       {groups.map((group, index) => {
         const labelId = `grp-${scope}-${index}`
         const ongoing = getScheduleStatus(group.period, clock) === "ongoing"
@@ -130,7 +130,7 @@ export function ScheduleVersionTreeView({
                 </span>
               )}
             </p>
-            <ul aria-labelledby={labelId} className="divide-y divide-line/50">
+            <ul aria-labelledby={labelId} className="mt-1">
               {group.items.map(renderItem)}
             </ul>
           </li>
@@ -154,8 +154,8 @@ export function ScheduleVersionTreeView({
       ? `하위 ${node.childCount}개 중 관심 ${node.favoriteCount}개`
       : `하위 ${node.childCount}개${!expanded && node.favoriteCount > 0 ? ` · 관심 ${node.favoriteCount}개` : ""}`
     return (
-      <li key={version.id} className="space-y-1">
-        <div className="space-y-1.5 rounded-lg border border-line bg-surface-2 p-3">
+      <li key={version.id} className="space-y-2">
+        <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-4">
           <div className="flex items-start gap-2">
             <button
               type="button"
@@ -217,7 +217,7 @@ export function ScheduleVersionTreeView({
           {/* A version that cannot unfold always shows its memo (notice links live there). */}
           {(expanded || !hasChildren) && <Memo memo={version.memo} />}
         </div>
-        <div className="ml-3 border-l-2 border-line pl-3">
+        <div className="ml-4 border-l border-line/60 pl-4 pt-1">
           {expanded ? (
             renderGroups(node.groups, version.id, `${version.title} 하위 일정`, treeId)
           ) : (
@@ -239,31 +239,82 @@ export function ScheduleVersionTreeView({
     )
   }
 
+  /** Same-titled schedules as one row: title once, one period line each, one row-level star (spec §12.4). */
+  const renderTitleRow = (row: TitleGroup<TreeViewSchedule>) => {
+    const allFavorite = row.items.every((item) => isFavorite(item.id))
+    const first = row.items[0]
+    return (
+      <li key={row.title} className="space-y-2 py-2">
+        <div className="flex items-start gap-2">
+          <span className="min-w-0 flex-1 break-words text-[13px] font-semibold text-content">
+            <SlashLines text={row.title} />
+          </span>
+          <ScheduleTypeBadge type={first.schedule_type} isRerun={first.is_rerun === true} size="sm" />
+          <FavoriteScheduleActions
+            scheduleId={first.id}
+            title={row.title}
+            favoriteScheduleIds={allFavorite ? new Set([first.id]) : new Set<string>()}
+            onToggleFavorite={
+              onToggleFavorite &&
+              (() => row.items.filter((item) => isFavorite(item.id) === allFavorite).forEach((item) => onToggleFavorite(item.id)))
+            }
+            className="shrink-0"
+          />
+        </div>
+        <ul className="space-y-1.5">
+          {row.items.map((item) => {
+            const ongoing = getScheduleStatus(item, clock) === "ongoing"
+            return (
+              <li key={item.id}>
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-content-secondary">
+                  <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{formatSchedulePeriod(item, { style: "full" })}</span>
+                  {ongoing && (
+                    <span data-testid="dday-badge" className="shrink-0 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-bold text-content">
+                      {getScheduleEndLabel(item, clock)}
+                    </span>
+                  )}
+                </p>
+                <Memo memo={item.memo} />
+              </li>
+            )
+          })}
+        </ul>
+      </li>
+    )
+  }
+
   const flatSection = (label: string, title: string, groups: ScheduleGroup<TreeViewSchedule>[], scope: string, accent: boolean) =>
     groups.length > 0 && (
       <section aria-label={label}>
-        <h3 className={`mb-2 text-sm font-bold ${accent ? "text-primary" : "text-content"}`}>{title}</h3>
+        <h3 className={`mb-3 text-sm font-bold ${accent ? "text-primary" : "text-content"}`}>{title}</h3>
         {renderGroups(groups, scope)}
       </section>
     )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {tree.hasVersions ? (
         <>
           {tree.ongoingVersions.length > 0 && (
             <section aria-label="진행 중인 일정">
-              <h3 className="mb-2 text-sm font-bold text-primary">진행 중인 일정 · ON AIR</h3>
-              <ul className="space-y-2">{tree.ongoingVersions.map(renderVersion)}</ul>
+              <h3 className="mb-3 text-sm font-bold text-primary">진행 중인 일정 · ON AIR</h3>
+              <ul className="space-y-4">{tree.ongoingVersions.map(renderVersion)}</ul>
             </section>
           )}
           {tree.upcomingVersions.length > 0 && (
             <section aria-label="다음 예정 일정">
-              <h3 className="mb-2 text-sm font-bold text-content">다음 예정 일정</h3>
-              <ul className="space-y-2">{tree.upcomingVersions.map(renderVersion)}</ul>
+              <h3 className="mb-3 text-sm font-bold text-content">다음 예정 일정</h3>
+              <ul className="space-y-4">{tree.upcomingVersions.map(renderVersion)}</ul>
             </section>
           )}
-          {flatSection("상시·주기 콘텐츠", "상시·주기 콘텐츠", tree.recurring, "recurring", false)}
+          {flatSection("이벤트", "이벤트", tree.events, "events", false)}
+          {tree.recurring.length > 0 && (
+            <section aria-label="상시·주기 콘텐츠">
+              <h3 className="mb-3 text-sm font-bold text-content">상시·주기 콘텐츠</h3>
+              <ul className="space-y-2">{tree.recurring.map(renderTitleRow)}</ul>
+            </section>
+          )}
           {flatSection("버전 밖 일정", "버전 밖 일정", tree.outside, "outside", false)}
         </>
       ) : (

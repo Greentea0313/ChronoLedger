@@ -1396,9 +1396,13 @@ describe("GamesPage", () => {
       delete: vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) }),
     })
 
-    async function openTree(options: { schedules?: unknown[]; favorites?: string[]; expenses?: unknown[]; waitForTree?: boolean } = {}) {
+    async function openTree(options: { schedules?: unknown[]; favorites?: string[]; expenses?: unknown[]; waitForTree?: boolean; characters?: unknown[] } = {}) {
       const favorites = favoritesFor(options.favorites ?? [])
+      const characterLookup = { select: vi.fn(), in: vi.fn() }
+      characterLookup.select.mockReturnValue(characterLookup)
+      characterLookup.in.mockResolvedValue({ data: options.characters ?? [], error: null })
       from.mockImplementation((table: string) => {
+        if (table === "game_characters") return characterLookup
         if (table === "user_favorite_schedules") return favorites
         const q = createQuery(table)
         if (table === "game_schedules") {
@@ -1453,10 +1457,10 @@ describe("GamesPage", () => {
       expect(list.children).toHaveLength(0)
       const preview = body().querySelector('[role="group"][aria-label="12월 관심 일정"]') as HTMLElement
       expect(preview.textContent).toContain("예정 픽업")
-      expect(preview.textContent).toContain("접힘 · 관심 일정만 보임 (나머지 2개)")
+      expect(preview.textContent).toContain("접힘 · 관심 일정만 보임 (나머지 1개)")
       expect(list.contains(preview)).toBe(false)
       expect(body().textContent).not.toContain("예정 B")
-      expect(versionButton("ver-next")?.textContent).toContain("하위 3개 · 관심 1개")
+      expect(versionButton("ver-next")?.textContent).toContain("하위 2개 · 관심 1개")
     })
 
     it("writes one date line for schedules with the same period and none on their rows", async () => {
@@ -1495,6 +1499,50 @@ describe("GamesPage", () => {
       expect(versionButton("ver-now")?.textContent).toContain("하위 4개")
     })
 
+    it("R153 개선: puts BROADCAST/OTHER in an 이벤트 section instead of under the version, excluded from 하위 N개", async () => {
+      await openTree({
+        schedules: [
+          row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
+          row("pk", "PICKUP", "픽업", "2026-11-05", "2026-11-20"),
+          row("ev1", "OTHER", "콜라보 이벤트", "2026-11-10", "2026-11-25"),
+          row("ev2", "BROADCAST", "특별방송", "2026-11-12", "2026-11-12"),
+        ],
+      })
+      const events = body().querySelector('section[aria-label="이벤트"]') as HTMLElement
+      expect(events.textContent).toContain("콜라보 이벤트")
+      expect(events.textContent).toContain("특별방송")
+      expect(body().querySelector("#tree-v")?.textContent).not.toContain("콜라보 이벤트")
+      expect(versionButton("v")?.textContent).toContain("하위 1개")
+    })
+
+    it("R153 개선: merges same-titled 상시·주기 콘텐츠 into one row with period lines and one row-level star", async () => {
+      const { insert } = await openTree({
+        schedules: [
+          row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
+          row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"),
+          row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"),
+        ],
+      })
+      const section = body().querySelector('section[aria-label="상시·주기 콘텐츠"]') as HTMLElement
+      expect(section.textContent?.match(/바닷속 폐허/g)).toHaveLength(1)
+      expect(section.querySelectorAll("li li")).toHaveLength(2)
+      expect(section.querySelectorAll('button[aria-pressed]')).toHaveLength(1)
+      await act(async () => Simulate.click(star("바닷속 폐허 관심 일정 등록")!))
+      await flush()
+      expect(insert).toHaveBeenCalledTimes(2)
+    })
+
+    it("R153 개선: draws pickup avatars at 44px", async () => {
+      await openTree({
+        schedules: [
+          row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
+          { ...row("pk", "PICKUP", "픽업", "2026-11-05", "2026-11-20"), pickup_character_ids: ["c1"] },
+        ],
+        characters: [{ id: "c1", name: "카프카", default_icon_url: "data:image/webp;base64,a" }],
+      })
+      expect((body().querySelector('img[alt="카프카"]') as HTMLImageElement).style.width).toBe("44px")
+    })
+
     it("shows the memo of a version without children and marks its fold button aria-disabled", async () => {
       await openTree({
         schedules: [
@@ -1517,7 +1565,7 @@ describe("GamesPage", () => {
       await openTree({ favorites: ["nx-fav"] })
       await act(async () => Simulate.click(filterButton()!))
       expect(versionButton("ver-next")?.getAttribute("aria-expanded")).toBe("true")
-      expect(versionButton("ver-next")?.textContent).toContain("하위 3개 중 관심 1개")
+      expect(versionButton("ver-next")?.textContent).toContain("하위 2개 중 관심 1개")
       expect(body().textContent).toContain("예정 픽업")
       expect(versionButton("ver-now")).toBeNull()
       expect(body().querySelector('section[aria-label="버전 밖 일정"]')).toBeNull()
