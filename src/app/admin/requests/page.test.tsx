@@ -657,6 +657,126 @@ describe("AdminRequestsPage", () => {
 
   })
 
+  describe("주기 콘텐츠로 승인 (R155)", () => {
+    const contentRequest = {
+      id: "schedule-request-tower",
+      game_id: "game-1",
+      target_schedule_id: null,
+      title: "역경의 탑",
+      schedule_type: "CONTENTS",
+      start_date: "2026-01-04",
+      end_date: "2026-01-31",
+      memo: null,
+      is_official: true,
+      pickup_character_ids: [],
+      pickup_new_characters: [],
+      request_status: "PENDING",
+      created_at: "2026-01-02T00:00:00.000Z",
+      games: { name: "Sample RPG" },
+    }
+    const editRequest = { ...contentRequest, id: "schedule-request-edit", target_schedule_id: "schedule-tower", title: "역경의 탑 수정" }
+    const pickupRequest = { ...contentRequest, id: "schedule-request-pickup", schedule_type: "PICKUP", title: "카프카 픽업" }
+    let historyQuery: { select: ReturnType<typeof vi.fn>; eq: ReturnType<typeof vi.fn> }
+
+    function mockQueries(schedules: unknown[], history: { data: unknown; error: unknown } = { data: [], error: null }) {
+      const requestsQuery = createQueryBuilder({ data: schedules, error: null })
+      scheduleQuery = requestsQuery
+      historyQuery = { select: vi.fn(), eq: vi.fn() }
+      historyQuery.select.mockReturnValue(historyQuery)
+      historyQuery.eq.mockReturnValueOnce(historyQuery).mockResolvedValueOnce(history)
+      from.mockImplementation((table: string) =>
+        table === "game_requests" ? gameQuery
+          : table === "character_requests" ? characterQuery
+            : table === "feedback_requests" ? feedbackQuery
+              : table === "game_schedules" ? (historyQuery.select.mock.calls.length === 0 ? historyQuery : requestsQuery)
+                : requestsQuery,
+      )
+    }
+    async function openScheduleTab() {
+      await renderPage()
+      const tab = Array.from(container.querySelectorAll('[role="tab"]')).find((element) => element.textContent?.includes("일정 요청"))
+      await act(async () => {
+        Simulate.mouseDown(tab as HTMLElement, { button: 0, ctrlKey: false })
+      })
+    }
+    const card = (title: string) =>
+      Array.from(container.querySelectorAll("h3")).find((h) => h.textContent === title)?.closest(".p-4") as HTMLElement
+    const recurringBox = (title: string) =>
+      Array.from(card(title).querySelectorAll("label")).find((label) => label.textContent?.includes("주기 콘텐츠로 승인"))?.querySelector("input") as HTMLInputElement | undefined
+    const approve = async (title: string) =>
+      click(Array.from(card(title).querySelectorAll("button")).find((button) => button.textContent?.trim() === "승인") as HTMLElement)
+
+    it("shows the checkbox only on new CONTENTS requests", async () => {
+      mockQueries([contentRequest, editRequest, pickupRequest])
+      await openScheduleTab()
+      expect(recurringBox("역경의 탑")).toBeDefined()
+      expect(recurringBox("역경의 탑 수정")).toBeUndefined()
+      expect(recurringBox("카프카 픽업")).toBeUndefined()
+    })
+
+    it("pre-checks from the flagged-title lookup of the same game and passes p_is_recurring_content: true", async () => {
+      mockQueries([contentRequest], { data: [{ game_id: "game-1", title: "역경의 탑" }], error: null })
+      await openScheduleTab()
+      expect(historyQuery.eq).toHaveBeenCalledWith("schedule_type", "CONTENTS")
+      expect(historyQuery.eq).toHaveBeenCalledWith("is_recurring_content", true)
+      expect(recurringBox("역경의 탑")?.checked).toBe(true)
+      expect(card("역경의 탑").textContent).toContain("같은 이름 일정이 주기 콘텐츠로 지정되어 있어 미리 체크함")
+      await approve("역경의 탑")
+      expect(rpc).toHaveBeenCalledWith("approve_schedule_request", { p_request_id: "schedule-request-tower", p_is_recurring_content: true })
+    })
+
+    it("does not pre-check a same title of another game", async () => {
+      mockQueries([contentRequest], { data: [{ game_id: "game-2", title: "역경의 탑" }], error: null })
+      await openScheduleTab()
+      expect(recurringBox("역경의 탑")?.checked).toBe(false)
+    })
+
+    it("omits the argument when unchecked, for edit requests and for non-CONTENTS requests", async () => {
+      mockQueries([contentRequest, editRequest, pickupRequest], { data: [{ game_id: "game-1", title: "역경의 탑" }], error: null })
+      await openScheduleTab()
+      await act(async () => Simulate.change(recurringBox("역경의 탑") as HTMLInputElement, { target: { checked: false } } as never))
+      expect(recurringBox("역경의 탑")?.checked).toBe(false)
+      await approve("역경의 탑")
+      await approve("역경의 탑 수정")
+      await approve("카프카 픽업")
+      const args = rpc.mock.calls.filter(([name]) => name === "approve_schedule_request").map(([, payload]) => payload)
+      expect(args).toEqual([
+        { p_request_id: "schedule-request-tower" },
+        { p_request_id: "schedule-request-edit" },
+        { p_request_id: "schedule-request-pickup" },
+      ])
+    })
+
+    it("a checked approval on a database without the R155 function keeps the request PENDING and never falls back", async () => {
+      mockQueries([contentRequest])
+      rpc.mockResolvedValueOnce({ error: { code: "PGRST202", message: "Could not find the function public.approve_schedule_request(p_is_recurring_content, p_request_id)" } })
+      await openScheduleTab()
+      await act(async () => Simulate.change(recurringBox("역경의 탑") as HTMLInputElement, { target: { checked: true } } as never))
+      await approve("역경의 탑")
+      expect(container.textContent).toContain("R155 마이그레이션이 적용되지 않았습니다.")
+      expect(scheduleQuery.insert).not.toHaveBeenCalled()
+      expect(scheduleQuery.update).not.toHaveBeenCalled()
+      expect(card("역경의 탑")).toBeTruthy()
+    })
+
+    it("an unchecked approval still uses the direct-write fallback when the RPC is missing", async () => {
+      mockQueries([contentRequest])
+      rpc.mockResolvedValueOnce({ error: { code: "PGRST202", message: "function not found" } })
+      await openScheduleTab()
+      await approve("역경의 탑")
+      expect(scheduleQuery.insert).toHaveBeenCalledWith(expect.objectContaining({ title: "역경의 탑", schedule_type: "CONTENTS" }))
+      expect(scheduleQuery.insert.mock.calls[0][0]).not.toHaveProperty("is_recurring_content")
+    })
+
+    it("keeps the queue usable when the lookup fails (42703)", async () => {
+      mockQueries([contentRequest], { data: null, error: { code: "42703", message: "column game_schedules.is_recurring_content does not exist" } })
+      await openScheduleTab()
+      expect(container.textContent).toContain("일정 요청 대기열 (1)")
+      expect(container.textContent).not.toContain("데이터를 불러오는 중 오류가 발생했습니다")
+      expect(recurringBox("역경의 탑")?.checked).toBe(false)
+    })
+  })
+
   it("does not show the duplicate direct-game registration card", async () => {
     await renderPage()
     expect(container.textContent).not.toContain("관리자 직접 게임 추가")

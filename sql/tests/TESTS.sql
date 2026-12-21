@@ -166,7 +166,7 @@
 --   R107A-03 authenticated / B     advance/rollback_interval_subscription 조기·정시 결제·환불 롤백, 타인 행 IDOR 거부,
 --                                  내부 함수 실행 거부, ensure_subscription_expenses 호출, anon 실행 거부.
 --   R109-01 DB fixture 역할       game-assets 버킷(공개·102400B·image/webp)·정책 4종·user-icons 비공개/정책 불변,
---                                  approve_schedule_request (uuid, jsonb) 단일 오버로드·권한, 픽업 제안 https 아이콘 허용·http 거부.
+--                                  approve_schedule_request 단일 오버로드(R155 이후 (uuid, jsonb, boolean))·권한, 픽업 제안 https 아이콘 허용·http 거부.
 --   R109-02~06 anon / B / admin   game-assets anon·일반 사용자 쓰기 거부(INSERT 42501, UPDATE/DELETE 0행, user-icons→game-assets 이동 거부),
 --                                  관리자 유효 경로 INSERT/UPDATE/DELETE·잘못된 경로 거부, user-icons 본인 업로드 유지,
 --                                  p_pickup_icon_overrides 적용(URL·빈 문자열 NULL·키 없음 폴백)·1인자 호출 하위호환·잘못된 주소 거부·R84 알림 유지.
@@ -200,6 +200,9 @@
 --   R147-01 DB fixture / admin      OTHER 일정 등록·연결 PLANNED 지출 날짜 동기화·OTHER 복각과 미정의 종류 거부·OTHER 요청 승인 반영.
 --   R151-01 DB fixture / A·admin    요청·건의 제출 시 관리자 알림: 관리자별 KST 하루 1행 묶음·오늘 접수 건수(처리 후 불변·자정 전/다음 자정 제외·비관리자 created_at 고정, N2)·안읽음 복귀·push_status 유지, 제출자·삭제 대기 관리자 제외,
 --                                  비PENDING 삽입 무시, 내용·제출자 미노출, 함수 API 실행 차단, 알림 실패 시 제출 유지.
+--   R155-01 DB fixture / B / admin / anon  is_recurring_content boolean NOT NULL DEFAULT false·CONTENTS 전용 CHECK(4종 거부·종류 변경 시 거부/해제 후 허용), 기존 행 false,
+--                                  일반 사용자 수정 0행·RPC 거부, anon 공식 행만 조회, 플래그만 수정 시 예정 지출 불변, 단일 (uuid, jsonb, boolean) 오버로드·권한,
+--                                  승인 시 신규 NULL→false·true 저장·비CONTENTS true는 23514로 PENDING 유지, 수정 NULL→대상 값 유지·종류 변경 시 false·false 명시, 1인자 호환, R84 알림.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -5595,11 +5598,12 @@ BEGIN
     END IF;
     IF (SELECT array_agg(oid::regprocedure::text) FROM pg_proc
         WHERE pronamespace = 'public'::regnamespace AND proname = 'approve_schedule_request')
-       <> ARRAY['approve_schedule_request(uuid,jsonb)'] THEN
-        RAISE EXCEPTION 'FAIL: R109 approve_schedule_request must have only the (uuid, jsonb) overload';
+       <> ARRAY['approve_schedule_request(uuid,jsonb,boolean)'] THEN
+        -- R155 added p_is_recurring_content; still a single overload (S8).
+        RAISE EXCEPTION 'FAIL: R109/R155 approve_schedule_request must have only the (uuid, jsonb, boolean) overload';
     END IF;
-    IF has_function_privilege('anon', 'public.approve_schedule_request(uuid, jsonb)', 'EXECUTE')
-       OR NOT has_function_privilege('authenticated', 'public.approve_schedule_request(uuid, jsonb)', 'EXECUTE') THEN
+    IF has_function_privilege('anon', 'public.approve_schedule_request(uuid, jsonb, boolean)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.approve_schedule_request(uuid, jsonb, boolean)', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL: R109 approve_schedule_request grants are wrong';
     END IF;
     IF NOT public.is_valid_pickup_new_characters('[{"name":"storage","icon_url":"https://example.invalid/a.webp"}]'::jsonb)
@@ -9232,6 +9236,263 @@ ALTER TABLE public.notifications ADD CONSTRAINT notifications_kind_check CHECK (
     kind IN ('FAVORITE_START', 'FAVORITE_END_D1', 'EXPENSE_D1', 'EXPENSE_DUE_TODAY', 'EXPENSE_AUTO_CONFIRMED', 'GAME_BUDGET_80', 'GAME_BUDGET_100', 'MONTHLY_REPORT', 'REQUEST_APPROVED', 'REQUEST_REJECTED', 'FEEDBACK_ANSWERED', 'GALAXY_STORE_ATTENDANCE', 'ADMIN_REQUEST_SUBMITTED')
 );
 \echo PASS: R151 admin submission notifications bundle per admin per day, skip self/pending admins, keep push status and never block submissions
+
+-- R155-01: is_recurring_content column/CHECK, RLS unchanged, approve_schedule_request p_is_recurring_content rules
+-- (spec docs/r155-recurring-content-flag-spec.md §9.1 S1~S18; S1 re-run is checked by applying the migration twice).
+DO $$
+BEGIN
+    -- S1: boolean NOT NULL DEFAULT false and exactly one CONTENTS-only CHECK.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'game_schedules' AND column_name = 'is_recurring_content'
+          AND data_type = 'boolean' AND is_nullable = 'NO' AND column_default = 'false'
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R155 game_schedules.is_recurring_content must be boolean NOT NULL DEFAULT false';
+    END IF;
+    IF (SELECT count(*) FROM pg_constraint
+        WHERE conrelid = 'public.game_schedules'::regclass AND conname = 'chk_game_schedules_recurring_content_type'
+          AND pg_get_constraintdef(oid) LIKE '%is_recurring_content = false%CONTENTS%') <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R155 chk_game_schedules_recurring_content_type missing or wrong';
+    END IF;
+    -- S2: rows written by earlier blocks (and existing rows on an upgraded DB) are unflagged.
+    IF EXISTS (SELECT 1 FROM public.game_schedules WHERE is_recurring_content) THEN
+        RAISE EXCEPTION 'FAIL: R155 existing schedules must default to is_recurring_content = false';
+    END IF;
+    -- S8: single overload with the new trailing default.
+    IF (SELECT array_agg(oid::regprocedure::text) FROM pg_proc
+        WHERE pronamespace = 'public'::regnamespace AND proname = 'approve_schedule_request')
+       <> ARRAY['approve_schedule_request(uuid,jsonb,boolean)']
+       OR position('p_is_recurring_content boolean DEFAULT NULL' IN
+                   pg_get_function_arguments('public.approve_schedule_request(uuid, jsonb, boolean)'::regprocedure)) = 0 THEN
+        RAISE EXCEPTION 'FAIL: R155 approve_schedule_request must be the single (uuid, jsonb, boolean DEFAULT NULL) overload';
+    END IF;
+    IF has_function_privilege('anon', 'public.approve_schedule_request(uuid, jsonb, boolean)', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.approve_schedule_request(uuid, jsonb, boolean)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R155 approve_schedule_request grants are wrong';
+    END IF;
+END $$;
+
+-- S3~S5, S17: admin direct writes (RLS admin policy).
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.other_user_id'), true);
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub', current_setting('chronoledger.other_user_id'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_game UUID := current_setting('chronoledger.test_game_id')::uuid;
+    v_id UUID;
+    v_type TEXT;
+    v_constraint TEXT;
+BEGIN
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, is_recurring_content)
+    VALUES (v_game, 'R155 tower', 'CONTENTS', DATE '2030-01-07', DATE '2030-02-03', true)
+    RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_flagged_id', v_id::text, true);
+    INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, is_recurring_content)
+    VALUES (v_game, 'R155 matrix', 'CONTENTS', DATE '2030-01-07', DATE '2030-02-03', true)
+    RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_flagged_type_change_id', v_id::text, true);
+
+    FOREACH v_type IN ARRAY ARRAY['PICKUP', 'BROADCAST', 'OTHER', 'VERSION'] LOOP
+        BEGIN
+            INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, is_recurring_content)
+            VALUES (v_game, 'R155 bad ' || v_type, v_type, DATE '2030-01-07', DATE '2030-01-08', true);
+            RAISE EXCEPTION 'FAIL: R155 % with is_recurring_content = true was accepted', v_type;
+        EXCEPTION WHEN check_violation THEN
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint <> 'chk_game_schedules_recurring_content_type' THEN RAISE; END IF;
+        END;
+    END LOOP;
+
+    BEGIN
+        UPDATE public.game_schedules SET schedule_type = 'PICKUP' WHERE id = v_id;
+        RAISE EXCEPTION 'FAIL: R155 flagged CONTENTS changed to PICKUP while keeping the flag';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_game_schedules_recurring_content_type' THEN RAISE; END IF;
+    END;
+    UPDATE public.game_schedules SET schedule_type = 'PICKUP', is_recurring_content = false WHERE id = v_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'FAIL: R155 clearing the flag with the type change must succeed'; END IF;
+END $$;
+RESET ROLE;
+
+-- S17: a flag-only UPDATE leaves the linked PLANNED expense dates unchanged (fixture expense, user A).
+INSERT INTO public.expenses(user_id, game_id, schedule_id, title, category, target_date, start_date, end_date)
+VALUES (:'test_user_id'::uuid, :'test_game_id'::uuid, current_setting('chronoledger.r155_flagged_id')::uuid,
+        'R155 planned expense', '게임', DATE '2030-02-03', DATE '2030-01-07', DATE '2030-02-03')
+RETURNING id AS r155_expense_id \gset
+SELECT set_config('chronoledger.r155_expense_id', :'r155_expense_id', true);
+SET LOCAL ROLE authenticated;
+UPDATE public.game_schedules SET is_recurring_content = false, updated_at = NOW() WHERE id = current_setting('chronoledger.r155_flagged_id')::uuid;
+UPDATE public.game_schedules SET is_recurring_content = true, updated_at = NOW() WHERE id = current_setting('chronoledger.r155_flagged_id')::uuid;
+RESET ROLE;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE id = current_setting('chronoledger.r155_expense_id')::uuid
+                   AND status = 'PLANNED' AND start_date = DATE '2030-01-07' AND end_date = DATE '2030-02-03'
+                   AND target_date = DATE '2030-02-03') THEN
+        RAISE EXCEPTION 'FAIL: R155 flag-only schedule update changed the planned expense';
+    END IF;
+END $$;
+
+-- S6: a regular user cannot change the flag (0 rows through RLS). S16: nor call the approval RPC.
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub', current_setting('chronoledger.other_user_id'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'user'))::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_user UUID := auth.uid();
+    v_game UUID := current_setting('chronoledger.test_game_id')::uuid;
+    v_flagged UUID := current_setting('chronoledger.r155_flagged_id')::uuid;
+    v_matrix UUID;
+    v_rows INTEGER;
+    v_id UUID;
+BEGIN
+    UPDATE public.game_schedules SET is_recurring_content = false WHERE id = v_flagged;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows <> 0 THEN RAISE EXCEPTION 'FAIL: R155 regular user updated is_recurring_content'; END IF;
+
+    -- Requests for S9~S15 (submitted by user B).
+    INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, start_date, end_date)
+    VALUES (v_user, v_game, 'R155 new default', 'CONTENTS', DATE '2030-03-01', DATE '2030-03-28') RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_req_new_default', v_id::text, true);
+    INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, start_date, end_date)
+    VALUES (v_user, v_game, 'R155 new flagged', 'CONTENTS', DATE '2030-03-01', DATE '2030-03-28') RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_req_new_flagged', v_id::text, true);
+    INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, start_date, end_date)
+    VALUES (v_user, v_game, 'R155 new pickup', 'PICKUP', DATE '2030-03-01', DATE '2030-03-28') RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_req_new_pickup', v_id::text, true);
+    INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, start_date, end_date)
+    VALUES (v_user, v_game, 'R155 new legacy', 'CONTENTS', DATE '2030-03-01', DATE '2030-03-28') RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_req_new_legacy', v_id::text, true);
+    INSERT INTO public.schedule_requests(user_id, game_id, target_schedule_id, title, schedule_type, start_date, end_date)
+    VALUES (v_user, v_game, v_flagged, 'R155 tower', 'CONTENTS', DATE '2030-01-08', DATE '2030-02-04') RETURNING id INTO v_id;
+    PERFORM set_config('chronoledger.r155_req_edit_keep', v_id::text, true);
+
+    BEGIN
+        PERFORM public.approve_schedule_request(v_id, NULL, true);
+        RAISE EXCEPTION 'FAIL: R155 regular user approved a schedule request';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> '관리자 권한이 필요합니다.' THEN RAISE; END IF;
+    END;
+END $$;
+RESET ROLE;
+
+-- Fixture: two more flagged CONTENTS targets for the type-change and explicit-false edit requests.
+INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, is_recurring_content)
+VALUES (:'test_game_id'::uuid, 'R155 to pickup', 'CONTENTS', DATE '2030-01-07', DATE '2030-02-03', true)
+RETURNING id AS r155_to_pickup_id \gset
+INSERT INTO public.game_schedules(game_id, title, schedule_type, start_date, end_date, is_recurring_content)
+VALUES (:'test_game_id'::uuid, 'R155 to false', 'CONTENTS', DATE '2030-01-07', DATE '2030-02-03', true)
+RETURNING id AS r155_to_false_id \gset
+INSERT INTO public.schedule_requests(user_id, game_id, target_schedule_id, title, schedule_type, start_date, end_date)
+VALUES (:'other_user_id'::uuid, :'test_game_id'::uuid, :'r155_to_pickup_id'::uuid, 'R155 to pickup', 'PICKUP', DATE '2030-01-07', DATE '2030-02-03')
+RETURNING id AS r155_req_edit_pickup \gset
+INSERT INTO public.schedule_requests(user_id, game_id, target_schedule_id, title, schedule_type, start_date, end_date)
+VALUES (:'other_user_id'::uuid, :'test_game_id'::uuid, :'r155_to_false_id'::uuid, 'R155 to false', 'CONTENTS', DATE '2030-01-07', DATE '2030-02-03')
+RETURNING id AS r155_req_edit_false \gset
+SELECT set_config('chronoledger.r155_to_pickup_id', :'r155_to_pickup_id', true);
+SELECT set_config('chronoledger.r155_to_false_id', :'r155_to_false_id', true);
+SELECT set_config('chronoledger.r155_req_edit_pickup', :'r155_req_edit_pickup', true);
+SELECT set_config('chronoledger.r155_req_edit_false', :'r155_req_edit_false', true);
+
+-- S9~S15, S18: admin approvals.
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub', current_setting('chronoledger.other_user_id'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_game UUID := current_setting('chronoledger.test_game_id')::uuid;
+    v_flag BOOLEAN;
+    v_type TEXT;
+    v_status TEXT;
+    v_constraint TEXT;
+BEGIN
+    -- S9: new request, no argument -> false.
+    PERFORM public.approve_schedule_request(current_setting('chronoledger.r155_req_new_default')::uuid);
+    SELECT is_recurring_content INTO v_flag FROM public.game_schedules WHERE game_id = v_game AND title = 'R155 new default';
+    IF v_flag IS DISTINCT FROM false THEN RAISE EXCEPTION 'FAIL: R155 S9 new request without argument must be false (%)', v_flag; END IF;
+
+    -- S10: new CONTENTS request, named true -> true.
+    PERFORM public.approve_schedule_request(p_request_id => current_setting('chronoledger.r155_req_new_flagged')::uuid, p_is_recurring_content => true);
+    SELECT is_recurring_content INTO v_flag FROM public.game_schedules WHERE game_id = v_game AND title = 'R155 new flagged';
+    IF v_flag IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAIL: R155 S10 new request with true must be true (%)', v_flag; END IF;
+
+    -- S11: new PICKUP request with true -> CHECK rejects, nothing inserted, request stays PENDING.
+    BEGIN
+        PERFORM public.approve_schedule_request(p_request_id => current_setting('chronoledger.r155_req_new_pickup')::uuid, p_is_recurring_content => true);
+        RAISE EXCEPTION 'FAIL: R155 S11 PICKUP request approved with is_recurring_content = true';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_game_schedules_recurring_content_type' THEN RAISE; END IF;
+    END;
+    SELECT request_status INTO v_status FROM public.schedule_requests WHERE id = current_setting('chronoledger.r155_req_new_pickup')::uuid;
+    IF v_status <> 'PENDING' OR EXISTS (SELECT 1 FROM public.game_schedules WHERE game_id = v_game AND title = 'R155 new pickup') THEN
+        RAISE EXCEPTION 'FAIL: R155 S11 failed approval must leave the request PENDING and insert nothing (%)', v_status;
+    END IF;
+
+    -- S12: edit request keeping CONTENTS, no argument -> target flag kept, dates updated.
+    PERFORM public.approve_schedule_request(current_setting('chronoledger.r155_req_edit_keep')::uuid, NULL);
+    IF NOT EXISTS (SELECT 1 FROM public.game_schedules WHERE id = current_setting('chronoledger.r155_flagged_id')::uuid
+                   AND is_recurring_content AND start_date = DATE '2030-01-08' AND end_date = DATE '2030-02-04') THEN
+        RAISE EXCEPTION 'FAIL: R155 S12 edit request without argument must keep the flag';
+    END IF;
+
+    -- S13: edit request changing the type to PICKUP, no argument -> false and approval succeeds.
+    PERFORM public.approve_schedule_request(current_setting('chronoledger.r155_req_edit_pickup')::uuid);
+    SELECT is_recurring_content, schedule_type INTO v_flag, v_type FROM public.game_schedules WHERE id = current_setting('chronoledger.r155_to_pickup_id')::uuid;
+    IF v_flag IS DISTINCT FROM false OR v_type <> 'PICKUP' THEN
+        RAISE EXCEPTION 'FAIL: R155 S13 type change to PICKUP must clear the flag (%, %)', v_flag, v_type;
+    END IF;
+
+    -- S14: edit request with explicit false -> false.
+    PERFORM public.approve_schedule_request(current_setting('chronoledger.r155_req_edit_false')::uuid, NULL, false);
+    SELECT is_recurring_content INTO v_flag FROM public.game_schedules WHERE id = current_setting('chronoledger.r155_to_false_id')::uuid;
+    IF v_flag IS DISTINCT FROM false THEN RAISE EXCEPTION 'FAIL: R155 S14 explicit false must clear the flag'; END IF;
+
+    -- S15: 1-argument legacy call still works.
+    PERFORM public.approve_schedule_request(current_setting('chronoledger.r155_req_new_legacy')::uuid);
+    IF NOT EXISTS (SELECT 1 FROM public.game_schedules WHERE game_id = v_game AND title = 'R155 new legacy' AND NOT is_recurring_content) THEN
+        RAISE EXCEPTION 'FAIL: R155 S15 1-argument approval must still work';
+    END IF;
+
+    -- S18: one R84 approval notification per approved request (S11 rolled back, none for it).
+    IF (SELECT count(*) FROM public.notifications
+        WHERE kind = 'REQUEST_APPROVED' AND source_id IN (
+            current_setting('chronoledger.r155_req_new_default')::uuid, current_setting('chronoledger.r155_req_new_flagged')::uuid,
+            current_setting('chronoledger.r155_req_edit_keep')::uuid, current_setting('chronoledger.r155_req_edit_pickup')::uuid,
+            current_setting('chronoledger.r155_req_edit_false')::uuid, current_setting('chronoledger.r155_req_new_legacy')::uuid)) <> 6
+       OR EXISTS (SELECT 1 FROM public.notifications WHERE source_id = current_setting('chronoledger.r155_req_new_pickup')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R155 S18 approval notifications must be one per approved request';
+    END IF;
+END $$;
+RESET ROLE;
+
+-- S7: anon reads the column on official rows only (RLS unchanged).
+UPDATE public.game_schedules SET is_official = false WHERE id = :'r155_to_false_id'::uuid;
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    IF (SELECT is_recurring_content FROM public.game_schedules WHERE id = current_setting('chronoledger.r155_flagged_id')::uuid) IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'FAIL: R155 anon must read is_recurring_content on official schedules';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.game_schedules WHERE id = current_setting('chronoledger.r155_to_false_id')::uuid) THEN
+        RAISE EXCEPTION 'FAIL: R155 anon must not see unofficial schedules';
+    END IF;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+\echo PASS: R155 recurring content flag CHECK, RLS, single approve overload and p_is_recurring_content rules
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

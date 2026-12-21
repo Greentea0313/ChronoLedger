@@ -817,6 +817,186 @@ describe("AdminPage - 일정 관리", () => {
     })
   })
 
+  describe("주기 콘텐츠 지정 (R155)", () => {
+    const flaggedTower = {
+      id: "schedule-tower",
+      game_id: "game-1",
+      schedule_type: "CONTENTS",
+      is_recurring_content: true,
+      title: "역경의 탑",
+      start_date: "2026-09-01",
+      end_date: "2026-09-28",
+      memo: null,
+      games: { id: "game-1", name: "원신" },
+    }
+    const plainContent = { ...flaggedTower, id: "schedule-plain", is_recurring_content: false, title: "이벤트 콘텐츠" }
+
+    /** Routes the R155 history lookup (select "game_id, title") to its own builder. */
+    function mockRecurringHistory(result: { data: unknown; error: unknown }) {
+      const history = createQueryBuilder()
+      history.eq.mockReturnValueOnce(history).mockResolvedValueOnce(result)
+      schedulesBuilder.select.mockImplementation((columns?: string) => (columns === "game_id, title" ? history : schedulesBuilder))
+      return history
+    }
+
+    async function openNewContentForm(titleValue: string, gameValue = "game-1") {
+      render(<AdminPage />)
+      expect(await screen.findByText("등록된 일정")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "새 일정 등록" }))
+      fireEvent.change(screen.getByLabelText(/게임 선택/), { target: { value: gameValue } })
+      fireEvent.change(screen.getByLabelText("일정 타입 *"), { target: { value: "CONTENTS" } })
+      fireEvent.change(screen.getByPlaceholderText("일정 제목을 입력하세요"), { target: { value: titleValue } })
+      fireEvent.change(screen.getByLabelText(/시작일/), { target: { value: "2026-10-01" } })
+      fireEvent.change(screen.getByLabelText(/종료일/), { target: { value: "2026-10-28" } })
+    }
+
+    it("CONTENTS일 때만 체크박스가 보이고, 종류를 바꾸면 해제된다", async () => {
+      mockRecurringHistory({ data: [], error: null })
+      render(<AdminPage />)
+      expect(await screen.findByText("등록된 일정")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "새 일정 등록" }))
+      const typeSelect = screen.getByLabelText("일정 타입 *")
+      expect(screen.queryByLabelText("주기 콘텐츠")).toBeNull()
+      fireEvent.change(typeSelect, { target: { value: "CONTENTS" } })
+      fireEvent.click(screen.getByLabelText("주기 콘텐츠"))
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(true)
+      expect(screen.getByText("기간과 관계없이 일정 보기의 「상시·주기 콘텐츠」에 모아 보여 줌")).toBeTruthy()
+      fireEvent.change(typeSelect, { target: { value: "PICKUP" } })
+      expect(screen.queryByLabelText("주기 콘텐츠")).toBeNull()
+      fireEvent.change(typeSelect, { target: { value: "CONTENTS" } })
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+    })
+
+    it("같은 게임에 같은 제목 지정 일정이 있으면(종료 회차 포함) 신규 등록을 미리 체크하고 true를 보낸다", async () => {
+      // Only an ended round is flagged: it is absent from the active list and found by the history lookup.
+      const history = mockRecurringHistory({ data: [{ game_id: "game-1", title: "역경의 탑 " }], error: null })
+      schedulesBuilder.insert.mockResolvedValue({ error: null })
+      await openNewContentForm(" 역경의 탑")
+      expect(history.eq).toHaveBeenCalledWith("schedule_type", "CONTENTS")
+      expect(history.eq).toHaveBeenCalledWith("is_recurring_content", true)
+      expect(history.gte).not.toHaveBeenCalled()
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(true)
+      expect(screen.getByText("같은 이름 일정이 주기 콘텐츠로 지정되어 있어 미리 체크함")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      await waitFor(() => expect(schedulesBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({ title: "역경의 탑", is_recurring_content: true })))
+    })
+
+    it("다른 게임의 같은 제목은 미리 체크하지 않고, 키 없이 저장한다", async () => {
+      mockRecurringHistory({ data: [{ game_id: "game-2", title: "역경의 탑" }], error: null })
+      schedulesBuilder.insert.mockResolvedValue({ error: null })
+      await openNewContentForm("역경의 탑")
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      await waitFor(() => expect(schedulesBuilder.insert).toHaveBeenCalled())
+      expect(schedulesBuilder.insert.mock.calls[0][0]).not.toHaveProperty("is_recurring_content")
+    })
+
+    it("관리자가 미리 체크를 해제한 뒤 제목을 바꿔도 다시 체크하지 않는다", async () => {
+      mockRecurringHistory({ data: [{ game_id: "game-1", title: "역경의 탑" }, { game_id: "game-1", title: "종말 매트릭스" }], error: null })
+      schedulesBuilder.insert.mockResolvedValue({ error: null })
+      await openNewContentForm("역경의 탑")
+      fireEvent.click(screen.getByLabelText("주기 콘텐츠"))
+      fireEvent.change(screen.getByPlaceholderText("일정 제목을 입력하세요"), { target: { value: "종말 매트릭스" } })
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+      expect(screen.queryByText("같은 이름 일정이 주기 콘텐츠로 지정되어 있어 미리 체크함")).toBeNull()
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      await waitFor(() => expect(schedulesBuilder.insert).toHaveBeenCalled())
+      expect(schedulesBuilder.insert.mock.calls[0][0]).not.toHaveProperty("is_recurring_content")
+    })
+
+    it("지정 이력 조회가 42703으로 실패해도 목록은 정상이고 미리 체크하지 않는다", async () => {
+      mockRecurringHistory({ data: null, error: { code: "42703", message: 'column game_schedules.is_recurring_content does not exist' } })
+      await openNewContentForm("역경의 탑")
+      expect(screen.getByText("5.0 버전 업데이트")).toBeTruthy()
+      expect(screen.queryByText(/일정 목록을 불러오지 못했습니다/)).toBeNull()
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+    })
+
+    it("복사는 원본 값을 그대로 쓰고, 원본 false를 미리 체크가 덮지 않는다", async () => {
+      mockRecurringHistory({ data: [{ game_id: "game-1", title: "이벤트 콘텐츠" }, { game_id: "game-1", title: "역경의 탑" }], error: null })
+      schedulesBuilder.order.mockResolvedValue({ data: [...mockSchedules, flaggedTower, plainContent], error: null })
+      schedulesBuilder.insert.mockResolvedValue({ error: null })
+      render(<AdminPage />)
+      expect(await screen.findByText("등록된 일정")).toBeTruthy()
+
+      fireEvent.click(screen.getByRole("button", { name: "일정 복사: 이벤트 콘텐츠" }))
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      await waitFor(() => expect(schedulesBuilder.insert).toHaveBeenCalledTimes(1))
+      expect(schedulesBuilder.insert.mock.calls[0][0]).not.toHaveProperty("is_recurring_content")
+
+      fireEvent.click(screen.getByRole("button", { name: "일정 복사: 역경의 탑" }))
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(true)
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      await waitFor(() => expect(schedulesBuilder.insert).toHaveBeenCalledTimes(2))
+      expect(schedulesBuilder.insert.mock.calls[1][0]).toMatchObject({ is_recurring_content: true })
+    })
+
+    it("수정: 원래 지정된 일정을 끄면 false, 지정 안 된 일정은 키 없음, 목록에 「주기」 배지", async () => {
+      mockRecurringHistory({ data: [{ game_id: "game-1", title: "이벤트 콘텐츠" }], error: null })
+      schedulesBuilder.order.mockResolvedValue({ data: [...mockSchedules, flaggedTower, plainContent], error: null })
+      schedulesBuilder.update.mockReturnValue(schedulesBuilder)
+      schedulesBuilder.eq.mockResolvedValue({ error: null })
+      render(<AdminPage />)
+      expect(await screen.findByText("등록된 일정")).toBeTruthy()
+      expect(screen.getAllByText("주기")).toHaveLength(1)
+
+      fireEvent.click(screen.getByRole("button", { name: "일정 수정: 역경의 탑" }))
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(true)
+      fireEvent.click(screen.getByLabelText("주기 콘텐츠"))
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      await waitFor(() => expect(schedulesBuilder.update).toHaveBeenCalledTimes(1))
+      expect(schedulesBuilder.update.mock.calls[0][0]).toMatchObject({ is_recurring_content: false })
+
+      // Edits never get the suggestion, even when a same-titled flagged round exists.
+      fireEvent.click(screen.getByRole("button", { name: "일정 수정: 이벤트 콘텐츠" }))
+      expect((screen.getByLabelText("주기 콘텐츠") as HTMLInputElement).checked).toBe(false)
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      await waitFor(() => expect(schedulesBuilder.update).toHaveBeenCalledTimes(2))
+      expect(schedulesBuilder.update.mock.calls[1][0]).not.toHaveProperty("is_recurring_content")
+    })
+
+    it("수정: 지정된 콘텐츠를 PICKUP으로 바꾸면 false를 보낸다", async () => {
+      mockRecurringHistory({ data: [], error: null })
+      schedulesBuilder.order.mockResolvedValue({ data: [...mockSchedules, flaggedTower], error: null })
+      schedulesBuilder.update.mockReturnValue(schedulesBuilder)
+      schedulesBuilder.eq.mockResolvedValue({ error: null })
+      render(<AdminPage />)
+      expect(await screen.findByText("등록된 일정")).toBeTruthy()
+      fireEvent.click(screen.getByRole("button", { name: "일정 수정: 역경의 탑" }))
+      fireEvent.change(screen.getByLabelText("일정 타입 *"), { target: { value: "PICKUP" } })
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      await waitFor(() => expect(schedulesBuilder.update).toHaveBeenCalled())
+      expect(schedulesBuilder.update.mock.calls[0][0]).toMatchObject({ schedule_type: "PICKUP", is_recurring_content: false })
+    })
+
+    it.each([
+      ["42703", 'column "is_recurring_content" of relation "game_schedules" does not exist'],
+      ["PGRST204", "Could not find the 'is_recurring_content' column of 'game_schedules' in the schema cache"],
+    ])("저장 오류 %s면 R155 마이그레이션 안내를 보인다", async (code, message) => {
+      mockRecurringHistory({ data: [], error: null })
+      schedulesBuilder.insert.mockResolvedValue({ error: { code, message } })
+      await openNewContentForm("역경의 탑")
+      fireEvent.click(screen.getByLabelText("주기 콘텐츠"))
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      expect(await screen.findByText("R155 마이그레이션이 적용되지 않았습니다. 관리자에게 DB 마이그레이션 적용을 요청해 주세요.")).toBeTruthy()
+      expect(screen.queryByText(/R33 마이그레이션/)).toBeNull()
+      expect(schedulesBuilder.insert).toHaveBeenCalledTimes(1)
+    })
+
+    it("주기 제약 23514면 R33 문구 대신 주기 콘텐츠 문구를 보인다", async () => {
+      mockRecurringHistory({ data: [], error: null })
+      schedulesBuilder.insert.mockResolvedValue({
+        error: { code: "23514", message: 'new row for relation "game_schedules" violates check constraint "chk_game_schedules_recurring_content_type"' },
+      })
+      await openNewContentForm("역경의 탑")
+      fireEvent.click(screen.getByLabelText("주기 콘텐츠"))
+      fireEvent.click(screen.getByRole("button", { name: "일정 등록" }))
+      expect(await screen.findByText("주기 콘텐츠는 콘텐츠 일정에만 지정할 수 있습니다.")).toBeTruthy()
+      expect(screen.queryByText(/R33 마이그레이션/)).toBeNull()
+    })
+  })
+
   describe("복각(is_rerun) 처리 (R33 회귀)", () => {
     const rerunSchedule = {
       id: "schedule-3",

@@ -1066,6 +1066,8 @@ CREATE TABLE public.game_schedules (
     start_at_estimated BOOLEAN NOT NULL DEFAULT false,
     end_at_estimated BOOLEAN NOT NULL DEFAULT false,
     memo TEXT,
+    -- R155: admin flag for recurring CONTENTS shown in 상시·주기 콘텐츠 regardless of period.
+    is_recurring_content BOOLEAN NOT NULL DEFAULT false,
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT chk_schedule_dates CHECK (end_date >= start_date),
@@ -1081,6 +1083,7 @@ CREATE TABLE public.game_schedules (
         AND (NOT end_at_estimated OR end_at IS NOT NULL)
     ),
     CONSTRAINT chk_game_schedules_rerun_pickup CHECK (is_rerun = false OR schedule_type = 'PICKUP'),
+    CONSTRAINT chk_game_schedules_recurring_content_type CHECK (is_recurring_content = false OR schedule_type = 'CONTENTS'),
     CONSTRAINT chk_game_schedules_pickup_characters_only_pickup CHECK (cardinality(pickup_character_ids) = 0 OR (schedule_type = 'PICKUP' AND cardinality(pickup_character_ids) <= 8))
 );
 
@@ -4118,7 +4121,12 @@ AFTER UPDATE ON public.game_schedules
 FOR EACH ROW EXECUTE FUNCTION public.sync_version_expenses_trigger();
 
 -- 관리자 전용 요청 승인/반려 RPC. 일정 반영과 요청 상태 전환은 한 트랜잭션으로 처리한다.
-CREATE OR REPLACE FUNCTION public.approve_schedule_request(p_request_id UUID, p_pickup_icon_overrides JSONB DEFAULT NULL)
+-- R155: p_is_recurring_content NULL = new schedule false / edit keeps the target's flag (false if the type leaves CONTENTS).
+CREATE OR REPLACE FUNCTION public.approve_schedule_request(
+    p_request_id UUID,
+    p_pickup_icon_overrides JSONB DEFAULT NULL,
+    p_is_recurring_content BOOLEAN DEFAULT NULL
+)
 RETURNS VOID AS $$
 DECLARE
     v_request public.schedule_requests%ROWTYPE;
@@ -4185,12 +4193,13 @@ BEGIN
         INSERT INTO public.game_schedules(
             game_id, title, schedule_type, start_date, end_date,
             start_at, end_at, start_at_estimated, end_at_estimated,
-            memo, is_official, is_rerun, pickup_character_ids
+            memo, is_official, is_rerun, pickup_character_ids, is_recurring_content
         )
         VALUES (
             v_request.game_id, v_request.title, v_request.schedule_type, v_request.start_date, v_request.end_date,
             v_request.start_at, v_request.end_at, v_request.start_at_estimated, v_request.end_at_estimated,
-            v_request.memo, v_request.is_official, v_request.is_rerun, v_pickup_character_ids
+            v_request.memo, v_request.is_official, v_request.is_rerun, v_pickup_character_ids,
+            COALESCE(p_is_recurring_content, false)
         );
     ELSE
         UPDATE public.game_schedules
@@ -4201,6 +4210,10 @@ BEGIN
             memo = v_request.memo,
             is_official = v_request.is_official, is_rerun = v_request.is_rerun,
             pickup_character_ids = v_pickup_character_ids,
+            is_recurring_content = COALESCE(
+                p_is_recurring_content,
+                CASE WHEN v_request.schedule_type = 'CONTENTS' THEN game_schedules.is_recurring_content ELSE false END
+            ),
             updated_at = NOW()
         WHERE id = v_request.target_schedule_id AND game_id = v_request.game_id;
         IF NOT FOUND THEN RAISE EXCEPTION '요청 대상 일정이 없거나 게임이 일치하지 않습니다.'; END IF;
@@ -4613,7 +4626,7 @@ REVOKE ALL ON FUNCTION public.add_wallet_balance(VARCHAR, BIGINT, TEXT) FROM PUB
 REVOKE ALL ON FUNCTION public.set_user_finance_settings(BIGINT, BIGINT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.record_income(VARCHAR, VARCHAR, BIGINT, DATE, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.delete_income(UUID) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.approve_schedule_request(UUID, JSONB) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.approve_schedule_request(UUID, JSONB, BOOLEAN) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.reject_schedule_request(UUID, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.approve_game_request(UUID, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.reject_game_request(UUID, TEXT) FROM PUBLIC, anon;
@@ -4630,7 +4643,7 @@ GRANT EXECUTE ON FUNCTION public.add_wallet_balance(VARCHAR, BIGINT, TEXT) TO au
 GRANT EXECUTE ON FUNCTION public.set_user_finance_settings(BIGINT, BIGINT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.record_income(VARCHAR, VARCHAR, BIGINT, DATE, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_income(UUID) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.approve_schedule_request(UUID, JSONB) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.approve_schedule_request(UUID, JSONB, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reject_schedule_request(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.approve_game_request(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.reject_game_request(UUID, TEXT) TO authenticated;

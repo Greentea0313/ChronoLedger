@@ -1,7 +1,7 @@
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { Simulate } from "react-dom/test-utils"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import GamesPage from "./page"
 import { buildScheduleTree } from "@/lib/schedule-version-tree"
 import { ADMIN_BETA_PREVIEW_STORAGE_KEY } from "@/lib/use-beta-features"
@@ -1372,7 +1372,9 @@ describe("GamesPage", () => {
       row("pk-b", "PICKUP", "픽업 B", "2026-11-05", "2026-11-20"),
       row("pk-c", "PICKUP", "픽업 C", "2026-11-05", "2026-11-20"),
       row("ct-in", "CONTENTS", "콘텐츠 안", "2026-11-10", "2026-11-25"),
-      row("ct-out", "CONTENTS", "상시 콘텐츠", "2026-11-10", "2026-12-20"),
+      // R155: only flagged contents go to 상시·주기; an unflagged straddling one goes to 버전 밖 일정.
+      { ...row("ct-out", "CONTENTS", "상시 콘텐츠", "2026-11-10", "2026-12-20"), is_recurring_content: true },
+      row("ct-straddle", "CONTENTS", "걸친 콘텐츠", "2026-11-15", "2026-12-10"),
       row("ended", "PICKUP", "끝난 픽업", "2026-11-02", "2026-11-08"),
       row("old", "PICKUP", "지난 픽업", "2026-10-01", "2026-10-10"),
       row("ver-next", "VERSION", "12월", "2026-12-01", "2026-12-31"),
@@ -1420,10 +1422,18 @@ describe("GamesPage", () => {
         await Promise.resolve()
         await Promise.resolve()
       })
-      for (let i = 0; i < 30 && options.waitForTree !== false && !body().querySelector('button[aria-controls^="tree-"]'); i += 1) await flush()
+      // Wall-clock bound (performance.now is not faked): a cold next/dynamic import on a loaded CI runner can take
+      // longer than a fixed number of macrotask flushes (R155: the first test of this block failed once that way).
+      const deadline = performance.now() + 5000
+      while (options.waitForTree !== false && !body().querySelector('button[aria-controls^="tree-"]') && performance.now() < deadline) await flush()
       await flush()
       return favorites
     }
+
+    beforeAll(async () => {
+      // Warm the lazily imported tree view so the first test does not pay the module transform inside its wait.
+      await import("@/components/game/schedule-version-tree-view")
+    })
 
     beforeEach(() => {
       vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
@@ -1475,9 +1485,11 @@ describe("GamesPage", () => {
     it("places every non-past schedule once, sorts the rest into 상시·주기 / 버전 밖, and keeps past ones in the record", async () => {
       await openTree({ favorites: [] })
       await act(async () => Simulate.click(versionButton("ver-next")!))
-      ;["픽업 A", "콘텐츠 안", "상시 콘텐츠", "예정 B", "예정 방송", "밖 픽업"].forEach((title) => expect(countOccurrences(title)).toBe(1))
+      ;["픽업 A", "콘텐츠 안", "상시 콘텐츠", "걸친 콘텐츠", "예정 B", "예정 방송", "밖 픽업"].forEach((title) => expect(countOccurrences(title)).toBe(1))
       expect(body().querySelector('section[aria-label="상시·주기 콘텐츠"]')?.textContent).toContain("상시 콘텐츠")
+      expect(body().querySelector('section[aria-label="상시·주기 콘텐츠"]')?.textContent).not.toContain("걸친 콘텐츠")
       expect(body().querySelector('section[aria-label="버전 밖 일정"]')?.textContent).toContain("밖 픽업")
+      expect(body().querySelector('section[aria-label="버전 밖 일정"]')?.textContent).toContain("걸친 콘텐츠")
       expect(body().textContent).toContain("지난 일정 기록 (2건)")
       expect(body().textContent).not.toContain("끝난 픽업")
       expect(countOccurrences("끝난 픽업")).toBe(0)
@@ -1519,8 +1531,8 @@ describe("GamesPage", () => {
       const { insert } = await openTree({
         schedules: [
           row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
-          row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"),
-          row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"),
+          { ...row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"), is_recurring_content: true },
+          { ...row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"), is_recurring_content: true },
         ],
       })
       const section = body().querySelector('section[aria-label="상시·주기 콘텐츠"]') as HTMLElement
@@ -1534,9 +1546,27 @@ describe("GamesPage", () => {
 
     const mergedRows = [
       row("v", "VERSION", "1.0", "2026-11-01", "2026-11-30"),
-      { ...row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"), is_official: false },
-      row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"),
+      { ...row("r1", "CONTENTS", "바닷속 폐허", "2026-10-20", "2026-11-28"), is_official: false, is_recurring_content: true },
+      { ...row("r2", "CONTENTS", "바닷속 폐허", "2026-11-20", "2026-12-05"), is_recurring_content: true },
     ]
+
+    it("R155: keeps both flagged rounds of 역경의 탑 in one 상시·주기 row even when one fits inside the next version", async () => {
+      await openTree({
+        schedules: [
+          row("v38", "VERSION", "3.8", "2026-10-01", "2026-11-12"),
+          row("v40", "VERSION", "4.0", "2026-11-12", "2026-12-24"),
+          { ...row("t1", "CONTENTS", "역경의 탑", "2026-10-26", "2026-11-23"), is_recurring_content: true },
+          { ...row("t2", "CONTENTS", "역경의 탑", "2026-11-23", "2026-12-21"), is_recurring_content: true },
+        ],
+      })
+      await act(async () => Simulate.click(versionButton("v40")!))
+      const section = body().querySelector('section[aria-label="상시·주기 콘텐츠"]') as HTMLElement
+      expect(section.textContent?.match(/역경의 탑/g)).toHaveLength(1)
+      expect(section.querySelectorAll("li li")).toHaveLength(2)
+      expect(countOccurrences("역경의 탑")).toBe(1)
+      expect(body().querySelector("#tree-v40")?.textContent ?? "").not.toContain("역경의 탑")
+      expect(body().querySelector('section[aria-label="버전 밖 일정"]')).toBeNull()
+    })
 
     it("R153 개선: marks only the unofficial period line of a merged row", async () => {
       loadSchedulePreference.mockResolvedValueOnce({ showUnofficialSchedules: true, isAvailable: true })
