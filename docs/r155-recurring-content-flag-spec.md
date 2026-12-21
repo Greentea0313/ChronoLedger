@@ -1,6 +1,6 @@
 # R155 주기 콘텐츠 지정 필드 명세
 
-- **상태**: 설계 초안(2026-12-21, PR #57, U4 사용자 확정, `Claude Opus (High)` — Chief Architect Fallback 1, 직접 요청·큐 비등록). 사용자 방향 확정, 세부 규칙은 Opus 제안. **Carbon 교차 검증 전**(§11). 사용자 확인·Carbon 승인·명세 PR 병합 후 구현 착수
+- **상태**: 설계 확정 대기(2026-12-21, PR #57, U4 사용자 확정, **Carbon 조건부 승인** `#issuecomment-7914574759` → `R155-CREV-001~006` 전부 반영(§12), `Claude Opus (High)` — Chief Architect Fallback 1, 직접 요청·큐 비등록). 사용자 방향 확정, 세부 규칙은 Opus 제안. 사용자 확인·명세 PR 병합 후 구현 착수
 - **요청(2026-12-21, 인하)**: 일정 보기 버전 트리(R153)에서 같은 콘텐츠(예: 명조 `역경의 탑`)가 기간에 따라 버전 하위와 「상시·주기 콘텐츠」 두 곳에 갈려 보임. 확정 방향: 관리자가 일정 등록·수정 때 「주기 콘텐츠」 여부를 지정하고, 지정된 콘텐츠는 기간과 관계없이 「상시·주기 콘텐츠」 한 곳에 모으며 같은 이름은 한 행으로 합쳐 기간만 줄마다 나열(R153 §12.4 방식)
 - **범위**: `game_schedules` 컬럼 1개 추가, 승인 RPC `approve_schedule_request` 인자 1개 추가, 관리자 일정 등록·수정 폼·요청 승인 화면, R153 트리 판정 규칙 1줄 개정. **금액·원장·포인트 계산 변경 없음**. RLS 정책 변경 없음(§4.3 확인 쿼리로 검증)
 - **절차**: 이번 PR은 설계 결정 커밋(명세)만. 구현은 별도 PR·별도 커밋(§2.1-5). `sql/**`·RPC 변경이라 구현은 `Opus (High)` + `chronoledger-sql-migration` 스킬, 구현 PR은 **독립 Opus 리뷰** + **🐳 로컬 Supabase 게이트**(클라우드는 `LOCAL_DB_DEFERRED`, 로컬 통과 전 `main` 병합 금지)
@@ -88,7 +88,8 @@ ALTER TABLE public.game_schedules
 
 1. §3.1 컬럼·CHECK 추가
 2. `approve_schedule_request` 인자 추가
-   - `DROP FUNCTION IF EXISTS public.approve_schedule_request(UUID, JSONB);` → `CREATE FUNCTION public.approve_schedule_request(p_request_id UUID, p_pickup_icon_overrides JSONB DEFAULT NULL, p_is_recurring_content BOOLEAN DEFAULT NULL)`
+   - `DROP FUNCTION IF EXISTS public.approve_schedule_request(UUID);` · `DROP FUNCTION IF EXISTS public.approve_schedule_request(UUID, JSONB);` → **`CREATE OR REPLACE FUNCTION`** `public.approve_schedule_request(p_request_id UUID, p_pickup_icon_overrides JSONB DEFAULT NULL, p_is_recurring_content BOOLEAN DEFAULT NULL)`(2회 실행 시 `42723` 방지, `R155-CREV-003`)
+   - `sql/README.md` B절 주의 문구(R109 선례 `sql/archive/README.md`와 같음): 구 시그니처(`(UUID)`·`(UUID, JSONB)`)로 `approve_schedule_request`를 다시 정의하는 옛 마이그레이션을 나중에 재실행했다면 오버로드 중복을 없애려고 이 파일을 다시 실행함
    - 단일 오버로드 유지(PostgREST 이름 인자 호출 모호성 방지). 구 앱의 1·2인자 호출은 기본값으로 그대로 동작
    - `REVOKE ALL ... FROM PUBLIC, anon;` `GRANT EXECUTE ... TO authenticated;`를 새 시그니처로 다시 실행
    - 값 결정 규칙(`v_recurring`)
@@ -101,9 +102,18 @@ ALTER TABLE public.game_schedules
      | 수정 요청, 요청 종류가 `CONTENTS` 아님 | `NULL` | `false`(종류가 바뀌어 CHECK 위반으로 승인이 막히는 일 방지) |
      | 수정 요청 | `true`/`false` | 그 값 |
 
-   - 신규 `INSERT` 열 목록과 수정 `UPDATE SET`에 `is_recurring_content = v_recurring` 추가. 그 밖의 본문(권한 검사·`FOR UPDATE`·픽업 캐릭터·R84 알림)은 그대로
+   - 식 고정(`R155-CREV-003`, 별도 `SELECT`·변수 없이 위 표 전 행과 `IF NOT FOUND` 원자성 유지)
+     - 신규 `INSERT`: `is_recurring_content` 값 = `COALESCE(p_is_recurring_content, false)`
+     - 수정 `UPDATE SET`: `is_recurring_content = COALESCE(p_is_recurring_content, CASE WHEN v_request.schedule_type = 'CONTENTS' THEN game_schedules.is_recurring_content ELSE false END)`
+     - 명시 `true` + 비`CONTENTS`는 신규·수정 모두 CHECK `23514`로 거부되고 트랜잭션 전체가 되돌아가 요청은 `PENDING` 유지(조용히 `false`로 바꾸지 않음)
+   - 그 밖의 본문(권한 검사·`FOR UPDATE`·픽업 캐릭터·R84 알림)은 그대로
 3. `sql/SCHEMA.sql` 동기화(테이블 정의·함수·`REVOKE`/`GRANT` 시그니처), `sql/README.md` B절 실행 순서·확인 쿼리, `sql/tests/TESTS.sql` R155 블록과 R109-01 단언 갱신(§9.1)
 4. `src/types/database.types.ts`: `game_schedules` Row·Insert·Update에 `is_recurring_content`, `approve_schedule_request` Args에 `p_is_recurring_content?: boolean`
+
+### 4.1a 구현 PR 필수 동반 변경 (`R155-CREV-004`·`R155-CREV-006`)
+
+- 문서: `docs/spec/revisions_and_decisions.md`·`docs/to-do.md`에 R155 항목(명세 PR에서는 병렬 PR #56과 같은 파일이라 미루었음), `docs/changelog.md`·`docs/progress.md`. R153 명세 §12.3 「버전 밖 일정」 뜻 개정 주석은 명세 PR에서 먼저 추가함
+- 타입·주석: `src/app/dashboard/games/page.tsx` `GameScheduleRow`에 `is_recurring_content?: boolean | null`, `src/lib/schedule-version-tree.ts` `ScheduleTreeResult`의 `recurring`·`outside` JSDoc을 R155 정의로 갱신
 
 ### 4.2 관리자 화면
 
@@ -111,13 +121,18 @@ ALTER TABLE public.game_schedules
   - `scheduleType === "CONTENTS"`일 때만 체크박스 `주기 콘텐츠` 표시, 도움말 `기간과 관계없이 일정 보기의 「상시·주기 콘텐츠」에 모아 보여 줌`
   - 종류를 `CONTENTS` 밖으로 바꾸면 체크 해제(복각 체크박스와 같은 처리)
   - **신규 등록 미리 체크(제안)**: 같은 게임에 제목(앞뒤 공백 제거)이 같은 `is_recurring_content = true` 일정이 이미 있으면 체크된 상태로 시작하고 `같은 이름 일정이 주기 콘텐츠로 지정되어 있어 미리 체크함` 안내를 보임. 관리자가 해제 가능. 제목을 바꾸면 다시 판단하되, 관리자가 직접 바꾼 체크 상태는 덮어쓰지 않음(`prevOpenRef`와 같은 취지)
+  - **지정 이력 보조 조회**(`R155-CREV-002`): 현행 `fetchSchedules`는 미종료 일정(`end_date >= today`)만 받아, 직전 회차가 끝난 뒤 새 회차를 등록하는 흔한 경우에 미리 체크가 안 됨 → 종료 회차까지 포함한 경량 조회 `select("game_id, title").eq("schedule_type", "CONTENTS").eq("is_recurring_content", true)`로 `(game_id, btrim(title))` 집합을 만듦. 미적용 DB(`42703`/`PGRST204`)나 조회 실패면 **빈 집합으로 조용히 폴백**(본 목록·요청 대기열 로드를 막지 않음). 요청 승인 화면도 같은 조회를 씀(현재 `game_schedules`를 조회하지 않음)
+  - **일정 복제**(`openDuplicateModal`, `R155-CREV-002`): 원본 플래그 기억값 `originalIsRecurringContent = null`(신규 `insert` 경로), 초기 체크 = 원본 `schedule.is_recurring_content === true` 그대로. 복제 모달에서는 미리 체크 제안이 원본의 명시적 `false`를 덮어쓰지 않음
   - 저장 페이로드: 켰을 때 `is_recurring_content: true`, 원래 `true`였던 일정을 끌 때만 `false`, 그 밖에는 보내지 않음(`is_rerun` 패턴, 미적용 DB 호환)
   - 저장 오류 `42703`/`PGRST204`이고 페이로드에 이 필드가 있으면 `R155 마이그레이션이 적용되지 않았습니다. 관리자에게 DB 마이그레이션 적용을 요청해 주세요.` 표시(기존 R33·R52 문구보다 먼저 판정)
+  - `23514`이고 (페이로드에 이 필드가 있거나 메시지에 `chk_game_schedules_recurring_content_type` 포함)이면 `주기 콘텐츠는 콘텐츠 일정에만 지정할 수 있습니다.` 표시(현행 `describeWriteError`가 `23514`를 R33 복각 문구로 묶는 것보다 먼저 판정, `R155-CREV-005`)
   - 관리자 일정 목록 행: 지정된 일정에 `주기` 작은 배지(`ScheduleTypeBadge` 옆, 의미 토큰 `info`)
 - **요청 승인 화면**(`src/app/admin/requests/page.tsx`)
   - **신규** `CONTENTS` 요청 카드에만 `주기 콘텐츠로 승인` 체크박스. 같은 게임·같은 제목 지정 일정이 있으면 미리 체크(위와 같은 제안 규칙)
-  - 승인 호출: 체크박스가 보인 요청이면 `p_is_recurring_content`에 체크 값을 넘김. 수정 요청·비`CONTENTS` 요청은 인자를 빼서(`NULL`) §4.1 규칙을 따름. 수정 요청의 플래그 변경은 승인 뒤 일정 수정 폼에서 함
-  - RPC 부재 폴백 경로: 필드를 보내지 않음(구 DB 전용, 컬럼도 없다고 봄)
+  - 승인 호출(`R155-CREV-001`): **체크가 켜졌을 때만** `p_is_recurring_content: true`를 넘김. 체크 해제·수정 요청·비`CONTENTS` 요청은 인자를 빼서(`NULL`) §4.1 규칙을 따름(신규는 `false`와 같음). 수정 요청의 플래그 변경은 승인 뒤 일정 수정 폼에서 함
+    - 근거: 미적용 DB(2인자 함수만 있음)에 3번째 인자를 넣어 호출하면 PostgREST가 `PGRST202`를 돌려주고, 현행 `isMissingRpcError`가 이를 「함수 부재」로 보고 직접 쓰기 폴백을 탐 → 시각 필드(R85)·R84 승인 알림·주기 지정이 오류 없이 빠진 채 `APPROVED` 됨
+  - `p_is_recurring_content: true`를 넣은 호출이 `PGRST202`/`42883`이면 직접 쓰기 폴백으로 넘기지 않고 R155 마이그레이션 미적용 안내를 보이며 요청을 `PENDING`으로 둠
+  - RPC 부재 폴백 경로(인자 없이 호출했는데 함수가 없을 때만): 필드를 보내지 않음(구 DB 전용, 컬럼도 없다고 봄)
 - **사용자 요청 폼**: 변경 없음(§3.3)
 
 ### 4.3 RLS·권한
@@ -174,7 +189,7 @@ SELECT policyname, cmd, roles FROM pg_policies WHERE tablename = 'game_schedules
 | E3 | 지정 콘텐츠를 `PICKUP` 등으로 종류 변경 | 폼이 체크 해제 후 저장. 직접 `UPDATE`로 플래그를 남기면 CHECK `23514` 거부 |
 | E4 | 수정 요청이 지정 일정의 종류를 `CONTENTS` 밖으로 바꿈 | 승인 RPC가 `false`로 저장(§4.1 표) |
 | E5 | 수정 요청이 지정 일정의 날짜·제목만 바꿈 | 플래그 유지 |
-| E6 | 마이그레이션 미적용 DB | 읽기 `undefined` → 전부 미지정 → 완전 포함은 하위, 걸침은 「버전 밖」(「상시·주기」 구역 비어 숨김). 관리자가 지정 저장 시 R155 안내 문구, 미지정 저장은 정상 |
+| E6 | 마이그레이션 미적용 DB | 읽기 `undefined` → 전부 미지정 → 완전 포함은 하위, 걸침은 「버전 밖」(「상시·주기」 구역 비어 숨김). 관리자가 지정 저장·지정 승인 시 R155 안내 문구(승인은 `PENDING` 유지, 폴백 없음), 미지정 저장·미지정 승인은 2인자 호출로 정상(`R155-CREV-001`). 지정 이력 보조 조회는 빈 집합 |
 | E7 | 마이그레이션 적용 후 구버전 앱(데스크톱 설치본 포함) | 필드를 보내지 않으므로 `DEFAULT false`·기존 값 유지. 구버전 관리자 폼으로 지정 일정의 종류를 바꾸면 CHECK 거부(기존 R33 문구로 보임) → 관리자 1명이라 수용 |
 | E8 | 버전 없는 게임의 지정 콘텐츠 | 평면 구조 그대로(구역 분리할 기준 없음) |
 | E9 | 지정 콘텐츠 이름 변경(예: 시즌 번호 추가) | 다른 이름이면 다른 행. 합침은 제목 완전 일치만(R153 §12.4) |
@@ -206,7 +221,8 @@ SELECT policyname, cmd, roles FROM pg_policies WHERE tablename = 'game_schedules
 SELECT g.name AS game, btrim(s.title) AS title, count(*) AS n,
        min(s.start_date) AS first_start, max(s.end_date) AS last_end,
        bool_or(s.is_recurring_content) AS any_flagged,
-       array_agg(s.id ORDER BY s.start_date) AS ids
+       string_agg(s.start_date || '~' || s.end_date, ', ' ORDER BY s.start_date) AS periods,
+       string_agg(quote_literal(s.id::text), ', ' ORDER BY s.start_date) AS ids_for_8_3
 FROM public.game_schedules s JOIN public.games g ON g.id = s.game_id
 WHERE s.schedule_type = 'CONTENTS'
 GROUP BY g.name, s.game_id, btrim(s.title)
@@ -216,7 +232,8 @@ ORDER BY g.name, n DESC, title;
 -- Q2. 숫자·괄호 꼬리만 다른 제목 (2순위, 사람이 보고 판단)
 SELECT g.name AS game,
        regexp_replace(btrim(s.title), '\s*(\(.*\)|시즌\s*\d+|\d+)\s*$', '') AS base_title,
-       count(*) AS n, array_agg(btrim(s.title) ORDER BY s.start_date) AS titles
+       count(*) AS n, array_agg(btrim(s.title) ORDER BY s.start_date) AS titles,
+       string_agg(quote_literal(s.id::text), ', ' ORDER BY s.start_date) AS ids_for_8_3
 FROM public.game_schedules s JOIN public.games g ON g.id = s.game_id
 WHERE s.schedule_type = 'CONTENTS'
 GROUP BY g.name, base_title
@@ -226,7 +243,8 @@ ORDER BY g.name, base_title;
 -- Q3. 부분 지정(같은 제목 중 일부만 지정, E2) 점검 — 백필 후·정기 점검용
 SELECT s.game_id, btrim(s.title) AS title,
        count(*) FILTER (WHERE s.is_recurring_content) AS flagged,
-       count(*) FILTER (WHERE NOT s.is_recurring_content) AS unflagged
+       count(*) FILTER (WHERE NOT s.is_recurring_content) AS unflagged,
+       string_agg(quote_literal(s.id::text), ', ' ORDER BY s.start_date) FILTER (WHERE NOT s.is_recurring_content) AS unflagged_ids_for_8_3
 FROM public.game_schedules s
 WHERE s.schedule_type = 'CONTENTS'
 GROUP BY s.game_id, btrim(s.title)
@@ -234,6 +252,7 @@ HAVING count(*) FILTER (WHERE s.is_recurring_content) > 0
    AND count(*) FILTER (WHERE NOT s.is_recurring_content) > 0;
 ```
 
+- `ids_for_8_3` 열은 `'uuid', 'uuid'` 형식이라 §8.3 `ARRAY[...]::uuid[]` 안에 그대로 붙여 넣음(`R155-CREV-005`)
 - 1회만 나온 콘텐츠도 주기형일 수 있음(신규 콘텐츠 첫 회차) → 관리자 폼에서 개별 지정
 
 ### 8.3 지정 실행 틀 (관리자가 id를 직접 채움)
@@ -256,10 +275,10 @@ COMMIT;
 ### 8.4 롤백
 
 - **앱만 되돌림**: 구버전은 컬럼을 무시하므로 DB는 그대로 둬도 됨(안전)
-- **지정 해제만**: `UPDATE public.game_schedules SET is_recurring_content = false WHERE is_recurring_content;` → R153 현행 화면으로 돌아감
+- **지정 해제만**: `UPDATE public.game_schedules SET is_recurring_content = false WHERE is_recurring_content;` → R155 앱이 그대로면 **걸침 콘텐츠가 모두 「버전 밖 일정」으로 가고 「상시·주기」 구역은 빔**(U4 R2-b). R153처럼 걸침 콘텐츠를 「상시·주기」에 자동 배치하는 화면으로 되돌리려면 앱 롤백이 필요함(`R155-CREV-003`)
 - **스키마 되돌림**(앱을 먼저 R155 이전으로 되돌린 뒤)
   1. 지정 목록 보관: `SELECT id FROM public.game_schedules WHERE is_recurring_content;` 결과 저장
-  2. 이전 커밋 `sql/SCHEMA.sql`의 `approve_schedule_request(UUID, JSONB)` 정의로 `DROP FUNCTION ...(UUID, JSONB, BOOLEAN)` 후 재생성·`REVOKE`/`GRANT` 재실행
+  2. 이전 커밋 `sql/SCHEMA.sql`의 `approve_schedule_request(UUID, JSONB)` 정의로 `DROP FUNCTION ...(UUID, JSONB, BOOLEAN)` 후 재생성·`REVOKE`/`GRANT` 재실행. 함수가 잠시 없는 틈(`PGRST202`)이 생기지 않게 **`BEGIN; ... COMMIT;` 한 트랜잭션**으로 묶음
   3. `ALTER TABLE public.game_schedules DROP CONSTRAINT IF EXISTS chk_game_schedules_recurring_content_type, DROP COLUMN IF EXISTS is_recurring_content;`
 - 금액·원장 데이터와 무관하므로 롤백으로 지출이 바뀌지 않음
 
@@ -301,10 +320,12 @@ COMMIT;
 | T30 | 「관심 일정만」 + 지정 콘텐츠 관심 | `recurring`에만 남고 버전 줄 맥락 유지 안 함 |
 | T31 | 버전 없는 게임 + 지정 콘텐츠 | 평면(`flat`), `recurring` 빈 배열 |
 
+- **기존 R153 테스트 이행 규칙**(`R155-CREV-004`): 현행 `schedule-version-tree.test.ts`·`dashboard/games/page.test.tsx`는 미지정 걸침 `CONTENTS`가 `recurring`으로 간다고 단언함 → ① 「걸침이면 상시·주기가 아님」을 보는 경계 케이스(T2/T3/T4의 `late`·`before`)는 단언을 `outside`로 바꿈(픽스처는 미지정 유지) ② 상시·주기 구역 동작 자체를 보는 케이스(같은 이름 합침·T23·T24·관심 필터·화면 합친 행·`[비공식]`·섞인 별)는 픽스처에 `is_recurring_content: true`를 붙이고 단언은 그대로 둠. 단언을 지우거나 건너뛰지 않음
+
 ### 9.3 화면
 
-- 관리자 폼(`src/app/admin/page.test.tsx`): 체크박스는 `CONTENTS`일 때만, 종류 변경 시 해제, 같은 게임·같은 제목 지정 일정 있으면 신규 등록 미리 체크·안내 문구, 사용자가 해제한 뒤 제목을 바꿔도 다시 체크하지 않음, 페이로드(켬 → `true`, 원래 `true` 끔 → `false`, 그 밖 키 없음), `42703`·`PGRST204` 시 R155 문구, 목록 `주기` 배지
-- 요청 승인(`src/app/admin/requests/page.test.tsx`): 신규 `CONTENTS` 요청만 체크박스, 미리 체크 규칙, 체크 값이 `p_is_recurring_content`로 전달, 수정·비`CONTENTS` 요청은 인자 없음
+- 관리자 폼(`src/app/admin/page.test.tsx`): 체크박스는 `CONTENTS`일 때만, 종류 변경 시 해제, 같은 게임·같은 제목 지정 일정 있으면 신규 등록 미리 체크·안내 문구(**종료된 회차만 지정돼 있어도** 보조 조회로 미리 체크), 보조 조회 `42703` 시 목록 정상·미리 체크 없음, 사용자가 해제한 뒤 제목을 바꿔도 다시 체크하지 않음, 복제 시 원본 값 복사·원본 `false`를 미리 체크가 덮지 않음, 페이로드(켬 → `true`, 원래 `true` 끔 → `false`, 그 밖 키 없음), `42703`·`PGRST204` 시 R155 문구, 플래그 관련 `23514` 시 주기 콘텐츠 문구(R33 문구 아님), 목록 `주기` 배지
+- 요청 승인(`src/app/admin/requests/page.test.tsx`): 신규 `CONTENTS` 요청만 체크박스, 미리 체크 규칙(보조 조회), 체크 켬 → `p_is_recurring_content: true` 전달, **체크 해제·수정·비`CONTENTS` 요청은 인자 키 없음**, `true` 호출이 `PGRST202`면 직접 쓰기 폴백 미호출(`insert`/`update` 미호출 단언)·R155 안내·요청 `PENDING`, 인자 없는 호출의 `PGRST202`는 현행 폴백 유지
 - 일정 보기(`src/app/dashboard/games/page.test.tsx`): 사용자 제보 데이터(`역경의 탑` 2회차, 둘 다 지정)에서 「상시·주기」 1행·기간 2줄, `4.0` 하위에 `역경의 탑` 없음
 - 검증 명령: `tsc --noEmit`, `npm run lint`, `npx vitest run`, 더미 공개 변수 + `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build`
 
@@ -333,3 +354,20 @@ COMMIT;
 3. **C3 승인 RPC**: `approve_schedule_request`에 `p_is_recurring_content BOOLEAN DEFAULT NULL`을 더하고 `DROP FUNCTION`으로 단일 오버로드를 유지하는 방식, `NULL` 처리 표(§4.1, 수정 요청은 대상 값 유지·종류 변경 시 `false`)가 맞는가? 사용자 요청 쪽(`schedule_requests`)에 컬럼을 두지 않는 판단에 빈틈이 있는가? 구 앱·미적용 DB 순서(E6·E7) 위험을 더 줄일 방법이 있는가?
 4. **C4 판정 규칙 개정**: 「지정이면 부모 탐색 없이 항상 상시·주기」가 R153 D1과 충돌 없이 맞물리는가? 미지정 걸침 콘텐츠를 「버전 밖」으로 보내는 확정안(R2-b)이 「상시·주기」에 두는 R2보다 나은가? 「버전 밖」에 픽업과 콘텐츠가 섞이는 것이 혼란스럽지 않은가? 부분 지정(E2)을 화면에서 보정하지 않는 판단이 맞는가?
 5. **C5 백필·롤백**: 후보 쿼리 Q1~Q3와 id 목록 기반 지정 틀이 오판 없이 충분한가? 롤백 절차(앱 먼저 → 함수 복원 → 컬럼 삭제)에 순서상 위험이 있는가?
+
+## 12. Carbon 교차 검증 반영 (2026-12-21)
+
+- 리뷰: `Gemini 4 Carbon (High)` 조건부 승인, PR #57 `#issuecomment-7914574759`(대상 `de18ca3`). C1~C5 모두 승인, §10 기각 후보 중 선택안보다 나은 후보 없음으로 판정
+- 사용자 결정 U1~U4·필드 설계·판정 개정 변경 없음. 지적 6건은 모두 경계 처리·식·문구 보완이라 명세에 반영함
+
+| ID | 등급 | 지적 | 반영 위치 |
+| :--- | :--- | :--- | :--- |
+| `R155-CREV-001` | P2 | 승인 화면이 3번째 인자를 늘 보내면 미적용 DB에서 `PGRST202` → 직접 쓰기 폴백 오발동, 시각·알림·지정 무음 유실 | §4.2 요청 승인 「승인 호출」, E6, §9.3 |
+| `R155-CREV-002` | P2 | 미리 체크용 지정 이력 조회 경로 없음(종료 회차·승인 화면), 일정 복제 규칙 누락 | §4.2 「지정 이력 보조 조회」·「일정 복제」, E6, §9.3 |
+| `R155-CREV-003` | P2 | `CREATE FUNCTION`이면 2회 실행 `42723`, 수정 승인 식 미고정, 롤백 문구가 U4 이전 기준 | §4.1(`CREATE OR REPLACE`·README 주의·`COALESCE` 식), §8.4 |
+| `R155-CREV-004` | P3 | R2-b로 깨지는 기존 R153 테스트 이행 기준, 문서 동기화 범위 | §9.2 이행 규칙, §4.1a, R153 명세 §12.3 주석 |
+| `R155-CREV-005` | P3 | `23514` 오류 문구 분기, 백필 쿼리 id 붙여넣기 | §4.2 오류 문구, §8.2 `ids_for_8_3` |
+| `R155-CREV-006` | P4 | `GameScheduleRow` 타입·`ScheduleTreeResult` 주석 | §4.1a |
+
+- 추가 확인(지적 근거 대조): `src/app/admin/page.tsx` `fetchSchedules`의 `.gte("end_date", today)`, `openDuplicateModal`, `describeWriteError`의 `23514` 묶음, `src/app/admin/requests/page.tsx` `isMissingRpcError`(`PGRST202`/`42883`)와 `game_schedules` 미조회, `schedule-version-tree.test.ts` T2/T3/T4·합침 케이스의 `recurring` 단언을 코드에서 직접 확인함
+
