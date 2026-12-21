@@ -33,7 +33,9 @@ describe("R154 기본 톤 토큰", () => {
       "surface-2": "39 46 69",
       border: "46 54 80",
       tile: "31 37 55",
-      "schedule-pickup": "145 160 255",
+      primary: "155 168 255",
+      "primary-hover": "175 186 255",
+      "schedule-pickup": "155 168 255",
       "schedule-broadcast": "255 122 115",
     })
     expect(tokens('html[data-tone="v2"][data-theme="light"]')).toEqual({
@@ -42,6 +44,15 @@ describe("R154 기본 톤 토큰", () => {
       "surface-2": "241 243 248",
       border: "218 223 233",
       tile: "248 249 252",
+      primary: "70 86 190",
+      "primary-hover": "56 71 170",
+      "schedule-pickup": "70 86 190",
     })
+  })
+
+  it("로그인 화면처럼 data-theme을 고정한 하위 영역에도 베타 값이 같은 규칙으로 적용됨", () => {
+    for (const theme of ["dark", "light"]) {
+      expect(css).toContain(`html[data-tone="v2"][data-theme="${theme}"],\nhtml[data-tone="v2"] [data-theme="${theme}"] {`)
+    }
   })
 })

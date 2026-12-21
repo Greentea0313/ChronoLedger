@@ -134,7 +134,9 @@ html[data-tone="v2"] [data-theme="dark"] {
   --surface-2: 39 46 69;
   --border: 46 54 80;
   --tile: 31 37 55;
-  --schedule-pickup: 145 160 255;
+  --primary: 155 168 255;
+  --primary-hover: 175 186 255;
+  --schedule-pickup: 155 168 255;
   --schedule-broadcast: 255 122 115;
 }
 
@@ -145,6 +147,9 @@ html[data-tone="v2"] [data-theme="light"] {
   --surface-2: 241 243 248;
   --border: 218 223 233;
   --tile: 248 249 252;
+  --primary: 70 86 190;
+  --primary-hover: 56 71 170;
+  --schedule-pickup: 70 86 190;
 }
 
 /* 내비게이션 에셋 라이트/다크 테마 동기화 */
