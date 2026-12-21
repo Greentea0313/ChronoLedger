@@ -59,7 +59,7 @@ describe("DesktopCalendar", () => {
 
     expect(screen.getByText("BROADCAST")).toBeTruthy()
     expect(screen.getByTitle("특별방송 일정 있음")).toBeTruthy()
-    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-[#FF4A42]")
+    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-schedule-broadcast")
   })
 
   it("renders an OTHER banner and vermilion mobile dot (R147)", () => {

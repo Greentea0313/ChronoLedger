@@ -8,5 +8,10 @@
     "status": "beta",
     "ready": false,
     "note": "R153 일정 보기 버전 트리"
+  },
+  "default-tone-v2": {
+    "status": "beta",
+    "ready": false,
+    "note": "R154 다크·라이트 기본 톤 조정"
   }
 }

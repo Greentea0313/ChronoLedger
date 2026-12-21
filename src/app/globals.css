@@ -94,6 +94,9 @@
   --danger: 255 116 120;
   --info: 101 169 255;
   --schedule-other: 255 122 80;
+  --schedule-pickup: 124 140 255;
+  --schedule-broadcast: 255 74 66;
+  --tile: 15 17 21;
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.18);
   --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.32);
 }
@@ -116,8 +119,32 @@
   --danger: 180 35 47;
   --info: 23 94 168;
   --schedule-other: 194 65 31;
+  --schedule-pickup: 83 101 212;
+  --schedule-broadcast: 255 74 66;
+  --tile: 236 240 245;
   --shadow-card: 0 4px 16px rgba(27, 35, 52, 0.08);
   --shadow-modal: 0 20px 60px rgba(27, 35, 52, 0.16);
+}
+
+/* R154 beta (default-tone-v2): brighter dark and softer light tones. DefaultToneMount sets html[data-tone="v2"]. */
+html[data-tone="v2"][data-theme="dark"],
+html[data-tone="v2"] [data-theme="dark"] {
+  --bg: 21 26 40;
+  --surface: 31 37 55;
+  --surface-2: 39 46 69;
+  --border: 46 54 80;
+  --tile: 31 37 55;
+  --schedule-pickup: 145 160 255;
+  --schedule-broadcast: 255 122 115;
+}
+
+html[data-tone="v2"][data-theme="light"],
+html[data-tone="v2"] [data-theme="light"] {
+  --bg: 239 241 246;
+  --surface: 245 246 250;
+  --surface-2: 241 243 248;
+  --border: 218 223 233;
+  --tile: 248 249 252;
 }
 
 /* 내비게이션 에셋 라이트/다크 테마 동기화 */

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
+import { DefaultToneMount } from "@/components/theme/default-tone-mount";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { DesktopUpdateBanner } from "@/components/layout/desktop-update-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
@@ -50,6 +51,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-app text-content">
         {/* AuthProvider로 감싸기 */}
         <AuthProvider>
+          <DefaultToneMount />
           <DesktopUpdateBanner />
           <OfflineBanner />
           <ServiceWorkerRegister />
