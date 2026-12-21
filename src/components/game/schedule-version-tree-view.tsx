@@ -143,7 +143,9 @@ export function ScheduleVersionTreeView({
     const { version } = node
     const ongoing = getScheduleStatus(version, clock) === "ongoing"
     const hasChildren = node.groups.length > 0
-    const expanded = hasChildren && (overrides[version.id] ?? (ongoing || (filterByFavorites && node.favoriteCount > 0)))
+    // D4 + R153 review P3-1: a version that holds a running schedule opens too, so ON AIR items never hide in a folded version.
+    const hasRunningChild = node.groups.some((group) => getScheduleStatus(group.period, clock) === "ongoing")
+    const expanded = hasChildren && (overrides[version.id] ?? (ongoing || hasRunningChild || (filterByFavorites && node.favoriteCount > 0)))
     const expense = getVersionExpense(version)
     const treeId = `tree-${version.id}`
     const favoriteGroups = groupByPeriod(node.groups.flatMap((group) => group.items.filter((item) => isFavorite(item.id))))
@@ -159,9 +161,11 @@ export function ScheduleVersionTreeView({
               type="button"
               aria-expanded={expanded}
               aria-controls={treeId}
-              disabled={!hasChildren}
-              onClick={() => setOverrides((prev) => ({ ...prev, [version.id]: !expanded }))}
-              className="flex min-h-11 min-w-0 flex-1 gap-2 text-left disabled:cursor-default"
+              aria-disabled={!hasChildren}
+              onClick={() => {
+                if (hasChildren) setOverrides((prev) => ({ ...prev, [version.id]: !expanded }))
+              }}
+              className={`flex min-h-11 min-w-0 flex-1 gap-2 text-left ${hasChildren ? "" : "cursor-default"}`}
             >
               <span aria-hidden="true" className={`mt-0.5 inline-block w-3 shrink-0 text-xs text-content-secondary transition-transform duration-fast ${expanded ? "rotate-90" : ""} ${hasChildren ? "" : "opacity-30"}`}>
                 ▸
@@ -210,7 +214,8 @@ export function ScheduleVersionTreeView({
               <div className="h-full rounded-full bg-primary" style={{ width: `${getPeriodProgress(today, version.start_date, version.end_date)}%` }} />
             </div>
           )}
-          {expanded && <Memo memo={version.memo} />}
+          {/* A version that cannot unfold always shows its memo (notice links live there). */}
+          {(expanded || !hasChildren) && <Memo memo={version.memo} />}
         </div>
         <div className="ml-3 border-l-2 border-line pl-3">
           {expanded ? (

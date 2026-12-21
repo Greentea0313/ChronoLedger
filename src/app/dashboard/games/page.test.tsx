@@ -1495,6 +1495,16 @@ describe("GamesPage", () => {
       expect(versionButton("ver-now")?.textContent).toContain("하위 4개")
     })
 
+    it("shows the memo of a version without children and marks its fold button aria-disabled", async () => {
+      await openTree({
+        schedules: [
+          { ...row("lone", "VERSION", "4주년", "2026-11-20", "2026-11-20"), memo: "공지 메모" },
+        ],
+      })
+      expect(versionButton("lone")?.getAttribute("aria-disabled")).toBe("true")
+      expect(body().textContent).toContain("공지 메모")
+    })
+
     it("hides amounts for guests and keeps only the child count", async () => {
       useAuth.mockReturnValue({ user: null, role: null })
       await openTree()

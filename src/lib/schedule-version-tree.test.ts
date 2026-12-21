@@ -192,9 +192,9 @@ describe("buildScheduleTree (R153)", () => {
     const tree = buildScheduleTree([v1, v2, v3, p1, p2, p3], { clock: CLOCK, onlyFavorites: true, favoriteIds: new Set(["p1", "v2"]) })
     const [ongoing] = tree.ongoingVersions
     expect(ongoing.version.id).toBe("v1")
-    expect(ongoing).toMatchObject({ childCount: 2, favoriteCount: 1, isContextOnly: true })
+    expect(ongoing).toMatchObject({ childCount: 2, favoriteCount: 1 })
     expect(ids(ongoing.groups)).toEqual(["p1"])
-    expect(tree.upcomingVersions.map((n) => [n.version.id, n.isContextOnly, n.groups.length])).toEqual([["v2", false, 0]])
+    expect(tree.upcomingVersions.map((n) => [n.version.id, n.groups.length])).toEqual([["v2", 0]])
     expect(tree.outside).toEqual([])
   })
 })

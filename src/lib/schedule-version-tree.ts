@@ -129,8 +129,6 @@ export interface VersionNode<T extends TreeSchedule> {
   childCount: number
   /** Favourite children (0 without `favoriteIds`). */
   favoriteCount: number
-  /** `onlyFavorites` kept this version only as context (the version itself is not a favourite). */
-  isContextOnly: boolean
 }
 
 export interface ScheduleTreeResult<T extends TreeSchedule> {
@@ -144,7 +142,7 @@ export interface ScheduleTreeResult<T extends TreeSchedule> {
   outside: ScheduleGroup<T>[]
   /** Tree-less layout for a game without versions. */
   flat: { ongoing: ScheduleGroup<T>[]; upcoming: ScheduleGroup<T>[] }
-  /** Ended schedules, newest end date first (kept flat, spec §10 Q5). */
+  /** Ended schedules (kept flat and sorted by the existing 지난 일정 기록, spec §10 Q5). */
   past: T[]
 }
 
@@ -175,7 +173,7 @@ export function buildScheduleTree<T extends TreeSchedule>(
   const keep = (schedule: T) => !onlyFavorites || isFavorite(schedule)
 
   // Spec §3.2: split past first, so an ended pickup inside a running version appears only in the past record.
-  const past = schedules.filter((schedule) => hasScheduleEnded(schedule, clock)).sort((a, b) => b.end_date.localeCompare(a.end_date) || a.id.localeCompare(b.id))
+  const past = schedules.filter((schedule) => hasScheduleEnded(schedule, clock))
   const live = schedules.filter((schedule) => !hasScheduleEnded(schedule, clock))
   const versions = live.filter((schedule) => schedule.schedule_type === "VERSION")
   const parents = versions.filter((version) => version.start_date !== version.end_date)
@@ -209,7 +207,6 @@ export function buildScheduleTree<T extends TreeSchedule>(
       groups: groupByPeriod(children.filter(keep)),
       childCount: children.length,
       favoriteCount: favoriteChildren.length,
-      isContextOnly: onlyFavorites && !versionFavorite,
     }
   }
   const nodes = (status: "ongoing" | "upcoming") =>
