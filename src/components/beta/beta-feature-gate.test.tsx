@@ -133,4 +133,16 @@ describe("BetaFeatureGate (R149 D9 required cases)", () => {
     render(<BetaFeatureGate feature="guided-tour" fallback={<p>redirecting</p>}><BetaFeature /></BetaFeatureGate>)
     expect(screen.getByText("redirecting")).toBeInTheDocument()
   })
+
+  it("R153: a throwing child renders the given fallback instead of nothing (beta on)", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      useAuth.mockReturnValue(auth({}))
+      window.localStorage.setItem(ADMIN_BETA_PREVIEW_STORAGE_KEY, "1")
+      render(<BetaFeatureGate feature="guided-tour" fallback={<p>current-list</p>}><Broken /></BetaFeatureGate>)
+      expect(screen.getByText("current-list")).toBeInTheDocument()
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
 })
