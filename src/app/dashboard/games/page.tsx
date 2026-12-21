@@ -108,6 +108,8 @@ interface GameScheduleRow {
   memo: string | null
   is_official?: boolean
   is_rerun?: boolean
+  /** R155 admin flag; absent on a database without the migration (treated as unflagged). */
+  is_recurring_content?: boolean | null
   pickup_character_ids?: string[] | null
 }
 

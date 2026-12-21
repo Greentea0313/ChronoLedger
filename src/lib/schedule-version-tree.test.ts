@@ -18,6 +18,8 @@ interface Opts {
   endEst?: boolean
   rerun?: boolean
   title?: string
+  /** R155 is_recurring_content; omitted = key absent (pre-migration row). */
+  recurring?: boolean | null
 }
 
 function s(id: string, type: TreeScheduleType, start: string, end: string, opts: Opts = {}): TreeSchedule {
@@ -32,6 +34,7 @@ function s(id: string, type: TreeScheduleType, start: string, end: string, opts:
     start_at_estimated: opts.startEst ?? null,
     end_at_estimated: opts.endEst ?? null,
     is_rerun: opts.rerun ?? false,
+    ...(opts.recurring !== undefined ? { is_recurring_content: opts.recurring } : {}),
   }
 }
 
@@ -60,7 +63,9 @@ describe("buildScheduleTree (R153)", () => {
     const before = s("before", "CONTENTS", "2026-12-01", "2026-12-22", { st: "11:59", et: "05:00" })
     const tree = buildScheduleTree([version, late, early, before], { clock: CLOCK })
     expect(ids(tree.ongoingVersions[0].groups)).toEqual(["early"])
-    expect(ids(tree.recurring).sort()).toEqual(["before", "late"])
+    // R155 U4: unflagged CONTENTS that do not fit go to 버전 밖 일정, not 상시·주기.
+    expect(ids(tree.outside).sort()).toEqual(["before", "late"])
+    expect(tree.recurring).toEqual([])
   })
 
   it("T5: a date-only CONTENTS end on the version's end date counts as inside (date comparison)", () => {
@@ -216,6 +221,80 @@ describe("buildScheduleTree (R153)", () => {
   })
 })
 
+describe("recurring content flag (R155 §5)", () => {
+  // 명조 역경의 탑 (user report): 3.8 ends 12-22 05:00, 4.0 runs 12-22 12:00 ~ 02-04 05:00.
+  const v38 = s("v38", "VERSION", "2026-11-12", "2026-12-22", { st: "12:00", et: "05:00", title: "3.8" })
+  const v40 = s("v40", "VERSION", "2026-12-22", "2027-02-04", { st: "12:00", et: "05:00", title: "4.0" })
+
+  it("T25: a flagged CONTENTS fully inside a version goes to 상시·주기, not under the version", () => {
+    const tower = s("t", "CONTENTS", "2026-12-23", "2027-01-20", { title: "탑", recurring: true })
+    const tree = buildScheduleTree([v40, tower], { clock: CLOCK })
+    expect(ids(tree.recurring)).toEqual(["t"])
+    expect(tree.upcomingVersions[0]).toMatchObject({ childCount: 0, groups: [] })
+    expect(tree.outside).toEqual([])
+  })
+
+  it("T26: two flagged rounds (one inside 4.0, one straddling 3.8/4.0) make one row with two period lines", () => {
+    const first = s("t1", "CONTENTS", "2026-12-07", "2027-01-04", { st: "05:00", et: "04:59", title: "역경의 탑", recurring: true })
+    const second = s("t2", "CONTENTS", "2027-01-04", "2027-02-01", { st: "05:00", et: "04:59", title: "역경의 탑", recurring: true })
+    const tree = buildScheduleTree([v38, v40, first, second], { clock: CLOCK })
+    expect(tree.recurring.map((row) => [row.title, row.items.map((item) => item.id)])).toEqual([["역경의 탑", ["t1", "t2"]]])
+    expect(childIdsOf([v38, v40, first, second], "v40")).toEqual([])
+    expect(tree.outside).toEqual([])
+  })
+
+  it("T27: an unflagged CONTENTS stays under the version when inside and goes to 버전 밖 when straddling", () => {
+    const inside = s("in", "CONTENTS", "2027-01-04", "2027-02-01", { st: "05:00", et: "04:59", recurring: false })
+    const straddle = s("out", "CONTENTS", "2026-12-07", "2027-01-04", { st: "05:00", et: "04:59", recurring: false })
+    const tree = buildScheduleTree([v38, v40, inside, straddle], { clock: CLOCK })
+    expect(childIdsOf([v38, v40, inside, straddle], "v40")).toEqual(["in"])
+    expect(ids(tree.outside)).toEqual(["out"])
+    expect(tree.recurring).toEqual([])
+  })
+
+  it("T27b: an unflagged CONTENTS and a PICKUP with the same period share one 버전 밖 group, PICKUP first", () => {
+    const version = s("v", "VERSION", "2027-02-10", "2027-02-20")
+    const content = s("c", "CONTENTS", "2026-12-15", "2026-12-25", { title: "가" })
+    const pickup = s("p", "PICKUP", "2026-12-15", "2026-12-25", { title: "나" })
+    const tree = buildScheduleTree([version, content, pickup], { clock: CLOCK })
+    expect(tree.outside).toHaveLength(1)
+    expect(tree.outside[0].items.map((item) => item.id)).toEqual(["p", "c"])
+  })
+
+  it("T28: a missing or null flag is the same as unflagged", () => {
+    const missing = s("m", "CONTENTS", "2026-12-07", "2027-01-04")
+    const nulled = s("n", "CONTENTS", "2026-12-08", "2027-01-04", { recurring: null })
+    expect("is_recurring_content" in missing).toBe(false)
+    const tree = buildScheduleTree([v38, v40, missing, nulled], { clock: CLOCK })
+    expect(ids(tree.outside).sort()).toEqual(["m", "n"])
+    expect(tree.recurring).toEqual([])
+  })
+
+  it("T29: the flag on a non-CONTENTS schedule is ignored (defensive)", () => {
+    const pickup = s("p", "PICKUP", "2026-12-23", "2027-01-10", { recurring: true })
+    const broadcast = s("b", "BROADCAST", "2026-12-25", "2026-12-25", { recurring: true })
+    const tree = buildScheduleTree([v40, pickup, broadcast], { clock: CLOCK })
+    expect(childIdsOf([v40, pickup, broadcast], "v40")).toEqual(["p"])
+    expect(ids(tree.events)).toEqual(["b"])
+    expect(tree.recurring).toEqual([])
+  })
+
+  it("T30: onlyFavorites keeps a favourite flagged content in 상시·주기 without keeping a version line for it", () => {
+    const tower = s("t", "CONTENTS", "2026-12-23", "2027-01-20", { recurring: true })
+    const tree = buildScheduleTree([v40, tower], { clock: CLOCK, onlyFavorites: true, favoriteIds: new Set(["t"]) })
+    expect(ids(tree.recurring)).toEqual(["t"])
+    expect(tree.upcomingVersions).toEqual([])
+  })
+
+  it("T31: a game without versions keeps the flat layout and an empty 상시·주기", () => {
+    const tower = s("t", "CONTENTS", "2026-12-15", "2026-12-25", { recurring: true })
+    const tree = buildScheduleTree([tower], { clock: CLOCK })
+    expect(tree.hasVersions).toBe(false)
+    expect(ids(tree.flat.ongoing)).toEqual(["t"])
+    expect(tree.recurring).toEqual([])
+  })
+})
+
 describe("same-title merge (R153 §12.4)", () => {
   it("T23: same-titled contents become one row with period lines in start order", () => {
     const items = [
@@ -239,8 +318,8 @@ describe("same-title merge (R153 §12.4)", () => {
 
   it("applies to 상시·주기 콘텐츠 in the tree and keeps favourites per schedule", () => {
     const version = s("v", "VERSION", "2026-12-01", "2026-12-31")
-    const a = s("a", "CONTENTS", "2026-11-01", "2026-12-10", { title: "폐허" })
-    const b = s("b", "CONTENTS", "2026-12-20", "2027-01-10", { title: "폐허" })
+    const a = s("a", "CONTENTS", "2026-11-01", "2026-12-10", { title: "폐허", recurring: true })
+    const b = s("b", "CONTENTS", "2026-12-20", "2027-01-10", { title: "폐허", recurring: true })
     expect(buildScheduleTree([version, a, b], { clock: CLOCK }).recurring).toHaveLength(1)
     const filtered = buildScheduleTree([version, a, b], { clock: CLOCK, onlyFavorites: true, favoriteIds: new Set(["b"]) })
     expect(filtered.recurring.map((row) => row.items.map((item) => item.id))).toEqual([["b"]])

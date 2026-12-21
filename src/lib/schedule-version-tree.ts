@@ -12,6 +12,8 @@ export interface TreeSchedule extends ScheduleTimeFields {
   title: string
   schedule_type: TreeScheduleType
   is_rerun?: boolean | null
+  /** R155: admin-flagged recurring CONTENTS. Only `true` counts; `undefined` (pre-migration DB) and `null` mean unflagged. */
+  is_recurring_content?: boolean | null
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -159,9 +161,12 @@ export interface ScheduleTreeResult<T extends TreeSchedule> {
   upcomingVersions: VersionNode<T>[]
   /** BROADCAST/OTHER never belong to a version: they get their own 이벤트 section (spec §12.3). */
   events: ScheduleGroup<T>[]
-  /** CONTENTS that do not fit inside any version (상시·주기 콘텐츠), same-titled ones merged into one row. */
+  /**
+   * R155: CONTENTS flagged `is_recurring_content` (상시·주기 콘텐츠), whatever their period, same-titled ones merged
+   * into one row. Unflagged CONTENTS never land here.
+   */
   recurring: TitleGroup<T>[]
-  /** PICKUP that starts in no version (버전 밖 일정). */
+  /** 버전 밖 일정: PICKUP that starts in no version, and unflagged CONTENTS that fit inside no version (R155 U4). */
   outside: ScheduleGroup<T>[]
   /** Tree-less layout for a game without versions. */
   flat: { ongoing: ScheduleGroup<T>[]; upcoming: ScheduleGroup<T>[] }
@@ -211,11 +216,16 @@ export function buildScheduleTree<T extends TreeSchedule>(
       events.push(schedule)
       return
     }
+    // R155 §5.1: a flagged recurring content skips the parent search and always goes to 상시·주기 콘텐츠.
+    if (schedule.schedule_type === "CONTENTS" && schedule.is_recurring_content === true) {
+      recurring.push(schedule)
+      return
+    }
     const candidates = parents.filter((version) =>
       schedule.schedule_type === "CONTENTS" ? isWithin(schedule, version) : startsWithin(schedule, version),
     )
     if (candidates.length === 0) {
-      ;(schedule.schedule_type === "CONTENTS" ? recurring : outside).push(schedule)
+      outside.push(schedule)
       return
     }
     const parent = pickParent(schedule, candidates)
