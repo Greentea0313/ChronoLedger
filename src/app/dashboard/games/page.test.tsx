@@ -18,6 +18,8 @@ const { from, rpc, useAuth, downloadUserIcon, deleteUserIcon, uploadUserIcon, pr
   loadSchedulePreference: vi.fn(),
 }))
 
+// R149 D9: pin the beta features as not graduated so releasing (graduating) them does not change this page's beta-vs-production assertions.
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
 vi.mock("@/lib/storage-upload", () => ({
