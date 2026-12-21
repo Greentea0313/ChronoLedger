@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"game_schedules": {
                   Row: {
-                    "created_at": string | null,"end_at": string | null,"end_at_estimated": boolean,"end_date": string,"game_id": string,"id": string,"is_official": boolean,"is_rerun": boolean,"pickup_character_ids": string[],"memo": string | null,"schedule_type": "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at": string | null,"start_at_estimated": boolean,"start_date": string,"title": string,"updated_at": string | null
+                    "created_at": string | null,"end_at": string | null,"end_at_estimated": boolean,"end_date": string,"game_id": string,"id": string,"is_official": boolean,"is_recurring_content": boolean,"is_rerun": boolean,"pickup_character_ids": string[],"memo": string | null,"schedule_type": "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at": string | null,"start_at_estimated": boolean,"start_date": string,"title": string,"updated_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string | null,"end_at"?: string | null,"end_at_estimated"?: boolean,"end_date": string,"game_id": string,"id"?: string,"is_official"?: boolean,"is_rerun"?: boolean,"pickup_character_ids"?: string[],"memo"?: string | null,"schedule_type": "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at"?: string | null,"start_at_estimated"?: boolean,"start_date": string,"title": string,"updated_at"?: string | null
+                    "created_at"?: string | null,"end_at"?: string | null,"end_at_estimated"?: boolean,"end_date": string,"game_id": string,"id"?: string,"is_official"?: boolean,"is_recurring_content"?: boolean,"is_rerun"?: boolean,"pickup_character_ids"?: string[],"memo"?: string | null,"schedule_type": "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at"?: string | null,"start_at_estimated"?: boolean,"start_date": string,"title": string,"updated_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string | null,"end_at"?: string | null,"end_at_estimated"?: boolean,"end_date"?: string,"game_id"?: string,"id"?: string,"is_official"?: boolean,"is_rerun"?: boolean,"pickup_character_ids"?: string[],"memo"?: string | null,"schedule_type"?: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at"?: string | null,"start_at_estimated"?: boolean,"start_date"?: string,"title"?: string,"updated_at"?: string | null
+                    "created_at"?: string | null,"end_at"?: string | null,"end_at_estimated"?: boolean,"end_date"?: string,"game_id"?: string,"id"?: string,"is_official"?: boolean,"is_recurring_content"?: boolean,"is_rerun"?: boolean,"pickup_character_ids"?: string[],"memo"?: string | null,"schedule_type"?: "VERSION" | "PICKUP" | "CONTENTS" | "BROADCAST" | "OTHER","start_at"?: string | null,"start_at_estimated"?: boolean,"start_date"?: string,"title"?: string,"updated_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -508,7 +508,7 @@ isOneToOne: false
 { Args: { "p_default_icon_url"?: string | null,"p_request_id": string }; Returns: string
                            },
 "approve_schedule_request":
-{ Args: { "p_pickup_icon_overrides"?: Json | null,"p_request_id": string }; Returns: undefined
+{ Args: { "p_is_recurring_content"?: boolean | null,"p_pickup_icon_overrides"?: Json | null,"p_request_id": string }; Returns: undefined
                            },
 "auto_confirm_due_expenses":
 { Args: { "p_today": string,"p_user_id": string }; Returns: number
