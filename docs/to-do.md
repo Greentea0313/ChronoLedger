@@ -124,8 +124,8 @@
   - [ ] 사용자: 운영 SQL Editor에서 `MIGRATION_R155_RECURRING_CONTENT_FLAG.sql` 적용 → `sql/README.md` B절 확인 쿼리
   - [ ] 사용자: 백필 후보(명세 §8.2 Q1·Q2) 검토 → 고른 id만 §8.3 틀로 지정 → Q3 부분 지정 점검 (**구현 PR 병합 전**)
   - [ ] 구현 PR `main` 병합(베타) → 베타 주소에서 명조 `역경의 탑` 화면 확인 → `release.bat`
-- [ ] R156. [설계·구현 [PR #64](https://github.com/Greentea0313/ChronoLedger/pull/64) · 독립 Opus 리뷰(R156 추가분) 대기 · 🐳 `LOCAL_DB_DEFERRED`] 결제 예정 알림 기준일을 종료일로 통일, 처리된 결제 예정 알림 숨김 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R156
-  - [ ] 사용자: 로컬 Supabase 게이트 → `main` 병합 → 운영 `MIGRATION_R156_PAYMENT_NOTICE_DUE_DATE.sql` 적용·확인 쿼리 → `release.bat` 배포(이 순서)
+- [ ] R156. [설계·구현 [PR #64](https://github.com/Greentea0313/ChronoLedger/pull/64) · 독립 Opus 리뷰 승인(`#issuecomment-7933780826`·`#issuecomment-7934788285`) · `main` 병합됨(2026-12-22) · 🐳 `LOCAL_DB_DEFERRED`] 결제 예정 알림 기준일을 종료일로 통일, 처리된 결제 예정 알림 숨김 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R156
+  - [ ] 사용자: 로컬 Supabase 게이트 → 운영 `MIGRATION_R156_PAYMENT_NOTICE_DUE_DATE.sql` 적용·확인 쿼리 → 바로 `release.bat` 배포(이 순서)
 - [ ] R153. [명세 [PR #53](https://github.com/Greentea0313/ChronoLedger/pull/53) · 사용자 결정 D1~D4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7908316465`)·`CREV-001~007` 반영 · 구현 PR 올림(베타 `schedule-version-tree`, `ready: false`) · 독립 Opus 리뷰 대기 · SQL 변경 없음] 게임 페이지 「일정 보기」 버전 트리(버전 줄 위·하위 일정 세로선 묶음·같은 기간 날짜 1회·상시·주기 콘텐츠 구역) — [`docs/r153-schedule-version-tree-spec.md`](r153-schedule-version-tree-spec.md)
 - [ ] R149. [설계 결정 「main=베타 채널」(2026-12-14 사용자 승인) · Carbon 교차 검증 조건부 승인·반영 · 명세 [PR #34](https://github.com/Greentea0313/ChronoLedger/pull/34) · 구현 PR 진행 중 · 사용자 1회 설정(Pages 변수·Cloudflare Access·Redirect URL) 대기] 알파(일반 유저)·베타(관리자 전용) 채널 분리 — [`docs/r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md)
 - [ ] R144. [📝 AGENDA (2026-12-08 등록, 사용자 지목 시에만 착수 · 자동 착수·재개 추천 금지)] 페르소나 기반 UX 시뮬레이션 봇(Playwright + Claude, Preview·테스트 환경 한정, 기존 `Usage Simulation Bot`과 별도) — 착수 시 `📐 SPEC_NEEDED`부터. 기준: `docs/handoff.md` 예약·보류·안건 표 `R144`
