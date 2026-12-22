@@ -336,10 +336,10 @@ describe("NotificationBell", () => {
       data: [row("settled", { kind: "EXPENSE_D1", scheduled_for: "2026-11-19" }), row("other", { kind: "FAVORITE_START" })],
       error: null,
     })
-    const expenses = { select: vi.fn(), eq: vi.fn(), in: vi.fn() }
+    const expenses = { select: vi.fn(), eq: vi.fn(), or: vi.fn() }
     expenses.select.mockReturnValue(expenses)
     expenses.eq.mockReturnValue(expenses)
-    expenses.in
+    expenses.or
       .mockResolvedValueOnce({ data: [], error: null })
       .mockResolvedValue({ data: null, error: { message: "boom" } })
     from.mockImplementation((table: string) => (table === "expenses" ? expenses : inbox))

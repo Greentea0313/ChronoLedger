@@ -26,25 +26,25 @@ const notification = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-/** `notifications` inbox query, due-date lookup (`target_date` only) and paged `expenses` query builder with the given page results. */
+/** `notifications` inbox query, due-date lookup (`status, target_date, end_date`) and paged `expenses` query builder with the given page results. */
 function mockTables(
   inbox: unknown[],
   expenseResult:
     | { data: unknown[] | null; error: { message: string } | null }
     | Array<{ data: unknown[] | null; error: { message: string } | null }>,
   dueDateResult: { data: unknown[] | null; error: { message: string } | null } = {
-    data: [{ target_date: "2026-11-28" }],
+    data: [{ status: "PLANNED", target_date: "2026-11-28", end_date: null }],
     error: null,
   },
 ) {
-  const dueDateBuilder: Record<string, ReturnType<typeof vi.fn>> = { eq: vi.fn(), in: vi.fn().mockResolvedValue(dueDateResult) }
+  const dueDateBuilder: Record<string, ReturnType<typeof vi.fn>> = { eq: vi.fn(), or: vi.fn().mockResolvedValue(dueDateResult) }
   dueDateBuilder.eq.mockReturnValue(dueDateBuilder)
   const expenseBuilder: Record<string, ReturnType<typeof vi.fn>> = {}
-  const chain = ["select", "eq", "in", "gte", "lt", "order", "range"]
+  const chain = ["select", "eq", "in", "or", "gte", "lt", "order", "range"]
   chain.forEach((name) => {
     expenseBuilder[name] = vi.fn().mockReturnValue(expenseBuilder)
   })
-  expenseBuilder.select.mockImplementation((columns: string) => (columns === "target_date" ? dueDateBuilder : expenseBuilder))
+  expenseBuilder.select.mockImplementation((columns: string) => (columns === "status, target_date, end_date" ? dueDateBuilder : expenseBuilder))
   const expensePages = Array.isArray(expenseResult) ? expenseResult : [expenseResult]
   let currentPage = 0
   expenseBuilder.range.mockImplementation((start: number) => {
@@ -102,7 +102,11 @@ describe("NotificationBell settled payment-due notifications", () => {
   }
 
   it("hides payment-due notifications whose date has no PLANNED expense left", async () => {
-    const { dueDateBuilder } = mockTables(inbox, { data: [], error: null }, { data: [{ target_date: "2026-11-27" }], error: null })
+    const { dueDateBuilder } = mockTables(
+      inbox,
+      { data: [], error: null },
+      { data: [{ status: "PLANNED", target_date: "2026-11-27", end_date: "2026-11-27" }], error: null },
+    )
     render(<NotificationBell userId="u1" />)
 
     await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("2"))
@@ -111,7 +115,23 @@ describe("NotificationBell settled payment-due notifications", () => {
     expect(items.join()).not.toContain("알림 d1")
     expect(dueDateBuilder.eq).toHaveBeenCalledWith("user_id", "u1")
     expect(dueDateBuilder.eq).toHaveBeenCalledWith("status", "PLANNED")
-    expect(dueDateBuilder.in).toHaveBeenCalledWith("target_date", ["2026-11-28", "2026-11-27"])
+    expect(dueDateBuilder.or).toHaveBeenCalledWith(
+      "target_date.in.(2026-11-28,2026-11-27),end_date.in.(2026-11-28,2026-11-27)",
+    )
+  })
+
+  it("R156: treats a planned period as due on its end date, not on its start date", async () => {
+    mockTables(
+      inbox,
+      { data: [], error: null },
+      { data: [{ status: "PLANNED", target_date: "2026-11-27", end_date: "2026-11-28" }], error: null },
+    )
+    render(<NotificationBell userId="u1" />)
+
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("2"))
+    const items = await openInbox()
+    expect(items.join()).toContain("알림 d1")
+    expect(items.join()).not.toContain("알림 due")
   })
 
   it("keeps every notification when the PLANNED lookup fails", async () => {
@@ -138,12 +158,14 @@ describe("NotificationBell popups (R118-B·C)", () => {
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true })
   })
 
-  it("opens the payment popup for EXPENSE_D1 without navigating and queries by target_date and status", async () => {
+  it("opens the payment popup for EXPENSE_D1 without navigating and lists the expenses due on that date", async () => {
     const expenses = mockTables([notification("a", { read_at: null })], {
       data: [
-        { id: "1", title: "확정 항목", final_amount: 5000, status: "CONFIRMED" },
-        { id: "2", title: "예정 작은 항목", final_amount: 1000, status: "PLANNED" },
-        { id: "3", title: "예정 큰 항목", final_amount: 3000, status: "PLANNED" },
+        { id: "1", title: "확정 항목", final_amount: 5000, status: "CONFIRMED", target_date: "2026-11-28", end_date: "2026-12-20" },
+        { id: "2", title: "예정 작은 항목", final_amount: 1000, status: "PLANNED", target_date: "2026-11-28", end_date: null },
+        { id: "3", title: "예정 큰 항목", final_amount: 3000, status: "PLANNED", target_date: "2026-10-20", end_date: "2026-11-28" },
+        { id: "4", title: "다음 버전 패스", final_amount: 9000, status: "PLANNED", target_date: "2026-11-28", end_date: "2027-01-08" },
+        { id: "5", title: "일찍 결제한 패스", final_amount: 9000, status: "CONFIRMED", target_date: "2026-10-25", end_date: "2026-11-28" },
       ],
       error: null,
     })
@@ -155,11 +177,12 @@ describe("NotificationBell popups (R118-B·C)", () => {
     expect(rpc).toHaveBeenCalledWith("mark_notifications_read", { p_notification_ids: ["a"] })
     expect(push).not.toHaveBeenCalled()
     expect(expenses.eq).toHaveBeenCalledWith("user_id", "u1")
-    expect(expenses.eq).toHaveBeenCalledWith("target_date", "2026-11-28")
+    expect(expenses.or).toHaveBeenCalledWith("target_date.eq.2026-11-28,end_date.eq.2026-11-28")
     expect(expenses.in).toHaveBeenCalledWith("status", ["PLANNED", "CONFIRMED"])
     const titles = within(dialog)
       .getAllByRole("listitem")
       .map((li) => li.textContent ?? "")
+    expect(titles).toHaveLength(3)
     expect(titles[0]).toContain("예정 큰 항목")
     expect(titles[1]).toContain("예정 작은 항목")
     expect(titles[2]).toContain("확정 항목")

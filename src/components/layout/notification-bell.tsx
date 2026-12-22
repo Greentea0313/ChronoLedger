@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { isTauri } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { Bell, Trash2 } from "lucide-react"
+import { getBudgetDate } from "@/lib/budget-calculations"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline } from "@/lib/offline-guard"
 import { isMobileClientRuntime } from "@/lib/push-notifications"
@@ -35,9 +36,12 @@ export interface NotificationRow {
 
 const PAYMENT_POPUP_KINDS = ["EXPENSE_D1", "EXPENSE_DUE_TODAY"]
 
+type DueDateRow = Parameters<typeof getBudgetDate>[0]
+
 /**
  * Drops payment-due notifications whose date has no PLANNED expense left (confirmed early, cancelled, deleted or moved).
- * Rows stay in the DB, so they show again if the date gets a PLANNED expense back. Keeps everything when the lookup fails.
+ * The due date is the period's end date, like the expense screens (R156). Rows stay in the DB, so they show again if the
+ * date gets a PLANNED expense back. Keeps everything when the lookup fails.
  */
 async function hideSettledPaymentNotifications(userId: string, items: NotificationRow[]): Promise<NotificationRow[]> {
   const dueDateOf = (item: NotificationRow) =>
@@ -47,12 +51,12 @@ async function hideSettledPaymentNotifications(userId: string, items: Notificati
   try {
     const { data, error } = await supabase
       .from("expenses")
-      .select("target_date")
+      .select("status, target_date, end_date")
       .eq("user_id", userId)
       .eq("status", "PLANNED")
-      .in("target_date", dueDates)
+      .or(`target_date.in.(${dueDates.join(",")}),end_date.in.(${dueDates.join(",")})`)
     if (error) return items
-    const plannedDates = new Set((data ?? []).map((row) => row.target_date))
+    const plannedDates = new Set(((data ?? []) as DueDateRow[]).map(getBudgetDate))
     return items.filter((item) => {
       const dueDate = dueDateOf(item)
       return dueDate === null || plannedDates.has(dueDate)
