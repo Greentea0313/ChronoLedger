@@ -26,18 +26,25 @@ const notification = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-/** `notifications` inbox query + paged `expenses` query builder with the given page results. */
+/** `notifications` inbox query, due-date lookup (`target_date` only) and paged `expenses` query builder with the given page results. */
 function mockTables(
   inbox: unknown[],
   expenseResult:
     | { data: unknown[] | null; error: { message: string } | null }
     | Array<{ data: unknown[] | null; error: { message: string } | null }>,
+  dueDateResult: { data: unknown[] | null; error: { message: string } | null } = {
+    data: [{ target_date: "2026-11-28" }],
+    error: null,
+  },
 ) {
+  const dueDateBuilder: Record<string, ReturnType<typeof vi.fn>> = { eq: vi.fn(), in: vi.fn().mockResolvedValue(dueDateResult) }
+  dueDateBuilder.eq.mockReturnValue(dueDateBuilder)
   const expenseBuilder: Record<string, ReturnType<typeof vi.fn>> = {}
   const chain = ["select", "eq", "in", "gte", "lt", "order", "range"]
   chain.forEach((name) => {
     expenseBuilder[name] = vi.fn().mockReturnValue(expenseBuilder)
   })
+  expenseBuilder.select.mockImplementation((columns: string) => (columns === "target_date" ? dueDateBuilder : expenseBuilder))
   const expensePages = Array.isArray(expenseResult) ? expenseResult : [expenseResult]
   let currentPage = 0
   expenseBuilder.range.mockImplementation((start: number) => {
@@ -57,7 +64,7 @@ function mockTables(
   inboxBuilder.eq.mockReturnValue(inboxBuilder)
   inboxBuilder.order.mockReturnValue(inboxBuilder)
   from.mockImplementation((table: string) => (table === "expenses" ? expenseBuilder : inboxBuilder))
-  return expenseBuilder
+  return Object.assign(expenseBuilder, { dueDateBuilder })
 }
 
 async function clickNotification(title: string) {
@@ -75,6 +82,52 @@ describe("sortPaymentPopupExpenses", () => {
       { title: "마", final_amount: 900, status: "PLANNED" },
     ])
     expect(sorted.map((r) => r.title)).toEqual(["마", "다", "라", "가", "나"])
+  })
+})
+
+describe("NotificationBell settled payment-due notifications", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    rpc.mockResolvedValue({ data: 1, error: null })
+  })
+
+  const inbox = [
+    notification("d1", { read_at: null, scheduled_for: "2026-11-28" }),
+    notification("due", { read_at: null, kind: "EXPENSE_DUE_TODAY", scheduled_for: "2026-11-27" }),
+    notification("auto", { read_at: null, kind: "EXPENSE_AUTO_CONFIRMED", scheduled_for: "2026-11-27" }),
+  ]
+  const openInbox = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: /건 읽지 않음$/ }))
+    return screen.getAllByTestId("notification-item").map((item) => item.textContent ?? "")
+  }
+
+  it("hides payment-due notifications whose date has no PLANNED expense left", async () => {
+    const { dueDateBuilder } = mockTables(inbox, { data: [], error: null }, { data: [{ target_date: "2026-11-27" }], error: null })
+    render(<NotificationBell userId="u1" />)
+
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("2"))
+    const items = await openInbox()
+    expect(items).toHaveLength(2)
+    expect(items.join()).not.toContain("알림 d1")
+    expect(dueDateBuilder.eq).toHaveBeenCalledWith("user_id", "u1")
+    expect(dueDateBuilder.eq).toHaveBeenCalledWith("status", "PLANNED")
+    expect(dueDateBuilder.in).toHaveBeenCalledWith("target_date", ["2026-11-28", "2026-11-27"])
+  })
+
+  it("keeps every notification when the PLANNED lookup fails", async () => {
+    mockTables(inbox, { data: [], error: null }, { data: null, error: { message: "boom" } })
+    render(<NotificationBell userId="u1" />)
+
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("3"))
+    expect(await openInbox()).toHaveLength(3)
+  })
+
+  it("does not query expenses when there is no payment-due notification", async () => {
+    mockTables([notification("auto", { read_at: null, kind: "EXPENSE_AUTO_CONFIRMED" })], { data: [], error: null })
+    render(<NotificationBell userId="u1" />)
+
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("1"))
+    expect(from).not.toHaveBeenCalledWith("expenses")
   })
 })
 
