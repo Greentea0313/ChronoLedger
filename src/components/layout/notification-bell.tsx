@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { isTauri } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { Bell, Trash2 } from "lucide-react"
+import { getBudgetDate } from "@/lib/budget-calculations"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline } from "@/lib/offline-guard"
 import { isMobileClientRuntime } from "@/lib/push-notifications"
@@ -34,6 +35,36 @@ export interface NotificationRow {
 }
 
 const PAYMENT_POPUP_KINDS = ["EXPENSE_D1", "EXPENSE_DUE_TODAY"]
+
+type DueDateRow = Parameters<typeof getBudgetDate>[0]
+
+/**
+ * Drops payment-due notifications whose date has no PLANNED expense left (confirmed early, cancelled, deleted or moved).
+ * The due date is the period's end date, like the expense screens (R156). Rows stay in the DB, so they show again if the
+ * date gets a PLANNED expense back. Keeps everything when the lookup fails.
+ */
+async function hideSettledPaymentNotifications(userId: string, items: NotificationRow[]): Promise<NotificationRow[]> {
+  const dueDateOf = (item: NotificationRow) =>
+    PAYMENT_POPUP_KINDS.includes(item.kind ?? "") ? (item.scheduled_for ?? null) : null
+  const dueDates = Array.from(new Set(items.map(dueDateOf).filter((date): date is string => date !== null)))
+  if (dueDates.length === 0) return items
+  try {
+    const { data, error } = await supabase
+      .from("expenses")
+      .select("status, target_date, end_date")
+      .eq("user_id", userId)
+      .eq("status", "PLANNED")
+      .or(`target_date.in.(${dueDates.join(",")}),end_date.in.(${dueDates.join(",")})`)
+    if (error) return items
+    const plannedDates = new Set(((data ?? []) as DueDateRow[]).map(getBudgetDate))
+    return items.filter((item) => {
+      const dueDate = dueDateOf(item)
+      return dueDate === null || plannedDates.has(dueDate)
+    })
+  } catch {
+    return items
+  }
+}
 
 function isSchedulePopupKind(kind: string | undefined): kind is SchedulePopupKind {
   return (SCHEDULE_POPUP_KINDS as readonly string[]).includes(kind ?? "")
@@ -80,9 +111,12 @@ export function NotificationBell({ userId, className }: { userId: string; classN
   const containerRef = useRef<HTMLDivElement>(null)
   const bellButtonRef = useRef<HTMLButtonElement>(null)
   const lastLoadAtRef = useRef<number>(0)
+  /** Bumped when a read/delete is applied locally, so a load that started earlier cannot bring the old rows back. */
+  const localChangeRef = useRef<number>(0)
 
   const load = useCallback(async () => {
     lastLoadAtRef.current = Date.now()
+    const localChange = localChangeRef.current
     try {
       const { data, error: loadError } = await supabase
         .from("notifications")
@@ -95,9 +129,16 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         setItems([])
         return
       }
-      const nextItems = (data ?? []) as NotificationRow[]
+      const loadedItems = (data ?? []) as NotificationRow[]
+      const nextItems = await hideSettledPaymentNotifications(userId, loadedItems)
+      if (localChange !== localChangeRef.current) return
       setItems(nextItems)
-      void notifyNewTauriNotifications(userId, nextItems)
+      // Hidden rows are passed as read: they are recorded as seen without a toast, so a later failed lookup cannot toast them.
+      const visibleIds = new Set(nextItems.map((item) => item.id))
+      void notifyNewTauriNotifications(
+        userId,
+        loadedItems.map((item) => (visibleIds.has(item.id) ? item : { ...item, read_at: item.read_at ?? item.created_at })),
+      )
     } catch (cause) {
       console.error("알림을 불러오지 못했습니다:", cause)
       setItems([])
@@ -192,6 +233,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         return false
       }
       const now = new Date().toISOString()
+      localChangeRef.current += 1
       setItems((prev) => prev.map((item) => (ids === null || ids.includes(item.id) ? { ...item, read_at: item.read_at ?? now } : item)))
       return true
     } catch {
@@ -213,6 +255,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         setError("알림 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.")
         return false
       }
+      localChangeRef.current += 1
       setItems((prev) => (ids === null ? [] : prev.filter((item) => !ids.includes(item.id))))
       return true
     } catch {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { getBudgetDate } from "@/lib/budget-calculations"
 import { supabase } from "@/lib/supabase/client"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
@@ -61,16 +62,20 @@ export function NotificationPaymentPopup({ userId, scheduledFor, onNavigate, onC
       try {
         const { data, error } = await supabase
           .from("expenses")
-          .select("id, title, final_amount, status")
+          .select("id, title, final_amount, status, target_date, end_date")
           .eq("user_id", userId)
-          .eq("target_date", scheduledFor)
+          .or(`target_date.eq.${scheduledFor},end_date.eq.${scheduledFor}`)
           .in("status", ["PLANNED", "CONFIRMED"])
         if (cancelled) return
         if (error) {
           setFailed(true)
           return
         }
-        setRows(sortPaymentPopupExpenses((data ?? []) as PaymentPopupExpense[]))
+        // R156: a planned period is due on its end date, like the expense screens and the server notice.
+        const dueRows = ((data ?? []) as (PaymentPopupExpense & { target_date: string; end_date: string | null })[]).filter(
+          (row) => getBudgetDate(row) === scheduledFor,
+        )
+        setRows(sortPaymentPopupExpenses(dueRows))
       } catch {
         if (!cancelled) setFailed(true)
       }

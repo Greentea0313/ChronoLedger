@@ -3025,6 +3025,7 @@ BEGIN
     v_inserted_count := v_inserted_count + v_rows;
 
     -- 3) 내일 결제 예정 지출 요약 (EXPENSE_D1, R118-A): 사용자·결제일당 1건, 금액·항목명·메모 원문 미포함
+    --    R156: 결제일은 화면·예산(getBudgetDate)과 같이 기간의 종료일, 없으면 target_date임. 4번 절도 같음.
     INSERT INTO public.notifications(user_id, kind, title, body, link_path, source_id, scheduled_for)
     SELECT
         e.user_id,
@@ -3037,7 +3038,7 @@ BEGIN
     FROM public.expenses e
     LEFT JOIN public.notification_settings ns ON ns.user_id = e.user_id
     WHERE e.status = 'PLANNED'
-      AND e.target_date = v_tomorrow
+      AND COALESCE(e.end_date, e.target_date) = v_tomorrow
       AND coalesce(ns.planned_expense_d1, true) = true
       AND NOT public.account_deletion_is_pending(e.user_id)
     GROUP BY e.user_id
@@ -3059,7 +3060,7 @@ BEGIN
     FROM public.expenses e
     LEFT JOIN public.notification_settings ns ON ns.user_id = e.user_id
     WHERE e.status = 'PLANNED'
-      AND e.target_date = v_today
+      AND COALESCE(e.end_date, e.target_date) = v_today
       AND coalesce(ns.expense_due_today, true) = true
       AND NOT public.account_deletion_is_pending(e.user_id)
     GROUP BY e.user_id

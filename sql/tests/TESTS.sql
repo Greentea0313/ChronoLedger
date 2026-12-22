@@ -134,6 +134,8 @@
 --   R145A-01 DB fixture 역할       FAVORITE_START/FAVORITE_END_D1 사용자·일자·종류당 요약 1행('… 관심 일정 N건', source_id=user_id)·
 --                                  N=0 미생성·1건 기존 본문·N건 '<대표> 외 (N-1)건' 본문·비관심/다른 날짜 제외·메모 비노출·
 --                                  당일 재실행 N 불변·설정 행 없음 기본 true·토글 끔 및 탈퇴 대기 사용자 제외.
+--   R156-01 DB fixture 역할        EXPENSE_D1·EXPENSE_DUE_TODAY 결제일 = COALESCE(end_date, target_date): 기간 예정은 종료일에만
+--                                  집계·시작일 미집계·확정 제외·기간 없는 예정은 target_date 유지.
 --   R152-01 DB fixture 역할        FAVORITE_END_D1 단일 일정(start_date=end_date) 제외·단일 일정 FAVORITE_START 유지·
 --                                  START N=1/END N=2 본문 대칭 단언·대표 제목은 표시 식(btrim·폴백) 기준 정렬.
 --   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
@@ -4171,6 +4173,51 @@ BEGIN
     DELETE FROM auth.users WHERE id = v_user_d;
 END $$;
 \echo PASS: R152 FAVORITE_END_D1 single-schedule exclusion, START N=1 / END N=2 bodies, and displayed-title ordering checks
+
+-- R156-01: EXPENSE_D1 / EXPENSE_DUE_TODAY count a planned period on its end date, not on its start date (target_date).
+DO $$
+DECLARE
+    v_user_d UUID := gen_random_uuid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_tomorrow DATE := v_today + 1;
+    v_titles TEXT[];
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user_d, 'authenticated', 'authenticated', 'r156-' || replace(v_user_d::text, '-', '') || '@example.invalid', '',
+            '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+
+    -- Periods starting today / tomorrow (next version's pass and packages): no notice on the start day.
+    INSERT INTO public.expenses(user_id, title, category, status, target_date, start_date, end_date, original_price, final_amount)
+    VALUES
+        (v_user_d, 'R156 오늘 시작', '게임', 'PLANNED', v_today, v_today, v_today + 44, 5000, 5000),
+        (v_user_d, 'R156 내일 시작', '게임', 'PLANNED', v_tomorrow, v_tomorrow, v_today + 45, 5000, 5000);
+    PERFORM public.enqueue_daily_notifications();
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE user_id = v_user_d AND kind IN ('EXPENSE_D1', 'EXPENSE_DUE_TODAY')) THEN
+        RAISE EXCEPTION 'FAIL: R156 a planned period was announced on its start date';
+    END IF;
+
+    -- Ending today: 1 planned period + 1 single-day row + 1 row without a period; ending tomorrow: 1 period. Confirmed rows are ignored.
+    INSERT INTO public.expenses(user_id, title, category, status, target_date, start_date, end_date, original_price, final_amount)
+    VALUES
+        (v_user_d, 'R156 오늘 종료', '게임', 'PLANNED', v_today - 41, v_today - 41, v_today, 5000, 5000),
+        (v_user_d, 'R156 오늘 하루', '게임', 'PLANNED', v_today, v_today, v_today, 5000, 5000),
+        (v_user_d, 'R156 오늘 기간 없음', '기타', 'PLANNED', v_today, NULL, NULL, 5000, 5000),
+        (v_user_d, 'R156 내일 종료', '게임', 'PLANNED', v_today - 41, v_today - 41, v_tomorrow, 5000, 5000),
+        (v_user_d, 'R156 미리 확정', '게임', 'CONFIRMED', v_today - 13, v_today - 41, v_today, 5000, 5000),
+        (v_user_d, 'R156 미리 확정 내일', '게임', 'CONFIRMED', v_today - 13, v_today - 41, v_tomorrow, 5000, 5000);
+    PERFORM public.enqueue_daily_notifications();
+    SELECT array_agg(title ORDER BY kind) INTO v_titles
+    FROM public.notifications
+    WHERE user_id = v_user_d AND kind IN ('EXPENSE_D1', 'EXPENSE_DUE_TODAY');
+    IF v_titles IS DISTINCT FROM ARRAY['내일 결제 예정 1건', '오늘 결제 예정 3건'] THEN
+        RAISE EXCEPTION 'FAIL: R156 payment notices do not follow the end date (titles=%)', v_titles;
+    END IF;
+
+    DELETE FROM public.notifications WHERE user_id = v_user_d;
+    DELETE FROM public.expenses WHERE user_id = v_user_d;
+    DELETE FROM auth.users WHERE id = v_user_d;
+END $$;
+\echo PASS: R156 EXPENSE_D1 / EXPENSE_DUE_TODAY count planned periods on their end date
 
 -- User A's PENDING account deletion request (R13-07) is only needed up to R35; later blocks write as user A.
 DELETE FROM public.account_deletion_requests WHERE user_id = :'test_user_id'::uuid AND status_token_hash = repeat('a', 64);
