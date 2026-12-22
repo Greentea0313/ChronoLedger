@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NotificationBell, formatCreatedAt, isSafeLinkPath } from "./notification-bell"
 
-const { from, rpc, push, isTauri, listen, isMobileClientRuntime } = vi.hoisted(() => ({
+const { from, rpc, push, isTauri, listen, isMobileClientRuntime, sendNotification } = vi.hoisted(() => ({
+  sendNotification: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
   push: vi.fn(),
@@ -14,6 +15,11 @@ vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
 vi.mock("@tauri-apps/api/core", () => ({ isTauri }))
 vi.mock("@tauri-apps/api/event", () => ({ listen }))
+vi.mock("@tauri-apps/plugin-notification", () => ({
+  isPermissionGranted: vi.fn().mockResolvedValue(true),
+  requestPermission: vi.fn().mockResolvedValue("granted"),
+  sendNotification,
+}))
 vi.mock("@/lib/push-notifications", () => ({ isMobileClientRuntime }))
 
 const row = (id: string, overrides: Record<string, unknown> = {}) => ({
@@ -321,6 +327,30 @@ describe("NotificationBell", () => {
     fireEvent.click(screen.getByText("갤럭시 스토어 출석체크 알림"))
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("mark_notifications_read", { p_notification_ids: ["g1"] }))
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/open-galaxy-store"))
+  })
+
+  it("never sends an OS toast for a hidden settled payment notification, even when a later PLANNED lookup fails", async () => {
+    isTauri.mockReturnValue(true)
+    window.localStorage.setItem("gachanote:tauri-notified-ids:u1", "[]")
+    const inbox = mockInbox({
+      data: [row("settled", { kind: "EXPENSE_D1", scheduled_for: "2026-11-19" }), row("other", { kind: "FAVORITE_START" })],
+      error: null,
+    })
+    const expenses = { select: vi.fn(), eq: vi.fn(), in: vi.fn() }
+    expenses.select.mockReturnValue(expenses)
+    expenses.eq.mockReturnValue(expenses)
+    expenses.in
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValue({ data: null, error: { message: "boom" } })
+    from.mockImplementation((table: string) => (table === "expenses" ? expenses : inbox))
+    render(<NotificationBell userId="u1" />)
+    await waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1))
+
+    fireEvent.focus(window)
+    await waitFor(() => expect(screen.getByTestId("notification-badge").textContent).toBe("2"))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(sendNotification).toHaveBeenCalledTimes(1)
+    expect(sendNotification).toHaveBeenCalledWith({ title: "알림 other", body: "본문 other" })
   })
 
   it("R119 (119B-3): subscribes to gachanote://poll-notifications in Tauri, debounces bursts, and cleans up on unmount", async () => {

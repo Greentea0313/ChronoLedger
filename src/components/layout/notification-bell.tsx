@@ -125,10 +125,16 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         setItems([])
         return
       }
-      const nextItems = await hideSettledPaymentNotifications(userId, (data ?? []) as NotificationRow[])
+      const loadedItems = (data ?? []) as NotificationRow[]
+      const nextItems = await hideSettledPaymentNotifications(userId, loadedItems)
       if (localChange !== localChangeRef.current) return
       setItems(nextItems)
-      void notifyNewTauriNotifications(userId, nextItems)
+      // Hidden rows are passed as read: they are recorded as seen without a toast, so a later failed lookup cannot toast them.
+      const visibleIds = new Set(nextItems.map((item) => item.id))
+      void notifyNewTauriNotifications(
+        userId,
+        loadedItems.map((item) => (visibleIds.has(item.id) ? item : { ...item, read_at: item.read_at ?? item.created_at })),
+      )
     } catch (cause) {
       console.error("알림을 불러오지 못했습니다:", cause)
       setItems([])
