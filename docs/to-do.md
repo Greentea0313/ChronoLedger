@@ -99,10 +99,10 @@
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
   - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
-- [ ] R146. [명세 [PR #11](https://github.com/Greentea0313/ChronoLedger/pull/11) Opus·Carbon 검토 완료(2026-12-10, `#issuecomment-7580716948` 조건부 승인 P2 3건·P3 3건·P4 2건, 명세 반영 완료) · `D9-A`·`D6-B` 확정 · PR 병합 완료 · 구현 Run `r146-usage-analytics` 등록(2026-12-10) · 구현 PR #15~#19 `main` 병합·배포·운영 DB 적용·문의처 확정(2026-12-13 사용자 확인) · Step 5 통합 리뷰 수행 여부 미확인 · 🐳] 사용자 행동(화면·탭·버튼·화면 체류 시간) 일별 집계 수집(`usage_event_keys`·`user_usage_daily` 90일 보존, opt-out 토글·고지) 및 `/admin/stats` 표시 — [`docs/r146-usage-analytics-spec.md`](r146-usage-analytics-spec.md)
+- [x] R146. [명세 [PR #11](https://github.com/Greentea0313/ChronoLedger/pull/11) Opus·Carbon 검토 완료(2026-12-10, `#issuecomment-7580716948`) · `D9-A`·`D6-B` 확정 · 구현 PR #15~#19 `main` 병합·배포·운영 DB 적용·문의처 확정(2026-12-13 사용자 확인) · Step 5 사후 통합·보안 재리뷰 승인(Claude Opus `High`, 2026-12-13, P1·P2 없음) · 🐳] 사용자 행동(화면·탭·버튼·화면 체류 시간) 일별 집계 수집(`usage_event_keys`·`user_usage_daily` 90일 보존, opt-out 토글·고지) 및 `/admin/stats` 표시 — [`docs/r146-usage-analytics-spec.md`](r146-usage-analytics-spec.md)
   - [x] 명세 초안(`Claude Opus High`) · [x] 독립·교차 명세 검토(`Claude Opus High` · `Gemini 4 Carbon High`) · [x] `CREV-001`~`008` 명세 반영
-  - [x] 사용자 결정: `D9-A`(끌 때 기존 기록 즉시 삭제)·`D6-B`(공개 `/privacy` 1차 신설) · [x] PR #11 병합 → 구현 Run 등록
-- [ ] R147. [설계 확정 D1-A·D2-A · 구현 [PR #20](https://github.com/Greentea0313/ChronoLedger/pull/20) · 🐳 로컬 DB 통과 · `main` 병합 `3caa0f3`·배포·운영 DB 적용 완료(2026-12-13 사용자 확인) · 독립 Opus 리뷰 수행 여부 미확인] 일정 종류 「기타(`OTHER`)」 추가(콜라보·외부 행사 등 인게임 외 일정) — [`docs/r147-schedule-other-category-spec.md`](r147-schedule-other-category-spec.md)
+  - [x] 사용자 결정: `D9-A`(끌 때 기존 기록 즉시 삭제)·`D6-B`(공개 `/privacy` 1차 신설) · [x] PR #11 병합 → 구현·사후 재리뷰 승인
+- [x] R147. [설계 확정 D1-A·D2-A · 구현 [PR #20](https://github.com/Greentea0313/ChronoLedger/pull/20) · 독립 Opus 리뷰 완료(2026-12-10, PR #20 코멘트) · 🐳 로컬 DB 통과 · `main` 병합 `3caa0f3`·배포·운영 DB 적용 완료(2026-12-13 사용자 확인)] 일정 종류 「기타(`OTHER`)」 추가(콜라보·외부 행사 등 인게임 외 일정) — [`docs/r147-schedule-other-category-spec.md`](r147-schedule-other-category-spec.md)
 - [ ] R148. [설계 확정 D1-B·D2-A·D3-A·베타 기능(R149 `BetaFeatureGate`) · 구현 [PR #37](https://github.com/Greentea0313/ChronoLedger/pull/37) · 독립 Opus 리뷰 P2·P3 반영 · 구조 변경 재리뷰·Carbon 교차 검증 대기] 화면 이동형 단계 투어 튜토리얼(홈→게임→소비→설정) — [`docs/r148-guided-tour-spec.md`](r148-guided-tour-spec.md)
 - [ ] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
@@ -186,7 +186,7 @@
 - [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
 - [ ] R172. 총자산 음수 허용 불일치(`R112` `F2` — `NAVER_PAY` 충전은 총자산 부족 시 거부하나 `WALLET`+자산 차감은 음수 통과, 의도 여부 명세 확인·RPC 일치, SQL·금전 → Opus)
 - [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
-- [ ] R174. 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md) — `R150` `[x]` 불일치·`handoff.md` 미push 문구·`progress.md` 순서 이탈 14건·보관 머리말 기준일은 2026-12-24 정리 완료; **남음**: 사용자 확인 후 병합 완료 브랜치·워크트리 정리 및 `R146`/`R147` 리뷰 상태 정리)
+- [x] R174. [완료(2026-12-24, `Gemini 4 Hydrogen Medium`) — `R150` `[ ]` 정정·`handoff.md` 미push 문구 제거·`progress.md` 순서 이탈 14건 정리·보관 머리말 갱신·`R146`/`R147` 리뷰 상태 정리·병합 완료 워크트리 2개/로컬 브랜치 4개/원격 브랜치 35개 삭제 완료] 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md))
 
 #### 추가 (새 기능)
 
@@ -199,7 +199,7 @@
 #### 개선 (구조·운영)
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
-- [ ] R168. Node 버전 통일(`.nvmrc` 20은 지원 종료, CI는 24, 테스트 도구는 22.22 이상 필요)
+- [x] R168. [완료(2026-12-24, `Gemini 4 Hydrogen Medium`) — `.nvmrc` `24`, `ci.yml` 주석, `package.json` `engines.node >=24` 통일] Node 버전 통일(`.nvmrc` 20은 지원 종료, CI는 24, 테스트 도구는 22.22 이상 필요)
 - [ ] R169. 운영 DB 마이그레이션 적용 이력 추적(`R112` `A1`)
 - [ ] R170. 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화 — 설계 결정 필요(`R112` `S4`)
 - [ ] R171. 게임·일정·캐릭터 요청 제출 상한(상한은 기타 건의에만 있음, `R112` `S5`)
