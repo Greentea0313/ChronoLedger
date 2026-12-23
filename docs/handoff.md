@@ -13,7 +13,24 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-- **현재 활성 Run 없음** *(모델 Step이 남은 Run이 없음. `R150`은 사용자 Step만 남아 아래 예약·보류·안건 요약 표 한 줄로 둠)*
+#### 📐 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 *(SPEC_NEEDED, 2026-12-24)*
+
+| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+| :---: | :---: | :--- | :--- | :--- | :--- |
+| **1** | **`📐 SPEC_NEEDED`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`을 바탕으로 `games` 테이블 컬럼·제약·RLS/노출 범위(`anon`/`authenticated` 조회 허용 여부 또는 관리자 전용)·미적용 DB 폴백·외부 링크 열기 규격을 확정하고 Step별 인수 기준을 작성함 | `⏳ 대기 중` |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 대기 중` |
+
+##### 요구사항 접수 기록 (2026-12-24, Gemini 4 Hydrogen `Medium`, 직접 요청)
+
+1. **요청 이해**: 관리자 페이지(`/admin`)에서 게임별로 캐릭터 이미지를 내려받을 수 있는 외부 자료실/위키 링크를 저장해 두고(1안: `게임 정보 수정` 모달에서 입력, `games` 테이블 DB 저장), `캐릭터 관리` 탭 상단 툴바 우측(`캐릭터 추가` 버튼 옆)에 바로가기 버튼을 두어 1클릭으로 열고 싶음.
+2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: `sql/` 마이그레이션(`games` 테이블 새 컬럼·CHECK 제약)·`SCHEMA.sql`·`TESTS.sql`·`database.types.ts` 변경이 필요하며 URL 검증·미적용 DB 폴백·비관리자 `games` 조회 노출 범위 등 승인된 명세가 없는 신규 설계 사안임.
+3. **열린 질문·결정 필요 사항 (Carbon 검토/질문 카드 대상)**:
+   - **컬럼명·제약·노출**: 예) `games.character_source_url` (`TEXT NULL`, `https://`만 허용 및 길이 `CHECK`), 공개/일반 사용자 `games` SELECT에 포함돼도 무방한지(공개 위키 URL) 여부.
+   - **미적용 DB 폴백**: `admin/page.tsx`의 `daily_reset_time` 패턴처럼 컬럼 누락(`42703`/`PGRST204`) 시 제외 후 재조회·저장 폴백을 둘지 여부.
+   - **바로가기 동작**: 등록된 링크가 없을 때 버튼 숨김 vs 비활성 표시, 웹(`target="_blank" rel="noopener noreferrer"`) vs 데스크톱 Tauri 외부 브라우저 열기 방식.
+4. **관련 파일·문서**: [`src/app/admin/page.tsx`](../src/app/admin/page.tsx#L2195-L2255), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/types/database.types.ts`](../src/types/database.types.ts)
+
+> **다음 단계**: **`Gemini 4 Carbon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* 로 전환해 `"인수인계 문서를 확인해"` 입력 필요함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
