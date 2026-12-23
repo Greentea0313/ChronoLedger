@@ -113,7 +113,7 @@ export function CharacterFilterBar({ schema, filters, onChange, idPrefix, classi
             {axis.options.map((option) => (
               <Chip key={option} active={selected === option} onClick={() => setAxis(option)}>
                 <span className="inline-flex items-center gap-1">
-                  <ClassificationOptionIcon icons={classificationIcons} axisKey={axis.key} option={option} className="chip-option-icon" />
+                  <ClassificationOptionIcon icons={classificationIcons} axisKey={axis.key} option={option} />
                   {option}
                 </span>
               </Chip>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import { classificationIconKey } from "@/lib/classification-icon-key"
 import { cn } from "@/lib/utils"
 
@@ -26,7 +27,9 @@ export function ClassificationOptionIcon({ icons, axisKey, option, size = 16, cl
       width={size}
       height={size}
       data-testid="classification-option-icon"
-      className={cn("shrink-0 object-contain", className)}
+      // `chip-option-icon` gives mostly-white glyphs a dark backdrop on the beta light theme (globals.css).
+      className={cn("chip-option-icon shrink-0 object-contain", className)}
+      style={{ "--option-icon-size": `${size}px` } as CSSProperties}
     />
   )
 }
