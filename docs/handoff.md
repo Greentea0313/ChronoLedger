@@ -36,7 +36,7 @@
 
 ### 🗂️ 직전 완료 Run 기록: `r150-rarity-bulk-ownership` *(`R150` 희귀도별 보유 캐릭터 일괄 체크·해제)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-14 등록, 모델 Step 마감)*
 
-- **병합**: `collab/r150-rarity-bulk-ownership` → `main` `86e729f`(`--no-ff`, 미push). Base `e00ffb91` ↔ Target `46bf2cdc`. 명세: [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md). DB 변경 없음(🐳 불필요).
+- **병합**: `collab/r150-rarity-bulk-ownership` → `main` `86e729f`(`--no-ff`). Base `e00ffb91` ↔ Target `46bf2cdc`. 명세: [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md). DB 변경 없음(🐳 불필요).
 - **Step 1 (Maker, Gemini 4 Hydrogen `Medium`)**: `✅ DONE (SHA: 46bf2cd)`. `getRarityBulkTargets`(`character-utils.ts`), 툴바 희귀도 버튼·`ConfirmDialog`(`character-roster.tsx`), `handleBulkSetOwned`(`page.tsx`, 4개 키 `upsert` 1회), 테스트 추가. `tsc`·lint·Vitest 129파일 1,559건 통과.
 - **Step 2 (Reviewer, Claude Sonnet `Medium`)**: `✅ DONE (SHA: 0e18d78)`. `AC-1`~`AC-6` 대조 정적 리뷰 `findings`(P1~P3 없음, P4 2건 비차단). 산출물 `artifacts/r150-rarity-bulk-ownership/iteration-01/review.json`·`test.json` 스키마 검증 통과.
   - 확인 사항: `upsert` 행이 `{ user_id, game_id, character_id, is_owned }` 4개 키뿐이라 기존 행의 돌파·커스텀 아이콘·메모·즐겨찾기(체크 시)가 보존됨. 해제 시 즐겨찾기·정렬 순번은 `validate_user_character_game` 트리거(`BEFORE INSERT OR UPDATE`)가 정리하며 로컬 상태도 같게 맞춤. 확인 시점에 대상을 다시 계산하고 0명이면 저장 없이 닫음. 오프라인 가드·진행 중 `busy`·즐겨찾기 정렬 중 차단 확인. 픽업 전용은 트리거 거부·로스터 제외로 대상에 못 들어옴.

@@ -104,7 +104,7 @@
   - [x] 사용자 결정: `D9-A`(끌 때 기존 기록 즉시 삭제)·`D6-B`(공개 `/privacy` 1차 신설) · [x] PR #11 병합 → 구현 Run 등록
 - [ ] R147. [설계 확정 D1-A·D2-A · 구현 [PR #20](https://github.com/Greentea0313/ChronoLedger/pull/20) · 🐳 로컬 DB 통과 · `main` 병합 `3caa0f3`·배포·운영 DB 적용 완료(2026-12-13 사용자 확인) · 독립 Opus 리뷰 수행 여부 미확인] 일정 종류 「기타(`OTHER`)」 추가(콜라보·외부 행사 등 인게임 외 일정) — [`docs/r147-schedule-other-category-spec.md`](r147-schedule-other-category-spec.md)
 - [ ] R148. [설계 확정 D1-B·D2-A·D3-A·베타 기능(R149 `BetaFeatureGate`) · 구현 [PR #37](https://github.com/Greentea0313/ChronoLedger/pull/37) · 독립 Opus 리뷰 P2·P3 반영 · 구조 변경 재리뷰·Carbon 교차 검증 대기] 화면 이동형 단계 투어 튜토리얼(홈→게임→소비→설정) — [`docs/r148-guided-tour-spec.md`](r148-guided-tour-spec.md)
-- [x] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
+- [ ] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
   - [ ] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가
 - [x] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7873489655`) · 🐳 로컬 DB 통과(`#issuecomment-7874047587`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](archive/specs/r151-admin-request-notification-spec.md)
@@ -186,7 +186,7 @@
 - [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
 - [ ] R172. 총자산 음수 허용 불일치(`R112` `F2` — `NAVER_PAY` 충전은 총자산 부족 시 거부하나 `WALLET`+자산 차감은 음수 통과, 의도 여부 명세 확인·RPC 일치, SQL·금전 → Opus)
 - [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
-- [ ] R174. 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md) — `R150` `[x]` 불일치·`progress.md` 순서 이탈 6건·`R146`/`R147` 리뷰 상태 정리 및 병합 완료 브랜치·워크트리 정리)
+- [ ] R174. 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md) — `R150` `[x]` 불일치·`handoff.md` 미push 문구·`progress.md` 순서 이탈 14건·보관 머리말 기준일은 2026-12-24 정리 완료; **남음**: 사용자 확인 후 병합 완료 브랜치·워크트리 정리 및 `R146`/`R147` 리뷰 상태 정리)
 
 #### 추가 (새 기능)
 
@@ -203,7 +203,7 @@
 - [ ] R169. 운영 DB 마이그레이션 적용 이력 추적(`R112` `A1`)
 - [ ] R170. 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화 — 설계 결정 필요(`R112` `S4`)
 - [ ] R171. 게임·일정·캐릭터 요청 제출 상한(상한은 기타 건의에만 있음, `R112` `S5`)
-- [ ] R175. 기존 Vitest 기준선 실패 5건 해소(`image-resizer`·`classification-icons`, Node 22 환경에서 `main`에서도 지속 실패)
+- [x] R175. [해소 확인(2026-12-24, `Gemini 4 Hydrogen Medium`) — Node v24.22.2에서 `npx vitest run` **134파일 1,662건 전원 통과**(기존 실패 5건은 클라우드 Node 22 환경 차이였음)] 기존 Vitest 기준선 실패 5건 해소(`image-resizer`·`classification-icons`)
 
 #### 확인 필요 (사용자)
 
