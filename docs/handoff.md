@@ -13,30 +13,20 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 *(R176 SPEC_NEEDED → Orchestrator 인계, 2026-12-24)*
+#### 🧩 Run: `r176-admin-character-source-link` *(`R176` 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-24 등록)*
 
-| 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
+- **워크트리·브랜치**: `.worktrees/r176-admin-character-source-link`, `collab/r176-admin-character-source-link` *(매니페스트 `artifacts/r176-admin-character-source-link/run.json`, 커밋 `25a6a2e`)*.
+- **리뷰 범위**: Base `60b0012405effe90c644cfffba1d6a7a068be151` ↔ Step 2 Target(Step 1+2 누적 커밋).
+- **명세**: [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §2(`D1`~`D3`)·§3(SQL)·§4~§5(UI·폴백·툴바)·§6(운영 적용)·§7~§8(검증·배정). DB 변경 있음(🐳 로컬 Docker Desktop 게이트 필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
+
+| Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 7ea6109)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`을 바탕으로 `games` 테이블 컬럼·제약·RLS/노출 범위(`anon`/`authenticated` 조회 허용 여부 또는 관리자 전용)·미적용 DB 폴백·외부 링크 열기 규격을 확정하고 Step별 인수 기준을 작성함 | [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) 확정 (`D1`~`D3`, §7~§8) |
-| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세([`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §8) 기준으로 Run `r176-admin-character-source-link` 등록·격리 워크트리(`New-CollaborationRun.ps1`) 생성·Step 1~4 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* | `Maker (SQL·Schema·Types)` 🐳 | 명세 §3.1~§3.2·§7.1(`S1`~`S6`) 구현: `MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `SCHEMA.sql`, `sql/README.md`, `TESTS.sql`(`R176` 블록), `src/types/database.types.ts` 동기화, `tsc --noEmit` 및 🐳 로컬 Supabase 신규 `SCHEMA.sql` + 마이그레이션 2회 + `TESTS.sql` 전체 PASS | 허용: `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/app/**`·`src/components/**` 수정 금지) |
+| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* | `Maker (Admin UI·툴바 고정·외부 링크·Vitest)` | 명세 §4~§5·§7.2 구현: `games.character_source_url` 입력/저장/2단계 폴백, `캐릭터 관리` 드롭다운 3종 고정 폭 + 우측 `이미지 출처`(미등록 `disabled`·툴팁) + `캐릭터 추가` 문구/폭 통일, 모달 내 보조 링크, `tsc`·`lint`·`vitest`·더미 env `next build` 통과 | 허용: `src/app/admin/page.tsx`, `src/app/admin/page.test.tsx`, (필요 시 소형 URL/외부 링크 헬퍼 `src/lib/**` 1파일+테스트), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon (High — 도구에서 High 선택)`, Fallback 2: `GPT Codex`)* | `Reviewer` 🐳 | Base↔Target 전체 diff(`sql/**` + `src/**`) 정적 리뷰(`review.json`) + 검증(`test.json`, 🐳 로컬 DB 게이트 통과 확인), P1~P3 무결 확인 후 `main` `--no-ff` 병합·재검증·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r176-admin-character-source-link/**`, 루트 운영 문서 |
+| **4** | **`⏳ WAITING`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase SQL Editor `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용·확인 쿼리 → `release.bat` 배포 → `/admin` 동작 확인 | Step 3 병합 후 안내 |
 
-##### 📝 SPEC_NEEDED Step 1 완료 기록 (2026-12-24, Gemini 4 Carbon `High`)
-
-- **커밋·변경 파일**: `7ea6109e703cb7e316d925ba09074cd1c0b7adde` ([`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md), [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md), [`docs/to-do.md`](to-do.md); 선행 사용자 알림 정리 커밋 `b706163`, `src/**`·`sql/**` 미수정).
-- **확정 결정 (`D1`~`D3`)**: ① 미등록 게임에서도 툴바 `이미지 출처` 버튼을 고정 폭 `disabled` + 안내 툴팁 래퍼로 유지(`D1`), ② `캐릭터 관리` 툴바 드롭다운 3종 고정 폭(`truncate`) 부여 및 우측 추가 버튼 문구·폭을 모든 게임에서 `+ 캐릭터 추가`로 통일하되 모달 내부 게임별 명칭은 유지(`D2`), ③ `public.games.character_source_url TEXT NULL`(공백 없는 `https://`·최대 2,048자 CHECK, 기존 `games` RLS 유지, `daily_reset_time`을 보존하는 2단계 미적용 DB 폴백, Tauri `target="_blank"` 미사용 `@tauri-apps/plugin-shell` 1회 열기) + 캐릭터 추가·수정/픽업 전용 모달 내 보조 링크 표시(`D3`).
-- **검증·남은 작업**: `git diff --check` 및 문서 상대 링크 확인 완료. 순서 2(`Gemini 4 Hydrogen Medium` Orchestrator)가 `r176-admin-character-source-link` 격리 워크트리를 생성하고 명세 §8의 Step 1(`Neon High` SQL·Types 🐳) → Step 2(`Hydrogen Medium` UI·Vitest) → Step 3(`Claude Opus High` 리뷰·병합 🐳) → Step 4(사용자) Run을 등록함.
-
-##### 요구사항 접수 기록 (2026-12-24, Gemini 4 Hydrogen `Medium`, 직접 요청)
-
-1. **요청 이해**: 관리자 페이지(`/admin`)에서 게임별로 캐릭터 이미지를 내려받을 수 있는 외부 자료실/위키 링크를 저장해 두고(1안: `게임 정보 수정` 모달에서 입력, `games` 테이블 DB 저장), `캐릭터 관리` 탭 상단 툴바 우측(`캐릭터 추가` 버튼 옆)에 바로가기 버튼을 두어 1클릭으로 열고 싶음.
-2. **이관 사유 (`.agents/rules/collaboration.md` §2·§2.1)**: `sql/` 마이그레이션(`games` 테이블 새 컬럼·CHECK 제약)·`SCHEMA.sql`·`TESTS.sql`·`database.types.ts` 변경이 필요하며 URL 검증·미적용 DB 폴백·비관리자 `games` 조회 노출 범위 등 승인된 명세가 없는 신규 설계 사안임.
-3. **열린 질문·결정 필요 사항 (Carbon 검토/질문 카드 대상)**:
-   - **컬럼명·제약·노출**: 예) `games.character_source_url` (`TEXT NULL`, `https://`만 허용 및 길이 `CHECK`), 공개/일반 사용자 `games` SELECT에 포함돼도 무방한지(공개 위키 URL) 여부.
-   - **미적용 DB 폴백**: `admin/page.tsx`의 `daily_reset_time` 패턴처럼 컬럼 누락(`42703`/`PGRST204`) 시 제외 후 재조회·저장 폴백을 둘지 여부.
-   - **바로가기 동작**: 등록된 링크가 없을 때 버튼 숨김 vs 비활성 표시, 웹(`target="_blank" rel="noopener noreferrer"`) vs 데스크톱 Tauri 외부 브라우저 열기 방식.
-4. **관련 파일·문서**: [`src/app/admin/page.tsx`](../src/app/admin/page.tsx#L2195-L2255), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/types/database.types.ts`](../src/types/database.types.ts)
-
-> **다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`)* 로 전환해 `"인수인계 문서를 확인해"` 입력 필요함.
+> **`R176` 다음 단계**: **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R176` Step 1 SQL·스키마·타입 구현을 진행함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
