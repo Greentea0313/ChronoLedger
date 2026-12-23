@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "run_id": "r176-admin-character-source-link",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "dynamic-test",
+  "base_sha": "60b0012405effe90c644cfffba1d6a7a068be151",
+  "target_sha": "000750d090cbd3cf83335372f8d86c4431d6702e",
+  "status": "passed",
+  "created_at": "2026-12-23T19:56:28+00:00",
+  "finished_at": "2026-12-23T19:56:28+00:00",
+  "sandbox": "unavailable",
+  "redactions_applied": true,
+  "tests": [
+    {
+      "name": "TypeScript type check",
+      "command": "npx tsc --noEmit",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "ESLint",
+      "command": "npm run lint",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Whitespace check",
+      "command": "git diff --check Base Target",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Vitest full run (135 files, 1671 tests)",
+      "command": "npx vitest run",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Review-only temporary Vitest cases (5, removed after the run): clear to null, unchanged save omits key, invalid URL, insert with PGRST204 retry, pickup-only modal link",
+      "command": "npx vitest run src/app/admin/zz-review-tmp.test.tsx -t REVTMP",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Static export build (dummy env, CSP in 18 HTML files)",
+      "command": "PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local Supabase upgrade path: Base SCHEMA.sql, MIGRATION_R176 applied twice, README check queries, TESTS.sql twice (89 PASS each)",
+      "command": "psql -X -v ON_ERROR_STOP=1 -f <file> (dedicated temporary local stack)",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Local Supabase fresh path: Target SCHEMA.sql, TESTS.sql (89 PASS), MIGRATION_R176 twice, TESTS.sql (89 PASS), identical constraint definition",
+      "command": "supabase db reset + psql -X -v ON_ERROR_STOP=1 -f <file>",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    },
+    {
+      "name": "Negative control: TESTS.sql on Base schema without the migration stops at R176 S1 as expected (psql exit 3)",
+      "command": "psql -X -v ON_ERROR_STOP=1 -f TESTS.sql",
+      "status": "passed",
+      "exit_code": 0,
+      "log_path": null
+    }
+  ]
+}

@@ -9,7 +9,7 @@
                                 "Step 3 (Reviewer): Base~Target 전체 diff(sql/** + src/**) 정적 리뷰(review.json)·검증(test.json, 로컬 DB 게이트 통과 확인), P1~P3 무결 확인 후 main --no-ff 병합·재검증·문서 마감"
                             ],
     "base_sha":  "60b0012405effe90c644cfffba1d6a7a068be151",
-    "target_sha":  null,
+    "target_sha":  "000750d090cbd3cf83335372f8d86c4431d6702e",
     "branch":  "collab/r176-admin-character-source-link",
     "worktree_path":  ".worktrees/r176-admin-character-source-link",
     "max_iterations":  3,

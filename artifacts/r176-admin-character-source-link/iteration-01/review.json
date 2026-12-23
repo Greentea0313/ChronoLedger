@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "run_id": "r176-admin-character-source-link",
+  "iteration": 1,
+  "agent": "Claude Opus (High)",
+  "role": "static-review",
+  "base_sha": "60b0012405effe90c644cfffba1d6a7a068be151",
+  "target_sha": "000750d090cbd3cf83335372f8d86c4431d6702e",
+  "status": "findings",
+  "created_at": "2026-12-23T19:56:28+00:00",
+  "findings": [
+    {
+      "id": "R176-REV-001",
+      "severity": "P4",
+      "file": "src/app/admin/page.tsx",
+      "line": 1304,
+      "evidence": "handleSaveGame이 출처 링크를 검증(L1304)하기 전에 uploadGameAssetFromSource(L1292)를 먼저 호출함. 임시 테스트로 새 게임 등록 시 http:// 링크를 넣으면 games insert는 0회지만 아이콘 업로드가 1회 실행됨을 확인함.",
+      "impact": "명세 §4.1의 'DB 요청 전 오류 표시'는 지켜짐. 잘못된 링크로 저장을 누른 뒤 등록을 취소하면 참조 없는 아이콘 파일이 game-assets에 남을 수 있음. 경로가 sha256 기준이라 다시 저장해도 중복 파일은 생기지 않고, 이미 관리되는 URL은 업로드하지 않음.",
+      "recommendation": "선택 후속: 링크 검증을 아이콘 업로드 앞(다른 폼 검증 위치)으로 옮김."
+    },
+    {
+      "id": "R176-REV-002",
+      "severity": "P4",
+      "file": "src/app/admin/page.test.tsx",
+      "line": 2832,
+      "evidence": "명세 §7.2가 요구한 케이스 중 ① 등록된 링크를 비워 null로 해제 ② 새 게임 등록의 링크 저장·미적용 DB 재저장 ③ 픽업 전용 모달의 보조 링크 표시가 테스트에 없음(L2832 테스트 제목에는 '해제'가 있으나 단언이 없음).",
+      "impact": "리뷰에서 임시 테스트로 세 동작이 모두 맞게 구현됐음을 확인함. 현재 결함은 없으나 이후 회귀를 자동으로 잡지 못함.",
+      "recommendation": "선택 후속: 위 3개 케이스를 page.test.tsx에 추가함."
+    },
+    {
+      "id": "R176-REV-003",
+      "severity": "P4",
+      "file": "src/app/admin/page.tsx",
+      "line": 1316,
+      "evidence": "주석에 '출처리스트'라는 오타가 있음('출처 링크'가 맞음).",
+      "impact": "동작 영향 없음.",
+      "recommendation": "다음에 이 파일을 고칠 때 함께 정정함."
+    }
+  ]
+}
