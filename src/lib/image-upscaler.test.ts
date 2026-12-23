@@ -27,7 +27,7 @@ import {
 
 function fakeOrt(create = vi.fn(async () => ({ inputNames: ["x"], outputNames: ["y"], run: vi.fn() }))) {
   const ort = {
-    env: { wasm: {} as { wasmPaths?: string; numThreads?: number } },
+    env: { wasm: {} as { wasmPaths?: string | { wasm?: string }; numThreads?: number } },
     Tensor: vi.fn(),
     InferenceSession: { create },
   }
@@ -78,7 +78,7 @@ describe("image-upscaler", () => {
     expect(loader).toHaveBeenCalledTimes(1)
     expect(create).toHaveBeenCalledTimes(1)
     expect(create).toHaveBeenCalledWith(MODEL_URL, { executionProviders: ["wasm"] })
-    expect(env.wasm).toEqual({ wasmPaths: "/ort/", numThreads: 1 })
+    expect(env.wasm).toEqual({ wasmPaths: { wasm: "/ort/ort-wasm-simd-threaded.wasm" }, numThreads: 1 })
   })
 
   it("clears the cached session after a failed model load so a later attempt can retry", async () => {

@@ -183,7 +183,7 @@
 - [ ] R158. 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생김(기록 기준, 금전 → Opus)
 - [ ] R159. 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제됨(기록 기준, 금전 → Opus)
 - [ ] R160. 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`, 코드 확인, SQL·금전 → Opus)
-- [ ] R161. 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`, 설정 코드 그대로·재현 안 함)
+- [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
 - [ ] R172. 총자산 음수 허용 불일치(`R112` `F2` — `NAVER_PAY` 충전은 총자산 부족 시 거부하나 `WALLET`+자산 차감은 음수 통과, 의도 여부 명세 확인·RPC 일치, SQL·금전 → Opus)
 - [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
 - [ ] R174. 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md) — `R150` `[x]` 불일치·`progress.md` 순서 이탈 6건·`R146`/`R147` 리뷰 상태 정리 및 병합 완료 브랜치·워크트리 정리)

@@ -10,7 +10,8 @@ export const MODEL_OFFSET = 36
 const INPUT_PAD = MODEL_OFFSET / MODEL_SCALE
 // Wasm-only ONNX Runtime copied to public/ort/ by next.config.mjs; loaded at runtime so webpack never bundles it.
 const ORT_SCRIPT_URL = "/ort/ort.wasm.bundle.min.mjs"
-const ORT_WASM_PATH = "/ort/"
+// Specify the .wasm file explicitly so onnxruntime-web does not import an uncopied .mjs glue file (R161/F5).
+const ORT_WASM_PATHS = { wasm: "/ort/ort-wasm-simd-threaded.wasm" } as const
 export const ORT_EXECUTION_PROVIDERS = ["wasm"] as const
 
 type OrtTensor = {
@@ -25,7 +26,7 @@ type OrtSession = {
 }
 
 export type OrtModule = {
-  env: { wasm: { wasmPaths?: string; numThreads?: number } }
+  env: { wasm: { wasmPaths?: string | { wasm?: string }; numThreads?: number } }
   Tensor: new (type: "float32", data: Float32Array, dims: number[]) => OrtTensor
   InferenceSession: { create(modelUrl: string, options: { executionProviders: string[] }): Promise<OrtSession> }
 }
@@ -88,7 +89,7 @@ function getRuntime(): Promise<{ ort: OrtModule; session: OrtSession }> {
   if (!runtimePromise) {
     runtimePromise = (async () => {
       const ort = await loadOrt()
-      ort.env.wasm.wasmPaths = ORT_WASM_PATH
+      ort.env.wasm.wasmPaths = { ...ORT_WASM_PATHS }
       ort.env.wasm.numThreads = 1
       const session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: [...ORT_EXECUTION_PROVIDERS] })
       return { ort, session }
