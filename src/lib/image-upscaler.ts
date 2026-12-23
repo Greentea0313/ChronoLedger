@@ -67,6 +67,7 @@ export async function isLowResolutionFile(file: File): Promise<boolean> {
 export async function convertIconSourceToDataUrlWithUpscale(
   source: File | string,
   useAiUpscale: boolean,
+  options?: { onFallback?: (error: unknown) => void },
 ): Promise<string> {
   if (!useAiUpscale || typeof source === "string" || !isDesktopAiUpscaleAvailable()) {
     return convertIconSourceToDataUrl(source)
@@ -80,7 +81,8 @@ export async function convertIconSourceToDataUrlWithUpscale(
     const upscaled = await upscaleWithWaifu2x(image)
     // The existing pipeline produces the final 256x256 WebP (size cap included).
     return await convertIconSourceToDataUrl(new File([upscaled], "upscaled.png", { type: "image/png" }))
-  } catch {
+  } catch (error) {
+    options?.onFallback?.(error)
     return convertIconSourceToDataUrl(source)
   }
 }

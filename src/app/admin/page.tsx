@@ -240,7 +240,9 @@ export default function AdminPage() {
   const [isProcessingIcon, setIsProcessingIcon] = useState(false)
   // The AI toggle is offered only after a selected/pasted image is detected below 256px (R60-REV-006).
   const [isAiUpscaleCandidate, setIsAiUpscaleCandidate] = useState(false)
+  const [aiUpscaleFallbackNotice, setAiUpscaleFallbackNotice] = useState(false)
   const noteIconCandidate = (file: File | null | undefined) => {
+    setAiUpscaleFallbackNotice(false)
     if (!file) {
       setIsAiUpscaleCandidate(false)
       return
@@ -1748,11 +1750,20 @@ export default function AdminPage() {
 
   // R81: the AI upscale option lives in the shared image dialog (offered only for detected low-resolution images, R60-REV-006).
   const aiUpscaleControl =
-    isAiUpscaleVisible && isAiUpscaleCandidate ? (
-      <label className="flex items-center gap-2 text-xs text-content-secondary">
-        <Checkbox checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
-        AI 고화질 업스케일 (PC 전용)
-      </label>
+    (isAiUpscaleVisible && isAiUpscaleCandidate) || aiUpscaleFallbackNotice ? (
+      <div className="space-y-1">
+        {isAiUpscaleVisible && isAiUpscaleCandidate && (
+          <label className="flex items-center gap-2 text-xs text-content-secondary">
+            <Checkbox checked={useAiUpscale} onChange={(event) => setUseAiUpscale(event.target.checked)} />
+            AI 고화질 업스케일 (PC 전용)
+          </label>
+        )}
+        {aiUpscaleFallbackNotice && (
+          <p role="status" className="text-[11px] text-warning">
+            AI 업스케일에 실패해 일반 변환으로 적용됨.
+          </p>
+        )}
+      </div>
     ) : null
 
   const paginatedSchedules = filteredSchedules.slice(
@@ -3354,12 +3365,22 @@ export default function AdminPage() {
       {/* 게임 삭제 확인 모달 다이얼로그 */}
       <ImageSourceDialog<string>
         open={isPickupImageDialogOpen}
-        onOpenChange={setIsPickupImageDialogOpen}
+        onOpenChange={(open) => {
+          setIsPickupImageDialogOpen(open)
+          if (!open) {
+            setIsAiUpscaleCandidate(false)
+            setAiUpscaleFallbackNotice(false)
+          }
+        }}
         title="픽업 캐릭터 이미지 등록"
         description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환함. 저장할 때 반영됨."
         convert={async (file) => {
           noteIconCandidate(file)
-          return assertIconDataUrlSize(await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale))
+          return assertIconDataUrlSize(
+            await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale, {
+              onFallback: () => setAiUpscaleFallbackNotice(true),
+            }),
+          )
         }}
         convertKey={useAiUpscale}
         previewSrc={(dataUrl) => dataUrl}
@@ -3371,12 +3392,22 @@ export default function AdminPage() {
       />
       <ImageSourceDialog<string>
         open={isCharacterIconDialogOpen}
-        onOpenChange={setIsCharacterIconDialogOpen}
+        onOpenChange={(open) => {
+          setIsCharacterIconDialogOpen(open)
+          if (!open) {
+            setIsAiUpscaleCandidate(false)
+            setAiUpscaleFallbackNotice(false)
+          }
+        }}
         title="캐릭터 기본 아이콘 등록"
         description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환함. 저장할 때 반영됨."
         convert={async (file) => {
           noteIconCandidate(file)
-          return assertIconDataUrlSize(await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale))
+          return assertIconDataUrlSize(
+            await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale, {
+              onFallback: () => setAiUpscaleFallbackNotice(true),
+            }),
+          )
         }}
         convertKey={useAiUpscale}
         previewSrc={(dataUrl) => dataUrl}
@@ -3391,13 +3422,20 @@ export default function AdminPage() {
         open={isGameIconDialogOpen}
         onOpenChange={(open) => {
           setIsGameIconDialogOpen(open)
-          if (!open) setIsAiUpscaleCandidate(false)
+          if (!open) {
+            setIsAiUpscaleCandidate(false)
+            setAiUpscaleFallbackNotice(false)
+          }
         }}
         title="게임 기본 아이콘 등록"
         description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환함. 저장할 때 반영됨."
         convert={async (file) => {
           noteIconCandidate(file)
-          return assertIconDataUrlSize(await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale))
+          return assertIconDataUrlSize(
+            await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale, {
+              onFallback: () => setAiUpscaleFallbackNotice(true),
+            }),
+          )
         }}
         convertKey={useAiUpscale}
         previewSrc={(dataUrl) => dataUrl}

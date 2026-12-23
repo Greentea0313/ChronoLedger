@@ -2824,7 +2824,15 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       await waitFor(() => {
         expect(screen.getByText("AI 고화질 업스케일 (PC 전용)")).toBeTruthy()
       })
-      expect(convertIconSourceToDataUrlWithUpscale).toHaveBeenCalledWith(smallFile, true)
+      expect(convertIconSourceToDataUrlWithUpscale).toHaveBeenCalledWith(smallFile, true, expect.objectContaining({ onFallback: expect.any(Function) }))
+
+      convertIconSourceToDataUrlWithUpscale.mockImplementationOnce(async (_src: File | string, _useAi?: boolean, options?: { onFallback?: (error: unknown) => void }) => {
+        options?.onFallback?.(new Error("upscale failed"))
+        return "data:image/webp;base64,fallback"
+      })
+      const retryFile = new File(["small2"], "game-small-2.png", { type: "image/png" })
+      fireEvent.change(within(dialog).getByLabelText("이미지 파일"), { target: { files: [retryFile] } })
+      expect(await screen.findByText(/일반 변환으로 적용/)).toBeTruthy()
     })
 
     it("게임 모달에서 출처 링크를 입력·수정·해제하고 잘못된 URL과 템플릿 저장 덮어쓰기를 막는다 (R176)", async () => {

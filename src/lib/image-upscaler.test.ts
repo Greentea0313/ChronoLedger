@@ -66,6 +66,40 @@ describe("image-upscaler", () => {
     expect(convertIconSourceToDataUrl).toHaveBeenCalledWith(file)
   })
 
+  it("invokes onFallback when AI upscaling throws and falls back to plain conversion", async () => {
+    Object.defineProperty(window.navigator, "userAgent", { value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", configurable: true })
+    setOrtLoaderForTests(async () => {
+      throw new Error("ort load failed")
+    })
+    const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:small")
+    const revokeObjectUrlSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    vi.stubGlobal(
+      "Image",
+      class {
+        naturalWidth = 64
+        naturalHeight = 64
+        width = 64
+        height = 64
+        onload: (() => void) | null = null
+        onerror: (() => void) | null = null
+        set src(_v: string) {
+          this.onload?.()
+        }
+      },
+    )
+    try {
+      const onFallback = vi.fn()
+      const file = new File(["png"], "small.png", { type: "image/png" })
+      await expect(convertIconSourceToDataUrlWithUpscale(file, true, { onFallback })).resolves.toBe("fallback-data-url")
+      expect(onFallback).toHaveBeenCalledTimes(1)
+      expect(convertIconSourceToDataUrl).toHaveBeenCalledWith(file)
+    } finally {
+      createObjectUrlSpy.mockRestore()
+      revokeObjectUrlSpy.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it("creates one wasm-backed session from the static runtime path and reuses it", async () => {
     const { ort, create, env } = fakeOrt()
     const loader = vi.fn(async () => ort)
