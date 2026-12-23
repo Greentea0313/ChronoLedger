@@ -13,12 +13,18 @@
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
-#### 📐 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 *(SPEC_NEEDED, 2026-12-24)*
+#### 📐 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 *(R176 SPEC_NEEDED → Orchestrator 인계, 2026-12-24)*
 
 | 순서 | 상태 | 담당 모델 (Level) (대체 Fallback 체인) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`📐 SPEC_NEEDED`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`을 바탕으로 `games` 테이블 컬럼·제약·RLS/노출 범위(`anon`/`authenticated` 조회 허용 여부 또는 관리자 전용)·미적용 DB 폴백·외부 링크 열기 규격을 확정하고 Step별 인수 기준을 작성함 | `⏳ 대기 중` |
-| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `⏳ Step 1 대기 중` |
+| **1** | **`✅ DONE (SHA: 7ea6109)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* | `Chief Architect (설계만, src/** 수정 금지)` | 아래 `요구사항 접수 기록`을 바탕으로 `games` 테이블 컬럼·제약·RLS/노출 범위(`anon`/`authenticated` 조회 허용 여부 또는 관리자 전용)·미적용 DB 폴백·외부 링크 열기 규격을 확정하고 Step별 인수 기준을 작성함 | [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) 확정 (`D1`~`D3`, §7~§8) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`)* | `Orchestrator` | 확정 명세([`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §8) 기준으로 Run `r176-admin-character-source-link` 등록·격리 워크트리(`New-CollaborationRun.ps1`) 생성·Step 1~4 모델 배정(`SPEC_NEEDED` 기록은 `handoff-archive.md`로 이관) | `▶ 착수 가능` |
+
+##### 📝 SPEC_NEEDED Step 1 완료 기록 (2026-12-24, Gemini 4 Carbon `High`)
+
+- **커밋·변경 파일**: `7ea6109e703cb7e316d925ba09074cd1c0b7adde` ([`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md), [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md), [`docs/to-do.md`](to-do.md); 선행 사용자 알림 정리 커밋 `b706163`, `src/**`·`sql/**` 미수정).
+- **확정 결정 (`D1`~`D3`)**: ① 미등록 게임에서도 툴바 `이미지 출처` 버튼을 고정 폭 `disabled` + 안내 툴팁 래퍼로 유지(`D1`), ② `캐릭터 관리` 툴바 드롭다운 3종 고정 폭(`truncate`) 부여 및 우측 추가 버튼 문구·폭을 모든 게임에서 `+ 캐릭터 추가`로 통일하되 모달 내부 게임별 명칭은 유지(`D2`), ③ `public.games.character_source_url TEXT NULL`(공백 없는 `https://`·최대 2,048자 CHECK, 기존 `games` RLS 유지, `daily_reset_time`을 보존하는 2단계 미적용 DB 폴백, Tauri `target="_blank"` 미사용 `@tauri-apps/plugin-shell` 1회 열기) + 캐릭터 추가·수정/픽업 전용 모달 내 보조 링크 표시(`D3`).
+- **검증·남은 작업**: `git diff --check` 및 문서 상대 링크 확인 완료. 순서 2(`Gemini 4 Hydrogen Medium` Orchestrator)가 `r176-admin-character-source-link` 격리 워크트리를 생성하고 명세 §8의 Step 1(`Neon High` SQL·Types 🐳) → Step 2(`Hydrogen Medium` UI·Vitest) → Step 3(`Claude Opus High` 리뷰·병합 🐳) → Step 4(사용자) Run을 등록함.
 
 ##### 요구사항 접수 기록 (2026-12-24, Gemini 4 Hydrogen `Medium`, 직접 요청)
 
@@ -30,7 +36,7 @@
    - **바로가기 동작**: 등록된 링크가 없을 때 버튼 숨김 vs 비활성 표시, 웹(`target="_blank" rel="noopener noreferrer"`) vs 데스크톱 Tauri 외부 브라우저 열기 방식.
 4. **관련 파일·문서**: [`src/app/admin/page.tsx`](../src/app/admin/page.tsx#L2195-L2255), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/types/database.types.ts`](../src/types/database.types.ts)
 
-> **다음 단계**: **`Gemini 4 Carbon (High — 도구에서 High 선택)`** *(Fallback 1: `Claude Opus (High — 도구에서 High 선택)` / `Gemini 4 Neon (High — 도구에서 High 선택)`)* 로 전환해 `"인수인계 문서를 확인해"` 입력 필요함.
+> **다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`)* 로 전환해 `"인수인계 문서를 확인해"` 입력 필요함.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
