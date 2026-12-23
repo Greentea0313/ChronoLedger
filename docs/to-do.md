@@ -190,6 +190,7 @@
 
 #### 추가 (새 기능)
 
+- [ ] R176. [명세 확정(2026-12-24, `Gemini 4 Carbon High`, 사용자 결정 D1~D3) · Run 등록 대기(`Gemini 4 Hydrogen Medium` Orchestrator `▶ READY`) · SQL 변경 🐳] 관리자 게임별 캐릭터 이미지 출처 바로가기 링크(`games.character_source_url`, 게임 등록·수정 입력, `캐릭터 관리` 툴바 컨트롤 고정 폭·`+ 캐릭터 추가` 문구 통일·비활성 고정 `이미지 출처` 버튼, 캐릭터 추가·수정 모달 보조 링크) — [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md)
 - [ ] R162. 비밀번호 재설정(이메일 가입·로그인은 있으나 재설정 경로 없음)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
