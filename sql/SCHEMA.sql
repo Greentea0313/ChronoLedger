@@ -343,8 +343,16 @@ CREATE TABLE public.games (
     created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     max_breakthrough SMALLINT NOT NULL DEFAULT 6 CHECK (max_breakthrough BETWEEN 0 AND 12),
     daily_reset_time TIME,
+    character_source_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    CONSTRAINT chk_games_daily_reset_time_minute CHECK (daily_reset_time IS NULL OR date_trunc('minute', daily_reset_time) = daily_reset_time)
+    CONSTRAINT chk_games_daily_reset_time_minute CHECK (daily_reset_time IS NULL OR date_trunc('minute', daily_reset_time) = daily_reset_time),
+    CONSTRAINT chk_games_character_source_url CHECK (
+        character_source_url IS NULL
+        OR (
+            char_length(character_source_url) <= 2048
+            AND character_source_url ~ '^https://[^/\s?#][^\s]*$'
+        )
+    )
 );
 
 CREATE OR REPLACE FUNCTION public.is_valid_classification_schema(p_schema JSONB)

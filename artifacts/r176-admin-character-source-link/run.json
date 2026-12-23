@@ -1,0 +1,17 @@
+﻿{
+    "schema_version":  1,
+    "run_id":  "r176-admin-character-source-link",
+    "created_at":  "2026-12-23T19:32:53.8088898+00:00",
+    "objective":  "R176 관리자 게임별 캐릭터 이미지 출처 바로가기 링크(DB 컬럼·툴바 고정·외부 링크) 구현",
+    "acceptance_criteria":  [
+                                "Step 1 (Maker SQL·Types): docs/r176-admin-character-source-link-spec.md §3.1~§3.2 및 §7.1 S1~S6 구현, npx tsc --noEmit 및 로컬 Supabase 신규 SCHEMA.sql·마이그레이션 2회·TESTS.sql 전체 PASS",
+                                "Step 2 (Maker UI·Vitest): docs/r176-admin-character-source-link-spec.md §4~§5 및 §7.2 구현, npx tsc --noEmit·npm run lint·npx vitest run·더미 env build 통과",
+                                "Step 3 (Reviewer): Base~Target 전체 diff(sql/** + src/**) 정적 리뷰(review.json)·검증(test.json, 로컬 DB 게이트 통과 확인), P1~P3 무결 확인 후 main --no-ff 병합·재검증·문서 마감"
+                            ],
+    "base_sha":  "60b0012405effe90c644cfffba1d6a7a068be151",
+    "target_sha":  "000750d090cbd3cf83335372f8d86c4431d6702e",
+    "branch":  "collab/r176-admin-character-source-link",
+    "worktree_path":  ".worktrees/r176-admin-character-source-link",
+    "max_iterations":  3,
+    "status":  "in_progress"
+}

@@ -205,6 +205,9 @@
 --   R155-01 DB fixture / B / admin / anon  is_recurring_content boolean NOT NULL DEFAULT false·CONTENTS 전용 CHECK(4종 거부·종류 변경 시 거부/해제 후 허용), 기존 행 false,
 --                                  일반 사용자 수정 0행·RPC 거부, anon 공식 행만 조회, 플래그만 수정 시 예정 지출 불변, 단일 (uuid, jsonb, boolean) 오버로드·권한,
 --                                  승인 시 신규 NULL→false·true 저장·비CONTENTS true는 23514로 PENDING 유지, 수정 NULL→대상 값 유지·종류 변경 시 false·false 명시, 1인자 호환, R84 알림.
+--   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
+--                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
+--                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -9540,6 +9543,222 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
 \echo PASS: R155 recurring content flag CHECK, RLS, single approve overload and p_is_recurring_content rules
+
+-- ============================================================================
+-- R176-01: games.character_source_url column, CHECK, RLS & trigger isolation
+-- ============================================================================
+
+-- S1: column metadata, validated CHECK constraint and unchanged games RLS policies.
+DO $$
+DECLARE
+    v_data_type TEXT;
+    v_is_nullable TEXT;
+    v_convalidated BOOLEAN;
+    v_policies TEXT[];
+BEGIN
+    SELECT data_type, is_nullable
+    INTO v_data_type, v_is_nullable
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'games'
+      AND column_name = 'character_source_url';
+
+    IF v_data_type IS DISTINCT FROM 'text' OR v_is_nullable IS DISTINCT FROM 'YES' THEN
+        RAISE EXCEPTION 'FAIL: R176 S1 unexpected games.character_source_url column (type=%, nullable=%)', v_data_type, v_is_nullable;
+    END IF;
+
+    SELECT convalidated
+    INTO v_convalidated
+    FROM pg_constraint
+    WHERE conrelid = 'public.games'::regclass
+      AND conname = 'chk_games_character_source_url';
+
+    IF v_convalidated IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'FAIL: R176 S1 chk_games_character_source_url missing or unvalidated (%)', v_convalidated;
+    END IF;
+
+    SELECT array_agg(policyname || ':' || cmd ORDER BY policyname)
+    INTO v_policies
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'games';
+
+    IF v_policies IS DISTINCT FROM ARRAY['Allow admin manage games:ALL', 'Allow public read approved games:SELECT'] THEN
+        RAISE EXCEPTION 'FAIL: R176 S1 games RLS policies changed (%)', v_policies;
+    END IF;
+END $$;
+
+-- Fixture game + classification icon for S2~S6.
+INSERT INTO public.games (name, default_icon_url, status, classification_schema)
+VALUES (
+    'R176 Source Link Game ' || replace(:'test_user_id', '-', ''),
+    'https://example.invalid/r176-game.webp',
+    'APPROVED',
+    jsonb_build_object(
+        'character_label', '캐릭터',
+        'rarities', jsonb_build_array('5성'),
+        'axes', jsonb_build_array(
+            jsonb_build_object('key', 'element', 'label', '속성', 'options', jsonb_build_array('불', '물'))
+        )
+    )
+)
+RETURNING id AS r176_game_id \gset
+SELECT set_config('chronoledger.r176_game_id', :'r176_game_id', true);
+
+INSERT INTO public.game_classification_icons (game_id, axis_key, option_value, icon_data_url)
+VALUES (
+    :'r176_game_id'::uuid,
+    'element',
+    '불',
+    'data:image/webp;base64,' || repeat('R', 32)
+);
+
+-- S2, S3, S6: admin updates valid/NULL URLs, invalid URLs fail with 23514, and classification icon survives.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.other_user_id'), true);
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+        'sub', current_setting('chronoledger.other_user_id'),
+        'role', 'authenticated',
+        'app_metadata', jsonb_build_object('role', 'admin')
+    )::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_game_id UUID := current_setting('chronoledger.r176_game_id')::uuid;
+    v_max_valid_url TEXT := 'https://wiki.example.com/' || repeat('a', 2048 - char_length('https://wiki.example.com/'));
+    v_too_long_url TEXT := v_max_valid_url || 'x';
+    v_bad_urls TEXT[] := ARRAY[
+        '',
+        'http://wiki.example/a',
+        'javascript:alert(1)',
+        'data:text/html,hi',
+        'https://',
+        'https:///path',
+        'https://?query=1',
+        'https://#frag',
+        'https://a b.example',
+        'https://a' || chr(9) || 'b.example',
+        'https://a' || chr(10) || 'b.example',
+        v_too_long_url
+    ];
+    v_bad TEXT;
+    v_constraint TEXT;
+    v_stored TEXT;
+    v_icon_count INT;
+BEGIN
+    IF char_length(v_max_valid_url) <> 2048 OR char_length(v_too_long_url) <> 2049 THEN
+        RAISE EXCEPTION 'FAIL: R176 test boundary URL lengths mismatch (%, %)', char_length(v_max_valid_url), char_length(v_too_long_url);
+    END IF;
+
+    -- S2: valid https URL, exact 2,048-char boundary, and NULL clear all succeed.
+    UPDATE public.games
+    SET character_source_url = 'https://wiki.example.com/characters?tab=1#top'
+    WHERE id = v_game_id;
+    SELECT character_source_url INTO v_stored FROM public.games WHERE id = v_game_id;
+    IF v_stored IS DISTINCT FROM 'https://wiki.example.com/characters?tab=1#top' THEN
+        RAISE EXCEPTION 'FAIL: R176 S2 valid https URL was not stored (%)', v_stored;
+    END IF;
+
+    UPDATE public.games
+    SET character_source_url = v_max_valid_url
+    WHERE id = v_game_id;
+    SELECT character_source_url INTO v_stored FROM public.games WHERE id = v_game_id;
+    IF v_stored IS DISTINCT FROM v_max_valid_url THEN
+        RAISE EXCEPTION 'FAIL: R176 S2 2,048-char https URL was not stored';
+    END IF;
+
+    UPDATE public.games
+    SET character_source_url = NULL
+    WHERE id = v_game_id;
+    SELECT character_source_url INTO v_stored FROM public.games WHERE id = v_game_id;
+    IF v_stored IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R176 S2 NULL clear failed (%)', v_stored;
+    END IF;
+
+    -- S3: all invalid URLs are rejected with 23514 chk_games_character_source_url.
+    FOREACH v_bad IN ARRAY v_bad_urls LOOP
+        BEGIN
+            UPDATE public.games
+            SET character_source_url = v_bad
+            WHERE id = v_game_id;
+            RAISE EXCEPTION 'FAIL: R176 S3 invalid URL unexpectedly accepted (len=%)', char_length(v_bad);
+        EXCEPTION WHEN check_violation THEN
+            GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+            IF v_constraint IS DISTINCT FROM 'chk_games_character_source_url' THEN
+                RAISE EXCEPTION 'FAIL: R176 S3 unexpected constraint %', v_constraint;
+            END IF;
+        END;
+    END LOOP;
+
+    -- Set a valid URL for S4~S6 checks.
+    UPDATE public.games
+    SET character_source_url = 'https://wiki.example.com/roster'
+    WHERE id = v_game_id;
+
+    -- S6: updating only character_source_url must not fire trg_cleanup_game_classification_icons.
+    SELECT count(*) INTO v_icon_count
+    FROM public.game_classification_icons
+    WHERE game_id = v_game_id AND axis_key = 'element' AND option_value = '불';
+    IF v_icon_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R176 S6 classification icon was removed after character_source_url update (count=%)', v_icon_count;
+    END IF;
+END $$;
+RESET ROLE;
+
+-- S4 & S5 (authenticated user B): non-admin UPDATE affects 0 rows; SELECT returns approved game URL.
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.other_user_id'), true);
+SELECT set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub', current_setting('chronoledger.other_user_id'), 'role', 'authenticated')::text,
+    true
+);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_game_id UUID := current_setting('chronoledger.r176_game_id')::uuid;
+    v_updated INT;
+    v_url TEXT;
+BEGIN
+    UPDATE public.games
+    SET character_source_url = 'https://attacker.example/override'
+    WHERE id = v_game_id;
+    GET DIAGNOSTICS v_updated = ROW_COUNT;
+    IF v_updated <> 0 THEN
+        RAISE EXCEPTION 'FAIL: R176 S4 non-admin updated % rows on public.games', v_updated;
+    END IF;
+
+    SELECT character_source_url INTO v_url
+    FROM public.games
+    WHERE id = v_game_id;
+    IF v_url IS DISTINCT FROM 'https://wiki.example.com/roster' THEN
+        RAISE EXCEPTION 'FAIL: R176 S5 authenticated user read unexpected character_source_url (%)', v_url;
+    END IF;
+END $$;
+RESET ROLE;
+
+-- S5 (anon): anon reads approved game character_source_url without error.
+SET LOCAL ROLE anon;
+DO $$
+DECLARE
+    v_game_id UUID := current_setting('chronoledger.r176_game_id')::uuid;
+    v_url TEXT;
+BEGIN
+    SELECT character_source_url INTO v_url
+    FROM public.games
+    WHERE id = v_game_id;
+    IF v_url IS DISTINCT FROM 'https://wiki.example.com/roster' THEN
+        RAISE EXCEPTION 'FAIL: R176 S5 anon read unexpected character_source_url (%)', v_url;
+    END IF;
+END $$;
+RESET ROLE;
+
+-- Restore fixture JWT context.
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+\echo PASS: R176 games.character_source_url CHECK, admin-only write RLS, anon/user read and classification icon trigger isolation
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

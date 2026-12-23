@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import AdminPage from "./page"
 
-const { from, useAuth, mockGetKstToday, convertIconSourceToDataUrl, convertIconSourceToDataUrlWithUpscale, isLowResolutionFile, fetchImageFile, uploadGameAssetFromSource } = vi.hoisted(() => {
+const { from, useAuth, mockGetKstToday, convertIconSourceToDataUrl, convertIconSourceToDataUrlWithUpscale, isLowResolutionFile, fetchImageFile, uploadGameAssetFromSource, isDesktopRuntime, shellOpen } = vi.hoisted(() => {
   const convertIconSourceToDataUrl = vi.fn()
   return {
     fetchImageFile: vi.fn(async () => new File(["fetched"], "fetched.png", { type: "image/png" })),
@@ -13,6 +13,8 @@ const { from, useAuth, mockGetKstToday, convertIconSourceToDataUrl, convertIconS
     convertIconSourceToDataUrlWithUpscale: vi.fn((source: File | string) => convertIconSourceToDataUrl(source)),
     isLowResolutionFile: vi.fn(async () => false),
     uploadGameAssetFromSource: vi.fn(),
+    isDesktopRuntime: vi.fn(() => false),
+    shellOpen: vi.fn(async () => {}),
   }
 })
 
@@ -26,6 +28,11 @@ vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://proj.supabase.co")
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from } }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday: mockGetKstToday }))
+vi.mock("@/lib/auth-adapter", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/auth-adapter")>(),
+  isDesktopRuntime,
+}))
+vi.mock("@tauri-apps/plugin-shell", () => ({ open: shellOpen }))
 vi.mock("@/lib/image-resizer", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/image-resizer")>(),
   convertIconSourceToDataUrl,
@@ -1947,7 +1954,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       const names = Array.from(table.querySelectorAll("tbody tr td:nth-child(2)")).map((td) => td.textContent)
       // R83: default order is the first classification axis (속성 option order), then name - not rarity.
       expect(names).toEqual(["가 낮은 등급", "나 높은 등급"])
-      expect(screen.getByRole("button", { name: "공명자 추가" })).toBeTruthy()
+      expect(screen.getByRole("button", { name: "캐릭터 추가" })).toBeTruthy()
       expect(screen.getByRole("button", { name: "템플릿 설정 수정" })).toBeTruthy()
     })
 
@@ -2212,11 +2219,13 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
         return await screen.findByRole("dialog")
       }
 
-      it("템플릿이 있는 게임에는 [+ 캐릭터 추가]를 보이지 않고 정식 캐릭터 추가만 제공한다", async () => {
+      it("템플릿이 있는 게임에는 통일된 [캐릭터 추가] 버튼을 두고 정식 캐릭터 추가 모달을 연다", async () => {
         await openCharacterTabWith([labeledGame], labeledCharacters)
 
-        expect(screen.getByRole("button", { name: "공명자 추가" })).toBeTruthy()
-        expect(screen.queryByRole("button", { name: "캐릭터 추가" })).toBeNull()
+        const addButtons = screen.getAllByRole("button", { name: "캐릭터 추가" })
+        expect(addButtons).toHaveLength(1)
+        fireEvent.click(addButtons[0])
+        expect(await screen.findByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
       })
 
       it("이름만으로 is_pickup_only=true 캐릭터를 등록하고 목록에 즉시 보여준다", async () => {
@@ -2670,7 +2679,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       it("이미지 제거 버튼은 아이콘이 있을 때만 보이고 누르면 미리보기를 숨긴다 (R98)", async () => {
         await openCharacterTabWith([labeledGame], labeledCharacters)
         selectGame("game-1")
-        fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
+        fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
         expect(screen.queryByRole("button", { name: "이미지 제거" })).toBeNull()
 
         await registerImageInDialog({ url: "https://example.com/new.png" })
@@ -2757,7 +2766,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       convertIconSourceToDataUrl.mockResolvedValue(`data:image/webp;base64,${"A".repeat(150_000)}`)
       await openCharacterTabWith([labeledGame], labeledCharacters)
       selectGame("game-1")
-      fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
+      fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
       fireEvent.change(screen.getByLabelText("공명자 이름 *"), { target: { value: "큰 이미지" } })
       fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5성" } })
       fireEvent.change(screen.getByLabelText("속성"), { target: { value: "기류" } })
@@ -2784,7 +2793,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       charactersBuilder.insert.mockResolvedValue({ error: null })
       await openCharacterTabWith([labeledGame], labeledCharacters)
       selectGame("game-1")
-      fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
+      fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
 
       expect(screen.getByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
       expect(screen.getByLabelText("등급").textContent).toContain("미분류")
@@ -2818,6 +2827,108 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
         expect(screen.getByText("AI 고화질 업스케일 (PC 전용)")).toBeTruthy()
       })
       expect(convertIconSourceToDataUrlWithUpscale).toHaveBeenCalledWith(smallFile, true)
+    })
+
+    it("게임 모달에서 출처 링크를 입력·수정·해제하고 잘못된 URL과 템플릿 저장 덮어쓰기를 막는다 (R176)", async () => {
+      gamesBuilder.update.mockReturnValue(gamesBuilder)
+      gamesBuilder.eq.mockResolvedValue({ error: null })
+      gamesBuilder.insert.mockResolvedValue({ error: null })
+
+      render(<AdminPage />)
+      fireEvent.click(await screen.findByRole("tab", { name: /등록된 게임 목록/ }))
+      fireEvent.click(screen.getByRole("button", { name: "게임 수정: 원신" }))
+
+      const sourceInput = screen.getByLabelText("캐릭터 이미지 출처 링크 (선택)") as HTMLInputElement
+      fireEvent.change(sourceInput, { target: { value: "http://insecure.example.com" } })
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      expect(await screen.findByText(/공백 없는 https:\/\/ 주소/)).toBeTruthy()
+      expect(gamesBuilder.update).not.toHaveBeenCalled()
+
+      fireEvent.change(sourceInput, { target: { value: "  https://wiki.example.com/genshin  " } })
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      await waitFor(() => {
+        expect(gamesBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
+          character_source_url: "https://wiki.example.com/genshin",
+        }))
+      })
+
+      // 템플릿 저장 경로는 character_source_url을 덮어쓰지 않음.
+      gamesBuilder.update.mockClear()
+      fireEvent.click(await screen.findByRole("tab", { name: /캐릭터 관리/ }))
+      fireEvent.click(await screen.findByRole("button", { name: "템플릿 설정 수정" }))
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+      await waitFor(() => expect(gamesBuilder.update).toHaveBeenCalledTimes(1))
+      expect(gamesBuilder.update.mock.calls[0][0]).not.toHaveProperty("character_source_url")
+    })
+
+    it("R176 미적용 DB(42703/PGRST204)에서 daily_reset_time을 보존해 조회·저장 폴백한다", async () => {
+      gamesBuilder.order
+        .mockResolvedValueOnce({ data: null, error: { code: "42703", message: 'column "character_source_url" does not exist' } })
+        .mockResolvedValueOnce({
+          data: [{ id: "game-1", name: "원신", default_icon_url: GAME_ASSET_URL, daily_reset_time: "05:00:00", classification_schema: { character_label: "공명자", rarities: ["5성"], axes: [] } }],
+          error: null,
+        })
+      gamesBuilder.update.mockReturnValue(gamesBuilder)
+      gamesBuilder.eq
+        .mockResolvedValueOnce({ error: { code: "PGRST204", message: "Could not find the 'character_source_url' column" } })
+        .mockResolvedValueOnce({ error: null })
+
+      render(<AdminPage />)
+      fireEvent.click(await screen.findByRole("tab", { name: /등록된 게임 목록/ }))
+      fireEvent.click(await screen.findByRole("button", { name: "게임 수정: 원신" }))
+      expect(gamesBuilder.select).toHaveBeenNthCalledWith(2, expect.stringContaining("daily_reset_time"))
+      expect((await screen.findByDisplayValue("05:00"))).toBeTruthy()
+      fireEvent.change(screen.getByLabelText("캐릭터 이미지 출처 링크 (선택)"), { target: { value: "https://wiki.example.com/genshin" } })
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+
+      await waitFor(() => expect(gamesBuilder.update).toHaveBeenCalledTimes(2))
+      expect(await screen.findByText(/DB 업데이트\(R176\) 적용 전이라 캐릭터 이미지 출처 링크는 저장하지 못함/)).toBeTruthy()
+    })
+
+    it("캐릭터 관리 툴바 고정 폭·미등록 비활성 툴팁·웹/데스크톱 링크 열기와 모달 보조 링크를 제공한다 (R176)", async () => {
+      const sourcedGames = [
+        { ...labeledGame, character_source_url: "https://wiki.example.com/wuwa" },
+        { id: "game-2", name: "아주긴게임이름테스트", default_icon_url: null, max_preset_slots: 4, max_breakthrough: 6, classification_schema: { character_label: "오퍼레이터", rarities: [], axes: [] }, character_source_url: null },
+      ]
+      await openCharacterTabWith(sourcedGames, labeledCharacters)
+
+      expect((screen.getByLabelText("캐릭터 게임 필터") as HTMLElement).className).toContain("sm:w-48")
+      expect((screen.getByLabelText("캐릭터 희귀도 필터") as HTMLElement).className).toContain("sm:w-32")
+      expect((screen.getByLabelText("캐릭터 구분 필터") as HTMLElement).className).toContain("sm:w-32")
+      expect(screen.getByRole("button", { name: "캐릭터 추가" }).className).toContain("w-32")
+
+      const webLink = screen.getByRole("link", { name: "이미지 출처 열기" }) as HTMLAnchorElement
+      expect(webLink.getAttribute("href")).toBe("https://wiki.example.com/wuwa")
+      expect(webLink.getAttribute("target")).toBe("_blank")
+      expect(webLink.className).toContain("w-28")
+
+      // 정식 캐릭터 모달 내부 보조 링크 및 대상 게임 전환 시 갱신 확인.
+      fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }))
+      expect(screen.getByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
+      expect(within(screen.getByRole("dialog")).getByRole("link", { name: "이미지 출처 열기" }).getAttribute("href")).toBe("https://wiki.example.com/wuwa")
+      fireEvent.change(screen.getByLabelText("대상 게임"), { target: { value: "game-2" } })
+      expect(within(screen.getByRole("dialog")).queryByRole("link", { name: "이미지 출처 열기" })).toBeNull()
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "취소" }))
+
+      // 미등록 게임 선택 시 툴바 버튼 disabled + 툴팁 래퍼, 픽업 전용 모달에도 미노출.
+      selectGame("game-2")
+      const disabledBtn = screen.getByRole("button", { name: "이미지 출처 (미등록)" }) as HTMLButtonElement
+      expect(disabledBtn.disabled).toBe(true)
+      expect(disabledBtn.parentElement?.getAttribute("title")).toContain("게임 정보 수정에서")
+
+      // 데스크톱 런타임에서는 target 없이 plugin-shell open 1회만 호출.
+      isDesktopRuntime.mockReturnValue(true)
+      shellOpen.mockClear()
+      try {
+        selectGame("game-1")
+        const desktopLink = screen.getByRole("link", { name: "이미지 출처 열기" }) as HTMLAnchorElement
+        expect(desktopLink.getAttribute("target")).toBeNull()
+        fireEvent.click(desktopLink)
+        await waitFor(() => expect(shellOpen).toHaveBeenCalledWith("https://wiki.example.com/wuwa"))
+        expect(shellOpen).toHaveBeenCalledTimes(1)
+      } finally {
+        isDesktopRuntime.mockReturnValue(false)
+      }
     })
   })
 })
