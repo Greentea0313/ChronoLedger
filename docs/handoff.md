@@ -16,17 +16,27 @@
 #### 🧩 Run: `r176-admin-character-source-link` *(`R176` 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 🐳)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-24 등록)*
 
 - **워크트리·브랜치**: `.worktrees/r176-admin-character-source-link`, `collab/r176-admin-character-source-link` *(매니페스트 `artifacts/r176-admin-character-source-link/run.json`, 커밋 `25a6a2e`)*.
-- **리뷰 범위**: Base `60b0012405effe90c644cfffba1d6a7a068be151` ↔ Step 2 Target(Step 1+2 누적 커밋).
+- **리뷰 범위**: Base `60b0012405effe90c644cfffba1d6a7a068be151` ↔ Step 1 `877ea8c42ff880d1e0d729634d8b02f66609f189` ↔ Step 2 Target(Step 1+2 누적 커밋).
 - **명세**: [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §2(`D1`~`D3`)·§3(SQL)·§4~§5(UI·폴백·툴바)·§6(운영 적용)·§7~§8(검증·배정). DB 변경 있음(🐳 로컬 Docker Desktop 게이트 필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`▶ READY`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* | `Maker (SQL·Schema·Types)` 🐳 | 명세 §3.1~§3.2·§7.1(`S1`~`S6`) 구현: `MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `SCHEMA.sql`, `sql/README.md`, `TESTS.sql`(`R176` 블록), `src/types/database.types.ts` 동기화, `tsc --noEmit` 및 🐳 로컬 Supabase 신규 `SCHEMA.sql` + 마이그레이션 2회 + `TESTS.sql` 전체 PASS | 허용: `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/app/**`·`src/components/**` 수정 금지) |
-| **2** | **`⏳ WAITING`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* | `Maker (Admin UI·툴바 고정·외부 링크·Vitest)` | 명세 §4~§5·§7.2 구현: `games.character_source_url` 입력/저장/2단계 폴백, `캐릭터 관리` 드롭다운 3종 고정 폭 + 우측 `이미지 출처`(미등록 `disabled`·툴팁) + `캐릭터 추가` 문구/폭 통일, 모달 내 보조 링크, `tsc`·`lint`·`vitest`·더미 env `next build` 통과 | 허용: `src/app/admin/page.tsx`, `src/app/admin/page.test.tsx`, (필요 시 소형 URL/외부 링크 헬퍼 `src/lib/**` 1파일+테스트), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
+| **1** | **`✅ DONE (SHA: 877ea8c42ff880d1e0d729634d8b02f66609f189)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* | `Maker (SQL·Schema·Types)` 🐳 | 명세 §3.1~§3.2·§7.1(`S1`~`S6`) 구현: `MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `SCHEMA.sql`, `sql/README.md`, `TESTS.sql`(`R176` 블록), `src/types/database.types.ts` 동기화, `tsc --noEmit` 및 🐳 로컬 Supabase 신규 `SCHEMA.sql` + 마이그레이션 2회 + `TESTS.sql` 전체 PASS | 허용: `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/app/**`·`src/components/**` 수정 금지) |
+| **2** | **`▶ READY`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* | `Maker (Admin UI·툴바 고정·외부 링크·Vitest)` | 명세 §4~§5·§7.2 구현: `games.character_source_url` 입력/저장/2단계 폴백, `캐릭터 관리` 드롭다운 3종 고정 폭 + 우측 `이미지 출처`(미등록 `disabled`·툴팁) + `캐릭터 추가` 문구/폭 통일, 모달 내 보조 링크, `tsc`·`lint`·`vitest`·더미 env `next build` 통과 | 허용: `src/app/admin/page.tsx`, `src/app/admin/page.test.tsx`, (필요 시 소형 URL/외부 링크 헬퍼 `src/lib/**` 1파일+테스트), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`⏳ WAITING`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon (High — 도구에서 High 선택)`, Fallback 2: `GPT Codex`)* | `Reviewer` 🐳 | Base↔Target 전체 diff(`sql/**` + `src/**`) 정적 리뷰(`review.json`) + 검증(`test.json`, 🐳 로컬 DB 게이트 통과 확인), P1~P3 무결 확인 후 `main` `--no-ff` 병합·재검증·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r176-admin-character-source-link/**`, 루트 운영 문서 |
 | **4** | **`⏳ WAITING`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase SQL Editor `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용·확인 쿼리 → `release.bat` 배포 → `/admin` 동작 확인 | Step 3 병합 후 안내 |
 
-> **`R176` 다음 단계**: **`Gemini 4 Neon (High — 도구에서 High 선택)`** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R176` Step 1 SQL·스키마·타입 구현을 진행함.
+> **`R176` 다음 단계**: **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* 로 `"인수인계 문서를 확인해"`를 입력해 `R176` Step 2 관리자 UI·툴바 고정·외부 링크·Vitest 구현을 진행함.
+
+#### 📝 `r176-admin-character-source-link` Step 1 완료 기록 (Gemini 4 Neon `High`, Maker, 2026-12-24)
+
+- **Target SHA**: `877ea8c42ff880d1e0d729634d8b02f66609f189` (`collab/r176-admin-character-source-link`, 원격 브랜치: push 안 함).
+- **변경 파일 (5개, 허용 범위 준수)**: 신규 `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts` (`src/app/**`·`src/components/**`·`run.json` 미수정).
+- **구현 요약**: `public.games.character_source_url TEXT NULL`과 `chk_games_character_source_url`(NULL 또는 공백 없는 `https://` 2,048자 이하)을 멱등 마이그레이션과 `SCHEMA.sql`에 동기화하고, `sql/README.md` B절 확인 쿼리, `TESTS.sql` `R176-01`(`S1`~`S6`: 메타데이터·RLS 정책 불변·유효/2,048자/NULL 저장·무효 12종 `23514` 거부·일반 사용자 수정 0행·anon/일반 조회·분류 아이콘 정리 트리거 미발동), `database.types.ts` `games` `Row`/`Insert`/`Update`를 반영함.
+- **검증 결과 (워크트리 기준)**:
+  - `git diff --check`, `npx.cmd tsc --noEmit`, `npm.cmd run lint`(경고·오류 0건), `npx.cmd vitest run`(134개 파일·1,663개 테스트 전원 통과).
+  - 🐳 전용 임시 로컬 Supabase(`supabase@2.120.0`, Docker 29.9.2, 기존 `chronoledger-local` 무접촉·검증 후 중지·정리): ① **업그레이드 경로**(Base `60b0012` `SCHEMA.sql` → `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 2회 재실행 → README 확인 쿼리 3건 기대값 일치 → `TESTS.sql` 2회 실행 각 89개 `PASS:` + 최종 `ROLLBACK`) ② **신규 설치 경로**(`db reset` → 신규 `SCHEMA.sql` → `TESTS.sql` 2회 실행 각 89개 `PASS:` → 마이그레이션 1회 재실행 멱등 확인). 두 경로 `chk_games_character_source_url` 정의·`convalidated=true` 완전 일치 확인함.
+- **남은 작업**: Step 2 **`Gemini 4 Hydrogen (Medium)`** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* 의 관리자 UI·툴바 고정·외부 링크·Vitest 구현 → Step 3 🐳 **`Claude Opus (High — 도구에서 High 선택)`** 통합 정적 리뷰·로컬 DB 게이트·병합.
 
 ### 📌 중단 체크포인트 (Handover Checkpoint)
 
