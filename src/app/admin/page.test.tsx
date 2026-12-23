@@ -2,14 +2,19 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import AdminPage from "./page"
 
-const { from, useAuth, mockGetKstToday, convertIconSourceToDataUrl, fetchImageFile, uploadGameAssetFromSource } = vi.hoisted(() => ({
-  fetchImageFile: vi.fn(async () => new File(["fetched"], "fetched.png", { type: "image/png" })),
-  from: vi.fn(),
-  useAuth: vi.fn(),
-  mockGetKstToday: vi.fn(() => "2026-09-01"),
-  convertIconSourceToDataUrl: vi.fn(),
-  uploadGameAssetFromSource: vi.fn(),
-}))
+const { from, useAuth, mockGetKstToday, convertIconSourceToDataUrl, convertIconSourceToDataUrlWithUpscale, isLowResolutionFile, fetchImageFile, uploadGameAssetFromSource } = vi.hoisted(() => {
+  const convertIconSourceToDataUrl = vi.fn()
+  return {
+    fetchImageFile: vi.fn(async () => new File(["fetched"], "fetched.png", { type: "image/png" })),
+    from: vi.fn(),
+    useAuth: vi.fn(),
+    mockGetKstToday: vi.fn(() => "2026-09-01"),
+    convertIconSourceToDataUrl,
+    convertIconSourceToDataUrlWithUpscale: vi.fn((source: File | string) => convertIconSourceToDataUrl(source)),
+    isLowResolutionFile: vi.fn(async () => false),
+    uploadGameAssetFromSource: vi.fn(),
+  }
+})
 
 const GAME_ASSET_URL = `https://proj.supabase.co/storage/v1/object/public/game-assets/games/${"a".repeat(64)}.webp`
 const charAssetUrl = (gameId: string) =>
@@ -33,8 +38,8 @@ vi.mock("@/lib/game-asset-storage", async (importOriginal) => ({
 // jsdom has WebAssembly but cannot decode images, so the AI path is bypassed: icons go straight to the resizer mock.
 vi.mock("@/lib/image-upscaler", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/image-upscaler")>(),
-  convertIconSourceToDataUrlWithUpscale: (source: File | string) => convertIconSourceToDataUrl(source),
-  isLowResolutionFile: async () => false,
+  convertIconSourceToDataUrlWithUpscale,
+  isLowResolutionFile,
 }))
 
 // R81: every image input opens the shared dialog; URL sources are fetched through the (mocked) fetchImageFile.
@@ -2795,6 +2800,24 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
           attributes: {},
         }))
       })
+    })
+
+    it("게임 기본 아이콘 등록 모달에서도 저해상도 이미지 감지 시 AI 업스케일 토글을 표시하고 업스케일 파이프라인을 탄다", async () => {
+      isLowResolutionFile.mockResolvedValueOnce(true)
+      convertIconSourceToDataUrl.mockResolvedValueOnce("data:image/webp;base64,upscaled")
+      render(<AdminPage />)
+      fireEvent.click(await screen.findByRole("tab", { name: /등록된 게임 목록/ }))
+      fireEvent.click(screen.getByRole("button", { name: "게임 수정: 원신" }))
+
+      const dialog = await openImageDialog()
+      expect(within(dialog.closest('[role="dialog"]') as HTMLElement).getByText("게임 기본 아이콘 등록")).toBeTruthy()
+      const smallFile = new File(["small"], "game-small.png", { type: "image/png" })
+      fireEvent.change(within(dialog).getByLabelText("이미지 파일"), { target: { files: [smallFile] } })
+
+      await waitFor(() => {
+        expect(screen.getByText("AI 고화질 업스케일 (PC 전용)")).toBeTruthy()
+      })
+      expect(convertIconSourceToDataUrlWithUpscale).toHaveBeenCalledWith(smallFile, true)
     })
   })
 })

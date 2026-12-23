@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { GameIcon } from "@/components/ui/game-icon"
 import { DefaultAvatar } from "@/components/character/default-avatar"
 import { ScheduleTitleBadges } from "@/components/calendar/hero-sidebar"
-import { assertIconDataUrlSize, convertIconSourceToDataUrl } from "@/lib/image-resizer"
+import { assertIconDataUrlSize } from "@/lib/image-resizer"
 import { isLocalStaticGameAssetUrl, needsGameAssetMigration, uploadGameAssetFromSource } from "@/lib/game-asset-storage"
 import { ImageSourceDialog } from "@/components/ui/image-source-dialog"
 import { convertIconSourceToDataUrlWithUpscale, isDesktopAiUpscaleAvailable, isLowResolutionFile } from "@/lib/image-upscaler"
@@ -3282,16 +3282,24 @@ export default function AdminPage() {
       />
       <ImageSourceDialog<string>
         open={isGameIconDialogOpen}
-        onOpenChange={setIsGameIconDialogOpen}
+        onOpenChange={(open) => {
+          setIsGameIconDialogOpen(open)
+          if (!open) setIsAiUpscaleCandidate(false)
+        }}
         title="게임 기본 아이콘 등록"
         description="이미지 URL, 붙여넣기, 파일 중 하나로 등록하면 256×256 WebP로 변환함. 저장할 때 반영됨."
-        convert={(file) => convertIconSourceToDataUrl(file)}
+        convert={async (file) => {
+          noteIconCandidate(file)
+          return assertIconDataUrlSize(await convertIconSourceToDataUrlWithUpscale(file, useAiUpscale))
+        }}
+        convertKey={useAiUpscale}
         previewSrc={(dataUrl) => dataUrl}
         onRegister={async (dataUrl) => {
           setGameFormIconUrl(dataUrl)
           setGameFormError(null)
           return null
         }}
+        extra={aiUpscaleControl}
       />
       <ImageSourceDialog<string>
         open={iconDialog !== null}
