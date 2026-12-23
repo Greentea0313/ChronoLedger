@@ -9,7 +9,7 @@
 
 > 무인 작업(주간 문서 감사 등)이 사용자에게 전할 내용을 남기는 곳임. 다음에 `"인수인계 문서를 확인해"`를 처리하는 모델이 답변 첫머리에서 알리고, 같은 줄을 지우고 커밋함(handoff Skill §1 1단계).
 
-- **2026-12-20 주간 문서 감사**: `progress.md`·`changelog.md` 2026-11-30~12-05 기록(118건·24절), `R151` 명세(`docs/archive/specs/`), 운영 적용 SQL 2건(`R145`·`R147` → `sql/archive/`)을 이관함. 사용자 확인 필요 8건(`R150`·`R146`·`R147` 상태 문구, 보관 문서 링크, 병합 브랜치 정리 등) — [`docs/doc-audit-report.md`](doc-audit-report.md). 로컬 커밋만 있음 → push 필요.
+- **현재 알림 없음**
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
