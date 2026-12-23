@@ -5,8 +5,17 @@ import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
 import { getKstToday } from "@/lib/dashboard-date"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
+import { isDesktopRuntime } from "@/lib/auth-adapter"
+import {
+  CHARACTER_SOURCE_URL_MAX_LENGTH,
+  getSafeHttpsUrl,
+  handleExternalLinkClick,
+  isMissingCharacterSourceUrlColumnError,
+  normalizeHttpsSourceUrl,
+} from "@/lib/external-url"
 import {
   Dialog,
   DialogContent,
@@ -84,6 +93,7 @@ import {
   Search,
   History,
   BadgeCheck,
+  ExternalLink,
 } from "lucide-react"
 
 const SCHEDULES_PER_PAGE = 10
@@ -114,6 +124,8 @@ interface GameOption {
   classification_schema: ClassificationSchema
   /** R85 server reset time (KST, `HH:mm`); null/absent when unset or the migration is not applied. */
   daily_reset_time?: string | null
+  /** R176 character image source link (`https://`); null/absent when unset or not migrated yet. */
+  character_source_url?: string | null
 }
 
 const DEFAULT_MAX_PRESET_SLOTS = 4
@@ -139,6 +151,7 @@ function normalizeGameRow(row: {
   max_breakthrough?: number | null
   classification_schema?: unknown
   daily_reset_time?: string | null
+  character_source_url?: string | null
 }): GameOption {
   return {
     id: row.id,
@@ -152,6 +165,7 @@ function normalizeGameRow(row: {
     max_breakthrough: normalizeMaxBreakthrough(row.max_breakthrough),
     classification_schema: normalizeClassificationSchema(row.classification_schema),
     daily_reset_time: normalizeTimeInput(row.daily_reset_time),
+    character_source_url: getSafeHttpsUrl(row.character_source_url),
   }
 }
 
@@ -241,6 +255,7 @@ export default function AdminPage() {
   const [editingGame, setEditingGame] = useState<GameOption | null>(null)
   const [gameFormName, setGameFormName] = useState("")
   const [gameFormResetTime, setGameFormResetTime] = useState("")
+  const [gameFormCharacterSourceUrl, setGameFormCharacterSourceUrl] = useState("")
   const [gameFormIconUrl, setGameFormIconUrl] = useState("")
   const [isGameIconDialogOpen, setIsGameIconDialogOpen] = useState(false)
   const [gameFormError, setGameFormError] = useState<string | null>(null)
@@ -402,10 +417,16 @@ export default function AdminPage() {
   const fetchGames = useCallback(async () => {
     setIsLoadingGames(true)
     const gameColumns = "id, name, default_icon_url, created_at, max_preset_slots, max_breakthrough, classification_schema"
-    const first = await supabase.from("games").select(`${gameColumns}, daily_reset_time`).order("name")
+    const first = await supabase.from("games").select(`${gameColumns}, daily_reset_time, character_source_url`).order("name")
     let rows: Parameters<typeof normalizeGameRow>[0][] | null = first.data
     let error = first.error
-    // R85 migration not applied yet: read the games again without the new column.
+    // R176 migration not applied yet: retry with daily_reset_time preserved first.
+    if (error && isMissingCharacterSourceUrlColumnError(error)) {
+      const retryWithReset = await supabase.from("games").select(`${gameColumns}, daily_reset_time`).order("name")
+      rows = retryWithReset.data
+      error = retryWithReset.error
+    }
+    // R85 migration not applied yet: read the games again without daily_reset_time.
     if (error && isMissingScheduleTimeColumnError(error)) {
       const retry = await supabase.from("games").select(gameColumns).order("name")
       rows = retry.data
@@ -850,6 +871,7 @@ export default function AdminPage() {
     setEditingGame(null)
     setGameFormName("")
     setGameFormResetTime("")
+    setGameFormCharacterSourceUrl("")
     setGameFormIconUrl("")
     setGameFormError(null)
     setGameFormMaxPresetSlots("4")
@@ -866,6 +888,7 @@ export default function AdminPage() {
     setEditingGame(game)
     setGameFormName(game.name)
     setGameFormResetTime(game.daily_reset_time ?? "")
+    setGameFormCharacterSourceUrl(game.character_source_url ?? "")
     setGameFormIconUrl(game.default_icon_url || "")
     setGameFormError(null)
     const schema = game.classification_schema ?? { rarities: [], axes: [] }
@@ -1276,9 +1299,21 @@ export default function AdminPage() {
     }
 
     const resetValue = normalizeTimeInput(gameFormResetTime)
+    let sourceUrl: string | null = null
+    if (!isTemplateSave) {
+      const sourceCheck = normalizeHttpsSourceUrl(gameFormCharacterSourceUrl)
+      if (sourceCheck.error) {
+        setGameFormError(sourceCheck.error)
+        setIsSubmittingGame(false)
+        setIsProcessingIcon(false)
+        return
+      }
+      sourceUrl = sourceCheck.value
+    }
     let resetTimeDropped = false
+    let sourceUrlDropped = false
     if (editingGame) {
-      // 게임 수정 (게임 정보 수정은 이름·아이콘만, 템플릿 흐름은 템플릿 컬럼만 갱신)
+      // 게임 수정 (게임 정보 수정은 이름·아이콘·출처리스트·초기화시각, 템플릿 흐름은 템플릿 컬럼만 갱신)
       const updatePayload = isTemplateSave
         ? {
             max_preset_slots: maxPresetSlots,
@@ -1290,14 +1325,26 @@ export default function AdminPage() {
             default_icon_url: defaultIconUrl,
             // R85: sent only when set (or when an existing value may be cleared) so an unmigrated database keeps working.
             ...(resetValue || editingGame.daily_reset_time ? { daily_reset_time: resetValue } : {}),
+            ...(sourceUrl !== null || Boolean(editingGame.character_source_url) ? { character_source_url: sourceUrl } : {}),
           }
       let { error } = await supabase
         .from("games")
         .update(updatePayload)
         .eq("id", editingGame.id)
-      if (error && isMissingScheduleTimeColumnError(error) && "daily_reset_time" in updatePayload) {
+      let retryPayload = updatePayload
+      if (error && isMissingCharacterSourceUrlColumnError(error) && "character_source_url" in retryPayload) {
+        sourceUrlDropped = true
+        const { character_source_url: _removedSourceUrl, ...withoutSourceUrl } = retryPayload
+        void _removedSourceUrl
+        retryPayload = withoutSourceUrl
+        ;({ error } = await supabase.from("games").update(retryPayload).eq("id", editingGame.id))
+      }
+      if (error && isMissingScheduleTimeColumnError(error) && "daily_reset_time" in retryPayload) {
         resetTimeDropped = true
-        ;({ error } = await supabase.from("games").update({ name: trimmedName, default_icon_url: defaultIconUrl }).eq("id", editingGame.id))
+        const { daily_reset_time: _removedResetTime, ...withoutResetTime } = retryPayload
+        void _removedResetTime
+        retryPayload = withoutResetTime
+        ;({ error } = await supabase.from("games").update(retryPayload).eq("id", editingGame.id))
       }
 
       setIsSubmittingGame(false)
@@ -1310,7 +1357,7 @@ export default function AdminPage() {
           type: "success",
           text: isTemplateSave
             ? `'${editingGame.name}' 캐릭터 템플릿이 저장되었습니다.`
-            : `'${trimmedName}' 게임 정보가 수정되었습니다.${resetTimeDropped ? " DB 업데이트(R85) 적용 전이라 서버 초기화 시각은 저장하지 못함." : ""}`,
+            : `'${trimmedName}' 게임 정보가 수정되었습니다.${resetTimeDropped ? " DB 업데이트(R85) 적용 전이라 서버 초기화 시각은 저장하지 못함." : ""}${sourceUrlDropped ? " DB 업데이트(R176) 적용 전이라 캐릭터 이미지 출처 링크는 저장하지 못함." : ""}`,
         })
         setIsGameModalOpen(false)
         const continueWithFirstCharacter = templateFlowGameId === editingGame.id && rarities.length >= 1
@@ -1336,11 +1383,24 @@ export default function AdminPage() {
         classification_schema: classificationSchema,
         status: "APPROVED",
         created_by: user?.id ?? null,
+        ...(resetValue ? { daily_reset_time: resetValue } : {}),
+        ...(sourceUrl !== null ? { character_source_url: sourceUrl } : {}),
       }
-      let { error } = await supabase.from("games").insert({ ...insertPayload, ...(resetValue ? { daily_reset_time: resetValue } : {}) })
+      let { error } = await supabase.from("games").insert(insertPayload)
+      let retryPayload = insertPayload
+      if (error && sourceUrl !== null && isMissingCharacterSourceUrlColumnError(error)) {
+        sourceUrlDropped = true
+        const { character_source_url: _removedSourceUrl, ...withoutSourceUrl } = retryPayload
+        void _removedSourceUrl
+        retryPayload = withoutSourceUrl
+        ;({ error } = await supabase.from("games").insert(retryPayload))
+      }
       if (error && resetValue && isMissingScheduleTimeColumnError(error)) {
         resetTimeDropped = true
-        ;({ error } = await supabase.from("games").insert(insertPayload))
+        const { daily_reset_time: _removedResetTime, ...withoutResetTime } = retryPayload
+        void _removedResetTime
+        retryPayload = withoutResetTime
+        ;({ error } = await supabase.from("games").insert(retryPayload))
       }
 
       setIsSubmittingGame(false)
@@ -1358,7 +1418,7 @@ export default function AdminPage() {
       } else {
         setMessage({
           type: "success",
-          text: `'${trimmedName}' 게임이 성공적으로 등록되었습니다.${resetTimeDropped ? " DB 업데이트(R85) 적용 전이라 서버 초기화 시각은 저장하지 못함." : ""}`,
+          text: `'${trimmedName}' 게임이 성공적으로 등록되었습니다.${resetTimeDropped ? " DB 업데이트(R85) 적용 전이라 서버 초기화 시각은 저장하지 못함." : ""}${sourceUrlDropped ? " DB 업데이트(R176) 적용 전이라 캐릭터 이미지 출처 링크는 저장하지 못함." : ""}`,
         })
         setIsGameModalOpen(false)
         void fetchGames()
@@ -2195,7 +2255,7 @@ export default function AdminPage() {
         <TabsContent value="characters" className="space-y-6">
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-center">
             <CustomSelect
-              className="h-9 w-auto shrink-0"
+              className="h-9 w-full shrink-0 sm:w-48"
               value={activeCharacterGameId}
               onChange={(event) => {
                 setCharacterGameFilter(event.target.value)
@@ -2207,7 +2267,7 @@ export default function AdminPage() {
               {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
             </CustomSelect>
             <CustomSelect
-              className="h-9 w-auto shrink-0"
+              className="h-9 w-full shrink-0 sm:w-32"
               value={activeRarityFilter}
               onChange={(event) => {
                 setCharacterRarityFilter(event.target.value)
@@ -2221,7 +2281,7 @@ export default function AdminPage() {
               ))}
             </CustomSelect>
             <CustomSelect
-              className="h-9 w-auto shrink-0"
+              className="h-9 w-full shrink-0 sm:w-32"
               value={characterKindFilter}
               onChange={(event) => {
                 setCharacterKindFilter(event.target.value as "" | "roster" | "pickup")
@@ -2243,19 +2303,49 @@ export default function AdminPage() {
               aria-label="캐릭터 이름 검색"
               className="h-9 w-full bg-surface-2 sm:w-44"
             />
-            <div className="flex shrink-0 gap-2 sm:ml-auto">
-              {selectedCharacterGame && isSelectedTemplateActive && (
-                <Button onClick={() => handleOpenAddCharacter(selectedCharacterGame.id)}>
-                  <Plus className="mr-1 h-4 w-4" />{selectedCharacterLabel} 추가
-                </Button>
-              )}
-              {/* R66: a game without a template can still get pickup-only characters, in the same spot as the regular add button. */}
-              {selectedCharacterGame && !isSelectedTemplateActive && (
-                <Button onClick={handleOpenPickupOnlyDialog}>
-                  <Plus className="mr-1 h-4 w-4" />캐릭터 추가
-                </Button>
-              )}
-            </div>
+            {selectedCharacterGame && (() => {
+              const sourceUrl = getSafeHttpsUrl(selectedCharacterGame.character_source_url)
+              const desktop = isDesktopRuntime()
+              return (
+                <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+                  {sourceUrl ? (
+                    <a
+                      href={sourceUrl}
+                      target={desktop ? undefined : "_blank"}
+                      rel="noopener noreferrer"
+                      onClick={(event) => void handleExternalLinkClick(event, sourceUrl)}
+                      aria-label="이미지 출처 열기"
+                      title={`${selectedCharacterGame.name} 이미지 출처 열기`}
+                      className={cn(buttonVariants({ variant: "outline" }), "h-9 w-28 shrink-0 justify-center whitespace-nowrap")}
+                    >
+                      <ExternalLink className="mr-1 h-4 w-4 shrink-0" />이미지 출처
+                    </a>
+                  ) : (
+                    <span
+                      className="inline-flex"
+                      title="게임 정보 수정에서 캐릭터 이미지 출처 링크를 등록하면 열 수 있음"
+                    >
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled
+                        aria-label="이미지 출처 (미등록)"
+                        className="h-9 w-28 shrink-0 justify-center whitespace-nowrap"
+                      >
+                        <ExternalLink className="mr-1 h-4 w-4 shrink-0" />이미지 출처
+                      </Button>
+                    </span>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => (isSelectedTemplateActive ? handleOpenAddCharacter(selectedCharacterGame.id) : handleOpenPickupOnlyDialog())}
+                    className="h-9 w-32 shrink-0 justify-center whitespace-nowrap"
+                  >
+                    <Plus className="mr-1 h-4 w-4 shrink-0" />캐릭터 추가
+                  </Button>
+                </div>
+              )
+            })()}
           </div>
 
           {!selectedCharacterGame ? (
@@ -3084,6 +3174,21 @@ export default function AdminPage() {
               </p>
             </div>
 
+            <div className="w-full min-w-0">
+              <label htmlFor="game-form-character-source-url" className="block text-sm font-medium mb-1">캐릭터 이미지 출처 링크 (선택)</label>
+              <Input
+                id="game-form-character-source-url"
+                type="url"
+                maxLength={CHARACTER_SOURCE_URL_MAX_LENGTH}
+                value={gameFormCharacterSourceUrl}
+                onChange={(e) => setGameFormCharacterSourceUrl(e.target.value)}
+                placeholder="https://..."
+              />
+              <p className="text-[11px] text-content-muted mt-1">
+                캐릭터 관리 탭과 캐릭터 등록 모달에서 바로 열 외부 위키·자료실 주소(https://)임. 비우면 해제됨.
+              </p>
+            </div>
+
             {/* 실시간 아이콘 미리보기 */}
             {gameFormIconUrl.trim() && (
               <div className="flex items-center gap-3 p-2.5 rounded-lg border border-line bg-surface-2 w-full min-w-0 overflow-hidden">
@@ -3366,10 +3471,25 @@ export default function AdminPage() {
             <label htmlFor="pickup-only-name" className="block text-sm font-medium">캐릭터 이름 *</label>
             <Input id="pickup-only-name" maxLength={100} value={newPickupName} onChange={(event) => setNewPickupName(event.target.value)} />
             <p className="block text-sm font-medium">이미지 (선택)</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" disabled={isSavingNewPickup} onClick={() => setIsPickupImageDialogOpen(true)}>
                 {newPickupImageSource ? "이미지 변경" : "이미지 선택"}
               </Button>
+              {(() => {
+                const pickupSourceUrl = getSafeHttpsUrl(selectedCharacterGame?.character_source_url)
+                if (!pickupSourceUrl) return null
+                return (
+                  <a
+                    href={pickupSourceUrl}
+                    target={isDesktopRuntime() ? undefined : "_blank"}
+                    rel="noopener noreferrer"
+                    onClick={(event) => void handleExternalLinkClick(event, pickupSourceUrl)}
+                    className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0 whitespace-nowrap text-primary")}
+                  >
+                    <ExternalLink className="mr-1 h-3.5 w-3.5 shrink-0" />이미지 출처 열기
+                  </a>
+                )
+              })()}
               {newPickupImageSource && (
                 <>
                   <div className="h-12 w-12 overflow-hidden rounded-lg border border-line">
@@ -3518,10 +3638,25 @@ export default function AdminPage() {
                   ))}
                   <div>
                     <label htmlFor="character-form-icon-url" className="mb-1 block text-sm font-medium">{`${formLabel} 아이콘 (선택)`}</label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button type="button" variant="outline" onClick={() => setIsCharacterIconDialogOpen(true)}>
                         {characterFormIconUrl.trim() ? "이미지 변경" : "이미지 선택"}
                       </Button>
+                      {(() => {
+                        const formSourceUrl = getSafeHttpsUrl(formGame?.character_source_url)
+                        if (!formSourceUrl) return null
+                        return (
+                          <a
+                            href={formSourceUrl}
+                            target={isDesktopRuntime() ? undefined : "_blank"}
+                            rel="noopener noreferrer"
+                            onClick={(event) => void handleExternalLinkClick(event, formSourceUrl)}
+                            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0 whitespace-nowrap text-primary")}
+                          >
+                            <ExternalLink className="mr-1 h-3.5 w-3.5 shrink-0" />이미지 출처 열기
+                          </a>
+                        )
+                      })()}
                       {characterFormIconUrl.trim() && (
                         <div className="h-12 w-12 overflow-hidden rounded-lg border border-line">
                           <GameIcon src={characterFormIconUrl.trim()} alt="캐릭터 기본 아이콘 미리보기" />
