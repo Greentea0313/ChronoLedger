@@ -6,6 +6,16 @@
 
 - **차단 해소 기록 (2026-11-02)**: GitHub Copilot이 Step 4를 Base/Target SHA 미기재로 `🛑 BLOCKED` 처리(`f9afbb5`)함. Claude Opus(Orchestrator 1순위 대체)가 Run 등록 시 누락했던 비교 범위를 위 「리뷰 비교 범위」에 확정하고 `▶ READY`로 복귀.
 
+### 🗂️ 직전 완료 Run 이관: `r150-rarity-bulk-ownership` *(`R150` 희귀도별 보유 캐릭터 일괄 체크·해제)* · **Orchestrator**: Gemini 4 Hydrogen `Medium` *(2026-12-14 등록, 모델 Step 마감)*
+
+- **병합**: `collab/r150-rarity-bulk-ownership` → `main` `86e729f`(`--no-ff`). Base `e00ffb91` ↔ Target `46bf2cdc`. 명세: [`docs/r150-rarity-bulk-ownership-spec.md`](../r150-rarity-bulk-ownership-spec.md). DB 변경 없음(🐳 불필요).
+- **Step 1 (Maker, Gemini 4 Hydrogen `Medium`)**: `✅ DONE (SHA: 46bf2cd)`. `getRarityBulkTargets`(`character-utils.ts`), 툴바 희귀도 버튼·`ConfirmDialog`(`character-roster.tsx`), `handleBulkSetOwned`(`page.tsx`, 4개 키 `upsert` 1회), 테스트 추가. `tsc`·lint·Vitest 129파일 1,559건 통과.
+- **Step 2 (Reviewer, Claude Sonnet `Medium`)**: `✅ DONE (SHA: 0e18d78)`. `AC-1`~`AC-6` 대조 정적 리뷰 `findings`(P1~P3 없음, P4 2건 비차단). 산출물 `artifacts/r150-rarity-bulk-ownership/iteration-01/review.json`·`test.json` 스키마 검증 통과.
+  - 확인 사항: `upsert` 행이 `{ user_id, game_id, character_id, is_owned }` 4개 키뿐이라 기존 행의 돌파·커스텀 아이콘·메모·즐겨찾기(체크 시)가 보존됨. 해제 시 즐겨찾기·정렬 순번은 `validate_user_character_game` 트리거(`BEFORE INSERT OR UPDATE`)가 정리하며 로컬 상태도 같게 맞춤. 확인 시점에 대상을 다시 계산하고 0명이면 저장 없이 닫음. 오프라인 가드·진행 중 `busy`·즐겨찾기 정렬 중 차단 확인. 픽업 전용은 트리거 거부·로스터 제외로 대상에 못 들어옴.
+  - `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건(`isReordering`·`busyIds`·`isBulkSaving`) 테스트 없음. `R150-REV-002`(P4, 조치 불필요): 중복 실행 가드가 상태값 기반이며 기존 저장 핸들러와 같은 패턴, 같은 값 `upsert`라 멱등.
+  - 검증(Target 워크트리): `tsc`·lint·Vitest 129파일 1,559건·더미 env `PUBLIC_CATALOG_ALLOW_EMPTY=1 npm run build`(CSP 18 HTML) 통과. `main` 병합 후 `tsc`·lint·Vitest 1,559건 재통과.
+- **Step 3 (사용자)**: 배포·확인 대기 → 예약·안건 표 `R150` 행으로 이관함.
+
 ### 📐 이관된 `SPEC_NEEDED` 기록: 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 (`R176`, 2026-12-24)
 
 - **후속 Run**: `r176-admin-character-source-link` ([`docs/r176-admin-character-source-link-spec.md`](../r176-admin-character-source-link-spec.md), 2026-12-24 등록 완료, `Gemini 4 Hydrogen Medium` Orchestrator).
