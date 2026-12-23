@@ -1954,7 +1954,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       const names = Array.from(table.querySelectorAll("tbody tr td:nth-child(2)")).map((td) => td.textContent)
       // R83: default order is the first classification axis (속성 option order), then name - not rarity.
       expect(names).toEqual(["가 낮은 등급", "나 높은 등급"])
-      expect(screen.getByRole("button", { name: "캐릭터 추가" })).toBeTruthy()
+      expect(screen.getByRole("button", { name: "공명자 추가" })).toBeTruthy()
       expect(screen.getByRole("button", { name: "템플릿 설정 수정" })).toBeTruthy()
     })
 
@@ -2219,13 +2219,11 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
         return await screen.findByRole("dialog")
       }
 
-      it("템플릿이 있는 게임에는 통일된 [캐릭터 추가] 버튼을 두고 정식 캐릭터 추가 모달을 연다", async () => {
+      it("템플릿이 있는 게임에는 [+ 캐릭터 추가]를 보이지 않고 게임별 명칭 정식 캐릭터 추가만 제공한다", async () => {
         await openCharacterTabWith([labeledGame], labeledCharacters)
 
-        const addButtons = screen.getAllByRole("button", { name: "캐릭터 추가" })
-        expect(addButtons).toHaveLength(1)
-        fireEvent.click(addButtons[0])
-        expect(await screen.findByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "공명자 추가" })).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "캐릭터 추가" })).toBeNull()
       })
 
       it("이름만으로 is_pickup_only=true 캐릭터를 등록하고 목록에 즉시 보여준다", async () => {
@@ -2679,7 +2677,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       it("이미지 제거 버튼은 아이콘이 있을 때만 보이고 누르면 미리보기를 숨긴다 (R98)", async () => {
         await openCharacterTabWith([labeledGame], labeledCharacters)
         selectGame("game-1")
-        fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
+        fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
         expect(screen.queryByRole("button", { name: "이미지 제거" })).toBeNull()
 
         await registerImageInDialog({ url: "https://example.com/new.png" })
@@ -2766,7 +2764,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       convertIconSourceToDataUrl.mockResolvedValue(`data:image/webp;base64,${"A".repeat(150_000)}`)
       await openCharacterTabWith([labeledGame], labeledCharacters)
       selectGame("game-1")
-      fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
+      fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
       fireEvent.change(screen.getByLabelText("공명자 이름 *"), { target: { value: "큰 이미지" } })
       fireEvent.change(screen.getByLabelText("등급"), { target: { value: "5성" } })
       fireEvent.change(screen.getByLabelText("속성"), { target: { value: "기류" } })
@@ -2793,7 +2791,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       charactersBuilder.insert.mockResolvedValue({ error: null })
       await openCharacterTabWith([labeledGame], labeledCharacters)
       selectGame("game-1")
-      fireEvent.click(await screen.findByRole("button", { name: "캐릭터 추가" }))
+      fireEvent.click(await screen.findByRole("button", { name: "공명자 추가" }))
 
       expect(screen.getByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
       expect(screen.getByLabelText("등급").textContent).toContain("미분류")
@@ -2895,7 +2893,8 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       expect((screen.getByLabelText("캐릭터 게임 필터") as HTMLElement).className).toContain("sm:w-48")
       expect((screen.getByLabelText("캐릭터 희귀도 필터") as HTMLElement).className).toContain("sm:w-32")
       expect((screen.getByLabelText("캐릭터 구분 필터") as HTMLElement).className).toContain("sm:w-32")
-      expect(screen.getByRole("button", { name: "캐릭터 추가" }).className).toContain("w-32")
+      expect((screen.getByLabelText("캐릭터 이름 검색") as HTMLElement).className).toContain("sm:flex-1")
+      expect(screen.getByRole("button", { name: "공명자 추가" })).toBeTruthy()
 
       const webLink = screen.getByRole("link", { name: "이미지 출처 열기" }) as HTMLAnchorElement
       expect(webLink.getAttribute("href")).toBe("https://wiki.example.com/wuwa")
@@ -2903,7 +2902,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       expect(webLink.className).toContain("w-28")
 
       // 정식 캐릭터 모달 내부 보조 링크 및 대상 게임 전환 시 갱신 확인.
-      fireEvent.click(screen.getByRole("button", { name: "캐릭터 추가" }))
+      fireEvent.click(screen.getByRole("button", { name: "공명자 추가" }))
       expect(screen.getByRole("heading", { name: "원신 공명자 추가" })).toBeTruthy()
       expect(within(screen.getByRole("dialog")).getByRole("link", { name: "이미지 출처 열기" }).getAttribute("href")).toBe("https://wiki.example.com/wuwa")
       fireEvent.change(screen.getByLabelText("대상 게임"), { target: { value: "game-2" } })

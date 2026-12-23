@@ -2253,61 +2253,63 @@ export default function AdminPage() {
         </TabsContent>
 
         <TabsContent value="characters" className="space-y-6">
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-center">
-            <CustomSelect
-              className="h-9 w-full shrink-0 sm:w-48"
-              value={activeCharacterGameId}
-              onChange={(event) => {
-                setCharacterGameFilter(event.target.value)
-                setCharacterRarityFilter("")
-                setCurrentCharacterPage(1)
-              }}
-              aria-label="캐릭터 게임 필터"
-            >
-              {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
-            </CustomSelect>
-            <CustomSelect
-              className="h-9 w-full shrink-0 sm:w-32"
-              value={activeRarityFilter}
-              onChange={(event) => {
-                setCharacterRarityFilter(event.target.value)
-                setCurrentCharacterPage(1)
-              }}
-              aria-label="캐릭터 희귀도 필터"
-            >
-              <option value="">모든 희귀도</option>
-              {getGameSchema(activeCharacterGameId).rarities.map((rarity) => (
-                <option key={rarity} value={rarity}>{rarity}</option>
-              ))}
-            </CustomSelect>
-            <CustomSelect
-              className="h-9 w-full shrink-0 sm:w-32"
-              value={characterKindFilter}
-              onChange={(event) => {
-                setCharacterKindFilter(event.target.value as "" | "roster" | "pickup")
-                setCurrentCharacterPage(1)
-              }}
-              aria-label="캐릭터 구분 필터"
-            >
-              <option value="">전체 구분</option>
-              <option value="roster">정식 캐릭터</option>
-              <option value="pickup">픽업 전용</option>
-            </CustomSelect>
-            <Input
-              value={characterSearchQuery}
-              onChange={(event) => {
-                setCharacterSearchQuery(event.target.value)
-                setCurrentCharacterPage(1)
-              }}
-              placeholder="검색"
-              aria-label="캐릭터 이름 검색"
-              className="h-9 w-full bg-surface-2 sm:w-44"
-            />
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <CustomSelect
+                className="h-9 w-full shrink-0 sm:w-48"
+                value={activeCharacterGameId}
+                onChange={(event) => {
+                  setCharacterGameFilter(event.target.value)
+                  setCharacterRarityFilter("")
+                  setCurrentCharacterPage(1)
+                }}
+                aria-label="캐릭터 게임 필터"
+              >
+                {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
+              </CustomSelect>
+              <CustomSelect
+                className="h-9 w-full shrink-0 sm:w-32"
+                value={activeRarityFilter}
+                onChange={(event) => {
+                  setCharacterRarityFilter(event.target.value)
+                  setCurrentCharacterPage(1)
+                }}
+                aria-label="캐릭터 희귀도 필터"
+              >
+                <option value="">모든 희귀도</option>
+                {getGameSchema(activeCharacterGameId).rarities.map((rarity) => (
+                  <option key={rarity} value={rarity}>{rarity}</option>
+                ))}
+              </CustomSelect>
+              <CustomSelect
+                className="h-9 w-full shrink-0 sm:w-32"
+                value={characterKindFilter}
+                onChange={(event) => {
+                  setCharacterKindFilter(event.target.value as "" | "roster" | "pickup")
+                  setCurrentCharacterPage(1)
+                }}
+                aria-label="캐릭터 구분 필터"
+              >
+                <option value="">전체 구분</option>
+                <option value="roster">정식 캐릭터</option>
+                <option value="pickup">픽업 전용</option>
+              </CustomSelect>
+              <Input
+                value={characterSearchQuery}
+                onChange={(event) => {
+                  setCharacterSearchQuery(event.target.value)
+                  setCurrentCharacterPage(1)
+                }}
+                placeholder="검색"
+                aria-label="캐릭터 이름 검색"
+                className="h-9 w-full bg-surface-2 sm:min-w-[11rem] sm:flex-1"
+              />
+            </div>
             {selectedCharacterGame && (() => {
               const sourceUrl = getSafeHttpsUrl(selectedCharacterGame.character_source_url)
               const desktop = isDesktopRuntime()
               return (
-                <div className="flex shrink-0 items-center gap-2 sm:ml-auto">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   {sourceUrl ? (
                     <a
                       href={sourceUrl}
@@ -2339,9 +2341,9 @@ export default function AdminPage() {
                   <Button
                     type="button"
                     onClick={() => (isSelectedTemplateActive ? handleOpenAddCharacter(selectedCharacterGame.id) : handleOpenPickupOnlyDialog())}
-                    className="h-9 w-32 shrink-0 justify-center whitespace-nowrap"
+                    className="h-9 shrink-0 whitespace-nowrap"
                   >
-                    <Plus className="mr-1 h-4 w-4 shrink-0" />캐릭터 추가
+                    <Plus className="mr-1 h-4 w-4 shrink-0" />{isSelectedTemplateActive ? `${selectedCharacterLabel} 추가` : "캐릭터 추가"}
                   </Button>
                 </div>
               )
