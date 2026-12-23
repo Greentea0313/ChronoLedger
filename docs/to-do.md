@@ -126,7 +126,6 @@
   - [ ] 구현 PR `main` 병합(베타) → 베타 주소에서 명조 `역경의 탑` 화면 확인 → `release.bat`
 - [x] R156. [설계·구현 [PR #64](https://github.com/Greentea0313/ChronoLedger/pull/64) · 독립 Opus 리뷰 승인(`#issuecomment-7933780826`·`#issuecomment-7934788285`) · `main` 병합됨(2026-12-22) · 🐳 로컬 DB 통과(2026-12-22) · 운영 DB 적용·배포 완료(`desktop-v0.7.10`, 2026-12-22 사용자 확인)] 결제 예정 알림 기준일을 종료일로 통일, 처리된 결제 예정 알림 숨김 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R156
   - [x] 사용자: 운영 `MIGRATION_R156_PAYMENT_NOTICE_DUE_DATE.sql` 적용·확인 쿼리 → 바로 `release.bat` 배포(이 순서)
-- [ ] R157. [후보 (2026-12-23 등록 · [PR #67](https://github.com/Greentea0313/ChronoLedger/pull/67) 대조) · SQL 트리거·설계 결정 필요 → 착수 시 `📐 SPEC_NEEDED`(`Gemini 4 Carbon High` / `Claude Opus High`) · 🐳] 일정 날짜 변경 시(`sync_version_expenses_trigger`) 사용자가 직접 정한 연결 예정 지출(`PLANNED`) 날짜 보존(현재는 `start_date`·`end_date`·`target_date`를 일괄 덮어씀)
 - [ ] R153. [명세 [PR #53](https://github.com/Greentea0313/ChronoLedger/pull/53) · 사용자 결정 D1~D4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7908316465`)·`CREV-001~007` 반영 · 구현 PR 올림(베타 `schedule-version-tree`, `ready: false`) · 독립 Opus 리뷰 대기 · SQL 변경 없음] 게임 페이지 「일정 보기」 버전 트리(버전 줄 위·하위 일정 세로선 묶음·같은 기간 날짜 1회·상시·주기 콘텐츠 구역) — [`docs/r153-schedule-version-tree-spec.md`](r153-schedule-version-tree-spec.md)
 - [ ] R149. [설계 결정 「main=베타 채널」(2026-12-14 사용자 승인) · Carbon 교차 검증 조건부 승인·반영 · 명세 [PR #34](https://github.com/Greentea0313/ChronoLedger/pull/34) · 구현 PR 진행 중 · 사용자 1회 설정(Pages 변수·Cloudflare Access·Redirect URL) 대기] 알파(일반 유저)·베타(관리자 전용) 채널 분리 — [`docs/r149-alpha-beta-channel-spec.md`](r149-alpha-beta-channel-spec.md)
 - [ ] R144. [📝 AGENDA (2026-12-08 등록, 사용자 지목 시에만 착수 · 자동 착수·재개 추천 금지)] 페르소나 기반 UX 시뮬레이션 봇(Playwright + Claude, Preview·테스트 환경 한정, 기존 `Usage Simulation Bot`과 별도) — 착수 시 `📐 SPEC_NEEDED`부터. 기준: `docs/handoff.md` 예약·보류·안건 표 `R144`
@@ -173,6 +172,39 @@
   - [x] R109-REV-003. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/p4-followups-r108-r109/iteration-01/review.json` `P4F-REV-001`] `src/app/admin/page.tsx` 캐릭터 저장·삭제 핸들러에서 `fetchCharacters()`와 함께 `fetchPendingCharacterAssetCount()`도 호출해 `[아이콘 Storage 일괄 이전 (N)]` 배지 숫자가 새로고침 없이 맞도록 보완(배지 표시만 영향, DB 변경 없음, 담당: Claude Sonnet)
   - [ ] R109-CLEANUP. `R109` 운영 배포·일괄 이전 완료 및 관찰 후 `games`·`game_characters`에서 `data:image/...` 허용 제거 여부 결정 및 정리 (사용자 지목 시)
 - [ ] R40. [우선 낮음] R13 후속: 엔드 콘텐츠별 다중 파티 편성(콘텐츠별 팀 수 제한·캐릭터 중복 금지) 확장 검토 (R13 Phase 13.3 완료 후, 담당: Claude Opus 설계 → GPT Codex / Claude Sonnet)
+
+### 추가·개선·보완 후보 (2026-12-23 등록 · Claude Sonnet 점검 · 사용자 지시로 반영)
+
+> 후보 목록임. 사용자가 지목한 항목만 착수함(자동 착수 금지). `R112`(보안·경쟁력 검토 나머지)와 겹치는 항목은 괄호에 원 ID를 적음. 「기록 기준」은 등록 시 코드 재확인을 하지 않은 항목임.
+
+#### 보완 (결함·빈틈) — 우선 권고 `R157`
+
+- [ ] R157. 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어씀(`sync_version_expenses_trigger`, 코드 확인) — 날짜 규칙 사용자 결정 필요, SQL 변경 → Opus. 수정 초안: 프로젝트 공유 파일 `r157/version-date-sync.patch`(파일 안 번호 `R156`은 `R157`로 고쳐야 함)
+- [ ] R158. 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생김(기록 기준, 금전 → Opus)
+- [ ] R159. 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제됨(기록 기준, 금전 → Opus)
+- [ ] R160. 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`, 코드 확인, SQL·금전 → Opus)
+- [ ] R161. 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`, 설정 코드 그대로·재현 안 함)
+
+#### 추가 (새 기능)
+
+- [ ] R162. 비밀번호 재설정(이메일 가입·로그인은 있으나 재설정 경로 없음)
+- [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
+- [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
+- [ ] R165. JSON 백업 복원(`R113`은 내보내기만, 복원 제외였음)
+- [ ] R166. 월 과금 리포트·캐릭터 프리셋 이미지 공유 카드(`R112` `C4`)
+
+#### 개선 (구조·운영)
+
+- [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
+- [ ] R168. Node 버전 통일(`.nvmrc` 20은 지원 종료, CI는 24, 테스트 도구는 22.22 이상 필요)
+- [ ] R169. 운영 DB 마이그레이션 적용 이력 추적(`R112` `A1`)
+- [ ] R170. 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화 — 설계 결정 필요(`R112` `S4`)
+- [ ] R171. 게임·일정·캐릭터 요청 제출 상한(상한은 기타 건의에만 있음, `R112` `S5`)
+
+#### 확인 필요 (사용자)
+
+- [ ] 실사용 시뮬레이션 봇(`R127`) **2026-12-31 종료 예정**(`docs/handoff.md` `R144` 행 기준) — 연장 여부 결정
+- [ ] `schedule-version-tree`(`R153`)·`default-tone-v2`(`R154`)는 2026-12-22 알파 졸업(`10b668f`)됐으나 `R154` 졸업 차단 조건(`R154-F2`, 강조색 확인 등)이 미완으로 남음 — 확인 여부를 알려 주면 상태 정리
 
 ---
 
