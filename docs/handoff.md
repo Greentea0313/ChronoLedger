@@ -9,7 +9,7 @@
 
 > 무인 작업(주간 문서 감사 등)이 사용자에게 전할 내용을 남기는 곳임. 다음에 `"인수인계 문서를 확인해"`를 처리하는 모델이 답변 첫머리에서 알리고, 같은 줄을 지우고 커밋함(handoff Skill §1 1단계).
 
-- **2026-12-29 주간 문서 감사**: 완료 기록 이관함(`progress` 124건·`changelog` 22절·`to-do` 13건·명세 3건·SQL 4건). 급한 것: `R176` 운영 SQL 적용 확인, `R127` 봇 2026-12-31 종료 예정(연장 여부). 상세 [`doc-audit-report.md`](doc-audit-report.md).
+- **2026-12-29 주간 문서 감사**: 완료 기록 이관함(`progress` 124건·`changelog` 22절·`to-do` 13건·명세 3건·SQL 4건). 급한 것: `R176` 운영 SQL 적용 확인. 상세 [`doc-audit-report.md`](doc-audit-report.md).
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
@@ -29,7 +29,7 @@
 | `R109` | **운영 적용·일괄 이전 완료** | 아이콘 Storage 이전(공용 `game-assets` 버킷). 운영 적용·배포·일괄 이전 검증 완료(2026-11-25). `R109-REV-001·002`는 `p4-followups-r108-r109`(`main` 병합 `c52705c`)에서 완료, `R109-REV-003`(P4 선택)·`R109-CLEANUP`은 사용자 지목 시 | [`docs/archive/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) §4, `docs/to-do.md` R109 |
 | `R176` | **사용자 확인 대기** (Run `r176-admin-character-source-link`, Step 1~3 완료, `main` 병합 `fcaf5d4`, 2026-12-24) | 관리자 게임별 캐릭터 이미지 출처 바로가기 링크·`캐릭터 관리` 툴바 고정 폭. **남은 사용자 작업(이 순서)**: ① 운영 Supabase SQL Editor에서 `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 실행 후 `sql/README.md` B절 `R176` 확인 쿼리 3건 ② `release.bat` 배포 ③ `/admin`에서 게임 정보 수정에 링크 저장 → `캐릭터 관리` `이미지 출처` 버튼으로 열림 확인(웹·데스크톱). 결과를 알려 주면 `docs/to-do.md` `R176`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R176-REV-001~003` 비차단 | [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §6, `docs/to-do.md` `R176` |
 | `R150` | **사용자 확인 대기** (Run `r150-rarity-bulk-ownership`, Step 1~2 완료, `main` 병합 `86e729f`, 2026-12-14) | 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제. **남은 사용자 확인**: `release.bat` 배포 → `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 확인 다이얼로그 포함) 동작 확인. 결과를 알려 주면 `docs/to-do.md` `R150`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R150-REV-001·002` 비차단 | [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md), `docs/to-do.md` `R150` |
-| `R144` | `📝 AGENDA` | 페르소나(배역) 기반 UX 시뮬레이션 봇. 기존 `Usage Simulation Bot`(`usage-simulation.yml`, 일 1회·API·HTTP 점검, `2026-12-31` 종료)과 별도 워크플로로, Playwright로 Preview·로컬 테스트 환경을 열고 Claude가 페르소나 관점에서 과업을 수행해 막힌 지점·혼동 문구·심각도를 구조화 출력함. 경계: 운영 계정·데이터 사용 금지, `schedule`·`workflow_dispatch`만 허용(포크 PR Secrets 차단), Anthropic API 키 Secret·실행 횟수·토큰 상한, 로그 위생. 설계·보안 경계 결정이 필요해 착수 시 `📐 SPEC_NEEDED`(Carbon/Opus)부터 시작함. **관리자(사용자)가 직접 지목할 때만 착수**, 자동 착수·재개 추천 금지(2026-12-08 사용자 결정) | `docs/to-do.md` `R144`, `docs/archive/specs/r127-usage-simulation-bot-spec.md` |
+| `R144` | `📝 AGENDA` | 페르소나(배역) 기반 UX 시뮬레이션 봇. 기존 `Usage Simulation Bot`(`usage-simulation.yml`, 일 1회·API·HTTP 점검, `2027-03-31` 종료)과 별도 워크플로로, Playwright로 Preview·로컬 테스트 환경을 열고 Claude가 페르소나 관점에서 과업을 수행해 막힌 지점·혼동 문구·심각도를 구조화 출력함. 경계: 운영 계정·데이터 사용 금지, `schedule`·`workflow_dispatch`만 허용(포크 PR Secrets 차단), Anthropic API 키 Secret·실행 횟수·토큰 상한, 로그 위생. 설계·보안 경계 결정이 필요해 착수 시 `📐 SPEC_NEEDED`(Carbon/Opus)부터 시작함. **관리자(사용자)가 직접 지목할 때만 착수**, 자동 착수·재개 추천 금지(2026-12-08 사용자 결정) | `docs/to-do.md` `R144`, `docs/archive/specs/r127-usage-simulation-bot-spec.md` |
 | `R50` | `📝 AGENDA` | 인증 보안 설정 점검(읽기 전용). 사용자 요청 시에만 착수 | 보관 문서 「병행 검토 안건: 인증 보안 설정 점검」 절 |
 | `R90` | `⏸️ 잠정 보류` | 일정 후보 수집. **사용자가 직접 호출할 때만 재개, 재개 추천 금지** | `docs/dcinside-schedule-crawling-review.md` §6, 보관 문서 「보류 Run 기록」 절 |
 | `R104` | `⏸️ 보류` | 단기 픽업 재화·과금 계산기 (2026-11-24 사용자 결정으로 보류, 직접 호출 시에만 재검토) | `docs/to-do.md` `R104` |
