@@ -159,8 +159,9 @@
 
 #### 추가 (새 기능)
 
-- [ ] R176. [`main` 병합 `fcaf5d4`(2026-12-24) · 🐳 로컬 DB 통과 · 운영 DB 적용 대기 · `🚀 배포 필요(웹·데스크톱)`] 관리자 게임별 캐릭터 이미지 출처 바로가기 링크(`games.character_source_url`, 게임 등록·수정 입력, `캐릭터 관리` 툴바 컨트롤 고정 폭·`+ 캐릭터 추가` 문구 통일·비활성 고정 `이미지 출처` 버튼, 캐릭터 추가·수정 모달 보조 링크) — [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md)
-  - [ ] 사용자: 운영 `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용·확인 쿼리 → `release.bat` 배포 → `/admin` 동작 확인
+- [ ] R176. [`main` 병합 `fcaf5d4`(2026-12-24) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료(2026-12-29 사용자 확인) · 배포됨(`desktop-v0.7.12`부터)] 관리자 게임별 캐릭터 이미지 출처 바로가기 링크(`games.character_source_url`, 게임 등록·수정 입력, `캐릭터 관리` 툴바 컨트롤 고정 폭·`+ 캐릭터 추가` 문구 통일·비활성 고정 `이미지 출처` 버튼, 캐릭터 추가·수정 모달 보조 링크) — [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md)
+  - [x] 사용자: 운영 `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용(2026-12-29 사용자 확인) · 배포 포함 확인(`desktop-v0.7.12`, `release` 브랜치)
+  - [ ] 사용자 확인: `/admin` 링크 저장·`이미지 출처` 버튼 동작(웹·데스크톱)
   - [ ] `R176-REV-001`(P4, 선택): 출처 링크 검증을 아이콘 업로드 앞으로 이동
   - [ ] `R176-REV-002`(P4, 선택): 링크 해제·새 게임 등록·픽업 전용 모달 링크 테스트 추가
   - [ ] `R176-REV-003`(P4, 선택): `admin/page.tsx` 주석 오타 `출처리스트` 정정
