@@ -27,7 +27,6 @@
 | :--- | :--- | :--- | :--- |
 | `R107` | **`R107-A·B·C` 운영 적용·자동 확정 동작 확인·§9 미결 6건 기본값 승인 완료(사용자, 2026-12-20)** | 정기·반복 지출 자동화. 남은 것: `R107-A-CLEANUP`(`subscription-sync.ts` 폴백 제거, 사용자 지목 시) | [`docs/r107-recurring-expense-automation-spec.md`](archive/specs/r107-recurring-expense-automation-spec.md), `docs/to-do.md` `R107` |
 | `R109` | **운영 적용·일괄 이전 완료** | 아이콘 Storage 이전(공용 `game-assets` 버킷). 운영 적용·배포·일괄 이전 검증 완료(2026-11-25). `R109-REV-001·002`는 `p4-followups-r108-r109`(`main` 병합 `c52705c`)에서 완료, `R109-REV-003`(P4 선택)·`R109-CLEANUP`은 사용자 지목 시 | [`docs/archive/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) §4, `docs/to-do.md` R109 |
-| `R176` | **사용자 확인 대기** (Run `r176-admin-character-source-link`, Step 1~3 완료, `main` 병합 `fcaf5d4`, 2026-12-24) | 관리자 게임별 캐릭터 이미지 출처 바로가기 링크·`캐릭터 관리` 툴바 고정 폭. 운영 SQL 적용은 2026-12-29 사용자 확인, 배포는 `desktop-v0.7.12`부터 포함됨. **남은 사용자 확인**: `/admin`에서 게임 정보 수정에 링크 저장 → `캐릭터 관리` `이미지 출처` 버튼으로 열림 확인(웹·데스크톱). 결과를 알려 주면 `docs/to-do.md` `R176`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R176-REV-001~003` 비차단 | [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §6, `docs/to-do.md` `R176` |
 | `R150` | **사용자 확인 대기** (Run `r150-rarity-bulk-ownership`, Step 1~2 완료, `main` 병합 `86e729f`, 2026-12-14) | 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제. **남은 사용자 확인**: `release.bat` 배포 → `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 확인 다이얼로그 포함) 동작 확인. 결과를 알려 주면 `docs/to-do.md` `R150`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R150-REV-001·002` 비차단 | [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md), `docs/to-do.md` `R150` |
 | `R144` | `📝 AGENDA` | 페르소나(배역) 기반 UX 시뮬레이션 봇. 기존 `Usage Simulation Bot`(`usage-simulation.yml`, 일 1회·API·HTTP 점검, `2027-03-31` 종료)과 별도 워크플로로, Playwright로 Preview·로컬 테스트 환경을 열고 Claude가 페르소나 관점에서 과업을 수행해 막힌 지점·혼동 문구·심각도를 구조화 출력함. 경계: 운영 계정·데이터 사용 금지, `schedule`·`workflow_dispatch`만 허용(포크 PR Secrets 차단), Anthropic API 키 Secret·실행 횟수·토큰 상한, 로그 위생. 설계·보안 경계 결정이 필요해 착수 시 `📐 SPEC_NEEDED`(Carbon/Opus)부터 시작함. **관리자(사용자)가 직접 지목할 때만 착수**, 자동 착수·재개 추천 금지(2026-12-08 사용자 결정) | `docs/to-do.md` `R144`, `docs/archive/specs/r127-usage-simulation-bot-spec.md` |
 | `R50` | `📝 AGENDA` | 인증 보안 설정 점검(읽기 전용). 사용자 요청 시에만 착수 | 보관 문서 「병행 검토 안건: 인증 보안 설정 점검」 절 |
@@ -39,14 +38,14 @@
 
 - **워크트리·브랜치**: `.worktrees/r176-admin-character-source-link`, `collab/r176-admin-character-source-link` *(매니페스트 `artifacts/r176-admin-character-source-link/run.json`, 커밋 `25a6a2e`)*.
 - **리뷰 범위**: Base `60b0012405effe90c644cfffba1d6a7a068be151` ↔ Step 1 `877ea8c42ff880d1e0d729634d8b02f66609f189` ↔ Target `000750d090cbd3cf83335372f8d86c4431d6702e`.
-- **명세**: [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §2(`D1`~`D3`)·§3(SQL)·§4~§5(UI·폴백·툴바)·§6(운영 적용)·§7~§8(검증·배정). DB 변경 있음(🐳 로컬 Docker Desktop 게이트 필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
+- **명세**: [`docs/r176-admin-character-source-link-spec.md`](archive/specs/r176-admin-character-source-link-spec.md) §2(`D1`~`D3`)·§3(SQL)·§4~§5(UI·폴백·툴바)·§6(운영 적용)·§7~§8(검증·배정). DB 변경 있음(🐳 로컬 Docker Desktop 게이트 필요). 사용자 가시 영향 있음 → 병합 후 `🚀 배포 필요(웹·데스크톱)`.
 
 | Step | 상태 | 담당 모델 | 역할 | 작업 | 비고 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
 | **1** | **`✅ DONE (SHA: 877ea8c42ff880d1e0d729634d8b02f66609f189)`** | **Gemini 4 Neon (`High` — 도구에서 High 선택)** *(Fallback 1: `GPT Codex` / `Claude Opus (High — 도구에서 High 선택)`)* | `Maker (SQL·Schema·Types)` 🐳 | 명세 §3.1~§3.2·§7.1(`S1`~`S6`) 구현: `MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `SCHEMA.sql`, `sql/README.md`, `TESTS.sql`(`R176` 블록), `src/types/database.types.ts` 동기화, `tsc --noEmit` 및 🐳 로컬 Supabase 신규 `SCHEMA.sql` + 마이그레이션 2회 + `TESTS.sql` 전체 PASS | 허용: `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql`, `sql/SCHEMA.sql`, `sql/README.md`, `sql/tests/TESTS.sql`, `src/types/database.types.ts`, 루트 `docs/handoff.md`·`docs/progress.md` (`src/app/**`·`src/components/**` 수정 금지) |
 | **2** | **`✅ DONE (SHA: 000750d090cbd3cf83335372f8d86c4431d6702e)`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet (Medium)`, Fallback 2: `GitHub Copilot`)* | `Maker (Admin UI·툴바 고정·외부 링크·Vitest)` | 명세 §4~§5·§7.2 구현: `games.character_source_url` 입력/저장/2단계 폴백, `캐릭터 관리` 드롭다운 3종 고정 폭 + 우측 `이미지 출처`(미등록 `disabled`·툴팁) + `캐릭터 추가` 문구/폭 통일, 모달 내 보조 링크, `tsc`·`lint`·`vitest`·더미 env `next build` 통과 | 허용: `src/app/admin/page.tsx`, `src/app/admin/page.test.tsx`, (필요 시 소형 URL/외부 링크 헬퍼 `src/lib/**` 1파일+테스트), 루트 `docs/handoff.md`·`docs/progress.md` (`sql/**` 수정 금지) |
 | **3** | **`✅ DONE (SHA: a7bc76863f37c3d6c24c7dda7399d75de9239d38)`** | **Claude Opus (`High` — 도구에서 High 선택)** *(Fallback 1: `Gemini 4 Carbon (High — 도구에서 High 선택)`, Fallback 2: `GPT Codex`)* | `Reviewer` 🐳 | Base↔Target 전체 diff(`sql/**` + `src/**`) 정적 리뷰(`review.json`) + 검증(`test.json`, 🐳 로컬 DB 게이트 통과 확인), P1~P3 무결 확인 후 `main` `--no-ff` 병합·재검증·문서 마감·`🚀 배포 필요(웹·데스크톱)` 고지 | 허용: `artifacts/r176-admin-character-source-link/**`, 루트 운영 문서 |
-| **4** | **`⏳ WAITING`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase SQL Editor `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용·확인 쿼리 → `release.bat` 배포 → `/admin` 동작 확인 | Step 3 병합 후 안내 |
+| **4** | **`✅ DONE (2026-12-29 사용자 확인)`** | **사용자** | `운영 DB·배포·확인` | 운영 Supabase SQL Editor `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용·확인 쿼리 → `release.bat` 배포 → `/admin` 동작 확인 | Step 3 병합 후 안내 |
 
 #### 📝 `r176-admin-character-source-link` Step 3 완료 기록 (Claude Opus `High`, Reviewer, 2026-12-24)
 
@@ -59,7 +58,7 @@
 - **🐳 로컬 DB 게이트 통과**: 전용 임시 스택(기존 `chronoledger-local` 무접촉, 검증 후 삭제). ① 업그레이드: Base `SCHEMA.sql` → 마이그레이션 2회 → README 확인 쿼리 3건 일치 → `TESTS.sql` 2회 각 89 PASS ② 신규 설치: 새 `SCHEMA.sql` → `TESTS.sql` 89 PASS → 마이그레이션 2회 → `TESTS.sql` 89 PASS, 두 경로 제약 정의 일치 ③ 마이그레이션 없는 Base에서는 `TESTS.sql`이 `R176 S1`에서 예상대로 실패함.
 - **병합 후 `main` 재검증**: `tsc`·lint·Vitest 135파일 1,671건 통과. 문서 외 파일은 검증한 워크트리와 동일함.
 - **`🚀 배포 필요(웹·데스크톱)`**: 관리자 화면(`/admin`) 캐릭터 이미지 출처 링크·툴바 변경, 게임 아이콘 등록 모달 AI 업스케일 토글(`5261035`, `desktop-v0.7.11` 이후 미배포분).
-- **남은 작업**: Step 4(사용자) → 예약·안건 표 `R176` 행으로 이관함.
+- **마감**: Step 4 사용자 확인 완료(2026-12-29, 운영 SQL 적용·`desktop-v0.7.12` 이후 배포·`/admin` 화면). 선택 후속 `R176-REV-001~003`은 `docs/to-do.md` `R176`에 둠.
 
 #### 📝 `r176-admin-character-source-link` Step 2 완료 기록 (Gemini 4 Hydrogen `Medium`, Maker, 2026-12-24)
 

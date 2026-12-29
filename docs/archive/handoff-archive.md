@@ -18,11 +18,11 @@
 
 ### 📐 이관된 `SPEC_NEEDED` 기록: 관리자 게임별 캐릭터 이미지 출처 바로가기 링크 (`R176`, 2026-12-24)
 
-- **후속 Run**: `r176-admin-character-source-link` ([`docs/r176-admin-character-source-link-spec.md`](../r176-admin-character-source-link-spec.md), 2026-12-24 등록 완료, `Gemini 4 Hydrogen Medium` Orchestrator).
+- **후속 Run**: `r176-admin-character-source-link` ([`docs/r176-admin-character-source-link-spec.md`](specs/r176-admin-character-source-link-spec.md), 2026-12-24 등록 완료, `Gemini 4 Hydrogen Medium` Orchestrator).
 
 | 순서 | 상태 | 담당 모델 (Level) | 역할 | 수행 과제 | 산출물 / 완료 기록 |
 | :---: | :---: | :--- | :--- | :--- | :--- |
-| **1** | **`✅ DONE (SHA: 7ea6109)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** | `Chief Architect (설계만, src/** 수정 금지)` | `games` 컬럼·제약·RLS/노출·미적용 DB 폴백·외부 링크 규격 확정 및 Step별 인수 기준 작성 | [`docs/r176-admin-character-source-link-spec.md`](../r176-admin-character-source-link-spec.md) (`D1`~`D3`, §7~§8) |
+| **1** | **`✅ DONE (SHA: 7ea6109)`** | **Gemini 4 Carbon (`High` — 도구에서 High 선택)** | `Chief Architect (설계만, src/** 수정 금지)` | `games` 컬럼·제약·RLS/노출·미적용 DB 폴백·외부 링크 규격 확정 및 Step별 인수 기준 작성 | [`docs/r176-admin-character-source-link-spec.md`](specs/r176-admin-character-source-link-spec.md) (`D1`~`D3`, §7~§8) |
 | **2** | **`✅ DONE`** | **Gemini 4 Hydrogen (`Medium`)** *(Fallback 1: `Claude Sonnet Medium`)* | `Orchestrator` | 확정 명세 기준으로 Run 등록·격리 워크트리 생성·Step 1~4 모델 배정 | `r176-admin-character-source-link` Run 등록(`.worktrees/r176-admin-character-source-link`, Base `60b0012`) 및 `handoff-archive.md` 이관 완료 |
 
 ### 🗂️ 직전 완료 Run 이관: `r146-usage-analytics` *(`R146` 사용자 행동(화면·탭·버튼·체류 시간) 사용 통계 수집 구현 🐳)* · **Orchestrator**: Claude Sonnet `Medium` *(프로젝트 스레드, 2026-12-10 등록)*

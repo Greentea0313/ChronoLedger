@@ -6,7 +6,7 @@
 
 ## R176 관리자 게임별 캐릭터 이미지 출처 바로가기 및 툴바 폭 고정 결정 (2026-12-24)
 
-- **상세 명세**: [`docs/r176-admin-character-source-link-spec.md`](../r176-admin-character-source-link-spec.md)
+- **상세 명세**: [`docs/r176-admin-character-source-link-spec.md`](../archive/specs/r176-admin-character-source-link-spec.md)
 - **사용자 결정 (`D1`~`D3`)**:
   - `D1`: 출처 링크가 미등록인 게임을 선택해도 `캐릭터 관리` 상단 툴바의 `이미지 출처` 버튼은 동일 고정 폭의 비활성(`disabled`) 상태로 자리를 유지하고 안내 툴팁을 표시함
   - `D2`: 게임 전환 시 툴바 컨트롤 크기가 흔들리지 않도록 좌측 드롭다운 3종(`게임`·`희귀도`·`구분`)을 고정 폭(`truncate`)으로 통일하고, 우측 추가 버튼은 긴 `character_label`(최대 20자)에서도 넘침·잘림이 없도록 모든 게임에서 `+ 캐릭터 추가`로 문구·폭을 고정함(모달 제목·내부 라벨의 게임별 명칭은 현행 유지)
