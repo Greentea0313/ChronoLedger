@@ -101,8 +101,8 @@
   - [ ] 개정 2(명세 §10): 다크 중성 회색 톤(D5)·캐릭터 필터 칩(D6), 베타 안에서만 — [PR #59](https://github.com/Greentea0313/ChronoLedger/pull/59)
   - [ ] 개정 3(명세 §11): 라이트 선택 안 된 칩·`--border` 회색 짙게(D7), 흰 분류 아이콘 어두운 원형 바탕(D8), 베타 안에서만 — PR #60
   - [ ] 후속 `R154-F3`(선택): 다른 화면 「채운 강조색 토글」을 캐릭터 필터 칩 모양으로 통일할지 결정
-- [ ] R155. [명세 [PR #57](https://github.com/Greentea0313/ChronoLedger/pull/57) · 사용자 결정 U1~U4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7914574759`)·`CREV-001~006` 반영 · 구현 PR [PR #58](https://github.com/Greentea0313/ChronoLedger/pull/58) · 독립 Opus 리뷰 대기 · 🐳 로컬 Supabase 게이트 통과(2026-12-21, `LOCAL_DB_DEFERRED` 해소)] 일정 「주기 콘텐츠」 지정 필드(`is_recurring_content`, 지정 시 항상 「상시·주기 콘텐츠」, 미지정 걸침 콘텐츠는 「버전 밖 일정」) — [`docs/r155-recurring-content-flag-spec.md`](r155-recurring-content-flag-spec.md)
-  - [ ] 🐳 로컬 Supabase: 업그레이드(마이그레이션 2회)·신규 설치 두 경로 `TESTS.sql` 통과
+- [ ] R155. [명세 [PR #57](https://github.com/Greentea0313/ChronoLedger/pull/57) · 사용자 결정 U1~U4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7914574759`)·`CREV-001~006` 반영 · 구현 PR [PR #58](https://github.com/Greentea0313/ChronoLedger/pull/58) · 독립 Opus 리뷰 승인(`#issuecomment-7915693793`, P3 3건 비차단) · 🐳 로컬 Supabase 게이트 통과(2026-12-21, `LOCAL_DB_DEFERRED` 해소)] 일정 「주기 콘텐츠」 지정 필드(`is_recurring_content`, 지정 시 항상 「상시·주기 콘텐츠」, 미지정 걸침 콘텐츠는 「버전 밖 일정」) — [`docs/r155-recurring-content-flag-spec.md`](r155-recurring-content-flag-spec.md)
+  - [x] 🐳 로컬 Supabase: 업그레이드(마이그레이션 2회)·신규 설치 두 경로 `TESTS.sql` 통과(2026-12-21, `#issuecomment-7915850417`)
   - [x] 사용자: 운영 SQL Editor에서 `MIGRATION_R155_RECURRING_CONTENT_FLAG.sql` 적용(2026-12-29 사용자 확인)
   - [ ] 사용자: `sql/README.md` B절 `R155` 확인 쿼리 결과 확인
   - [x] 사용자: 백필 후보(명세 §8.2 Q1·Q2) 검토 → 고른 id만 §8.3 틀로 지정 → Q3 부분 지정 점검 (**구현 PR 병합 전**) — 백필 완료(2026-12-29 사용자 확인)
