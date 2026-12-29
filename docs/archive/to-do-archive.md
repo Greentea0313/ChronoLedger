@@ -3,6 +3,37 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-29 이관 (주간 문서 감사, 완료 항목 13건)
+
+- [x] R111. [2026-11-26 `main` 직접 커밋(사용자 지시, 로컬 DB 통과 전 병합 예외) · 운영 DB 적용·확인 쿼리 완료(사용자) · 🐳 로컬 `TESTS.sql`·데스크톱 CSP·빌드 명령 확인 완료(사용자, 2026-12-20)] 보안 상위 3건: ① S1 `MIGRATION_USERS_PROFILE_PRIVACY.sql`(`users` 본인 행 SELECT, 가입 닉네임 이메일 미사용, 닉네임 64자 CHECK) ② S2 빌드 후 인라인 스크립트 해시 기반 CSP 메타 주입(`scripts/inject-csp.mjs`)·HSTS·Permissions-Policy ③ S3 CI 워크플로(`.github/workflows/ci.yml`)
+  - [x] 🐳 로컬 Supabase에서 마이그레이션 2회 멱등·`TESTS.sql` `PRIV-01` 포함 전체 PASS 확인(사용자, 2026-12-20)
+  - [x] 운영 DB `MIGRATION_USERS_PROFILE_PRIVACY.sql` 적용·README 확인 쿼리 확인(사용자, 2026-11-26)
+  - [x] 데스크톱(Tauri) 설치본에서 CSP 적용 후 로그인·알림·업데이트 배너 동작 확인(사용자, 2026-12-20)
+  - [x] Cloudflare Pages 빌드 명령이 `npm run build`인지 확인(`next build` 직접 실행 시 CSP 미주입)(사용자, 2026-12-20)
+- [x] R113. [Run `r113-data-export` 완료·`main` 병합 `7f2e4d9`(2026-11-26, Iteration 02 리뷰 `clean`) · 사용자 웹·Windows 설치본 저장 확인 완료(113-7) · 후속: CSV 날짜순 정렬 `e0e3f84`] 데이터 내보내기·백업(JSON 전체, 지출·수익 CSV, 복원 제외) — 명세 [`docs/r113-r116-data-budget-public-spec.md`](archive/specs/r113-r116-data-budget-public-spec.md) §3
+  - [x] 사용자 확인: 웹과 Windows 설치본에서 파일 저장 1회씩 확인(113-7)
+- [x] R114. [**운영 DB 적용·확인 쿼리·실기기 예산 목록 확인 완료(사용자, 2026-11-26)** · Run `r114-game-budgets` 병합 `b161592`(2026-11-26, Iteration 02 리뷰 clean, 🐳 격리 DB 업그레이드·신규 경로 PASS, Vitest 1,122개 통과)] 게임별 월 예산(경고·알림만)·월간 과금 리포트 — 같은 명세 §4
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 예산 UI·알림·월간 리포트 확인
+- [x] R115. [**운영 DB 적용·확인 쿼리·배포·실제 가져오기·취소 확인 완료(사용자, 2026-11-27)** · Run `r115-csv-import` 병합 `35f4461`(2026-11-26, Iteration 02 리뷰 clean, 🐳 격리 DB 업그레이드·신규 경로 PASS, Vitest 1,146개 통과)] CSV 결제 내역 가져오기(확정 기록, 자산·포인트 미반영) — 같은 명세 §5
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 실제 CSV 1개 가져오기·취소 확인
+- [x] R117. [**운영 적용·배포·화면 확인 완료(사용자 확인, 2026-11-27)** · Step 1·2 완료 · `main` 병합 `065fe4a` · 🐳 격리 DB 두 경로 PASS] 게임별 캐릭터 분류 축 최대 2개 → 3개 확대(`R116`보다 먼저).
+  - [x] 사용자 확인: 운영 DB migration·README 확인 쿼리 적용, 배포, 게임 하나의 세 번째 축 설정 및 390/900/1280 화면·필터 확인
+- [x] R123. [CSV 생성 완료(2026-12-01, 123건·R115 파서 검증 통과) · 테스트 계정 `[CSV 가져오기]` 삽입 확인 완료(사용자, 2026-12-20)] 홍보용 테스트 계정 삽입을 위한 9~11월 더미 지출 CSV 생성 — 같은 명세 §5
+- [x] R146. [명세 [PR #11](https://github.com/Greentea0313/ChronoLedger/pull/11) Opus·Carbon 검토 완료(2026-12-10, `#issuecomment-7580716948`) · `D9-A`·`D6-B` 확정 · 구현 PR #15~#19 `main` 병합·배포·운영 DB 적용·문의처 확정(2026-12-13 사용자 확인) · Step 5 사후 통합·보안 재리뷰 승인(Claude Opus `High`, 2026-12-13, P1·P2 없음) · 🐳] 사용자 행동(화면·탭·버튼·화면 체류 시간) 일별 집계 수집(`usage_event_keys`·`user_usage_daily` 90일 보존, opt-out 토글·고지) 및 `/admin/stats` 표시 — [`docs/r146-usage-analytics-spec.md`](specs/r146-usage-analytics-spec.md)
+  - [x] 명세 초안(`Claude Opus High`) · [x] 독립·교차 명세 검토(`Claude Opus High` · `Gemini 4 Carbon High`) · [x] `CREV-001`~`008` 명세 반영
+  - [x] 사용자 결정: `D9-A`(끌 때 기존 기록 즉시 삭제)·`D6-B`(공개 `/privacy` 1차 신설) · [x] PR #11 병합 → 구현·사후 재리뷰 승인
+- [x] R147. [설계 확정 D1-A·D2-A · 구현 [PR #20](https://github.com/Greentea0313/ChronoLedger/pull/20) · 독립 Opus 리뷰 완료(2026-12-10, PR #20 코멘트) · 🐳 로컬 DB 통과 · `main` 병합 `3caa0f3`·배포·운영 DB 적용 완료(2026-12-13 사용자 확인)] 일정 종류 「기타(`OTHER`)」 추가(콜라보·외부 행사 등 인게임 외 일정) — [`docs/r147-schedule-other-category-spec.md`](specs/r147-schedule-other-category-spec.md)
+- [x] R156. [설계·구현 [PR #64](https://github.com/Greentea0313/ChronoLedger/pull/64) · 독립 Opus 리뷰 승인(`#issuecomment-7933780826`·`#issuecomment-7934788285`) · `main` 병합됨(2026-12-22) · 🐳 로컬 DB 통과(2026-12-22) · 운영 DB 적용·배포 완료(`desktop-v0.7.10`, 2026-12-22 사용자 확인)] 결제 예정 알림 기준일을 종료일로 통일, 처리된 결제 예정 알림 숨김 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R156
+  - [x] 사용자: 운영 `MIGRATION_R156_PAYMENT_NOTICE_DUE_DATE.sql` 적용·확인 쿼리 → 바로 `release.bat` 배포(이 순서)
+- [x] R141. [Run `r141-desktop-autostart` Step 1~2 완료 · `main` 병합 `1e379ab`(2026-12-07, P4 2건 비차단) · 사용자 Step 3 확인 완료(2026-12-20)] Windows 데스크톱 앱 부팅 시 자동 실행 옵션(`tauri-plugin-autostart`, 기본 꺼짐, 설정 카드 토글, 자동 실행 시 `--autostart`로 트레이만 상주) — 기준은 `docs/handoff.md` 예약·보류·안건 표 `R141` 행(Run 기록은 `docs/archive/handoff-archive.md`)
+  - [x] Step 1 (`Gemini 4 Hydrogen` Maker) · [x] Step 2 (`Claude Opus` 리뷰·병합)
+  - [x] 사용자 확인 1부(2026-12-07): 토글을 켜면 작업 관리자 `시작 앱`에 항목이 표시됨(이름 `app`, 상태 `사용`)
+  - [x] 사용자 확인 2부 ①(2026-12-08): 재부팅 후 부팅 직후 트레이에 아이콘 표시됨
+  - [x] 사용자 확인 2부 ②(2026-12-20): 창 깜빡임 여부·알림 폴링 확인 → 토글 끄고 재부팅해 자동 실행 안 됨 확인
+- [x] R174. [완료(2026-12-24, `Gemini 4 Hydrogen Medium`) — `R150` `[ ]` 정정·`handoff.md` 미push 문구 제거·`progress.md` 순서 이탈 14건 정리·보관 머리말 갱신·`R146`/`R147` 리뷰 상태 정리·병합 완료 워크트리 2개/로컬 브랜치 4개/원격 브랜치 35개 삭제 완료] 2026-12-20 주간 문서 감사 미결 경고·정리 후보 해소([`doc-audit-report.md`](doc-audit-report.md))
+- [x] R168. [완료(2026-12-24, `Gemini 4 Hydrogen Medium`) — `.nvmrc` `24`, `ci.yml` 주석, `package.json` `engines.node >=24` 통일] Node 버전 통일(`.nvmrc` 20은 지원 종료, CI는 24, 테스트 도구는 22.22 이상 필요)
+- [x] R175. [해소 확인(2026-12-24, `Gemini 4 Hydrogen Medium`) — Node v24.22.2에서 `npx vitest run` **134파일 1,662건 전원 통과**(기존 실패 5건은 클라우드 Node 22 환경 차이였음)] 기존 Vitest 기준선 실패 5건 해소(`image-resizer`·`classification-icons`)
+
 ### 2026-12-13 이관 (`R145` 완료)
 
 - [x] R145. [직접 요청 · 설계 결정 2026-12-10 · Gemini 4 Carbon 교차 리뷰 차단 0건(비차단 P4 3건) · PR #8 `main` 병합 `452ebc5` · 🐳 로컬 DB 게이트 통과(2026-12-10) · 운영 DB 적용·배포 완료(2026-12-13 사용자 확인)] 관심 일정 알림(`FAVORITE_START`·`FAVORITE_END_D1`) 사용자·일자당 `N건` 묶음 + 알림함 클릭 시 관심 일정 팝업 — [`docs/r145-schedule-notification-summary-spec.md`](r145-schedule-notification-summary-spec.md)

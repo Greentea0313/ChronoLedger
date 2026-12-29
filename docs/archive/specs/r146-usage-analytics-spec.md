@@ -3,7 +3,7 @@
 > 작성: Claude Opus (High), 2026-12-10, 직접 요청(Claude 프로젝트 스레드). Chief Architect(`Gemini 4 Carbon`) Fallback 1로 명세·설계 결정·인수 기준만 담음. `src/**`·`sql/**` 구현과 운영 DB 적용은 하지 않음(설계 결정 커밋, `collaboration.md` §2.1-5).
 > 상태: **1차 결정 확정(2026-12-10), Carbon 검토 반영 완료, D9-A·D6-B 확정 — 사용자 결정 모두 완료** — D0 확정, D1~D8은 사용자가 「1차는 권고안대로」 채택함(D4는 Opus 리뷰 P2-2 반영으로 「90일 후 삭제만」). Opus 독립 리뷰 P2 3건 반영함(부록 A). P3·P4는 Carbon 검토·구현 Step에서 확정함. 검토: Opus 독립 리뷰(PR 코멘트) + `Gemini 4 Carbon (High)` 검토(`docs/handoff.md` 큐, 사용자 선택 2026-12-10).
 > 계기: 사용자가 「별도 테이블로 어느 버튼을 자주 누르는지, 어떤 화면에 오래 머무는지, 어떤 페이지·탭을 자주 쓰는지」 수집하고 싶다고 요청함(2026-12-10).
-> 참고: [`r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](archive/specs/r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](archive/specs/r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](archive/specs/r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../src/app/admin/stats/page.tsx).
+> 참고: [`r134-admin-user-stats-spec.md`](r134-admin-user-stats-spec.md), [`r135-user-client-platform-stats-spec.md`](r135-user-client-platform-stats-spec.md), [`r139-guest-visit-ratio-spec.md`](r139-guest-visit-ratio-spec.md), [`r142-account-deletion-storage-spec.md`](r142-account-deletion-storage-spec.md), [`sql/SCHEMA.sql`](../../../sql/SCHEMA.sql), [`src/lib/client-platform.ts`](../../../src/lib/client-platform.ts), [`src/app/admin/stats/page.tsx`](../../../src/app/admin/stats/page.tsx).
 
 ## 0. 범위와 ID
 

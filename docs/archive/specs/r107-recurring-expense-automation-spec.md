@@ -1,7 +1,7 @@
 # R107 정기·반복 지출 자동화 명세 (서버 생성 통일 → 결제 예정 알림 → 자동 확정)
 
 > 작성: Claude Opus (High), Chief Architect Fallback 1, 2026-11-25. `📐 SPEC_NEEDED` 수행 산출물임. 스펙·결정·인수 기준만 포함하며 `src/**`·`sql/**`는 수정하지 않음. Run 등록·워크트리 생성·모델 최종 배정은 Gemini 4 Hydrogen이 이 문서를 근거로 수행함.
-> 접수 기록·결정 요약·큐 행은 [`docs/handoff.md`](handoff.md), 백로그는 [`docs/to-do.md`](to-do.md) `R107`에 둠.
+> 접수 기록·결정 요약·큐 행은 [`docs/handoff.md`](../../handoff.md), 백로그는 [`docs/to-do.md`](../../to-do.md) `R107`에 둠.
 
 ## 0. 범위와 ID
 
@@ -112,7 +112,7 @@
 - **대상**: 오늘이 예정일인 `PLANNED` 전부. `R107-A`의 서버 생성 덕분에 앱 미접속 사용자도 포함됨.
 - **중복 방지**: 사용자·kind·날짜당 1건(`uq_notifications_daily_source`). cron 재실행 시 N이 늘어도 갱신하지 않음.
 - **`EXPENSE_D1` 병행**: 전날 예고(`EXPENSE_D1`)와 당일 요약(`EXPENSE_DUE_TODAY`)은 목적이 달라 함께 유지함.
-  - *(2026-11-27 개정, `R118-A`)*: 전날 예고도 건별 → 사용자·결제일당 `내일 결제 예정 N건` 1건으로 바꿈. 당일 요약은 유지함. [`docs/r118-payment-notification-report-popup-spec.md`](archive/specs/r118-payment-notification-report-popup-spec.md) §3
+  - *(2026-11-27 개정, `R118-A`)*: 전날 예고도 건별 → 사용자·결제일당 `내일 결제 예정 N건` 1건으로 바꿈. 당일 요약은 유지함. [`docs/r118-payment-notification-report-popup-spec.md`](r118-payment-notification-report-popup-spec.md) §3
 
 ### 4.3 인수 기준과 검증 (`R107-B`)
 

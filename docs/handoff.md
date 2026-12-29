@@ -9,7 +9,7 @@
 
 > 무인 작업(주간 문서 감사 등)이 사용자에게 전할 내용을 남기는 곳임. 다음에 `"인수인계 문서를 확인해"`를 처리하는 모델이 답변 첫머리에서 알리고, 같은 줄을 지우고 커밋함(handoff Skill §1 1단계).
 
-- **현재 알림 없음**
+- **2026-12-29 주간 문서 감사**: 완료 기록 이관함(`progress` 124건·`changelog` 22절·`to-do` 13건·명세 3건·SQL 4건). 사용자 확인 5건 — 급한 것: `R155` 운영 SQL 적용 기록 없이 코드가 배포됨, `R176` 운영 SQL 적용 확인, `R127` 봇 2026-12-31 종료 예정(연장 여부). 상세 [`doc-audit-report.md`](doc-audit-report.md). **push 필요**
 
 ### 🚦 현재 활성 Run 및 과제 할당표 (Active Dispatch Table)
 
@@ -25,7 +25,7 @@
 
 | ID | 상태 | 요지 | 상세 위치 |
 | :--- | :--- | :--- | :--- |
-| `R107` | **`R107-A·B·C` 운영 적용·자동 확정 동작 확인·§9 미결 6건 기본값 승인 완료(사용자, 2026-12-20)** | 정기·반복 지출 자동화. 남은 것: `R107-A-CLEANUP`(`subscription-sync.ts` 폴백 제거, 사용자 지목 시) | [`docs/r107-recurring-expense-automation-spec.md`](r107-recurring-expense-automation-spec.md), `docs/to-do.md` `R107` |
+| `R107` | **`R107-A·B·C` 운영 적용·자동 확정 동작 확인·§9 미결 6건 기본값 승인 완료(사용자, 2026-12-20)** | 정기·반복 지출 자동화. 남은 것: `R107-A-CLEANUP`(`subscription-sync.ts` 폴백 제거, 사용자 지목 시) | [`docs/r107-recurring-expense-automation-spec.md`](archive/specs/r107-recurring-expense-automation-spec.md), `docs/to-do.md` `R107` |
 | `R109` | **운영 적용·일괄 이전 완료** | 아이콘 Storage 이전(공용 `game-assets` 버킷). 운영 적용·배포·일괄 이전 검증 완료(2026-11-25). `R109-REV-001·002`는 `p4-followups-r108-r109`(`main` 병합 `c52705c`)에서 완료, `R109-REV-003`(P4 선택)·`R109-CLEANUP`은 사용자 지목 시 | [`docs/archive/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) §4, `docs/to-do.md` R109 |
 | `R176` | **사용자 확인 대기** (Run `r176-admin-character-source-link`, Step 1~3 완료, `main` 병합 `fcaf5d4`, 2026-12-24) | 관리자 게임별 캐릭터 이미지 출처 바로가기 링크·`캐릭터 관리` 툴바 고정 폭. **남은 사용자 작업(이 순서)**: ① 운영 Supabase SQL Editor에서 `sql/migrations/MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 실행 후 `sql/README.md` B절 `R176` 확인 쿼리 3건 ② `release.bat` 배포 ③ `/admin`에서 게임 정보 수정에 링크 저장 → `캐릭터 관리` `이미지 출처` 버튼으로 열림 확인(웹·데스크톱). 결과를 알려 주면 `docs/to-do.md` `R176`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R176-REV-001~003` 비차단 | [`docs/r176-admin-character-source-link-spec.md`](r176-admin-character-source-link-spec.md) §6, `docs/to-do.md` `R176` |
 | `R150` | **사용자 확인 대기** (Run `r150-rarity-bulk-ownership`, Step 1~2 완료, `main` 병합 `86e729f`, 2026-12-14) | 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제. **남은 사용자 확인**: `release.bat` 배포 → `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 확인 다이얼로그 포함) 동작 확인. 결과를 알려 주면 `docs/to-do.md` `R150`에 기록하고 명세를 `docs/archive/specs/`로 옮겨 마감함. P4 `R150-REV-001·002` 비차단 | [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md), `docs/to-do.md` `R150` |
