@@ -103,7 +103,8 @@
   - [ ] 후속 `R154-F3`(선택): 다른 화면 「채운 강조색 토글」을 캐릭터 필터 칩 모양으로 통일할지 결정
 - [ ] R155. [명세 [PR #57](https://github.com/Greentea0313/ChronoLedger/pull/57) · 사용자 결정 U1~U4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7914574759`)·`CREV-001~006` 반영 · 구현 PR [PR #58](https://github.com/Greentea0313/ChronoLedger/pull/58) · 독립 Opus 리뷰 대기 · 🐳 로컬 Supabase 게이트 통과(2026-12-21, `LOCAL_DB_DEFERRED` 해소)] 일정 「주기 콘텐츠」 지정 필드(`is_recurring_content`, 지정 시 항상 「상시·주기 콘텐츠」, 미지정 걸침 콘텐츠는 「버전 밖 일정」) — [`docs/r155-recurring-content-flag-spec.md`](r155-recurring-content-flag-spec.md)
   - [ ] 🐳 로컬 Supabase: 업그레이드(마이그레이션 2회)·신규 설치 두 경로 `TESTS.sql` 통과
-  - [ ] 사용자: 운영 SQL Editor에서 `MIGRATION_R155_RECURRING_CONTENT_FLAG.sql` 적용 → `sql/README.md` B절 확인 쿼리
+  - [x] 사용자: 운영 SQL Editor에서 `MIGRATION_R155_RECURRING_CONTENT_FLAG.sql` 적용(2026-12-29 사용자 확인)
+  - [ ] 사용자: `sql/README.md` B절 `R155` 확인 쿼리 결과 확인
   - [ ] 사용자: 백필 후보(명세 §8.2 Q1·Q2) 검토 → 고른 id만 §8.3 틀로 지정 → Q3 부분 지정 점검 (**구현 PR 병합 전**)
   - [ ] 구현 PR `main` 병합(베타) → 베타 주소에서 명조 `역경의 탑` 화면 확인 → `release.bat`
 - [ ] R153. [명세 [PR #53](https://github.com/Greentea0313/ChronoLedger/pull/53) · 사용자 결정 D1~D4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7908316465`)·`CREV-001~007` 반영 · 구현 PR 올림(베타 `schedule-version-tree`, `ready: false`) · 독립 Opus 리뷰 대기 · SQL 변경 없음] 게임 페이지 「일정 보기」 버전 트리(버전 줄 위·하위 일정 세로선 묶음·같은 기간 날짜 1회·상시·주기 콘텐츠 구역) — [`docs/r153-schedule-version-tree-spec.md`](r153-schedule-version-tree-spec.md)
