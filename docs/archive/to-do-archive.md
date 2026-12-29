@@ -3,6 +3,15 @@
 - `docs/to-do.md`에서 옮긴 완료 구간과 완료 항목임(2026-11-18 분리). 새로 옮기는 항목은 이 머리말 바로 아래(맨 위)에 넣음.
 - 평소 작업에서는 읽지 않음.
 
+### 2026-12-29 이관 (`R155` 완료)
+
+- [x] R155. [**완료(2026-12-29 사용자 확인)** · 명세 [PR #57](https://github.com/Greentea0313/ChronoLedger/pull/57) · 사용자 결정 U1~U4(2026-12-21) · Carbon 조건부 승인(`#issuecomment-7914574759`)·`CREV-001~006` 반영 · 구현 PR [PR #58](https://github.com/Greentea0313/ChronoLedger/pull/58) · 독립 Opus 리뷰 승인(`#issuecomment-7915693793`, P3 3건 비차단) · 🐳 로컬 Supabase 게이트 통과(2026-12-21, `LOCAL_DB_DEFERRED` 해소)] 일정 「주기 콘텐츠」 지정 필드(`is_recurring_content`, 지정 시 항상 「상시·주기 콘텐츠」, 미지정 걸침 콘텐츠는 「버전 밖 일정」) — [`docs/r155-recurring-content-flag-spec.md`](specs/r155-recurring-content-flag-spec.md)
+  - [x] 🐳 로컬 Supabase: 업그레이드(마이그레이션 2회)·신규 설치 두 경로 `TESTS.sql` 통과(2026-12-21, `#issuecomment-7915850417`)
+  - [x] 사용자: 운영 SQL Editor에서 `MIGRATION_R155_RECURRING_CONTENT_FLAG.sql` 적용(2026-12-29 사용자 확인)
+  - [x] 사용자: `sql/README.md` B절 `R155` 확인 쿼리 결과 확인 — 완료(2026-12-29 사용자 확인)
+  - [x] 사용자: 백필 후보(명세 §8.2 Q1·Q2) 검토 → 고른 id만 §8.3 틀로 지정 → Q3 부분 지정 점검 (**구현 PR 병합 전**) — 백필 완료(2026-12-29 사용자 확인)
+  - [x] 구현 PR `main` 병합(베타) → 베타 주소에서 명조 `역경의 탑` 화면 확인 → `release.bat` — 완료(2026-12-29 사용자 확인)
+
 ### 2026-12-29 이관 (주간 문서 감사, 완료 항목 13건)
 
 - [x] R111. [2026-11-26 `main` 직접 커밋(사용자 지시, 로컬 DB 통과 전 병합 예외) · 운영 DB 적용·확인 쿼리 완료(사용자) · 🐳 로컬 `TESTS.sql`·데스크톱 CSP·빌드 명령 확인 완료(사용자, 2026-12-20)] 보안 상위 3건: ① S1 `MIGRATION_USERS_PROFILE_PRIVACY.sql`(`users` 본인 행 SELECT, 가입 닉네임 이메일 미사용, 닉네임 64자 CHECK) ② S2 빌드 후 인라인 스크립트 해시 기반 CSP 메타 주입(`scripts/inject-csp.mjs`)·HSTS·Permissions-Policy ③ S3 CI 워크플로(`.github/workflows/ci.yml`)

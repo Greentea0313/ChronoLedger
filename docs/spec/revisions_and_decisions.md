@@ -31,7 +31,7 @@
 
 ## R155 주기 콘텐츠 지정 필드 결정 (2026-12-21, Carbon 조건부 승인·반영)
 
-- 상세 명세: [`docs/r155-recurring-content-flag-spec.md`](../r155-recurring-content-flag-spec.md). R153 일정 보기에서 같은 주기 콘텐츠(명조 `역경의 탑`)가 기간에 따라 버전 하위와 「상시·주기 콘텐츠」로 갈리던 문제 해결
+- 상세 명세: [`docs/r155-recurring-content-flag-spec.md`](../archive/specs/r155-recurring-content-flag-spec.md). R153 일정 보기에서 같은 주기 콘텐츠(명조 `역경의 탑`)가 기간에 따라 버전 하위와 「상시·주기 콘텐츠」로 갈리던 문제 해결
 - 사용자 결정: U1 관리자가 일정마다 「주기 콘텐츠」 지정(`game_schedules.is_recurring_content`, `CONTENTS` 전용) / U2 지정 콘텐츠는 기간과 관계없이 「상시·주기 콘텐츠」 한 곳, 같은 이름 한 행 / U3 기존 데이터는 이름 2회+ 반복 후보만 제안, 자동 확정 없음 / U4 지정 안 된 콘텐츠가 어느 버전에도 완전히 들어가지 않으면 「버전 밖 일정」
 - 기각: 이름 반복 자동 판별, 현행 유지, 게임별 이름 목록 테이블, `content_kind` 열거형, `schedule_requests` 컬럼 추가(명세 §10)
 - Opus 설계: `approve_schedule_request`에 `p_is_recurring_content BOOLEAN DEFAULT NULL`(단일 오버로드, 수정 요청 `NULL`은 대상 값 유지·종류 변경 시 `false`), 관리자 폼 같은 제목 지정 이력 미리 체크, 승인 화면은 체크했을 때만 새 인자 전송
