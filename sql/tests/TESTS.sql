@@ -209,6 +209,10 @@
 --                                  버전 기간 지출(패스·패키지)은 새 기간 반영, 픽업 기간 지출 불변.
 --   R157-02 DB fixture 역할         취소 후 복구 등으로 기간이 어긋난 패스는 다음 변경 때 새 기간 반영, 하루짜리 버전의 하루짜리 예정은 하루 유지,
 --                                  CONFIRMED·CANCELLED 불변.
+--   R158-01 DB fixture 역할         다른 달로 옮긴 매월 구독 회차 확정·취소 시 청구일 7일 이내 달로 billing_cycle 정정(8일·같은 달·이미 있는 달은 유지),
+--                                  이미 확정된 달보다 앞선 회차 재생성 없음, 말일 보정, 내부 함수 API 실행 차단.
+--   R158-02 authenticated          청구일 변경 시 오지 않은 회차만 새 날짜·달 표시로 이동(직접 옮긴 날짜·지난 예정 유지),
+--                                  결제·취소 RPC 뒤 다음 회차 1건. R159(버전 패스 종료일 자동 확정)는 R107C-01에서 검증.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
@@ -6049,7 +6053,7 @@ BEGIN
 
     INSERT INTO public.games(name, default_icon_url) VALUES ('R107C game ' || v_c::text, 'https://example.invalid/r107c.webp') RETURNING id INTO v_game;
     INSERT INTO public.game_schedules(game_id, title, schedule_type, is_official, start_date, end_date)
-    VALUES (v_game, 'R107C version', 'VERSION', true, DATE '2026-09-30', DATE '2026-10-20') RETURNING id INTO v_sched;
+    VALUES (v_game, 'R107C version', 'VERSION', true, DATE '2026-08-20', DATE '2026-09-30') RETURNING id INTO v_sched;
     PERFORM set_config('chronoledger.r107c_schedule', v_sched::text, true);
 
     -- Helper rows: every template gets exactly one PLANNED row created before the cutoff unless the case says otherwise.
@@ -6071,16 +6075,23 @@ BEGIN
     RETURNING id INTO v_exp;
     PERFORM set_config('chronoledger.r107c_i1_tpl', v_tpl::text, true);
     PERFORM set_config('chronoledger.r107c_i1', v_exp::text, true);
-    -- v1: VERSION_PASS GOOGLE_PLAY auto for the schedule above -> confirmed, no extra row (C-6).
+    -- v1: VERSION_PASS GOOGLE_PLAY auto for the schedule above, ended 09-30 -> confirmed on the end date (R159), no extra row (C-6).
     INSERT INTO public.subscription_templates(user_id, game_id, title, category, cycle_type, default_price, payment_method, auto_confirm)
     VALUES (v_c, v_game, 'R107C v1', '게임', 'VERSION_PASS', 3000, 'GOOGLE_PLAY', true) RETURNING id INTO v_tpl;
     INSERT INTO public.expenses(user_id, template_id, game_id, schedule_id, title, category, status, start_date, end_date, target_date,
                                 original_price, final_amount, payment_method, point_platform, deduct_from_asset, created_at)
-    VALUES (v_c, v_tpl, v_game, v_sched, 'R107C v1', '게임', 'PLANNED', DATE '2026-09-30', DATE '2026-10-20', DATE '2026-09-30',
+    VALUES (v_c, v_tpl, v_game, v_sched, 'R107C v1', '게임', 'PLANNED', DATE '2026-08-20', DATE '2026-09-30', DATE '2026-08-20',
             3000, 3000, 'GOOGLE_PLAY', 'GOOGLE_PLAY', true, v_cut)
     RETURNING id INTO v_exp;
     PERFORM set_config('chronoledger.r107c_v1_tpl', v_tpl::text, true);
     PERFORM set_config('chronoledger.r107c_v1', v_exp::text, true);
+    -- v2 (R159): the version started on 09-30 and is still running -> not confirmed on its start date.
+    INSERT INTO public.subscription_templates(user_id, game_id, title, category, cycle_type, default_price, payment_method, auto_confirm)
+    VALUES (v_c, v_game, 'R159 running pass', '게임', 'VERSION_PASS', 3000, 'GOOGLE_PLAY', true) RETURNING id INTO v_tpl;
+    INSERT INTO public.expenses(user_id, template_id, game_id, title, category, status, start_date, end_date, target_date,
+                                original_price, final_amount, payment_method, point_platform, deduct_from_asset, created_at)
+    VALUES (v_c, v_tpl, v_game, 'R159 running pass', '게임', 'PLANNED', DATE '2026-09-30', DATE '2026-10-20', DATE '2026-09-30',
+            3000, 3000, 'GOOGLE_PLAY', 'GOOGLE_PLAY', true, v_cut);
     -- Not confirmed (C-2): WALLET, option off, blocked, outside the window, created on p_today, forced failure (C-8).
     INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
     VALUES (v_c, 'R107C wallet', 'MONTHLY_DAY', 1, 1000, 'WALLET') RETURNING id INTO v_tpl;
@@ -6263,6 +6274,10 @@ BEGIN
     IF (SELECT status FROM public.expenses WHERE id = current_setting('chronoledger.r107c_v1')::uuid) <> 'CONFIRMED'
        OR (SELECT count(*) FROM public.expenses WHERE template_id = current_setting('chronoledger.r107c_v1_tpl')::uuid) <> 1 THEN
         RAISE EXCEPTION 'FAIL: R107C VERSION_PASS confirm created extra rows';
+    END IF;
+    IF (SELECT target_date FROM public.expenses WHERE id = current_setting('chronoledger.r107c_v1')::uuid) <> DATE '2026-09-30'
+       OR (SELECT status FROM public.expenses WHERE user_id = v_c AND title = 'R159 running pass') <> 'PLANNED' THEN
+        RAISE EXCEPTION 'FAIL: R159 version pass was not auto confirmed on the version end date';
     END IF;
 
     -- C-2/C-8: excluded rows and the failed row stay PLANNED; other users are untouched (C-10).
@@ -6468,6 +6483,142 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R107C-REV-002 auto_confirmed_at rejected on PLANNED rows (fixture insert, owner update)
+
+-- ============================================================================
+-- R158) MONTHLY_DAY billing cycle: settling a moved cycle, never going back before a paid one, billing day change.
+-- ============================================================================
+SELECT gen_random_uuid() AS r158_user \gset
+SELECT set_config('chronoledger.r158_user', :'r158_user', true);
+INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+VALUES (:'r158_user'::uuid, 'authenticated', 'authenticated', 'codex-sqltest-' || replace(:'r158_user', '-', '') || '@example.invalid',
+        '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+
+-- R158-01) Fixture role: settled cycle month and the next generated date, with fixed dates.
+DO $$
+DECLARE
+    v_user UUID := current_setting('chronoledger.r158_user')::uuid;
+    v_tpl UUID;
+    v_exp UUID;
+    v_cycle TEXT;
+    v_next DATE;
+    c RECORD;
+BEGIN
+    FOR c IN
+        SELECT * FROM (VALUES
+            -- name, billing day, stored cycle, planned date, new status, settle day, other paid cycle, expected cycle, expected next date
+            ('moved earlier, paid ahead',        25, '2027-01', DATE '2026-12-25', 'CONFIRMED', DATE '2026-12-22', NULL,      '2026-12', DATE '2027-01-25'),
+            ('moved earlier, cancelled',         25, '2027-01', DATE '2026-12-25', 'CANCELLED', DATE '2026-12-22', NULL,      '2026-12', DATE '2027-01-25'),
+            ('moved later, paid ahead',           5, '2026-12', DATE '2027-01-05', 'CONFIRMED', DATE '2027-01-03', NULL,      '2027-01', DATE '2027-02-05'),
+            ('moved near the billing date',       5, '2026-12', DATE '2027-01-12', 'CONFIRMED', DATE '2027-01-04', NULL,      '2027-01', DATE '2027-02-05'),
+            ('8 days off keeps its month',        5, '2026-12', DATE '2027-01-13', 'CONFIRMED', DATE '2027-01-13', NULL,      '2026-12', DATE '2027-02-05'),
+            ('not moved, paid a month ahead',     5, '2027-01', DATE '2027-01-05', 'CONFIRMED', DATE '2026-12-08', NULL,      '2027-01', DATE '2027-02-05'),
+            ('moved far ahead, same billing day', 5, '2027-01', DATE '2026-12-18', 'CONFIRMED', DATE '2026-12-18', NULL,      '2027-01', DATE '2027-02-05'),
+            ('delayed inside its month',          5, '2027-01', DATE '2027-01-31', 'CONFIRMED', DATE '2027-01-31', NULL,      '2027-01', DATE '2027-02-05'),
+            ('month end clamp',                  31, '2027-01', DATE '2027-02-01', 'CONFIRMED', DATE '2027-02-01', NULL,      '2027-01', DATE '2027-02-28'),
+            ('target month already paid',        25, '2027-01', DATE '2026-12-25', 'CONFIRMED', DATE '2026-12-22', '2026-12', '2027-01', DATE '2027-02-25'),
+            ('old date left, paid ahead',        25, '2027-01', DATE '2027-01-05', 'CONFIRMED', DATE '2026-12-22', NULL,      '2027-01', DATE '2027-02-25')
+        ) AS t(name, billing_day, cycle, planned, status, settle_day, other_cycle, expected_cycle, expected_next)
+    LOOP
+        INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
+        VALUES (v_user, 'R158 ' || c.name, 'MONTHLY_DAY', c.billing_day, 1000, 'WALLET') RETURNING id INTO v_tpl;
+        IF c.other_cycle IS NOT NULL THEN
+            INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date)
+            VALUES (v_user, v_tpl, c.other_cycle, 'R158 other', '정기 구독', 'CONFIRMED', DATE '2026-12-05');
+        END IF;
+        INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date)
+        VALUES (v_user, v_tpl, c.cycle, 'R158 cycle', '정기 구독', 'PLANNED', c.planned) RETURNING id INTO v_exp;
+        UPDATE public.expenses
+        SET status = c.status, cancellation_kind = CASE WHEN c.status = 'CANCELLED' THEN 'PLANNED_CANCEL' END,
+            target_date = CASE WHEN c.status = 'CONFIRMED' THEN c.settle_day ELSE target_date END
+        WHERE id = v_exp RETURNING billing_cycle INTO v_cycle;
+        PERFORM public.generate_subscription_expenses_core(v_user, c.settle_day);
+        SELECT target_date INTO STRICT v_next FROM public.expenses WHERE template_id = v_tpl AND status = 'PLANNED';
+        IF v_cycle <> c.expected_cycle OR v_next <> c.expected_next THEN
+            RAISE EXCEPTION 'FAIL: R158 % -> cycle % (expected %), next % (expected %)', c.name, v_cycle, c.expected_cycle, v_next, c.expected_next;
+        END IF;
+        UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
+    END LOOP;
+
+    IF has_function_privilege('authenticated', 'public._next_monthly_billing_date(uuid,integer,date,uuid)', 'EXECUTE')
+       OR has_function_privilege('anon', 'public._next_monthly_billing_date(uuid,integer,date,uuid)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public._monthly_billing_date(date,integer)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R158 internal helpers are executable by API roles';
+    END IF;
+END $$;
+\echo PASS: R158 a moved cycle settles in its billing month and a paid or cancelled cycle does not come back
+
+-- R158-02) Owner changes the billing day. Dates are relative to today (KST) and use days 1-28 only, so nothing is clamped.
+SELECT set_config('request.jwt.claim.sub', :'r158_user', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'r158_user', 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_user UUID := auth.uid();
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_old DATE;   -- upcoming date on the old billing day
+    v_new DATE;   -- later upcoming date on the new billing day
+    v_past DATE;  -- latest passed date
+    v_tpl UUID;
+    v_exp UUID;
+    v_row public.expenses%ROWTYPE;
+    c RECORD;
+BEGIN
+    SELECT min(d)::date INTO v_old FROM generate_series(v_today + 3, v_today + 9, INTERVAL '1 day') AS d WHERE EXTRACT(DAY FROM d) <= 28;
+    SELECT min(d)::date INTO v_new FROM generate_series(v_old + 3, v_old + 9, INTERVAL '1 day') AS d WHERE EXTRACT(DAY FROM d) <= 28;
+    SELECT max(d)::date INTO v_past FROM generate_series(v_today - 7, v_today - 1, INTERVAL '1 day') AS d WHERE EXTRACT(DAY FROM d) <= 28;
+
+    FOR c IN
+        SELECT * FROM (VALUES
+            -- name, old day, new day, planned date, has period, expected date
+            ('follows',            v_old,  v_new,  v_old,     false, v_new),
+            ('follows with period', v_old, v_new,  v_old,     true,  v_new),
+            ('passed day',         v_old,  v_past, v_old,     true,  (v_past + INTERVAL '1 month')::date),
+            ('user-chosen date',   v_old,  v_new,  v_old + 1, true,  v_old + 1),
+            ('overdue',            v_past, v_new,  v_past,    true,  v_past),
+            ('same day',           v_old,  v_old,  v_old,     true,  v_old)
+        ) AS t(name, old_day, new_day, planned, has_period, expected)
+    LOOP
+        INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
+        VALUES (v_user, 'R158 day ' || c.name, 'MONTHLY_DAY', EXTRACT(DAY FROM c.old_day), 1000, 'WALLET') RETURNING id INTO v_tpl;
+        INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date, start_date, end_date, memo)
+        VALUES (v_user, v_tpl, to_char(c.old_day, 'YYYY-MM'), 'R158 day', '정기 구독', 'PLANNED', c.planned,
+                CASE WHEN c.has_period THEN c.planned END, CASE WHEN c.has_period THEN c.planned END, 'keep')
+        RETURNING id INTO v_exp;
+        UPDATE public.subscription_templates SET billing_day = EXTRACT(DAY FROM c.new_day), title = title || '!' WHERE id = v_tpl;
+        SELECT * INTO v_row FROM public.expenses WHERE id = v_exp;
+        IF v_row.target_date <> c.expected OR v_row.memo <> 'keep'
+           OR v_row.start_date IS DISTINCT FROM (CASE WHEN c.has_period THEN c.expected END)
+           OR v_row.end_date IS DISTINCT FROM (CASE WHEN c.has_period THEN c.expected END)
+           OR v_row.billing_cycle <> to_char(CASE WHEN c.planned = c.expected OR c.name = 'user-chosen date' THEN c.old_day ELSE c.expected END, 'YYYY-MM') THEN
+            RAISE EXCEPTION 'FAIL: R158 billing day change (%): % / % ~ % / %, expected %',
+                c.name, v_row.target_date, v_row.start_date, v_row.end_date, v_row.billing_cycle, c.expected;
+        END IF;
+        UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
+    END LOOP;
+
+    -- Same bug through the app path: the user pulls next month's cycle to v_old and pays or cancels it before that date.
+    FOR c IN SELECT * FROM (VALUES ('pay'), ('cancel')) AS t(action) LOOP
+        INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
+        VALUES (v_user, 'R158 app ' || c.action, 'MONTHLY_DAY', EXTRACT(DAY FROM v_old), 1000, 'WALLET') RETURNING id INTO v_tpl;
+        INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date, original_price, final_amount)
+        VALUES (v_user, v_tpl, to_char(v_old + INTERVAL '1 month', 'YYYY-MM'), 'R158 app', '정기 구독', 'PLANNED', v_old, 1000, 1000)
+        RETURNING id INTO v_exp;
+        IF c.action = 'pay' THEN
+            PERFORM public.process_expense_payment(v_exp, 1000, 0, 0, 0, NULL, 'WALLET', false, v_today);
+        ELSE
+            PERFORM public.cancel_planned_expense(v_exp);
+        END IF;
+        PERFORM public.ensure_subscription_expenses();
+        IF (SELECT array_agg(target_date) FROM public.expenses WHERE template_id = v_tpl AND status = 'PLANNED')
+           IS DISTINCT FROM ARRAY[(v_old + INTERVAL '1 month')::date] THEN
+            RAISE EXCEPTION 'FAIL: R158 cycle came back or was skipped after an early %', c.action;
+        END IF;
+    END LOOP;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+\echo PASS: R158 billing day change moves only the untouched upcoming cycle, early pay and cancel keep one next cycle
 
 -- PRIV-01) public.users: own-row SELECT only, signup nickname from metadata (never the email prefix), nickname CHECK.
 DO $$
