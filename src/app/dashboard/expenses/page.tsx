@@ -1063,7 +1063,8 @@ export default function ExpensesPage() {
     if (plannedExp) {
       await supabase
         .from("expenses")
-        .update({ target_date: newTargetDate })
+        // The edit modal stores a one-day period; a stale end_date would keep the old budget and due date (getBudgetDate).
+        .update({ target_date: newTargetDate, start_date: null, end_date: null })
         .eq("id", plannedExp.id)
     } else {
       await supabase.from("expenses").insert({
