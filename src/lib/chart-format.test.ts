@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatAmountAxisTick, getGameTooltipLabel } from "./chart-format"
+import { formatAmountPointLabel, formatMonthChange, formatAmountAxisTick, getGameTooltipLabel } from "./chart-format"
 
 describe("formatAmountAxisTick", () => {
   it("uses readable labels for zero, thousands, and ten-thousands", () => {
@@ -33,5 +33,17 @@ describe("getGameTooltipLabel", () => {
   it("uses the unlinked label for missing or unknown keys", () => {
     expect(getGameTooltipLabel("NONE", games)).toBe("게임 미연결")
     expect(getGameTooltipLabel("unknown-game-id", games)).toBe("게임 미연결")
+  })
+})
+
+describe("monthly trend labels", () => {
+  it("shortens amounts and describes the change from the previous month", () => {
+    expect(formatAmountPointLabel(687_400)).toBe("68.7만")
+    expect(formatAmountPointLabel(9_900)).toBe("9,900")
+    expect(formatMonthChange(null, null)).toBeNull()
+    expect(formatMonthChange(0, 0)).toBe("변동 없음")
+    expect(formatMonthChange(180_000, 43)).toBe("▲ 43%")
+    expect(formatMonthChange(-5_000, -20)).toBe("▼ 20%")
+    expect(formatMonthChange(30_000, null)).toBe("▲ 3만")
   })
 })
