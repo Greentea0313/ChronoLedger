@@ -212,6 +212,8 @@
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
+--   R179-01 DB fixture / admin      get_admin_user_stats.daily_active_users_30d 30일 오름차순·하루 1인 1회(여러 행·수단 중복 제외)·KST 자정 경계,
+--                                  관리자·SIM-BOT·탈퇴 대기 제외, 첫 기록일 이전 null·기록 시작 후 무접속일 0, 기록 전무 시 전부 null, 기존 키 유지.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -9221,6 +9223,61 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R146 admin usage stats exclusions, distinct users, dwell average, KST windows, ranking and unused keys
+
+-- R179: daily distinct active members in get_admin_user_stats, reusing the R146 fixture rows.
+-- Remaining fixture users: u1 (today), opt-in user (today), u2 (today, today-1), u3 (today, today-7); admin/bot/pending rows exist today.
+DO $$
+BEGIN
+    DELETE FROM public.user_usage_daily
+    WHERE kst_date < current_setting('chronoledger.r146_today')::date - 7
+       OR user_id NOT IN (SELECT id FROM auth.users WHERE email LIKE 'r146-%@example.invalid');
+    -- Supabase leaves auth.users.created_at NULL on direct inserts, and the stats skip accounts without it.
+    UPDATE auth.users SET created_at = NOW() - INTERVAL '10 days' WHERE email LIKE 'r146-%@example.invalid';
+END $$;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_today DATE := current_setting('chronoledger.r146_today')::date;
+    v_ref TIMESTAMPTZ := ((current_setting('chronoledger.r146_today')::date::timestamp + TIME '23:59:59') AT TIME ZONE 'Asia/Seoul');
+    v_r JSONB := public.get_admin_user_stats(v_ref);
+    v_days JSONB := v_r -> 'daily_active_users_30d';
+BEGIN
+    IF jsonb_array_length(v_days) IS DISTINCT FROM 30
+       OR v_days #>> '{0,date}' IS DISTINCT FROM to_char(v_today - 29, 'YYYY-MM-DD')
+       OR v_days #>> '{29,date}' IS DISTINCT FROM to_char(v_today, 'YYYY-MM-DD')
+       OR (SELECT array_agg(d ->> 'date' ORDER BY ord) <> array_agg(d ->> 'date' ORDER BY d ->> 'date')
+           FROM jsonb_array_elements(v_days) WITH ORDINALITY x(d, ord)) THEN
+        RAISE EXCEPTION 'FAIL: R179 series must be 30 ascending KST days: %', v_days;
+    END IF;
+    IF v_days #>> '{29,count}' IS DISTINCT FROM '4' OR v_days #>> '{28,count}' IS DISTINCT FROM '1' OR v_days #>> '{22,count}' IS DISTINCT FROM '1' THEN
+        RAISE EXCEPTION 'FAIL: R179 distinct daily members or account exclusions are wrong: %', v_days;
+    END IF;
+    IF v_days #>> '{27,count}' IS DISTINCT FROM '0' THEN
+        RAISE EXCEPTION 'FAIL: R179 a day without visits after collection started must be 0: %', v_days;
+    END IF;
+    IF jsonb_typeof(v_days #> '{21,count}') IS DISTINCT FROM 'null' OR jsonb_typeof(v_days #> '{0,count}') IS DISTINCT FROM 'null' THEN
+        RAISE EXCEPTION 'FAIL: R179 days before the first kept record must be null: %', v_days;
+    END IF;
+    IF NOT (v_r ?& ARRAY['generated_at', 'kst_today', 'summary', 'daily_signups_30d', 'games_ranking', 'client_platforms', 'guest_stats']) THEN
+        RAISE EXCEPTION 'FAIL: R179 dropped an existing admin stats key';
+    END IF;
+
+    -- One second after KST midnight the window moves by a day; today-7 is now at index 21.
+    v_days := public.get_admin_user_stats(v_ref + INTERVAL '2 seconds') -> 'daily_active_users_30d';
+    IF v_days #>> '{29,date}' IS DISTINCT FROM to_char(v_today + 1, 'YYYY-MM-DD') OR v_days #>> '{29,count}' IS DISTINCT FROM '0'
+       OR v_days #>> '{28,count}' IS DISTINCT FROM '4' OR v_days #>> '{21,count}' IS DISTINCT FROM '1' THEN
+        RAISE EXCEPTION 'FAIL: R179 KST day boundary is wrong: %', v_days;
+    END IF;
+
+    -- A reference time before every record: 30 null days instead of an empty array.
+    v_days := public.get_admin_user_stats(v_ref - INTERVAL '60 days') -> 'daily_active_users_30d';
+    IF jsonb_array_length(v_days) IS DISTINCT FROM 30
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_days) d WHERE jsonb_typeof(d -> 'count') <> 'null') THEN
+        RAISE EXCEPTION 'FAIL: R179 without records every day must be null: %', v_days;
+    END IF;
+END $$;
+RESET ROLE;
+\echo PASS: R179 daily distinct active members, exclusions, KST boundary and null days before collection
 
 -- R151 admin request/feedback submission notifications: daily bundle per admin, exclusions, no re-push, failure isolation.
 DO $$
