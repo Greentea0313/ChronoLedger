@@ -147,11 +147,11 @@
 
 > 후보 목록임. 사용자가 지목한 항목만 착수함(자동 착수 금지). `R112`(보안·경쟁력 검토 나머지)와 겹치는 항목은 괄호에 원 ID를 적음. 「기록 기준」은 등록 시 코드 재확인을 하지 않은 항목임.
 
-#### 보완 (결함·빈틈) — 우선 권고 `R157`
+#### 보완 (결함·빈틈)
 
-- [ ] R157. [구현 완료(2026-12-31, `Claude Opus (High)`) · 날짜 규칙 사용자 확정 · 독립 Opus 리뷰·재확인 승인 · 🐳 로컬 DB 통과 · PR #71 병합·운영 적용 대기 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
+- [x] R157. [**완료(2026-12-31 사용자 확인)** · `Claude Opus (High)` · 날짜 규칙 사용자 확정 · 독립 Opus 리뷰·재확인 승인 · 🐳 로컬 DB 통과 · PR #71 `main` 병합 `8e4be36` · 운영 DB 적용 완료 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
   - [x] 🐳 로컬 Supabase 통과(2026-12-31, 사용자 PC, `a722969`: 신규 설치·업그레이드 각 `TESTS.sql` 91 PASS)
-  - [ ] 사용자: 운영 `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용·확인 쿼리
+  - [x] 사용자: 운영 `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용·확인 쿼리(2026-12-31 사용자 확인)
 - [ ] R178. 버전 기간 밖에 남은 예정 지출을 편집 창에서 저장하면 날짜를 바꾸지 않아도 버전 연결(`schedule_id`)이 끊기거나 다른 버전으로 바뀜 — 버전 패스 구독 회차면 같은 버전의 예정이 하나 더 생겨 예산에 중복 집계될 수 있음(PR #71 리뷰 `P3-4`). 날짜를 바꾸지 않은 편집은 기존 연결을 유지하도록 `expense-modal.tsx` 수정(앱 변경 → 배포 필요, 예정 지출 중복 생성 연관 → Opus)
 - [ ] R158. 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생김(기록 기준, 금전 → Opus)
 - [ ] R159. 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제됨(기록 기준, 금전 → Opus)
