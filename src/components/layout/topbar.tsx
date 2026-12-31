@@ -8,8 +8,11 @@ import { downloadProfileAvatar, PROFILE_AVATAR_CHANGED_EVENT } from "@/lib/stora
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { NotificationBell } from "@/components/layout/notification-bell"
 import { BrandLogo } from "@/components/layout/brand-logo"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
+import { ReleaseNewsMount } from "@/components/release-news/release-news-mount"
 import { isBetaChannel } from "@/lib/app-channel"
 import { useBetaFeatures } from "@/lib/use-beta-features"
+import { setReleaseNewsOpen } from "@/lib/release-news-store"
 
 export const TOPBAR_NAV_ITEMS = [
   { href: "/dashboard", label: "홈" },
@@ -54,6 +57,8 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
   const [customAvatarUrl, setCustomAvatarUrl] = useState<string | null>(null)
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  // R177: only the gated release news host ever sets this, so it stays false while the feature is off.
+  const [hasNews, setHasNews] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const userId = user?.id
   const avatarUrl = customAvatarUrl ?? googleAvatarUrl
@@ -173,9 +178,9 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
               type="button"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={`${displayName} 프로필 메뉴`}
+              aria-label={`${displayName} 프로필 메뉴${hasNews ? " (새 소식 있음)" : ""}`}
               onClick={() => setMenuOpen((open) => !open)}
-              className={`${controlClass} bg-surface-2 text-content-secondary hover:text-content`}
+              className={`${controlClass} relative bg-surface-2 text-content-secondary hover:text-content`}
             >
               {avatarUrl && !avatarFailed ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -195,6 +200,13 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
                 </span>
               )}
               <span className="max-w-[8rem] truncate">{displayName}</span> <span aria-hidden="true">▾</span>
+              {hasNews && (
+                <span
+                  aria-hidden="true"
+                  data-testid="release-news-dot"
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-danger"
+                />
+              )}
             </button>
             {menuOpen && (
               <div
@@ -209,6 +221,20 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
                 >
                   계정
                 </Link>
+                <BetaFeatureGate feature="release-news">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setReleaseNewsOpen(true)
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-left text-sm text-content-secondary hover:bg-surface-2 hover:text-content"
+                  >
+                    새 소식
+                    {hasNews && <span aria-hidden="true" className="h-2 w-2 rounded-full bg-danger" />}
+                  </button>
+                </BetaFeatureGate>
                 <button
                   type="button"
                   role="menuitem"
@@ -227,6 +253,7 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
           )}
         </div>
       </div>
+      <ReleaseNewsMount onNewsChange={setHasNews} />
       {logoutError && (
         <p role="alert" className="border-t border-line px-4 py-2 text-sm text-danger">
           {logoutError}
