@@ -123,6 +123,30 @@ describe("ExpensesPage", () => {
     },
   ]
 
+  it("지출 첫 조회가 실패하면 안내를 보여 주고 다시 시도하면 목록을 그린다", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+    let fail = true
+    const builder = createExpenseQueryBuilder(sampleExpenses)
+    const failed = createExpenseQueryBuilder([])
+    const failedResult = Promise.resolve({ data: null, error: { code: "500" } })
+    failed.then = failedResult.then.bind(failedResult) as unknown as typeof failed.then
+    from.mockImplementation((table: string) => (table === "expenses" && fail ? failed : builder))
+
+    render(<ExpensesPage />)
+
+    expect((await screen.findByRole("alert")).textContent).toContain("지출 내역 정보를 불러오지 못했습니다.")
+    expect(screen.getByText("지출 내역을 불러오지 못했습니다.")).toBeTruthy()
+    expect(screen.queryByText("최근 지출 내역이 없습니다.")).toBeNull()
+
+    fail = false
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }))
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+    expect(screen.getAllByText("점심 식사").length).toBeGreaterThan(0)
+    consoleSpy.mockRestore()
+  })
+
   it("헤더와 탭, 그리고 CONFIRMED 지출 기반의 카테고리 통계를 렌더링한다", async () => {
     useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
     const builder = createExpenseQueryBuilder(sampleExpenses)

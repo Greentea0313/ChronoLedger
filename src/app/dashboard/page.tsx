@@ -47,6 +47,7 @@ import { useOnlineStatus } from "@/lib/use-online-status"
 import { isOffline } from "@/lib/offline-guard"
 import { ensureMonthlySubscriptionExpenses } from "@/lib/subscription-sync"
 import { DashboardSkeleton } from "@/components/ui/page-skeletons"
+import { LoadErrorBanner } from "@/components/ui/load-error-banner"
 import { preloadImages } from "@/lib/icon-preload"
 import { downloadUserIcon } from "@/lib/storage-upload"
 import { loadSchedulePreference } from "@/lib/schedule-preferences"
@@ -134,6 +135,9 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [hasLoadedInitial, setHasLoadedInitial] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // 조회 실패는 저장 오류(error)와 분리한다. 성공할 때까지 안내와 재시도 버튼을 유지한다.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [isReloading, setIsReloading] = useState(false)
   const [totalAsset, setTotalAsset] = useState<number | null>(null)
   const [budgetAmount, setBudgetAmount] = useState(0)
   const [wallets, setWallets] = useState<HeroWalletItem[]>([])
@@ -344,6 +348,8 @@ export default function DashboardPage() {
       setIsLoading(true)
     }
     setError(null)
+    setIsReloading(true)
+    let failed = false
 
     try {
       const today = getKstToday()
@@ -473,6 +479,7 @@ export default function DashboardPage() {
       ])
       if (weekScheduleResult.error || weekPlannedByEndResult.error || weekPlannedByTargetResult.error) {
         console.error("summaryResult", weekScheduleResult.error ?? weekPlannedByEndResult.error ?? weekPlannedByTargetResult.error)
+        failed = true
       }
       // Same visibility rule as the calendar: unofficial schedules only when the preference allows them.
       setSummarySchedules(weekScheduleResult.error
@@ -555,8 +562,10 @@ export default function DashboardPage() {
         })
       }
     } catch {
-      setError("대시보드 데이터를 불러오지 못했습니다.")
+      failed = true
     } finally {
+      setLoadFailed(failed)
+      setIsReloading(false)
       setIsLoading(false)
       setHasLoadedInitial(true)
     }
@@ -683,7 +692,7 @@ export default function DashboardPage() {
 
   // R103: desktop keyboard shortcuts (ignored while typing or while any dialog/drawer is open).
   const isOnboardingModalOpen = Boolean(
-    user && hasLoadedInitial && !error && userGames.length === 0 && onboardingDismissed === false,
+    user && hasLoadedInitial && !error && !loadFailed && userGames.length === 0 && onboardingDismissed === false,
   )
   // R148: 로그인 사용자 첫 방문 시 다른 모달·시트가 모두 닫힌 뒤 투어를 자동 시작함.
   const canAutoStartTour =
@@ -691,6 +700,7 @@ export default function DashboardPage() {
     Boolean(user) &&
     hasLoadedInitial &&
     !error &&
+    !loadFailed &&
     tourCompleted === false &&
     !isOnboardingModalOpen &&
     overdueExpenses.length === 0 &&
@@ -1141,6 +1151,13 @@ export default function DashboardPage() {
           </a>
         </div>
       )}
+      {loadFailed && (
+        <LoadErrorBanner
+          message="대시보드 데이터를 불러오지 못했습니다. 화면의 일정과 금액이 실제와 다를 수 있습니다."
+          isRetrying={isReloading}
+          onRetry={() => void load()}
+        />
+      )}
       {error && <p role="alert" className="text-danger">{error}</p>}
       {schedulePreferenceNotice && <p role="status" className="text-xs text-content-secondary">{schedulePreferenceNotice}</p>}
       {overdueExpenses.length > 0 && (
@@ -1150,7 +1167,7 @@ export default function DashboardPage() {
       )}
       {user && (
         <GameOnboardingModal
-          open={hasLoadedInitial && !error && userGames.length === 0 && onboardingDismissed === false}
+          open={hasLoadedInitial && !error && !loadFailed && userGames.length === 0 && onboardingDismissed === false}
           userId={user.id}
           onClose={() => setOnboardingDismissed(true)}
           onSubscribed={() => {
