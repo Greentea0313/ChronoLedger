@@ -149,7 +149,7 @@
 
 #### 보완 (결함·빈틈) — 우선 권고 `R157`
 
-- [ ] R157. [구현 완료(2026-12-31, `Claude Opus (High)`) · 날짜 규칙 사용자 확인·독립 Opus 리뷰·로컬 DB 통과 대기 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
+- [ ] R157. [구현 완료(2026-12-31, `Claude Opus (High)`) · 날짜 규칙 사용자 확정 · 독립 Opus 리뷰·로컬 DB 통과 대기 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
   - [ ] 🐳 로컬 Supabase 통과(`LOCAL_DB_DEFERRED`, 통과 전 `main` 병합 금지)
   - [ ] 사용자: 운영 `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용·확인 쿼리
 - [ ] R158. 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생김(기록 기준, 금전 → Opus)
