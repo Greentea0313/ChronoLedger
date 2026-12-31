@@ -18,6 +18,7 @@ import { NotificationSettingsCard } from "@/components/settings/notification-set
 import { UsageAnalyticsCard } from "@/components/settings/usage-analytics-card"
 import { useGuidedTour } from "@/components/tour/guided-tour-provider"
 import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
+import { AppInfoCard } from "@/components/release-news/app-info-card"
 import { AdminBetaPreviewCard } from "@/components/settings/admin-beta-preview-card"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
@@ -218,6 +219,9 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           )}
+          </BetaFeatureGate>
+          <BetaFeatureGate feature="release-news">
+            <AppInfoCard />
           </BetaFeatureGate>
           <AdminBetaPreviewCard />
 
