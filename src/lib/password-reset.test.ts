@@ -22,16 +22,29 @@ describe("password reset (R162)", () => {
     signOut.mockReset().mockResolvedValue({ error: null })
   })
 
-  it("requests a code and maps rate limits and unknown failures to Korean messages", async () => {
+  it("requests a code and maps failures to Korean messages", async () => {
     expect(await requestPasswordResetCode("user@example.com")).toBeNull()
     expect(resetPasswordForEmail).toHaveBeenCalledWith("user@example.com")
 
-    resetPasswordForEmail.mockResolvedValue({ error: { code: "over_email_send_rate_limit" } })
+    resetPasswordForEmail.mockResolvedValue({ error: { code: "over_request_rate_limit" } })
     expect(await requestPasswordResetCode("user@example.com")).toContain("잠시 후")
 
     // The built-in mail service refuses non-team addresses; the raw server text must not leak.
     resetPasswordForEmail.mockResolvedValue({ error: { code: "email_address_not_authorized", message: "raw text" } })
     expect(await requestPasswordResetCode("user@example.com")).toBe("인증번호를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.")
+  })
+
+  it("hides the send interval that only a registered email can hit", async () => {
+    resetPasswordForEmail.mockResolvedValue({ error: { code: "over_email_send_rate_limit" } })
+    expect(await requestPasswordResetCode("user@example.com")).toBeNull()
+  })
+
+  it.each([
+    [0, "인터넷 연결"],
+    [500, "인증번호를 보내지 못했습니다"],
+  ])("blames the network only when the server was never reached (status %i)", async (status, text) => {
+    resetPasswordForEmail.mockResolvedValue({ error: { name: "AuthRetryableFetchError", status } })
+    expect(await requestPasswordResetCode("user@example.com")).toContain(text)
   })
 
   it("verifies the code, changes the password, then ends the recovery session in order", async () => {
@@ -53,6 +66,7 @@ describe("password reset (R162)", () => {
   it.each([
     ["same_password", "이전과 다른"],
     ["weak_password", "너무 약합니다"],
+    ["validation_failed", "너무 깁니다"],
   ])("keeps the spent code when the password is rejected (%s)", async (errorCode, text) => {
     updateUser.mockResolvedValueOnce({ error: { code: errorCode } })
     const rejected = await resetPassword(input)
@@ -63,8 +77,12 @@ describe("password reset (R162)", () => {
     expect(verifyOtp).toHaveBeenCalledTimes(1)
   })
 
-  it("asks for a new code when the recovery session is gone", async () => {
-    updateUser.mockResolvedValue({ error: { name: "AuthSessionMissingError" } })
+  it.each([
+    { name: "AuthSessionMissingError" },
+    { code: "session_not_found" },
+    { code: "refresh_token_not_found" },
+  ])("asks for a new code when the recovery session is gone (%o)", async (error) => {
+    updateUser.mockResolvedValue({ error })
     expect(await resetPassword({ ...input, codeUsed: true })).toMatchObject({
       status: "error",
       codeUsed: false,
