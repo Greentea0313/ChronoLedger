@@ -36,12 +36,16 @@ export function DailyTrendChart({
     -1,
   )
 
+  // 가장 많은 날이 오늘과 붙어 있으면 좁은 화면에서 두 숫자가 겹쳐, 그 숫자만 점 왼쪽으로 밀어 줌.
+  const isPeakNearLast = peakIndex < lastIndex && lastIndex - peakIndex <= 2
+
   const renderDot = ({ cx, cy, index }: DotProps) => {
     const count = index === undefined ? null : data[index]?.count
     if (cx === undefined || cy === undefined || index === undefined || count === null || count === undefined) {
       return <g key={`dot-${index}`} />
     }
     const isLabelled = index === lastIndex || index === peakIndex
+    const isShiftedPeak = index === peakIndex && isPeakNearLast
     return (
       <g key={`dot-${index}`}>
         <circle
@@ -53,7 +57,15 @@ export function DailyTrendChart({
           strokeWidth={isLabelled ? 2 : 0}
         />
         {isLabelled && (
-          <text {...HALO} x={cx} y={cy - 10} textAnchor="middle" fontSize={11} fontWeight={600} fill="rgb(var(--text-primary))">
+          <text
+            {...HALO}
+            x={isShiftedPeak ? cx - 8 : cx}
+            y={isShiftedPeak ? cy - 4 : cy - 10}
+            textAnchor={isShiftedPeak ? "end" : "middle"}
+            fontSize={11}
+            fontWeight={600}
+            fill="rgb(var(--text-primary))"
+          >
             {count}
           </text>
         )}

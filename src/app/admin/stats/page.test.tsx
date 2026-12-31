@@ -218,6 +218,19 @@ describe("AdminStatsPage (134-9)", () => {
     expect(screen.queryByText(MISSING_DAILY_ACTIVE_STATS_MESSAGE)).toBeNull()
   })
 
+  it("가장 많은 날이 오늘과 붙어 있으면 그 숫자를 점 왼쪽으로 옮겨 겹치지 않게 한다 (R179)", async () => {
+    const withPeakAt = (peak: number) =>
+      SAMPLE_STATS.daily_signups_30d.map((point, i) => ({ date: point.date, count: i === peak ? 131 : 100 }))
+    rpcMock.mockResolvedValueOnce({ data: { ...SAMPLE_STATS, daily_active_users_30d: withPeakAt(28) }, error: null })
+    render(<AdminStatsPage />)
+    const chart = await screen.findByLabelText("최근 30일 일별 접속 추이 차트")
+    expect(within(chart).getByText("131")).toHaveAttribute("text-anchor", "end")
+
+    rpcMock.mockResolvedValueOnce({ data: { ...SAMPLE_STATS, daily_active_users_30d: withPeakAt(10) }, error: null })
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
+    await waitFor(() => expect(within(chart).getByText("131")).toHaveAttribute("text-anchor", "middle"))
+  })
+
   it("R179 미적용 응답은 접속 추이 자리에만 안내하고, 기록이 전혀 없으면 빈 상태를 표시한다", async () => {
     rpcMock.mockResolvedValueOnce({ data: SAMPLE_STATS, error: null })
     render(<AdminStatsPage />)
