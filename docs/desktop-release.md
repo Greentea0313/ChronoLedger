@@ -38,17 +38,17 @@
 - **끝자리**(0.7.13 → 0.7.14): 오류 수정·작은 개선, 관리자 화면이나 내부 구조만 바뀜
 - **첫 자리**: 사용자가 직접 선언할 때만 올림
 - 베타 기능은 졸업하는 배포에서 셈. 여러 변경을 함께 배포하면 가장 높은 자리 하나만 올림
-- `release.bat`의 번호 제안은 아직 다음 끝자리만 보여 줌(R177 2단계 구현 전). 가운데 자리는 직접 입력함
+- `release.bat`이 `src/lib/release-notes.json`의 이번에 나갈 항목 종류로 번호를 제안함(`new`·`changed`·`notice` → 가운데 자리, `fixed`·항목 없음 → 끝자리). 엔터면 제안대로, 직접 입력도 가능
 
 ## 2. 새 버전 릴리스 (웹·데스크톱 함께)
 
 1. 운영 DB 마이그레이션·확인 쿼리가 있으면 먼저 적용하고, Edge Function 변경이 있으면 재배포함.
-2. 루트 `release.bat`을 실행함. 먼저 베타 기능 전체 목록(준비 여부 표시)을 보여주고 이번에 알파로 포함할 기능을 매번 확인받음(§2.3, 베타 기능이 없으면 질문 없음). 아래 2~5단계를 스크립트가 순서대로 처리함(`-DryRun`으로 미리 확인 가능). `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock` 버전을 올려 커밋함(`tauri.conf.json`은 `package.json`을 참조).
+2. 루트 `release.bat`을 실행함. 먼저 베타 기능 전체 목록(준비 여부 표시)을 보여주고 이번에 알파로 포함할 기능을 매번 확인받음(§2.3, 베타 기능이 없으면 질문 없음). 이어서 이번에 나갈 새 소식과 제안 번호(§1.2)를 보여 주고 번호를 확인받음. 번호 확인 전에는 파일을 바꾸지 않음. 아래 2~5단계를 스크립트가 순서대로 처리함(`release.bat -DryRun`으로 미리 확인, `release.bat X.Y.Z`로 번호 질문 생략). 나간 새 소식을 `releases`로 옮기고 `package.json`·`package-lock.json`·`src-tauri/Cargo.toml`·`Cargo.lock` 버전을 올려 커밋함(`tauri.conf.json`은 `package.json`을 참조).
 3. `main`을 push함(Preview 빌드).
 4. `git push origin main:release`로 `release`를 fast-forward함(운영 웹 배포). 거부되면 태그를 만들지 않고 멈춤(R132-B).
 5. 그 커밋에 태그 `desktop-vX.Y.Z`를 붙여 push함. 태그·`package.json`·`Cargo.toml` 버전이 다르면 워크플로가 빌드 전에 실패함.
    - 태그 생성·push가 실패하거나 Ctrl+C로 끊기면 이번 실행이 만든 로컬 태그를 지워 같은 버전으로 재시도할 수 있게 함. push 실패 후에도 원격에 태그가 남았으면 삭제 여부를 y/N(기본 N)으로 묻고, 비대화형이면 삭제 명령만 안내함. `main`·`release` push와 이전 태그·커밋은 되돌리지 않음(force 금지). 원격 태그를 지워도 이미 시작된 Actions 빌드는 취소되지 않음.
-6. Actions 성공 후 Release에 NSIS 설치본·`.sig`·`latest.json`이 있는지, Cloudflare Pages Production 배포가 `release` 커밋으로 끝났는지 확인함.
+6. Actions 성공 후 Release에 새 소식 본문(`scripts/release-notes.mjs body`)과 NSIS 설치본·`.sig`·`latest.json`이 있는지, Cloudflare Pages Production 배포가 `release` 커밋으로 끝났는지 확인함.
 
 ### 2.1 `release` 브랜치 규칙 (R132)
 
