@@ -967,8 +967,13 @@ FROM (VALUES
     ('R157 end day', 50, 50, 50),
     ('R157 pass', 50, 10, 50),
     ('R157 period package', 10, 10, 50),
-    ('R157 pickup period', 10, 10, 30)
+    ('R157 pickup period', 10, 10, 30),
+    ('R157 pickup period end', 30, 10, 30)
 ) AS v(title, d, s, e);
+INSERT INTO public.game_schedules (game_id, title, schedule_type, start_date, end_date)
+VALUES (:'test_game_id'::uuid, 'R157 pickup', 'PICKUP', CURRENT_DATE + 10, CURRENT_DATE + 30)
+RETURNING id AS r157_pickup_id \gset
+UPDATE public.expenses SET pickup_schedule_id = :'r157_pickup_id'::uuid WHERE title = 'R157 pickup period end';
 -- Two moves in a row: end only, then a delay that leaves the +12 date before the new start.
 UPDATE public.game_schedules SET end_date = CURRENT_DATE + 52 WHERE id = :'r157_version_id'::uuid;
 UPDATE public.game_schedules SET start_date = CURRENT_DATE + 15, end_date = CURRENT_DATE + 57 WHERE id = :'r157_version_id'::uuid;
@@ -984,7 +989,8 @@ BEGIN
         ('R157 end day', 57, 57, 57),
         ('R157 pass', 57, 15, 57),
         ('R157 period package', 15, 15, 57),
-        ('R157 pickup period', 10, 10, 30)
+        ('R157 pickup period', 10, 10, 30),
+        ('R157 pickup period end', 30, 10, 30)
     ) AS x(title, d, s, e)
     LEFT JOIN public.expenses AS e
         ON e.title = x.title AND e.schedule_id = current_setting('chronoledger.r157_version_id')::uuid

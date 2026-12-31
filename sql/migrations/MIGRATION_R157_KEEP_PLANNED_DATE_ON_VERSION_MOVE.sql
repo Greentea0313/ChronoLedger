@@ -34,8 +34,10 @@ BEGIN
                     SELECT p.is_period,
                         CASE
                             -- A pass (generated, or due on its period end) follows even if its period is stale, e.g. restored
-                            -- after a cancel. Another period, such as a pickup period, is not the version's to move.
-                            WHEN p.is_period THEN p.is_version_period OR e.template_id IS NOT NULL OR e.target_date = e.end_date
+                            -- after a cancel. Another period, such as a pickup period, is not the version's to move
+                            -- (a pass never links a pickup, R136).
+                            WHEN p.is_period THEN p.is_version_period OR e.template_id IS NOT NULL
+                                OR (e.target_date = e.end_date AND e.pickup_schedule_id IS NULL)
                             -- One-day version: only a generated pass covers it, anything else is a single-day expense.
                             ELSE p.is_version_period AND e.template_id IS NOT NULL
                         END AS follows_version,
