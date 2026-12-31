@@ -37,7 +37,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
           cache: npm
 
       - name: Setup Rust (stable, MSRV 1.95 or newer)
@@ -55,6 +55,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # R177 §6.3: Node writes the step output itself, so no shell re-encodes the Korean text.
+      - name: Write release notes
+        id: notes
+        shell: bash
+        run: node scripts/release-notes.mjs body "${GITHUB_REF_NAME#desktop-v}" --github-output
+
       - name: Build, sign and publish release
         uses: tauri-apps/tauri-action@v1.0.0
         env:
@@ -67,7 +73,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: GachaNote Desktop v__VERSION__
-          releaseBody: Windows 데스크톱 앱 v__VERSION__. 설치된 앱은 다음 실행 때 업데이트 배너로 이 버전을 안내함.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true
