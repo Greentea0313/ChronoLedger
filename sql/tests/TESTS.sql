@@ -205,6 +205,10 @@
 --   R155-01 DB fixture / B / admin / anon  is_recurring_content boolean NOT NULL DEFAULT false·CONTENTS 전용 CHECK(4종 거부·종류 변경 시 거부/해제 후 허용), 기존 행 false,
 --                                  일반 사용자 수정 0행·RPC 거부, anon 공식 행만 조회, 플래그만 수정 시 예정 지출 불변, 단일 (uuid, jsonb, boolean) 오버로드·권한,
 --                                  승인 시 신규 NULL→false·true 저장·비CONTENTS true는 23514로 PENDING 유지, 수정 NULL→대상 값 유지·종류 변경 시 false·false 명시, 1인자 호환, R84 알림.
+--   R157-01 DB fixture 역할         VERSION 기간 변경 시 직접 정한 하루짜리 예정일 유지(새 기간 밖 포함)·시작일/종료일과 같은 예정일만 이동,
+--                                  버전 기간 지출(패스·패키지)은 새 기간 반영, 픽업 기간 지출 불변.
+--   R157-02 DB fixture 역할         취소 후 복구 등으로 기간이 어긋난 패스는 다음 변경 때 새 기간 반영, 하루짜리 버전의 하루짜리 예정은 하루 유지,
+--                                  CONFIRMED·CANCELLED 불변.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
@@ -923,7 +927,7 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R56 start-dated VERSION expense did not follow the new start date';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE schedule_id = v_id AND title = 'R56 version single day'
-                   AND target_date = CURRENT_DATE + 13 AND start_date = CURRENT_DATE + 13 AND end_date = CURRENT_DATE + 35) THEN
+                   AND target_date = CURRENT_DATE + 13 AND start_date = CURRENT_DATE + 13 AND end_date = CURRENT_DATE + 13) THEN
         RAISE EXCEPTION 'FAIL: R56 single-day VERSION expense did not follow the new start date';
     END IF;
 END;
@@ -946,6 +950,104 @@ END;
 $$;
 \echo PASS: R56 VERSION date change keeps version-pass due date on the end date and others on the start date
 ROLLBACK TO SAVEPOINT r56_version_pass_sync;
+
+-- R157: a VERSION date change moves only the due dates taken from the version. Rolled back via savepoint.
+SAVEPOINT r157_keep_planned_date;
+INSERT INTO public.game_schedules (game_id, title, schedule_type, start_date, end_date)
+VALUES (:'test_game_id'::uuid, 'R157 version sync', 'VERSION', CURRENT_DATE + 10, CURRENT_DATE + 50)
+RETURNING id AS r157_version_id \gset
+SELECT set_config('chronoledger.r157_version_id', :'r157_version_id', true);
+INSERT INTO public.expenses (user_id, game_id, schedule_id, title, category, target_date, start_date, end_date)
+SELECT :'test_user_id'::uuid, :'test_game_id'::uuid, :'r157_version_id'::uuid, v.title, '게임',
+       CURRENT_DATE + v.d, CURRENT_DATE + v.s, CURRENT_DATE + v.e
+FROM (VALUES
+    ('R157 own date', 12, 12, 12),
+    ('R157 own date, no period', 20, NULL, NULL),
+    ('R157 start day', 10, 10, 10),
+    ('R157 end day', 50, 50, 50),
+    ('R157 pass', 50, 10, 50),
+    ('R157 period package', 10, 10, 50),
+    ('R157 pickup period', 10, 10, 30),
+    ('R157 pickup period end', 30, 10, 30)
+) AS v(title, d, s, e);
+INSERT INTO public.game_schedules (game_id, title, schedule_type, start_date, end_date)
+VALUES (:'test_game_id'::uuid, 'R157 pickup', 'PICKUP', CURRENT_DATE + 10, CURRENT_DATE + 30)
+RETURNING id AS r157_pickup_id \gset
+UPDATE public.expenses SET pickup_schedule_id = :'r157_pickup_id'::uuid WHERE title = 'R157 pickup period end';
+-- Two moves in a row: end only, then a delay that leaves the +12 date before the new start.
+UPDATE public.game_schedules SET end_date = CURRENT_DATE + 52 WHERE id = :'r157_version_id'::uuid;
+UPDATE public.game_schedules SET start_date = CURRENT_DATE + 15, end_date = CURRENT_DATE + 57 WHERE id = :'r157_version_id'::uuid;
+DO $$
+DECLARE
+    v_bad TEXT;
+BEGIN
+    SELECT string_agg(format('%s -> %s (%s ~ %s)', x.title, e.target_date, e.start_date, e.end_date), ', ') INTO v_bad
+    FROM (VALUES
+        ('R157 own date', 12, 12, 12),
+        ('R157 own date, no period', 20, 20, 20),
+        ('R157 start day', 15, 15, 15),
+        ('R157 end day', 57, 57, 57),
+        ('R157 pass', 57, 15, 57),
+        ('R157 period package', 15, 15, 57),
+        ('R157 pickup period', 10, 10, 30),
+        ('R157 pickup period end', 30, 10, 30)
+    ) AS x(title, d, s, e)
+    LEFT JOIN public.expenses AS e
+        ON e.title = x.title AND e.schedule_id = current_setting('chronoledger.r157_version_id')::uuid
+    WHERE (e.target_date, e.start_date, e.end_date)
+        IS DISTINCT FROM (CURRENT_DATE + x.d, CURRENT_DATE + x.s, CURRENT_DATE + x.e);
+    IF v_bad IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R157 due dates after a version move: %', v_bad;
+    END IF;
+END;
+$$;
+\echo PASS: R157 VERSION date change keeps user-chosen due dates and moves only the ones taken from the version
+-- R157: a pass restored after a cancel catches up on the next move, a one-day version keeps single-day expenses single-day,
+-- and CONFIRMED/CANCELLED rows never move.
+INSERT INTO public.subscription_templates (user_id, game_id, title, category, cycle_type, default_price, payment_method)
+VALUES (:'test_user_id'::uuid, :'test_game_id'::uuid, 'R157 pass template', '게임', 'VERSION_PASS', 1000, 'WALLET')
+RETURNING id AS r157_template_id \gset
+INSERT INTO public.game_schedules (game_id, title, schedule_type, start_date, end_date)
+VALUES (:'test_game_id'::uuid, 'R157 one-day version', 'VERSION', CURRENT_DATE + 10, CURRENT_DATE + 10)
+RETURNING id AS r157_day_version_id \gset
+INSERT INTO public.expenses (user_id, game_id, schedule_id, template_id, title, category, status, cancellation_kind, target_date, start_date, end_date)
+SELECT :'test_user_id'::uuid, :'test_game_id'::uuid,
+       CASE WHEN v.one_day THEN :'r157_day_version_id'::uuid ELSE :'r157_version_id'::uuid END,
+       CASE WHEN v.generated THEN :'r157_template_id'::uuid END, v.title, '게임', v.status, v.kind,
+       CURRENT_DATE + v.d, CURRENT_DATE + v.s, CURRENT_DATE + v.e
+FROM (VALUES
+    ('R157 stale pass', false, false, 'PLANNED', NULL, 50, 10, 50),
+    ('R157 stale generated pass', false, true, 'PLANNED', NULL, 10, 10, 50),
+    ('R157 confirmed', false, false, 'CONFIRMED', NULL, 15, 15, 57),
+    ('R157 cancelled', false, false, 'CANCELLED', 'PLANNED_CANCEL', 57, 15, 57),
+    ('R157 one-day single', true, false, 'PLANNED', NULL, 10, 10, 10),
+    ('R157 one-day generated pass', true, true, 'PLANNED', NULL, 10, 10, 10)
+) AS v(title, one_day, generated, status, kind, d, s, e);
+UPDATE public.game_schedules SET start_date = CURRENT_DATE + 17, end_date = CURRENT_DATE + 59 WHERE id = :'r157_version_id'::uuid;
+UPDATE public.game_schedules SET start_date = CURRENT_DATE + 11, end_date = CURRENT_DATE + 40 WHERE id = :'r157_day_version_id'::uuid;
+DO $$
+DECLARE
+    v_bad TEXT;
+BEGIN
+    SELECT string_agg(format('%s -> %s (%s ~ %s)', x.title, e.target_date, e.start_date, e.end_date), ', ') INTO v_bad
+    FROM (VALUES
+        ('R157 stale pass', 59, 17, 59),
+        ('R157 stale generated pass', 17, 17, 59),
+        ('R157 confirmed', 15, 15, 57),
+        ('R157 cancelled', 57, 15, 57),
+        ('R157 one-day single', 11, 11, 11),
+        ('R157 one-day generated pass', 11, 11, 40)
+    ) AS x(title, d, s, e)
+    LEFT JOIN public.expenses AS e ON e.title = x.title
+    WHERE (e.target_date, e.start_date, e.end_date)
+        IS DISTINCT FROM (CURRENT_DATE + x.d, CURRENT_DATE + x.s, CURRENT_DATE + x.e);
+    IF v_bad IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R157 stale pass, one-day version or settled row after a version move: %', v_bad;
+    END IF;
+END;
+$$;
+\echo PASS: R157 stale passes catch up, one-day versions keep single-day expenses and settled rows stay
+ROLLBACK TO SAVEPOINT r157_keep_planned_date;
 
 DO $$
 DECLARE
