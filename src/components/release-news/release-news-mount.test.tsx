@@ -59,7 +59,9 @@ describe("R177 새 소식 BetaFeatureGate (R149 D9 필수 케이스)", () => {
   it.each([
     ["비관리자 + 토글 값 있음", auth({ role: "user" }), true],
     ["관리자 + 토글 꺼짐", auth(), false],
-  ])("① 운영 빌드 %s: 점·메뉴 항목·목록·저장 0건", async (_label, value, stored) => {
+    ["게스트 + 토글 값 있음", auth({ user: null, role: null }), true],
+  ])("① 운영 빌드 %s: 점·메뉴 항목·목록·저장·전역 리스너 0건", async (_label, value, stored) => {
+    const listeners = vi.spyOn(window, "addEventListener")
     useAuth.mockReturnValue(value)
     if (stored) window.localStorage.setItem(ADMIN_BETA_PREVIEW_STORAGE_KEY, "1")
     render(<Topbar onLogout={vi.fn()} isLoggingOut={false} logoutError={null} />)
@@ -67,9 +69,12 @@ describe("R177 새 소식 BetaFeatureGate (R149 D9 필수 케이스)", () => {
     await settle()
     expect(screen.queryByTestId("release-news-dot")).toBeNull()
     expect(screen.queryByRole("dialog")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "tester 프로필 메뉴" }))
+    if (value.user) fireEvent.click(screen.getByRole("button", { name: "tester 프로필 메뉴" }))
     expect(screen.queryByRole("menuitem", { name: "새 소식" })).toBeNull()
     expect(window.localStorage.getItem(SEEN_KEY)).toBeNull()
+    // 새 소식 저장 상태 구독은 호스트만 검(`storage` 리스너와 쌍). 게이트의 토글 구독은 R149 D9 대상이 아님.
+    expect(listeners.mock.calls.filter(([type]) => type === "chronoledger:release-news-seen-change")).toHaveLength(0)
+    listeners.mockRestore()
   })
 
   it("② 베타 빌드 관리자: 점이 메뉴만 열면 남고, 목록을 열면 사라짐", async () => {
