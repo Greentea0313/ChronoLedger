@@ -168,8 +168,8 @@
   - [ ] `R176-REV-001`(P4, 선택): 출처 링크 검증을 아이콘 업로드 앞으로 이동
   - [ ] `R176-REV-002`(P4, 선택): 링크 해제·새 게임 등록·픽업 전용 모달 링크 테스트 추가
   - [ ] `R176-REV-003`(P4, 선택): `admin/page.tsx` 주석 오타 `출처리스트` 정정
-- [ ] R179. [구현(2026-12-31, `Claude Opus (High)`) · PR #76 독립 리뷰 대기 · 🐳 `LOCAL_DB_DEFERRED` · SQL·앱 변경 → 배포 필요] 관리자 유저 통계 최근 30일 일별 접속 추이 추가, 접속·신규 가입 추이 선 그래프 표시 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R179
-  - [ ] 🐳 로컬 Supabase 통과(마이그레이션 2회·새 `SCHEMA.sql`·`TESTS.sql`)
+- [ ] R179. [구현(2026-12-31, `Claude Opus (High)`) · PR #76 독립 리뷰 대기 · 🐳 로컬 DB 통과 · SQL·앱 변경 → 배포 필요] 관리자 유저 통계 최근 30일 일별 접속 추이 추가, 접속·신규 가입 추이 선 그래프 표시 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R179
+  - [x] 🐳 로컬 Supabase 통과(2027-01-01, 사용자 PC, `6def6eb`: 신규 설치·업그레이드 각 `TESTS.sql` 92 PASS)
   - [ ] 사용자: 운영 `MIGRATION_R179_DAILY_ACTIVE_USERS.sql` 적용·README 확인 쿼리 · `release.bat` 배포 후 `/admin/stats` 확인
 - [ ] R177. [설계 확정(2026-12-31, `Claude Opus (High)`, 사용자 결정 U1-A·U2-C) · Carbon 교차 확인 조건부 승인·명세 §8~§10 반영(`R177-CREV-001`~`007`, 2026-12-31) · 1단계(화면) `main` 병합(PR #70, 리뷰: Claude Opus) · 2단계(`release.bat` 번호 제안) 구현 PR #72(리뷰: Claude Opus, 지적 반영) · 사용자 PC `release.bat -DryRun` 확인 대기 · 3단계 대기 · SQL 변경 없음] 앱 안 새 소식(메뉴 점 표시·목록·현재 버전 표시)과 버전 올림 기준(`release.bat` 번호 제안) — [`docs/r177-release-notes-and-versioning-spec.md`](r177-release-notes-and-versioning-spec.md)
   - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
