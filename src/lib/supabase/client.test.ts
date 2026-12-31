@@ -57,6 +57,21 @@ describe("Supabase browser client", () => {
     )
   })
 
+  it("keeps the password recovery session out of storage and apart from the app session (R162)", async () => {
+    const { createRecoveryClient } = await import("./client")
+    createRecoveryClient()
+
+    expect(createClientMock).toHaveBeenLastCalledWith("https://example.supabase.co", "test-anon-key", {
+      auth: {
+        flowType: "implicit",
+        detectSessionInUrl: false,
+        persistSession: false,
+        autoRefreshToken: false,
+        storageKey: "gachanote-password-recovery",
+      },
+    })
+  })
+
   it("reports missing public Supabase configuration", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "")
 
