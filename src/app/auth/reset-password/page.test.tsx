@@ -2,17 +2,15 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import ResetPasswordPage from "./page"
 
-const { requestPasswordResetCode, resetPassword, createRecoveryClient, useAuth, replace } = vi.hoisted(() => ({
+const { requestPasswordResetCode, resetPassword, useAuth, replace } = vi.hoisted(() => ({
   requestPasswordResetCode: vi.fn(),
   resetPassword: vi.fn(),
-  createRecoveryClient: vi.fn(),
   useAuth: vi.fn(),
   replace: vi.fn(),
 }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
-vi.mock("@/lib/supabase/client", () => ({ createRecoveryClient }))
 vi.mock("@/lib/password-reset", () => ({ requestPasswordResetCode, resetPassword }))
 
 const type = (label: string, value: string) =>
@@ -35,7 +33,6 @@ describe("ResetPasswordPage (R162)", () => {
     useAuth.mockReturnValue({ user: null, isLoading: false })
     requestPasswordResetCode.mockReset().mockResolvedValue(null)
     resetPassword.mockReset().mockResolvedValue({ status: "success" })
-    createRecoveryClient.mockReset().mockImplementation(() => ({}))
     replace.mockReset()
   })
 
@@ -76,7 +73,7 @@ describe("ResetPasswordPage (R162)", () => {
     type("새 비밀번호 확인", "new-secret")
     await click("비밀번호 변경")
 
-    expect(resetPassword).toHaveBeenCalledWith(expect.anything(), {
+    expect(resetPassword).toHaveBeenCalledWith({
       email: "user@example.com",
       code: "123456",
       password: "new-secret",
@@ -96,7 +93,7 @@ describe("ResetPasswordPage (R162)", () => {
     expect(resetPassword).not.toHaveBeenCalled()
   })
 
-  it("retries only the password on the same recovery client once the code is spent", async () => {
+  it("retries only the password once the code is spent", async () => {
     resetPassword.mockResolvedValueOnce({ status: "error", message: "이전과 다른 비밀번호", codeUsed: true })
     await goToReset()
     type("인증번호", "123456")
@@ -107,9 +104,7 @@ describe("ResetPasswordPage (R162)", () => {
     expect(screen.queryByRole("button", { name: "인증번호 다시 받기" })).toBeNull()
 
     await click("비밀번호 변경")
-    expect(resetPassword.mock.calls[1][1].codeUsed).toBe(true)
-    expect(resetPassword.mock.calls[1][0]).toBe(resetPassword.mock.calls[0][0])
-    expect(createRecoveryClient).toHaveBeenCalledTimes(1)
+    expect(resetPassword.mock.calls[1][0].codeUsed).toBe(true)
   })
 
   it("drops the spent code when the email is entered again", async () => {
@@ -124,8 +119,7 @@ describe("ResetPasswordPage (R162)", () => {
     await click("인증번호 받기")
     type("인증번호", "654321")
     await click("비밀번호 변경")
-    expect(resetPassword.mock.calls[1][1]).toMatchObject({ email: "other@example.com", code: "654321", codeUsed: false })
-    expect(createRecoveryClient).toHaveBeenCalledTimes(2)
+    expect(resetPassword.mock.calls[1][0]).toMatchObject({ email: "other@example.com", code: "654321", codeUsed: false })
   })
 
   it("sends nothing while offline", async () => {

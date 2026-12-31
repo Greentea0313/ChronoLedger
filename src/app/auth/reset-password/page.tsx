@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import type { FormEvent, MouseEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -9,8 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/lib/auth-context"
 import { isOffline } from "@/lib/offline-guard"
-import { requestPasswordResetCode, resetPassword, type RecoveryClient } from "@/lib/password-reset"
-import { createRecoveryClient } from "@/lib/supabase/client"
+import { requestPasswordResetCode, resetPassword } from "@/lib/password-reset"
 
 const OFFLINE_MESSAGE = "오프라인 상태에서는 비밀번호를 재설정할 수 없습니다. 연결이 복구된 후 다시 시도해 주세요."
 const CODE_SENT_MESSAGE = "가입된 이메일이면 인증번호를 보냈습니다. 메일이 보이지 않으면 스팸함도 확인해 주세요."
@@ -29,8 +28,6 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState("")
   const [messageIsError, setMessageIsError] = useState(false)
-  // Holds the recovery session between a spent code and a retried password.
-  const recoveryClientRef = useRef<RecoveryClient | null>(null)
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -47,7 +44,6 @@ export default function ResetPasswordPage() {
     setStep(next)
     setCode("")
     setCodeUsed(false)
-    recoveryClientRef.current = null
   }
 
   const sendCode = async () => {
@@ -97,8 +93,7 @@ export default function ResetPasswordPage() {
     setLoading(true)
     showMessage("", false)
     try {
-      recoveryClientRef.current ??= createRecoveryClient()
-      const result = await resetPassword(recoveryClientRef.current, {
+      const result = await resetPassword({
         email: email.trim(),
         code: code.replace(/\s/g, ""),
         password,

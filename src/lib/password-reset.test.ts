@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { requestPasswordResetCode, resetPassword, type RecoveryClient } from "./password-reset"
+import { requestPasswordResetCode, resetPassword } from "./password-reset"
 
 const { resetPasswordForEmail, verifyOtp, updateUser, signOut } = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
@@ -8,11 +8,10 @@ const { resetPasswordForEmail, verifyOtp, updateUser, signOut } = vi.hoisted(() 
   signOut: vi.fn(),
 }))
 
-const client = { auth: { resetPasswordForEmail, verifyOtp, updateUser, signOut } }
+vi.mock("@/lib/supabase/client", () => ({
+  createRecoveryClient: () => ({ auth: { resetPasswordForEmail, verifyOtp, updateUser, signOut } }),
+}))
 
-vi.mock("@/lib/supabase/client", () => ({ createRecoveryClient: () => client }))
-
-const recoveryClient = client as unknown as RecoveryClient
 const input = { email: "user@example.com", code: "123456", password: "new-secret", codeUsed: false }
 
 describe("password reset (R162)", () => {
@@ -36,7 +35,7 @@ describe("password reset (R162)", () => {
   })
 
   it("verifies the code, changes the password, then ends the recovery session in order", async () => {
-    expect(await resetPassword(recoveryClient, input)).toEqual({ status: "success" })
+    expect(await resetPassword(input)).toEqual({ status: "success" })
     expect(verifyOtp).toHaveBeenCalledWith({ email: "user@example.com", token: "123456", type: "recovery" })
     expect(updateUser).toHaveBeenCalledWith({ password: "new-secret" })
     expect(signOut).toHaveBeenCalledWith({ scope: "local" })
@@ -46,7 +45,7 @@ describe("password reset (R162)", () => {
 
   it("never touches the password when the code is wrong or expired", async () => {
     verifyOtp.mockResolvedValue({ error: { code: "otp_expired" } })
-    const result = await resetPassword(recoveryClient, input)
+    const result = await resetPassword(input)
     expect(result).toMatchObject({ status: "error", codeUsed: false })
     expect(updateUser).not.toHaveBeenCalled()
   })
@@ -56,17 +55,17 @@ describe("password reset (R162)", () => {
     ["weak_password", "너무 약합니다"],
   ])("keeps the spent code when the password is rejected (%s)", async (errorCode, text) => {
     updateUser.mockResolvedValueOnce({ error: { code: errorCode } })
-    const rejected = await resetPassword(recoveryClient, input)
+    const rejected = await resetPassword(input)
     expect(rejected).toMatchObject({ status: "error", codeUsed: true })
     expect(rejected.status === "error" && rejected.message).toContain(text)
 
-    expect(await resetPassword(recoveryClient, { ...input, codeUsed: true })).toEqual({ status: "success" })
+    expect(await resetPassword({ ...input, codeUsed: true })).toEqual({ status: "success" })
     expect(verifyOtp).toHaveBeenCalledTimes(1)
   })
 
   it("asks for a new code when the recovery session is gone", async () => {
     updateUser.mockResolvedValue({ error: { name: "AuthSessionMissingError" } })
-    expect(await resetPassword(recoveryClient, { ...input, codeUsed: true })).toMatchObject({
+    expect(await resetPassword({ ...input, codeUsed: true })).toMatchObject({
       status: "error",
       codeUsed: false,
     })
@@ -74,6 +73,6 @@ describe("password reset (R162)", () => {
 
   it("still succeeds when ending the recovery session fails", async () => {
     signOut.mockRejectedValue(new Error("network"))
-    expect(await resetPassword(recoveryClient, input)).toEqual({ status: "success" })
+    expect(await resetPassword(input)).toEqual({ status: "success" })
   })
 })
