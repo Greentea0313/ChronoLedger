@@ -74,6 +74,7 @@ BEGIN
 
     IF NOT FOUND OR v_exp.billing_cycle IS NULL OR v_exp.target_date < v_today
        OR v_exp.target_date <> public._monthly_billing_date(to_date(v_exp.billing_cycle, 'YYYY-MM'), OLD.billing_day)
+       OR COALESCE(v_exp.start_date, v_exp.target_date) <> v_exp.target_date
        OR COALESCE(v_exp.end_date, v_exp.target_date) <> v_exp.target_date THEN
         RETURN NEW;
     END IF;

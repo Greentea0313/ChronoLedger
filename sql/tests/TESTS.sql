@@ -6596,6 +6596,18 @@ BEGIN
         UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
     END LOOP;
 
+    -- A cycle with a multi-day period is user-made and stays, even when it ends on the old billing date.
+    INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
+    VALUES (v_user, 'R158 day period', 'MONTHLY_DAY', EXTRACT(DAY FROM v_old), 1000, 'WALLET') RETURNING id INTO v_tpl;
+    INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date, start_date, end_date)
+    VALUES (v_user, v_tpl, to_char(v_old, 'YYYY-MM'), 'R158 day period', '정기 구독', 'PLANNED', v_old, v_old - 3, v_old) RETURNING id INTO v_exp;
+    UPDATE public.subscription_templates SET billing_day = EXTRACT(DAY FROM v_new) WHERE id = v_tpl;
+    SELECT * INTO v_row FROM public.expenses WHERE id = v_exp;
+    IF (v_row.start_date, v_row.end_date, v_row.target_date) IS DISTINCT FROM (v_old - 3, v_old, v_old) THEN
+        RAISE EXCEPTION 'FAIL: R158 billing day change overwrote a multi-day period';
+    END IF;
+    UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
+
     -- Same bug through the app path: the user pulls next month's cycle to v_old and pays or cancels it before that date.
     FOR c IN SELECT * FROM (VALUES ('pay'), ('cancel')) AS t(action) LOOP
         INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
