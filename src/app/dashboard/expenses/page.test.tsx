@@ -803,6 +803,57 @@ describe("ExpensesPage", () => {
     expect(screen.queryByText(/남은 \d+일/)).toBeNull()
   })
 
+  it("누적 충전형 남은 날짜를 저장하면 편집 창이 남긴 옛 기간(start_date·end_date)을 비운다", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
+    const intervalTemplate = {
+      id: "sub-interval",
+      title: "30일 월정액",
+      category: "정기 구독",
+      cycle_type: "INTERVAL_30",
+      billing_day: null,
+      interval_days: 30,
+      default_price: 5900,
+      payment_method: "WALLET",
+      is_active: true,
+      game_id: null,
+      games: null,
+    }
+    const plannedExpense = {
+      ...sampleExpenses[0],
+      id: "exp-interval",
+      title: "30일 월정액",
+      category: "정기 구독",
+      status: "PLANNED",
+      template_id: "sub-interval",
+      target_date: "2026-10-25",
+      start_date: "2026-10-25",
+      end_date: "2026-10-25",
+    }
+    const expenseBuilder = createExpenseQueryBuilder([plannedExpense])
+    const templateBuilder = createExpenseQueryBuilder([intervalTemplate])
+    const emptyBuilder = createExpenseQueryBuilder([])
+    from.mockImplementation((table: string) =>
+      table === "expenses" ? expenseBuilder : table === "subscription_templates" ? templateBuilder : emptyBuilder,
+    )
+
+    render(<ExpensesPage />)
+    fireEvent.click(await screen.findByRole("tab", { name: "정기 구독" }))
+    fireEvent.click(await screen.findByRole("button", { name: "남은 날짜 수정" }))
+    const input = screen.getByLabelText("현재 남은 일수 (일)") as HTMLInputElement
+    expect(input.value).toBe("10")
+    fireEvent.change(input, { target: { value: "20" } })
+    fireEvent.click(screen.getByRole("button", { name: "저장" }))
+
+    await waitFor(() =>
+      expect(expenseBuilder.update).toHaveBeenCalledWith({
+        target_date: "2026-11-04",
+        start_date: null,
+        end_date: null,
+      }),
+    )
+    expect(expenseBuilder.eq).toHaveBeenCalledWith("id", "exp-interval")
+  })
+
   it("사용자 지정 게임 아이콘이 있으면 지출 목록 및 정기 구독 카드에 커스텀 아이콘을 우선 표시한다", async () => {
     useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
     downloadUserIcon.mockImplementation(async (_uid: string, gid: string) => {
