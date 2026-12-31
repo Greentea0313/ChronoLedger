@@ -1,6 +1,6 @@
 # R177 앱 안 새 소식·버전 올림 기준 명세
 
-- **상태**: 설계 확정(2026-12-31, `Claude Opus (High)`, 직접 요청, 사용자 결정 U1-A·U2-C). 구현 없음
+- **상태**: 설계 확정(2026-12-31, `Claude Opus (High)`, 직접 요청, 사용자 결정 U1-A·U2-C) · **Carbon 교차 검증 조건부 승인·반영**(2026-12-31, `Gemini 4 Carbon (High)`, §9·§10 `R177-CREV-001`~`007`). 구현 없음
 - **요청**: 「업데이트 내용은 확실히 필요해. 또한 업데이트 버전을 올리는 명확한 기준 또한 필요」(2026-12-31)
 - **범위**: 업데이트 내용을 앱에서 보여 주는 화면, 버전 번호를 정하는 기준, 둘을 잇는 `release.bat` 단계. **SQL·RLS·RPC·금액 계산 변경 없음**
 - **범위 밖**: 배포 없이 바로 올리는 공지, 새 소식 푸시 알림, 이용자별 맞춤 안내
@@ -187,17 +187,60 @@ C안(날짜 번호)은 하루에 여러 번 배포하는 현재 방식(2026-11-2
 
 | 단계 | 내용 | 담당 | 수용 기준 |
 | :--- | :--- | :--- | :--- |
-| 1 | `release-notes.json`·읽기 함수, 점 표시·목록·앱 정보 카드·메뉴, `NEXT_PUBLIC_APP_VERSION`, 레지스트리 `release-news` | Sonnet (Medium) | §4.3 검사, §5.1 조건별 테스트, R149 D9 테스트 3건, `tsc`·lint·Vitest·더미 빌드 통과 |
-| 2 | `release-notes.mjs`·`release-desktop.ps1`·`desktop-release.yml` | Opus (High) | 번호 제안·`stamp`·재시도 테스트 통과, 사용자 PC(PowerShell 5.1)에서 `-DryRun` 확인 |
-| 3 | 작업 규칙 반영(§9, 기준 요약은 [`desktop-release.md`](desktop-release.md) §1.2에 이미 넣음) | Opus (High) + Carbon 교차 확인 | §9 문구 확정 |
+| 1 | `release-notes.json`·읽기 함수, 점 표시·목록·앱 정보 카드·메뉴, `NEXT_PUBLIC_APP_VERSION`, 레지스트리 `release-news` | Sonnet (Medium) *(로컬: Hydrogen Medium)* | §4.3 검사, §5.1 조건별 테스트, R149 D9 테스트 3건, **§10 `CREV-002`·`003`·`006` 반영**, `tsc`·lint·Vitest·더미 빌드 통과 |
+| 2 | `release-notes.mjs`·`release-desktop.ps1`·`desktop-release.yml` | Opus (High) *(로컬: Neon High)* | 번호 제안·`stamp`(멱등)·재시도 테스트 통과, **§10 `CREV-001`·`005`·`007` 반영**, 사용자 PC(PowerShell 5.1)에서 `-DryRun` 확인 |
+| 3 | 작업 규칙 반영(§9 확정안, 기준 요약은 [`desktop-release.md`](desktop-release.md) §1.2에 이미 넣음, `.agents/skills` → `.claude/skills` 동기화 포함) | Opus (High) / Carbon (High) *(사용자 확인 후 적용)* | **§9·§10 `CREV-004`·`007` 반영**, `Sync-Skills.ps1 -Check`(또는 `diff -qr`) 무출력 |
 
-- 순서는 1 → 2 → 3이며 PR을 나눔. 1만 먼저 배포할 때는 `unreleased`를 손으로 `releases`에 옮김
-- 설계와 구현을 다른 커밋·PR로 나누므로 `collaboration.md` §5.4에 따라 1·2단계 PR은 별도 Opus 스레드가 리뷰함
+- 순서는 1 → 2 → 3이며 PR(또는 단계 커밋)을 나눔. 1단계만 먼저 배포할 때는 `release-news`가 아직 베타(`status: "beta"`)이므로 §4.1 규칙대로 항목을 `unreleased`에 그대로 두며, 2단계 전에 `release-news`를 수동 졸업(`status: "alpha"`)시키는 예외 상황에서만 손으로 `releases`에 옮김(`CREV-001`)
+- 설계와 구현을 다른 커밋·PR로 나누므로 `collaboration.md` §5.4에 따라 1·2단계 PR은 별도 Opus 스레드(로컬 Run은 독립 Reviewer Step)가 리뷰함
 
-## 9. 규칙·스킬 변경안 (**Carbon 교차 확인 대상**, 이 PR에서는 수정하지 않음)
+## 9. 규칙·스킬 변경안 (Carbon 교차 확인 확정, 3단계에서 사용자 확인 후 반영)
 
-항목을 빠뜨리면 번호 제안도 틀어지므로, 배포가 필요한 변경을 만든 작업자가 그 자리에서 적게 함.
+항목을 빠뜨리면 번호 제안도 틀어지므로, 배포가 필요한 변경(`docs/desktop-release.md` §1.1)을 만든 작업자가 **1·2단계 구현이 `main`에 병합된 뒤**부터 그 자리에서 함께 기록하게 함(1단계 병합 전에는 `src/lib/release-notes.json`이 없으므로 3단계를 마지막에 적용함).
 
-- `CLAUDE.md`·`AGENTS.md`와 `chronoledger-docs-closeout`의 배포 고지 규칙에 추가: 배포 대상 변경이 일반 이용자에게 보이면 같은 PR에서 `release-notes.json`의 `unreleased`에 항목을 넣고, 보이지 않으면 PR 본문에 `새 소식: 없음(<이유>)`을 적음
-- 「버전·절차는 적지 않음」 규칙은 유지함. 작업자는 종류만 고르고 번호는 `release.bat`이 정함
-- 두 PR이 `unreleased`를 함께 고쳐 충돌하면 `collaboration.md` §5.10처럼 양쪽 항목을 모두 남김
+- **반영 대상 파일**: `AGENTS.md` §1(`Deploy notice`), `CLAUDE.md` §1(`Deploy notice`, 겸사 §5의 `Node 20` 표기도 `Node 24`로 정정), `.agents/skills/chronoledger-docs-closeout/SKILL.md` §3(`Deploy notice`), `.agents/skills/chronoledger-orchestrator/SKILL.md`(`Dispatch Queue registration` 허용 파일 안내 1줄), 그리고 `.claude/skills/` 동기화(`Sync-Skills.ps1` 또는 `cp -R` + `diff -qr`)
+- **클라우드 PR · 로컬 Run · 로컬 직접 커밋 공통 규칙 (`CREV-004`)**:
+  1. 배포 필요 변경(`desktop-release.md` §1.1)이 **일반 이용자에게 보이면**(베타 기능 신규·개선 포함): 같은 PR 또는 같은 Maker 구현 커밋에서 `src/lib/release-notes.json`의 `unreleased`에 항목(`{ kind, title, body?, feature? }`, 버전 번호 없음)을 추가하고 `npx vitest run src/lib/release-notes.test.ts` 통과를 확인함. 베타 게이트 뒤 기능이면 반드시 해당 `feature` ID를 함께 적음
+  2. 배포 필요 변경이지만 **일반 이용자에게 보이지 않으면**(관리자 `/admin` 전용, 내부 구조·성능·번들·의존성, 이미 `unreleased`에 등록된 같은 기능의 후속 수정 등): `release-notes.json`은 수정하지 않고, 최종 보고의 `🚀 배포 필요(웹·데스크톱)` 줄과 기록(클라우드 스레드는 **PR 본문**, 로컬 Run·직접 요청은 **`docs/handoff.md` 완료 기록 또는 `docs/progress.md`**)에 `새 소식: 없음(<사유>)`을 함께 적음
+  3. 멀티 스텝 Run을 등록하는 Orchestrator는 일반 이용자 가시 변경이 있는 Maker Step(통상 마지막 UI Maker)의 허용 파일 목록에 `src/lib/release-notes.json`을 포함함
+- **「버전·절차 금지」와의 정합성**: 최종 보고에 버전 번호(`0.8.0` 등)나 `release.bat` 절차를 적지 않는 기존 규칙은 그대로 유지함. 작업자는 `unreleased`의 `kind`(`new`·`changed`·`notice`·`fixed`)만 고르고 실제 버전 번호는 배포 시 `release.bat`이 제안·확정함
+- **병렬 충돌 해결**: 두 PR(또는 브랜치)이 `unreleased` 배열을 함께 수정해 충돌하면 `collaboration.md` §5.10처럼 양쪽 항목을 모두 남기되, 병합 직후 `npx vitest run src/lib/release-notes.test.ts`를 다시 실행해 JSON 쉼표·스키마 유효성을 확인함
+
+---
+
+## 10. Carbon 교차 검토 결과 및 구현 반영 기준 (2026-12-31, `Gemini 4 Carbon (High)`)
+
+- **종합 판정**: **조건부 승인 (`P1` 0건 · `P2` 4건 · `P3` 2건 · `P4` 1건)** — 사용자 결정 `U1-A`(체감도 기반 `Y`/`Z` 판정 및 `kind` 1:1 매핑)·`U2-C`(프로필 점 표시만, `fixed`/내부 변경 시 점 미표시), 기본값 `P1`~`P5`(정적 JSON + 기기별 `localStorage`, DB/RLS 무변경, `0.7.4`부터 4개 버전 소급), 단계 분리(1단계 UI·데이터 → 2단계 배포 도구 → 3단계 규칙 반영) 모두 아키텍처적으로 타당하며 기각 후보 중 선택안보다 나은 대안은 없음. 구현 시 아래 항목을 각 단계 수용 기준에 포함함.
+
+### 10.1 단계별 필수 보완 기준 (`P2` 4건 · `P3` 2건 · `P4` 1건)
+
+1. **`[P2] R177-CREV-001` (2단계 · §6.1~§6.2 · §8) — `stamp` 후 JSON 형식 검증, 재시도 멱등성, 1단계 베타 과도기 정합성**
+   - 현행 `scripts/release-desktop.ps1`은 베타 졸업 커밋 때만 Vitest를 실행하고 버전 올림 커밋 직전에는 테스트를 실행하지 않음 → `stamp`가 `src/lib/release-notes.json`을 변경했을 때는 버전 올림 커밋 전에 `npx vitest run src/lib/release-notes.test.ts`를 실행해 새 버전·날짜·`feature` 제거 결과를 검증함
+   - 태그 push 실패 후 재시도(`release-desktop.ps1` L276) 시 중복 기록이나 오제안이 발생하지 않도록 ① `stamp <X.Y.Z>`는 `releases[0]?.version === <X.Y.Z>`이고 이번에 추가로 나갈 항목이 0건이면 파일을 건드리지 않는 **멱등 동작**으로 구현하고, ② `next-version`의 재시도 제안 조건을 「로컬·원격에 `desktop-v{package.json.version}` 태그가 없고 이번에 졸업 설정 기준으로 나갈 `unreleased` 항목이 0건일 때 `package.json.version` 유지 제안」으로 고정함(이때 `preview`·`next-version`의 기준 태그는 `release-desktop.ps1` L96과 동일하게 `git tag -l --merged HEAD --sort=-v:refname "desktop-v*"` 첫 항목을 사용함)
+   - §8의 1단계 단독 배포 안내를 위 개정 문구(베타 중에는 `unreleased` 유지)로 정합화함
+
+2. **`[P2] R177-CREV-002` (1·2단계 · §4.1 · §5.1) — 배포 당일 가입자 누락 방지(`releasedAt` 또는 안전 폴백) 및 인증 로딩·테스트 목업 방어**
+   - §5.1이 최신 배포의 `date`(KST 0시)만 기준으로 `user.created_at`을 비교하면, 배포 당일 오전에 가입해 사용 중이던 이용자가 같은 날 오후 `Y` 배포에서 신규 이용자로 오판되어 `seen = currentVersion`이 영구 기록되고 새 소식 점을 보지 못함 → `releases` 항목에 선택 필드 `releasedAt`(ISO UTC 시각, `stamp` 실행 시각 자동 기록; §7 소급 4건 등 생략된 과거 항목만 KST `00:00` 폴백)을 두어 `Date.parse(user.created_at) < Date.parse(releasedAt)`으로 판정함
+   - 인증 로딩 중이거나 테스트 목업(`{ id: "user-1" }` 등 `created_at` 미포함)에서 `NaN` 비교로 `localStorage`가 조기 오염되지 않도록, 초기 미저장 상태의 신규 이용자 자동 저장(`seen = currentVersion`)은 `!isLoading && Boolean(user?.id) && Number.isFinite(Date.parse(user.created_at ?? ""))`가 성립할 때 `useEffect`에서만 수행함(`created_at`이 없으면 점 미표시·미저장 유지)
+   - Vitest 환경에서는 `next.config.mjs`의 `env`가 주입되지 않아 `process.env.NEXT_PUBLIC_APP_VERSION`이 비어 있을 수 있으므로, 버전 조회 헬퍼는 `process.env.NEXT_PUBLIC_APP_VERSION || packageJson.version` 폴백(및 테스트용 인자 오버라이드)을 지원함
+
+3. **`[P2] R177-CREV-003` (1단계 · §5 · §5.1) — 상단바·설정 간 `seen` 실시간 동기화, 게이트 OFF 경계, `aria-label` 호환성**
+   - 설정 → 개인 탭 「앱 정보」에서 「새 소식 보기」를 열었을 때도 상단바 프로필 점이 즉시 꺼지도록 `seen` 상태는 `src/lib/use-beta-features.ts`와 동일한 `useSyncExternalStore` + 커스텀 이벤트(`chronoledger:release-news-seen-change`) + `storage` 이벤트 패턴으로 구독하며, 다이얼로그는 단일 마운트(또는 공유 열기 상태)로 두어 이중 마운트를 피함
+   - `<BetaFeatureGate feature="release-news">` OFF(졸업 전 운영 일반 이용자)일 때는 상단바 점, 프로필 메뉴 「새 소식」 항목, 설정 개인 탭 「앱 정보」 카드 전체가 숨겨져 현행 DOM과 동일하게 유지됨
+   - 프로필 버튼(`src/components/layout/topbar.tsx` L176) `aria-label`은 점 OFF 시 `` `${displayName} 프로필 메뉴` ``, 점 ON 시 `` `${displayName} 프로필 메뉴 (새 소식 있음)` ``으로 앞 접두사를 유지하고, 메뉴 안 항목의 접근성 이름은 `"새 소식"`(내부 점 요소는 `aria-hidden="true"`)으로 고정함
+
+4. **`[P2] R177-CREV-004` (3단계 · §9) — 클라우드 PR·로컬 Run·직접 커밋 통합 규칙화**
+   - 초안 §9가 PR 본문만 기준으로 적혀 있던 점을 위 §9 확정안처럼 로컬 워크트리 Run(`docs/handoff.md`), 로컬 직접 요청(`docs/progress.md`), Orchestrator 허용 파일 목록, 병렬 충돌 후 Vitest 재검증까지 포괄하도록 보완 확정함
+
+5. **`[P3] R177-CREV-005` (2단계 · §6.3) — `desktop-release.yml` 다중 줄 UTF-8 출력 전달 및 Node 24 정렬**
+   - `desktop-release.yml`에서 `node scripts/release-notes.mjs body <X.Y.Z>` 결과를 `$GITHUB_OUTPUT`에 넘길 때 한글 깨짐과 구분자 충돌을 막기 위해 UTF-8(무 BOM) 파일 쓰기와 난수 구분자(`body<<EOF_<guid>`)를 사용함(참고: `desktop-update-banner.tsx`는 `update.version`만 렌더링하고 `update.body`를 직접 그리지 않으므로 다중 줄 본문 전달 시 배너 레이아웃 영향 없음 확인)
+   - 같은 워크플로 수정 시 `actions/setup-node`의 `node-version: 20`을 `node-version-file: '.nvmrc'`(Node 24, `R168` 기준)로 함께 정렬함
+
+6. **`[P3] R177-CREV-006` (1단계 · §4.3 · §5) — 졸업 단계 Vitest 자기 충돌 방지, 작업 번호 정규식 경계, `isBetaChannel()` 분기**
+   - **중요**: `release-desktop.ps1` L175–L177은 `beta-features.json`의 `status`를 `"alpha"`로 바꾼 직후(`stamp` 실행 전) `npx vitest run`을 실행하므로, §4.3 형식 검사는 `unreleased[].feature`가 `beta-features.json`에 **존재하는 키인지**만 검사해야 하며 `status === "beta"`임을 강제하면 졸업 단계에서 테스트가 실패함
+   - §4.3의 작업 번호 금지 정규식은 `"SSR"`, `"QR"`, `"URL"` 등 영문 단어를 오탐하지 않도록 `/\bR\d{1,4}\b/`로 정의함
+   - §5의 「다음 업데이트 예정(`unreleased`)」 표시 조건은 `useBetaFeatures()`가 아닌 `isBetaChannel() === true`(Preview 베타 빌드 전용; 운영 빌드의 관리자 베타 미리보기에서는 미표시)로 분기함
+
+7. **`[P4] R177-CREV-007` (2·3단계 선택) — `release.bat` 인자 전달 개선 및 `CLAUDE.md` Node 24 표기**
+   - 현행 루트 `release.bat`은 첫 인자를 무조건 `-Version "%~1"`로 감싸 `release.bat -DryRun` 호출이 막히므로, 2단계에서 `scripts/release-desktop.ps1`의 `$Version`에 `[Parameter(Position = 0)]`을 부여하고 `release.bat`이 `%*`를 그대로 전달하게 개선하면 `release.bat`, `release.bat 0.8.0`, `release.bat -DryRun`이 모두 동작함
+   - 3단계에서 `CLAUDE.md` 갱신 시 L59의 `Node 20 (.nvmrc)`을 `Node 24 (.nvmrc)`로 함께 정정함
