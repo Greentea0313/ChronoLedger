@@ -147,6 +147,11 @@ export default function AuthPage() {
                 minLength={6}
                 className="h-12"
               />
+              <p className="text-right text-sm">
+                <Link href="/auth/reset-password" className="text-info underline-offset-4 hover:underline">
+                  비밀번호를 잊으셨나요?
+                </Link>
+              </p>
             </div>
             <div className="flex flex-col gap-2">
               <Button
