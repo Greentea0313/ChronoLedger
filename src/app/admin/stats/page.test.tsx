@@ -1,10 +1,11 @@
 import "@testing-library/jest-dom/vitest"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { ReactNode } from "react"
+import { cloneElement, type ReactElement } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   MISSING_ADMIN_STATS_RPC_MESSAGE,
   MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
+  MISSING_DAILY_ACTIVE_STATS_MESSAGE,
   MISSING_GUEST_STATS_MESSAGE,
 } from "@/lib/admin-user-stats"
 import { OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
@@ -39,9 +40,8 @@ vi.mock("recharts", async () => {
   const actual = await vi.importActual<typeof import("recharts")>("recharts")
   return {
     ...actual,
-    ResponsiveContainer: ({ children }: { children: ReactNode }) => (
-      <div style={{ width: 600, height: 240 }}>{children}</div>
-    ),
+    ResponsiveContainer: ({ children }: { children: ReactElement<{ width: number; height: number }> }) =>
+      cloneElement(children, { width: 600, height: 240 }),
   }
 })
 
@@ -199,6 +199,54 @@ describe("AdminStatsPage (134-9)", () => {
     expect(await screen.findByText(MISSING_GUEST_STATS_MESSAGE)).toBeInTheDocument()
     expect(screen.getByText("원신")).toBeInTheDocument()
     expect(screen.getByText("웹 브라우저")).toBeInTheDocument()
+  })
+
+  it("일별 접속·신규 가입 추이를 선 그래프로 그리고 기록 시작 전 날짜는 잇지 않는다 (R179)", async () => {
+    const active = SAMPLE_STATS.daily_signups_30d.map((point, i) => ({ date: point.date, count: i < 10 ? null : i }))
+    rpcMock.mockResolvedValue({ data: { ...SAMPLE_STATS, daily_active_users_30d: active }, error: null })
+
+    render(<AdminStatsPage />)
+
+    const activeChart = await screen.findByLabelText("최근 30일 일별 접속 추이 차트")
+    const signupChart = screen.getByLabelText("최근 30일 일별 신규 가입 추이 차트")
+    expect(activeChart.querySelectorAll("path.recharts-line-curve")).toHaveLength(1)
+    expect(signupChart.querySelectorAll("path.recharts-line-curve")).toHaveLength(1)
+    expect(document.querySelector(".recharts-bar")).toBeNull()
+    expect(activeChart.querySelectorAll("circle")).toHaveLength(20)
+    expect(signupChart.querySelectorAll("circle")).toHaveLength(30)
+    expect(screen.getByText("2026-11-11부터 기록이 있음 (그 전은 집계 자료 없음)")).toBeInTheDocument()
+    expect(screen.queryByText(MISSING_DAILY_ACTIVE_STATS_MESSAGE)).toBeNull()
+  })
+
+  it("가장 많은 날이 오늘과 붙어 있으면 그 숫자를 점 왼쪽으로 옮겨 겹치지 않게 한다 (R179)", async () => {
+    const withPeakAt = (peak: number) =>
+      SAMPLE_STATS.daily_signups_30d.map((point, i) => ({ date: point.date, count: i === peak ? 131 : 100 }))
+    rpcMock.mockResolvedValueOnce({ data: { ...SAMPLE_STATS, daily_active_users_30d: withPeakAt(28) }, error: null })
+    render(<AdminStatsPage />)
+    const chart = await screen.findByLabelText("최근 30일 일별 접속 추이 차트")
+    expect(within(chart).getByText("131")).toHaveAttribute("text-anchor", "end")
+
+    rpcMock.mockResolvedValueOnce({ data: { ...SAMPLE_STATS, daily_active_users_30d: withPeakAt(10) }, error: null })
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
+    await waitFor(() => expect(within(chart).getByText("131")).toHaveAttribute("text-anchor", "middle"))
+  })
+
+  it("R179 미적용 응답은 접속 추이 자리에만 안내하고, 기록이 전혀 없으면 빈 상태를 표시한다", async () => {
+    rpcMock.mockResolvedValueOnce({ data: SAMPLE_STATS, error: null })
+    render(<AdminStatsPage />)
+    expect(await screen.findByText(MISSING_DAILY_ACTIVE_STATS_MESSAGE)).toBeInTheDocument()
+    expect(screen.getByLabelText("최근 30일 일별 신규 가입 추이 차트")).toBeInTheDocument()
+
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ...SAMPLE_STATS,
+        daily_active_users_30d: SAMPLE_STATS.daily_signups_30d.map((point) => ({ date: point.date, count: null })),
+      },
+      error: null,
+    })
+    fireEvent.click(screen.getByRole("button", { name: "새로고침" }))
+    expect(await screen.findByText("최근 30일간 접속 기록이 없음.")).toBeInTheDocument()
+    expect(screen.queryByLabelText("최근 30일 일별 접속 추이 차트")).toBeNull()
   })
 
   it("미적용 RPC(42883 / PGRST202) 오류 시 전용 안내 배너를 표시한다", async () => {

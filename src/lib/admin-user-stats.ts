@@ -34,9 +34,10 @@ export interface AdminGuestStats {
   platforms_30d: AdminGuestPlatformStat[]
 }
 
-export interface AdminDailySignupPoint {
+export interface AdminDailyCountPoint {
   date: string
-  count: number
+  /** null이면 그날은 집계 자료가 없음(0명과 다름). */
+  count: number | null
 }
 
 export interface AdminGameRankingItem {
@@ -51,7 +52,9 @@ export interface AdminUserStats {
   generated_at: string
   kst_today: string
   summary: AdminUserStatsSummary
-  daily_signups_30d: AdminDailySignupPoint[]
+  daily_signups_30d: AdminDailyCountPoint[]
+  /** R179 미적용 DB이면 null. */
+  daily_active_users_30d: AdminDailyCountPoint[] | null
   games_ranking: AdminGameRankingItem[]
   client_platforms: AdminClientPlatformStat[] | null
   guest_stats: AdminGuestStats | null
@@ -65,6 +68,9 @@ export const MISSING_CLIENT_PLATFORM_STATS_MESSAGE =
 
 export const MISSING_GUEST_STATS_MESSAGE =
   "DB 업데이트(R139) 적용 후 게스트·로그인 접속 비율을 조회할 수 있습니다."
+
+export const MISSING_DAILY_ACTIVE_STATS_MESSAGE =
+  "DB 업데이트(R179) 적용 후 일별 접속 추이를 조회할 수 있음."
 
 export const CLIENT_PLATFORM_LABELS: Record<ClientPlatform, string> = {
   web: "웹 브라우저",
@@ -168,6 +174,14 @@ export function parseAdminUserStats(raw: unknown): AdminUserStats | null {
         date: typeof item.date === "string" ? item.date : "",
         count: toSafeCount(item.count),
       })),
+    daily_active_users_30d: Array.isArray(record.daily_active_users_30d)
+      ? record.daily_active_users_30d
+          .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+          .map((item) => ({
+            date: typeof item.date === "string" ? item.date : "",
+            count: item.count === null || item.count === undefined ? null : toSafeCount(item.count),
+          }))
+      : null,
     games_ranking: gamesRaw
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
       .map((item) => ({

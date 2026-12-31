@@ -5469,6 +5469,19 @@ BEGIN
         GROUP BY days.signup_date::date
         ORDER BY days.signup_date::date
     ),
+    -- R179: distinct members seen per KST day (R146 rows). Days before the first kept record are NULL, not 0.
+    usage_start AS (
+        SELECT min(kst_date) AS first_date FROM public.user_usage_daily WHERE kst_date <= v_today
+    ),
+    daily_active AS (
+        SELECT days.active_date::date AS active_date,
+            CASE WHEN days.active_date::date >= us.first_date THEN count(DISTINCT eu.id)::INTEGER END AS active_count
+        FROM generate_series(v_today - 29, v_today, INTERVAL '1 day') AS days(active_date)
+        CROSS JOIN usage_start us
+        LEFT JOIN public.user_usage_daily uud ON uud.kst_date = days.active_date::date
+        LEFT JOIN eligible_users eu ON eu.id = uud.user_id
+        GROUP BY days.active_date::date, us.first_date
+    ),
     game_counts AS (
         SELECT g.id AS game_id, g.name AS game_name, g.default_icon_url,
             (SELECT count(DISTINCT ug.user_id)::INTEGER
@@ -5509,6 +5522,10 @@ BEGIN
             SELECT jsonb_agg(jsonb_build_object('date', to_char(signup_date, 'YYYY-MM-DD'), 'count', signup_count) ORDER BY signup_date)
             FROM daily_signups
         ), '[]'::jsonb),
+        'daily_active_users_30d', (
+            SELECT jsonb_agg(jsonb_build_object('date', to_char(active_date, 'YYYY-MM-DD'), 'count', active_count) ORDER BY active_date)
+            FROM daily_active
+        ),
         'games_ranking', coalesce((
             SELECT jsonb_agg(jsonb_build_object(
                 'game_id', game_id,
