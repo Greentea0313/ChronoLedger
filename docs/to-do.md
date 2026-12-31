@@ -152,7 +152,7 @@
 - [x] R157. [**완료(2026-12-31 사용자 확인)** · `Claude Opus (High)` · 날짜 규칙 사용자 확정 · 독립 Opus 리뷰·재확인 승인 · 🐳 로컬 DB 통과 · PR #71 `main` 병합 `8e4be36` · 운영 DB 적용 완료 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
   - [x] 🐳 로컬 Supabase 통과(2026-12-31, 사용자 PC, `a722969`: 신규 설치·업그레이드 각 `TESTS.sql` 91 PASS)
   - [x] 사용자: 운영 `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용·확인 쿼리(2026-12-31 사용자 확인)
-- [ ] R178. 버전 기간 밖에 남은 예정 지출을 편집 창에서 저장하면 날짜를 바꾸지 않아도 버전 연결(`schedule_id`)이 끊기거나 다른 버전으로 바뀜 — 버전 패스 구독 회차면 같은 버전의 예정이 하나 더 생겨 예산에 중복 집계될 수 있음(PR #71 리뷰 `P3-4`). 날짜를 바꾸지 않은 편집은 기존 연결을 유지하도록 `expense-modal.tsx` 수정(앱 변경 → 배포 필요, 예정 지출 중복 생성 연관 → Opus)
+- [x] R178. [**완료(2026-12-31)** · `Claude Opus (High)` · PR #80 · 배포 필요 · 남은 범위: 구독 회차의 날짜를 직접 버전 기간 밖으로 옮기면 지금처럼 날짜 기준으로 다시 연결되어 같은 중복이 생길 수 있음(별건)] 버전 기간 밖에 남은 예정 지출을 편집 창에서 저장하면 날짜를 바꾸지 않아도 버전 연결(`schedule_id`)이 끊기거나 다른 버전으로 바뀜 — 버전 패스 구독 회차면 같은 버전의 예정이 하나 더 생겨 예산에 중복 집계될 수 있음(PR #71 리뷰 `P3-4`). 날짜를 바꾸지 않은 편집은 기존 연결을 유지하도록 `expense-modal.tsx` 수정(앱 변경 → 배포 필요, 예정 지출 중복 생성 연관 → Opus)
 - [x] R158. [**완료(2027-01-01 사용자 확인)** · `Claude Opus (High)` · PR #81 · 독립 Opus 리뷰·재확인 승인(SQL 본문 `3a568ce`, 이후 테스트·문서만 변경) · 🐳 로컬 DB 통과(`77febd7`) · `main` 병합 `efd25fb` · 운영 DB 적용 완료 · SQL 변경, 앱 변경 없음] 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생기던 결함 수정 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R158·R159
   - [x] 🐳 로컬 Supabase 검증(2027-01-01, `77febd7`: 신규·업그레이드 각 94 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R158_SUBSCRIPTION_DUE_DATES.sql` 적용·확인 쿼리(`R159` 포함, 2027-01-01 사용자 확인)
@@ -176,7 +176,11 @@
   - [ ] 사용자: `release.bat` 배포 후 `/admin/stats` 확인
 - [ ] R177. [설계 확정(2026-12-31, `Claude Opus (High)`, 사용자 결정 U1-A·U2-C) · Carbon 교차 확인 조건부 승인·명세 §8~§10 반영(`R177-CREV-001`~`007`, 2026-12-31) · 1단계(화면) `main` 병합(PR #70, 리뷰: Claude Opus) · 2단계(`release.bat` 번호 제안) 구현 PR #72(리뷰: Claude Opus, 지적 반영) · 사용자 PC `release.bat -DryRun` 확인 대기 · 3단계 대기 · SQL 변경 없음] 앱 안 새 소식(메뉴 점 표시·목록·현재 버전 표시)과 버전 올림 기준(`release.bat` 번호 제안) — [`docs/r177-release-notes-and-versioning-spec.md`](r177-release-notes-and-versioning-spec.md)
   - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
-- [ ] R162. 비밀번호 재설정(이메일 가입·로그인은 있으나 재설정 경로 없음)
+- [ ] R162. [구현(2026-12-31, `Claude Opus (High)`) · PR #82(리뷰: Claude Opus 승인, 지적 반영) · 사용자 SMTP·메일 문구 설정 대기 · SQL 변경 없음] 비밀번호 재설정(메일 인증번호 방식) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R162
+  - [ ] 사용자: Supabase 사용자 지정 SMTP 연결(미연결이면 조직 팀원 외에는 메일이 가지 않음)
+  - [ ] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표에 메일 발송 업체 추가(SMTP 업체 확정 뒤, 문구는 사용자 확인)
+  - [ ] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경
+  - [ ] 사용자: 베타 주소에서 실제 메일로 재설정 확인 후 `release.bat` 배포
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
 - [ ] R165. JSON 백업 복원(`R113`은 내보내기만, 복원 제외였음)

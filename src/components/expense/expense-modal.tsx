@@ -52,7 +52,7 @@ export interface PlannedExpenseEditInput {
   end_date?: string | null
   payment_method?: string
   game_id?: string | null
-  /** Stored VERSION link, preferred over date matching while the date stays inside that schedule's period. */
+  /** Stored VERSION link: kept as is while the date and game are unchanged (R178), otherwise preferred over date matching inside its period. */
   schedule_id?: string | null
   pickup_schedule_id?: string | null
   memo?: string | null
@@ -582,7 +582,15 @@ export function ExpenseModal({
     }
   }, [gameId, paymentDate, games, isEditMode, isPlannedPayment])
 
+  // R178: an edit that leaves the date and game alone keeps the stored link, even when the version has moved away from
+  // the date. Dropping it would let the subscription generator plan the same version a second time.
+  const keptScheduleId =
+    editingExpense?.schedule_id && gameId === editingExpense.game_id && paymentDate === editingExpense.target_date
+      ? editingExpense.schedule_id
+      : null
+
   const matchingVersion = useMemo(() => {
+    if (keptScheduleId) return schedules.find((s) => s.id === keptScheduleId) ?? null
     if (!paymentDate) return null
     const covers = (s: ScheduleOption) => s.start_date <= paymentDate && paymentDate <= s.end_date
     const preferred = preferredScheduleId
@@ -591,7 +599,7 @@ export function ExpenseModal({
     // 이전 버전 종료일 = 다음 버전 시작일인 경계일에는 start_date 오름차순 목록의 마지막(다음 버전)을 선택함.
     const lastCovering = [...schedules].reverse().find(covers)
     return preferred ?? lastCovering ?? null
-  }, [paymentDate, schedules, preferredScheduleId])
+  }, [paymentDate, schedules, preferredScheduleId, keptScheduleId])
 
   const candidatePickups = useMemo(
     () => getCandidatePickupSchedules(pickupSchedules, { gameId, paymentDate, matchingVersion, today: getKstToday() }),
@@ -796,7 +804,7 @@ export function ExpenseModal({
     setIsSubmitting(true)
     const effectiveDeductAsset = paymentMethod === "NAVER_PAY" ? false : deductAsset
     try {
-      const schedule = isGameCategory ? (matchingVersion ?? undefined) : undefined
+      const scheduleId = isGameCategory ? (keptScheduleId ?? matchingVersion?.id ?? null) : null
       // 예정 지출 수정·결제 시 사용자가 남긴 기존 메모를 보존하고 이벤트 태그만 병합 (R136: 구 [PICKUPS:...] 태그는 제거)
       const existingMemo = stripLegacyPickupTags(editingExpense?.memo ?? plannedExpense?.memo ?? null)
       const finalMemo = mergeEventMemo(existingMemo, storeEventResult.eventTag)
@@ -811,6 +819,10 @@ export function ExpenseModal({
         effectiveStartDate = matchingVersion.start_date
         effectiveEndDate = matchingVersion.end_date
         effectiveTargetDate = matchingVersion.end_date
+      } else if (isVersionPass && keptScheduleId && editingExpense?.start_date && editingExpense.end_date) {
+        // R178: the linked version is not loaded (yet), so keep the stored pass period instead of collapsing it to one day.
+        effectiveStartDate = editingExpense.start_date
+        effectiveEndDate = editingExpense.end_date
       } else if (keptPeriod && isGameCategory && input.paymentDate === keptPeriod.target_date) {
         // Keep the prefilled/stored non-pass period while the user has not moved the date.
         effectiveStartDate = keptPeriod.start_date
@@ -834,7 +846,7 @@ export function ExpenseModal({
             point_platform: activePointPlatform,
             deduct_from_asset: effectiveDeductAsset,
             game_id: isGameCategory && gameId ? gameId : null,
-            schedule_id: isGameCategory ? (schedule?.id ?? null) : null,
+            schedule_id: scheduleId,
             pickup_schedule_id: effectivePickupId,
             memo: finalMemo,
           })
@@ -854,7 +866,7 @@ export function ExpenseModal({
           .insert({
             user_id: user.id,
             game_id: isGameCategory && gameId ? gameId : null,
-            schedule_id: schedule?.id ?? null,
+            schedule_id: scheduleId,
             pickup_schedule_id: effectivePickupId,
             title: title.trim(),
             category,
@@ -1088,11 +1100,11 @@ export function ExpenseModal({
                         <CustomSelect
                           id="expense-schedule"
                           className="opacity-60 cursor-not-allowed"
-                          value={matchingVersion?.id ?? ""}
+                          value={matchingVersion?.id ?? keptScheduleId ?? ""}
                           disabled
                         >
-                          <option value={matchingVersion?.id ?? ""}>
-                            {matchingVersion ? matchingVersion.title : "해당 날짜에 진행 중인 버전 일정이 없습니다"}
+                          <option value={matchingVersion?.id ?? keptScheduleId ?? ""}>
+                            {matchingVersion?.title ?? (keptScheduleId ? "기존에 연결된 버전 일정" : "해당 날짜에 진행 중인 버전 일정이 없습니다")}
                           </option>
                         </CustomSelect>
                       </div>

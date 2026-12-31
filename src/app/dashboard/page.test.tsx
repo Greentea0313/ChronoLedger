@@ -185,6 +185,29 @@ describe("DashboardPage", () => {
     consoleSpy.mockRestore()
   })
 
+  it("조회 하나가 실패하면 안내를 보여 주고 다시 시도가 성공하면 안내를 지운다", async () => {
+    useAuth.mockReturnValue({ user: { id: "user-1" }, isLoading: false })
+    ensureMonthlySubscriptionExpenses.mockResolvedValue(0)
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    let fail = true
+    const failed = createQueryBuilder()
+    Object.assign(failed, {
+      then: (resolve: (value: unknown) => unknown) => resolve({ data: null, error: { message: "network" } }),
+    })
+    from.mockImplementation((table: string) => (table === "personal_memos" && fail ? failed : createThenableBuilder([])))
+
+    render(<DashboardPage />)
+
+    expect((await screen.findByRole("alert")).textContent).toContain("대시보드 데이터를 불러오지 못했습니다.")
+
+    fail = false
+    const retry = await screen.findByRole("button", { name: "다시 시도" })
+    fireEvent.click(retry)
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+    consoleSpy.mockRestore()
+  })
+
   it("그리드 범위의 end_date PLANNED 행을 병합하고 기한 지난 항목이 있으면 차단 모달을 자동으로 연다", async () => {
     const now = new Date()
     const selectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
