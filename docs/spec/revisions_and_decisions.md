@@ -7,7 +7,7 @@
 ## R162 비밀번호 재설정 결정 (2026-12-31)
 
 - **배경**: 이메일 가입·로그인은 있으나 비밀번호를 잊으면 되찾을 길이 없음. 앱은 웹·PWA·데스크톱(Tauri)·베타 네 곳에서 열리고 인증 흐름은 PKCE임
-- **방식(메일 인증번호)**: 로그인 화면의 「비밀번호를 잊으셨나요?」 → `/auth/reset-password`에서 ① 이메일 입력·인증번호 요청 ② 메일로 받은 숫자와 새 비밀번호 입력 ③ 완료 후 새 비밀번호로 로그인. 보던 화면을 떠나지 않으므로 콜백 주소·딥링크(`gachanote://`)·Redirect URL 설정을 쓰지 않음
+- **방식(메일 인증번호, 사용자 확정 2026-12-31)**: 로그인 화면의 「비밀번호를 잊으셨나요?」 → `/auth/reset-password`에서 ① 이메일 입력·인증번호 요청 ② 메일로 받은 숫자와 새 비밀번호 입력 ③ 완료 후 새 비밀번호로 로그인. 보던 화면을 떠나지 않으므로 콜백 주소·딥링크(`gachanote://`)·Redirect URL 설정을 쓰지 않음
 - **서버 호출**: `resetPasswordForEmail(email)` → `verifyOtp({ email, token, type: "recovery" })` → `updateUser({ password })` → `signOut({ scope: "local" })`. SQL·RLS·RPC·Edge Function 변경 없음
 - **복구 세션 분리**: 인증번호를 확인하면 Supabase가 로그인 세션을 만듦. 이 세션은 저장하지 않는 전용 클라이언트(`createRecoveryClient()`, `persistSession: false`, `autoRefreshToken: false`, 별도 `storageKey`)에만 두고 비밀번호 변경 뒤 끊음. 앱 로그인 상태(`AuthProvider`)·대시보드 이동·베타 관리자 확인에 영향이 없고, 중간에 그만둬도 로그인된 상태가 남지 않음. 전용 클라이언트는 `src/lib/supabase/client.ts`에서만 만듦(단일 클라이언트 규칙의 유일한 예외)
 - **다른 기기 로그아웃**: 비밀번호가 바뀌면 Supabase Auth가 그 계정의 다른 세션을 모두 끊음. 이미 발급된 접근 토큰은 만료(기본 1시간)까지 유효할 수 있음
