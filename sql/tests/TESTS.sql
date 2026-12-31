@@ -6603,8 +6603,11 @@ BEGIN
     FOR c IN
         SELECT * FROM (VALUES
             -- name, old day, new day, planned date, has period, expected date
-            ('follows',            v_old,  v_new,  v_old,     false, v_new),
-            ('follows with period', v_old, v_new,  v_old,     true,  v_new),
+            -- Late in the month v_new falls in the next month, so the new day has passed in the cycle's month: kept.
+            ('follows',            v_old,  v_new,  v_old,     false,
+                CASE WHEN to_char(v_new, 'YYYY-MM') = to_char(v_old, 'YYYY-MM') THEN v_new ELSE v_old END),
+            ('follows with period', v_old, v_new,  v_old,     true,
+                CASE WHEN to_char(v_new, 'YYYY-MM') = to_char(v_old, 'YYYY-MM') THEN v_new ELSE v_old END),
             -- The new day has passed in the cycle's month: kept. Around a month change it is still ahead in that month: moved.
             ('passed day',         v_old,  v_past, v_old,     true,
                 CASE WHEN to_char(v_old, 'YYYY-MM') = to_char(v_past, 'YYYY-MM') THEN v_old ELSE (v_past + INTERVAL '1 month')::date END),
