@@ -205,6 +205,8 @@
 --   R155-01 DB fixture / B / admin / anon  is_recurring_content boolean NOT NULL DEFAULT false·CONTENTS 전용 CHECK(4종 거부·종류 변경 시 거부/해제 후 허용), 기존 행 false,
 --                                  일반 사용자 수정 0행·RPC 거부, anon 공식 행만 조회, 플래그만 수정 시 예정 지출 불변, 단일 (uuid, jsonb, boolean) 오버로드·권한,
 --                                  승인 시 신규 NULL→false·true 저장·비CONTENTS true는 23514로 PENDING 유지, 수정 NULL→대상 값 유지·종류 변경 시 false·false 명시, 1인자 호환, R84 알림.
+--   R157-01 DB fixture 역할         VERSION 기간 변경 시 직접 정한 하루짜리 예정일 유지(새 기간 밖 포함)·시작일/종료일과 같은 예정일만 이동,
+--                                  버전 기간 지출(패스·패키지)은 새 기간 반영, 픽업 기간 지출 불변.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
@@ -923,7 +925,7 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R56 start-dated VERSION expense did not follow the new start date';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.expenses WHERE schedule_id = v_id AND title = 'R56 version single day'
-                   AND target_date = CURRENT_DATE + 13 AND start_date = CURRENT_DATE + 13 AND end_date = CURRENT_DATE + 35) THEN
+                   AND target_date = CURRENT_DATE + 13 AND start_date = CURRENT_DATE + 13 AND end_date = CURRENT_DATE + 13) THEN
         RAISE EXCEPTION 'FAIL: R56 single-day VERSION expense did not follow the new start date';
     END IF;
 END;
@@ -946,6 +948,53 @@ END;
 $$;
 \echo PASS: R56 VERSION date change keeps version-pass due date on the end date and others on the start date
 ROLLBACK TO SAVEPOINT r56_version_pass_sync;
+
+-- R157: a VERSION date change moves only the due dates taken from the version. Rolled back via savepoint.
+SAVEPOINT r157_keep_planned_date;
+INSERT INTO public.game_schedules (game_id, title, schedule_type, start_date, end_date)
+VALUES (:'test_game_id'::uuid, 'R157 version sync', 'VERSION', CURRENT_DATE + 10, CURRENT_DATE + 50)
+RETURNING id AS r157_version_id \gset
+SELECT set_config('chronoledger.r157_version_id', :'r157_version_id', true);
+INSERT INTO public.expenses (user_id, game_id, schedule_id, title, category, target_date, start_date, end_date)
+SELECT :'test_user_id'::uuid, :'test_game_id'::uuid, :'r157_version_id'::uuid, v.title, '게임',
+       CURRENT_DATE + v.d, CURRENT_DATE + v.s, CURRENT_DATE + v.e
+FROM (VALUES
+    ('R157 own date', 12, 12, 12),
+    ('R157 own date, no period', 20, NULL, NULL),
+    ('R157 start day', 10, 10, 10),
+    ('R157 end day', 50, 50, 50),
+    ('R157 pass', 50, 10, 50),
+    ('R157 period package', 10, 10, 50),
+    ('R157 pickup period', 10, 10, 30)
+) AS v(title, d, s, e);
+-- Two moves in a row: end only, then a delay that leaves the +12 date before the new start.
+UPDATE public.game_schedules SET end_date = CURRENT_DATE + 52 WHERE id = :'r157_version_id'::uuid;
+UPDATE public.game_schedules SET start_date = CURRENT_DATE + 15, end_date = CURRENT_DATE + 57 WHERE id = :'r157_version_id'::uuid;
+DO $$
+DECLARE
+    v_bad TEXT;
+BEGIN
+    SELECT string_agg(format('%s -> %s (%s ~ %s)', x.title, e.target_date, e.start_date, e.end_date), ', ') INTO v_bad
+    FROM (VALUES
+        ('R157 own date', 12, 12, 12),
+        ('R157 own date, no period', 20, 20, 20),
+        ('R157 start day', 15, 15, 15),
+        ('R157 end day', 57, 57, 57),
+        ('R157 pass', 57, 15, 57),
+        ('R157 period package', 15, 15, 57),
+        ('R157 pickup period', 10, 10, 30)
+    ) AS x(title, d, s, e)
+    LEFT JOIN public.expenses AS e
+        ON e.title = x.title AND e.schedule_id = current_setting('chronoledger.r157_version_id')::uuid
+    WHERE (e.target_date, e.start_date, e.end_date)
+        IS DISTINCT FROM (CURRENT_DATE + x.d, CURRENT_DATE + x.s, CURRENT_DATE + x.e);
+    IF v_bad IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R157 due dates after a version move: %', v_bad;
+    END IF;
+END;
+$$;
+\echo PASS: R157 VERSION date change keeps user-chosen due dates and moves only the ones taken from the version
+ROLLBACK TO SAVEPOINT r157_keep_planned_date;
 
 DO $$
 DECLARE
