@@ -40,4 +40,24 @@ describe("RootPage (R133)", () => {
     expect(meta.title).toBe("가챠노트 — 게임 일정·과금 기록")
     expect(meta.alternates?.canonical).toBe("https://gacha-note.pages.dev/")
   })
+
+  it("NEXT_PUBLIC_SITE_URL이 있으면 검색 결과 사이트 이름(WebSite JSON-LD·og:site_name)을 넣는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://gacha-note.pages.dev")
+    const { container } = render(<RootPage />)
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    expect(JSON.parse(jsonLd?.textContent ?? "null")).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "가챠노트",
+      alternateName: ["GachaNote", "gacha-note", "gacha-note.pages.dev"],
+      url: "https://gacha-note.pages.dev/",
+    })
+    expect((await generateMetadata()).openGraph).toMatchObject({ siteName: "가챠노트" })
+  })
+
+  it("NEXT_PUBLIC_SITE_URL이 없으면 WebSite JSON-LD를 넣지 않는다", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "")
+    const { container } = render(<RootPage />)
+    expect(container.querySelector('script[type="application/ld+json"]')).toBeNull()
+  })
 })

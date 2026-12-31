@@ -182,6 +182,21 @@ describe("SettingsPage", () => {
     }
   })
 
+  it("R177: 베타 기능 게이트가 꺼져 있으면 「앱 정보」 카드를 숨긴다", async () => {
+    render(<SettingsPage />)
+    expect(await screen.findByText("일정 표시 설정")).toBeTruthy()
+    expect(screen.queryByText("앱 정보")).toBeNull()
+    expect(screen.queryByRole("button", { name: "새 소식 보기" })).toBeNull()
+  })
+
+  it("R177: 베타 채널에서는 「앱 정보」 카드를 보여 준다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    render(<SettingsPage />)
+    expect(await screen.findByText("앱 정보")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "새 소식 보기" })).toBeTruthy()
+    vi.unstubAllEnvs()
+  })
+
   it("handles account deletion submission successfully", async () => {
     requestAccountDeletion.mockResolvedValueOnce("test-status-token")
 

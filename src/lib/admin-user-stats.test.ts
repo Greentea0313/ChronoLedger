@@ -8,6 +8,25 @@ import {
 } from "./admin-user-stats"
 
 describe("admin-user-stats helpers (R134)", () => {
+  it("일별 접속 유저 수의 null(집계 자료 없음)과 0을 구분하고, 키가 없는 구버전 응답은 null로 둔다 (R179)", () => {
+    const base = { summary: {}, daily_signups_30d: [] }
+    expect(
+      parseAdminUserStats({
+        ...base,
+        daily_active_users_30d: [
+          { date: "2026-12-09", count: null },
+          { date: "2026-12-10", count: 0 },
+          { date: "2026-12-11", count: 7 },
+        ],
+      })?.daily_active_users_30d,
+    ).toEqual([
+      { date: "2026-12-09", count: null },
+      { date: "2026-12-10", count: 0 },
+      { date: "2026-12-11", count: 7 },
+    ])
+    expect(parseAdminUserStats(base)?.daily_active_users_30d).toBeNull()
+  })
+
   it("유효한 RPC JSONB 응답을 정규화해 파싱한다", () => {
     const parsed = parseAdminUserStats({
       generated_at: "2026-12-06T03:20:00.000Z",

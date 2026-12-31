@@ -195,6 +195,69 @@ describe("GamesPage", () => {
     expect(document.body.querySelector('[data-testid="image-source-dialog"]')).toBeNull()
   })
 
+  it("restores the default icon from the icon dialog (storage delete, then custom_icon_path null)", async () => {
+    downloadUserIcon.mockImplementation(async (_userId: string, gameId: string) => (gameId === "game-2" ? "blob:custom" : null))
+    const updateEq = vi.fn().mockResolvedValue({ error: null })
+    const updateSpy = vi.fn(() => ({ eq: vi.fn(() => ({ eq: updateEq })) }))
+    const baseFrom = from.getMockImplementation()!
+    from.mockImplementation((table: string) => {
+      const q = baseFrom(table)
+      if (table === "user_games") q.update = updateSpy
+      return q
+    })
+    await act(async () => root.render(<GamesPage />))
+
+    const triggers = () => Array.from(container.querySelectorAll('button[title="아이콘 등록/변경"]')) as HTMLButtonElement[]
+    const restoreButton = () =>
+      Array.from(document.body.querySelectorAll("button")).find((button) => button.textContent === "기본 아이콘 복원")
+
+    await act(async () => {
+      Simulate.click(triggers()[0])
+    })
+    await act(async () => {
+      Simulate.click(restoreButton()!)
+    })
+
+    expect(deleteUserIcon).toHaveBeenCalledWith("test-user-id", "game-2")
+    expect(updateSpy).toHaveBeenCalledWith({ custom_icon_path: null })
+    expect(deleteUserIcon.mock.invocationCallOrder[0]).toBeLessThan(updateSpy.mock.invocationCallOrder[0])
+    expect(document.body.querySelector('[data-testid="image-source-dialog"]')).toBeNull()
+    expect(container.querySelector('img[src="blob:custom"]')).toBeNull()
+    expect(document.body.textContent).toContain("아이콘 복원 완료")
+  })
+
+  it("does not offer icon restore for a game without a custom icon", async () => {
+    await act(async () => root.render(<GamesPage />))
+    await act(async () => {
+      Simulate.click(container.querySelector('button[title="아이콘 등록/변경"]') as HTMLButtonElement)
+    })
+    expect(document.body.querySelector('[data-testid="image-source-dialog"]')).not.toBeNull()
+    expect(document.body.textContent).not.toContain("기본 아이콘 복원")
+  })
+
+  it("keeps custom_icon_path when the stored icon cannot be deleted", async () => {
+    downloadUserIcon.mockResolvedValue("blob:custom")
+    deleteUserIcon.mockRejectedValue(new Error("remove failed"))
+    const updateSpy = vi.fn()
+    const baseFrom = from.getMockImplementation()!
+    from.mockImplementation((table: string) => {
+      const q = baseFrom(table)
+      if (table === "user_games") q.update = updateSpy
+      return q
+    })
+    await act(async () => root.render(<GamesPage />))
+    await act(async () => {
+      Simulate.click(container.querySelector('button[title="아이콘 등록/변경"]') as HTMLButtonElement)
+    })
+    await act(async () => {
+      Simulate.click(Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent === "기본 아이콘 복원")!)
+    })
+
+    expect(updateSpy).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("아이콘 복원 실패")
+    expect(container.querySelector('img[src="blob:custom"]')).not.toBeNull()
+  })
+
   it("hides game request button for admin users", async () => {
     useAuth.mockReturnValue({ user: { id: "admin-id" }, role: "admin" })
     await act(async () => root.render(<GamesPage />))

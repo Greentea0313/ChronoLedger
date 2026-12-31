@@ -1,26 +1,26 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Activity, AlertCircle, BarChart3, Laptop, RefreshCw, Trophy, Users } from "lucide-react"
+import { Activity, AlertCircle, Laptop, LineChart, RefreshCw, Trophy, Users } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
 import { isOffline, OFFLINE_WRITE_MESSAGE } from "@/lib/offline-guard"
 import {
   type AdminUserStats,
-  buildWeeklyChartTicks,
   CLIENT_PLATFORM_LABELS,
   formatKstDateTime,
   formatSharePercent,
   isMissingAdminStatsRpcError,
   MISSING_ADMIN_STATS_RPC_MESSAGE,
   MISSING_CLIENT_PLATFORM_STATS_MESSAGE,
+  MISSING_DAILY_ACTIVE_STATS_MESSAGE,
   MISSING_GUEST_STATS_MESSAGE,
   parseAdminUserStats,
 } from "@/lib/admin-user-stats"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GameIcon } from "@/components/ui/game-icon"
+import { DailyTrendChart } from "./daily-trend-chart"
 import { UsageStatsSection } from "./usage-stats-section"
 
 export default function AdminStatsPage() {
@@ -72,18 +72,8 @@ export default function AdminStatsPage() {
     }
   }, [isAuthLoading, user, role, loadStats])
 
-  const chartData = useMemo(
-    () =>
-      (stats?.daily_signups_30d ?? []).map((point) => ({
-        ...point,
-        shortDate: point.date.length >= 10 ? point.date.slice(5) : point.date,
-      })),
-    [stats],
-  )
-  const weeklyTicks = useMemo(
-    () => buildWeeklyChartTicks(chartData.map((point) => point.shortDate)),
-    [chartData],
-  )
+  const dailyActive = stats?.daily_active_users_30d ?? null
+  const firstActiveRecord = dailyActive?.find((point) => point.count !== null) ?? null
 
   const totalUsers = stats?.summary.total_users ?? 0
   const maxGameSubscribers = useMemo(() => {
@@ -376,68 +366,56 @@ export default function AdminStatsPage() {
 
           <UsageStatsSection />
 
+          <section aria-label="최근 30일 일별 접속 추이">
+            <Card className="border-line bg-surface">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <LineChart className="h-4 w-4 text-primary" />
+                  최근 30일 일별 접속 추이
+                </CardTitle>
+                <p className="text-xs text-content-secondary">
+                  한국 시간(KST) 기준 하루 한 번 이상 접속한 로그인 유저 수 · 게스트와 사용 통계 수집을 끈 유저는 빠져 오늘 활성(DAU)과 다를 수 있음
+                </p>
+              </CardHeader>
+              <CardContent>
+                {dailyActive === null ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{MISSING_DAILY_ACTIVE_STATS_MESSAGE}</span>
+                  </div>
+                ) : firstActiveRecord === null ? (
+                  <p className="py-6 text-center text-sm text-content-secondary">최근 30일간 접속 기록이 없음.</p>
+                ) : (
+                  <>
+                    <DailyTrendChart data={dailyActive} label="최근 30일 일별 접속 추이 차트" seriesName="접속 유저" />
+                    {dailyActive[0].count === null && (
+                      <p className="mt-2 text-center text-xs text-content-secondary">
+                        {firstActiveRecord.date}부터 기록이 있음 (그 전은 집계 자료 없음)
+                      </p>
+                    )}
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+
           <section aria-label="최근 30일 일별 신규 가입 추이">
             <Card className="border-line bg-surface">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <BarChart3 className="h-4 w-4 text-primary" />
+                  <LineChart className="h-4 w-4 text-primary" />
                   최근 30일 일별 신규 가입 추이
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="h-[240px] w-full" aria-label="최근 30일 일별 신규 가입 추이 차트">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      accessibilityLayer={false}
-                      data={chartData}
-                      margin={{ top: 20, right: 12, left: -16, bottom: 0 }}
-                    >
-                      <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="3 3" opacity={0.6} />
-                      <XAxis
-                        dataKey="shortDate"
-                        ticks={weeklyTicks}
-                        interval={0}
-                        axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
-                        tickLine={{ stroke: "rgb(var(--border))" }}
-                        tick={{ fill: "rgb(var(--text-secondary))", fontSize: 11 }}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        domain={[0, (dataMax: number) => (dataMax > 0 ? dataMax + 1 : 1)]}
-                        axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
-                        tickLine={{ stroke: "rgb(var(--border))" }}
-                        tick={{ fill: "rgb(var(--text-secondary))", fontSize: 11 }}
-                      />
-                      <Tooltip
-                        cursor={{ fill: "rgb(var(--surface-2))", opacity: 0.5 }}
-                        contentStyle={{
-                          backgroundColor: "rgb(var(--surface))",
-                          borderColor: "rgb(var(--border))",
-                          borderRadius: "0.5rem",
-                          color: "rgb(var(--text-primary))",
-                          fontSize: "12px",
-                        }}
-                        formatter={(value) => [`${Number(value ?? 0)}명`, "신규 가입"]}
-                        labelFormatter={(label, payload) => {
-                          const first = payload?.[0]?.payload as { date?: string } | undefined
-                          return first?.date || String(label)
-                        }}
-                      />
-                      <Bar dataKey="count" fill="rgb(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={24}>
-                        <LabelList
-                          dataKey="count"
-                          position="top"
-                          formatter={(value: unknown) => {
-                            const num = Number(value)
-                            return Number.isFinite(num) && num > 0 ? `${num}` : ""
-                          }}
-                          fill="rgb(var(--text-secondary))"
-                          fontSize={11}
-                        />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <DailyTrendChart
+                  data={stats.daily_signups_30d}
+                  label="최근 30일 일별 신규 가입 추이 차트"
+                  seriesName="신규 가입"
+                />
                 {stats.summary.new_users_30d === 0 && (
                   <p className="mt-2 text-center text-xs text-content-secondary">
                     최근 30일간 신규 가입자가 없습니다.

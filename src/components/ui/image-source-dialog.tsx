@@ -23,6 +23,8 @@ export interface ImageSourceDialogProps<T> {
   /** null = success (the dialog closes); text = error shown inside the dialog. */
   onRegister: (value: T) => Promise<string | null>
   registerLabel?: string
+  /** Content above the inputs, e.g. the current image with a restore action. */
+  header?: ReactNode
   /** Extra controls, e.g. the AI upscale checkbox. */
   extra?: ReactNode
   /** When it changes, the current source is converted again. */
@@ -46,6 +48,7 @@ function ImageSourceDialogBody<T>({
   previewSrc,
   onRegister,
   registerLabel = "등록",
+  header,
   extra,
   convertKey,
   allowGif = false,
@@ -180,6 +183,7 @@ function ImageSourceDialogBody<T>({
 
   return (
     <>
+      {header}
       <div className="space-y-2" data-testid="image-source-dialog">
         <label htmlFor="image-source-url" className="block text-sm font-medium">이미지</label>
         <Input

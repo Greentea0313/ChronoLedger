@@ -103,3 +103,59 @@ export function buildCumulativeDailySpend(
   }
   return { days }
 }
+
+export interface MonthlyTrendPoint {
+  monthKey: string
+  label: string
+  amount: number
+  /** amount - previous month's amount. null for the first month that has any confirmed spending. */
+  change: number | null
+  /** Rounded percent of change. null when there is nothing to compare or the previous month is 0. */
+  changePercent: number | null
+  inProgress: boolean
+  /** Solid line segment: months that are already over. */
+  closedAmount: number | null
+  /** Dashed line segment: the current (or later) months plus the point they connect from. */
+  openAmount: number | null
+}
+
+function getNextKey(month: string): string {
+  const [year, mon] = month.split("-").map(Number)
+  return mon === 12 ? `${year + 1}-01` : `${year}-${String(mon + 1).padStart(2, "0")}`
+}
+
+/** 최근 `limit`개월 확정 지출 추이. 지출이 없는 중간 달은 0원으로 채워 전월 비교가 어긋나지 않게 함. */
+export function buildMonthlySpendTrend(
+  expenses: ReadonlyArray<Omit<ReportExpense, "category">>,
+  currentMonth: string,
+  limit = 6,
+): MonthlyTrendPoint[] {
+  const sums = new Map<string, number>()
+  for (const exp of expenses) {
+    if (exp.status !== "CONFIRMED") continue
+    const key = exp.target_date.slice(0, 7)
+    sums.set(key, (sums.get(key) ?? 0) + exp.final_amount)
+  }
+  const keys = Array.from(sums.keys()).sort()
+  if (keys.length === 0) return []
+  const first = keys[0]
+  const months: string[] = []
+  for (let key = keys[keys.length - 1]; key >= first && months.length < limit; key = getPreviousMonthKey(key)) {
+    months.unshift(key)
+  }
+  return months.map((monthKey) => {
+    const amount = sums.get(monthKey) ?? 0
+    const previous = monthKey === first ? null : (sums.get(getPreviousMonthKey(monthKey)) ?? 0)
+    const change = previous === null ? null : amount - previous
+    return {
+      monthKey,
+      label: `${Number(monthKey.slice(5))}월`,
+      amount,
+      change,
+      changePercent: change === null || !previous ? null : Math.round((change / previous) * 100),
+      inProgress: monthKey === currentMonth,
+      closedAmount: monthKey < currentMonth ? amount : null,
+      openAmount: monthKey >= currentMonth || (getNextKey(monthKey) >= currentMonth && months.includes(getNextKey(monthKey))) ? amount : null,
+    }
+  })
+}

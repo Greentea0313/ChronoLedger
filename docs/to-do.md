@@ -147,9 +147,12 @@
 
 > 후보 목록임. 사용자가 지목한 항목만 착수함(자동 착수 금지). `R112`(보안·경쟁력 검토 나머지)와 겹치는 항목은 괄호에 원 ID를 적음. 「기록 기준」은 등록 시 코드 재확인을 하지 않은 항목임.
 
-#### 보완 (결함·빈틈) — 우선 권고 `R157`
+#### 보완 (결함·빈틈)
 
-- [ ] R157. 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어씀(`sync_version_expenses_trigger`, 코드 확인) — 날짜 규칙 사용자 결정 필요, SQL 변경 → Opus. 수정 초안: 프로젝트 공유 파일 `r157/version-date-sync.patch`(파일 안 번호 `R156`은 `R157`로 고쳐야 함)
+- [x] R157. [**완료(2026-12-31 사용자 확인)** · `Claude Opus (High)` · 날짜 규칙 사용자 확정 · 독립 Opus 리뷰·재확인 승인 · 🐳 로컬 DB 통과 · PR #71 `main` 병합 `8e4be36` · 운영 DB 적용 완료 · SQL 변경, 앱 변경 없음] 버전 일정 날짜 변경 시 연결된 `PLANNED` 지출의 직접 정한 날짜까지 덮어쓰던 결함 수정(`sync_version_expenses_trigger`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R157
+  - [x] 🐳 로컬 Supabase 통과(2026-12-31, 사용자 PC, `a722969`: 신규 설치·업그레이드 각 `TESTS.sql` 91 PASS)
+  - [x] 사용자: 운영 `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용·확인 쿼리(2026-12-31 사용자 확인)
+- [ ] R178. 버전 기간 밖에 남은 예정 지출을 편집 창에서 저장하면 날짜를 바꾸지 않아도 버전 연결(`schedule_id`)이 끊기거나 다른 버전으로 바뀜 — 버전 패스 구독 회차면 같은 버전의 예정이 하나 더 생겨 예산에 중복 집계될 수 있음(PR #71 리뷰 `P3-4`). 날짜를 바꾸지 않은 편집은 기존 연결을 유지하도록 `expense-modal.tsx` 수정(앱 변경 → 배포 필요, 예정 지출 중복 생성 연관 → Opus)
 - [ ] R158. 매월 구독의 청구일 변경 후 예정일을 옮겨 미리 확정하면 `billing_cycle` 월이 어긋나 원래 날짜에 `PLANNED`가 다시 생김(기록 기준, 금전 → Opus)
 - [ ] R159. 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제됨(기록 기준, 금전 → Opus)
 - [ ] R160. 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`, 코드 확인, SQL·금전 → Opus)
@@ -165,6 +168,12 @@
   - [ ] `R176-REV-001`(P4, 선택): 출처 링크 검증을 아이콘 업로드 앞으로 이동
   - [ ] `R176-REV-002`(P4, 선택): 링크 해제·새 게임 등록·픽업 전용 모달 링크 테스트 추가
   - [ ] `R176-REV-003`(P4, 선택): `admin/page.tsx` 주석 오타 `출처리스트` 정정
+- [ ] R179. [구현(2026-12-31, `Claude Opus (High)`) · PR #76 `main` 병합 `dd3a02f`(리뷰: Claude Opus) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료 · 배포 대기] 관리자 유저 통계 최근 30일 일별 접속 추이 추가, 접속·신규 가입 추이 선 그래프 표시 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R179
+  - [x] 🐳 로컬 Supabase 통과(2027-01-01, 사용자 PC, `6def6eb`: 신규 설치·업그레이드 각 `TESTS.sql` 92 PASS)
+  - [x] 사용자: 운영 `MIGRATION_R179_DAILY_ACTIVE_USERS.sql` 적용·확인 쿼리(2027-01-01 사용자 확인)
+  - [ ] 사용자: `release.bat` 배포 후 `/admin/stats` 확인
+- [ ] R177. [설계 확정(2026-12-31, `Claude Opus (High)`, 사용자 결정 U1-A·U2-C) · Carbon 교차 확인 조건부 승인·명세 §8~§10 반영(`R177-CREV-001`~`007`, 2026-12-31) · 1단계(화면) `main` 병합(PR #70, 리뷰: Claude Opus) · 2단계(`release.bat` 번호 제안) 구현 PR #72(리뷰: Claude Opus, 지적 반영) · 사용자 PC `release.bat -DryRun` 확인 대기 · 3단계 대기 · SQL 변경 없음] 앱 안 새 소식(메뉴 점 표시·목록·현재 버전 표시)과 버전 올림 기준(`release.bat` 번호 제안) — [`docs/r177-release-notes-and-versioning-spec.md`](r177-release-notes-and-versioning-spec.md)
+  - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
 - [ ] R162. 비밀번호 재설정(이메일 가입·로그인은 있으나 재설정 경로 없음)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
