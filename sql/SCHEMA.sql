@@ -4836,6 +4836,151 @@ GRANT EXECUTE ON FUNCTION public.import_confirmed_expenses(JSONB) TO authenticat
 REVOKE ALL ON FUNCTION public.delete_import_batch(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.delete_import_batch(UUID) TO authenticated;
 
+-- R158: MONTHLY_DAY date rules shared by the generator and the two triggers below. Internal, service_role only.
+-- Billing date of a month: the billing day clamped to the month's last day (FR-051).
+CREATE OR REPLACE FUNCTION public._monthly_billing_date(p_month DATE, p_billing_day INTEGER)
+RETURNS DATE AS $$
+    SELECT date_trunc('month', p_month)::date
+        + (LEAST(
+            COALESCE(NULLIF(p_billing_day, 0), 1),
+            EXTRACT(DAY FROM (date_trunc('month', p_month) + INTERVAL '1 month' - INTERVAL '1 day'))::INTEGER
+        ) - 1);
+$$ LANGUAGE sql STABLE SET search_path = public;
+
+REVOKE ALL ON FUNCTION public._monthly_billing_date(DATE, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._monthly_billing_date(DATE, INTEGER) TO service_role;
+
+-- Next billing date on or after p_today whose month has no row yet (any status) and is later than every CONFIRMED cycle,
+-- so a cycle paid ahead never brings an earlier one back. p_ignore_expense_id: the PLANNED row being moved.
+CREATE OR REPLACE FUNCTION public._next_monthly_billing_date(
+    p_template_id UUID, p_billing_day INTEGER, p_today DATE, p_ignore_expense_id UUID DEFAULT NULL
+)
+RETURNS DATE AS $$
+DECLARE
+    v_month DATE;
+    v_date DATE;
+BEGIN
+    SELECT GREATEST(
+        date_trunc('month', p_today)::date,
+        (to_date(max(billing_cycle), 'YYYY-MM') + INTERVAL '1 month')::date
+    ) INTO v_month
+    FROM public.expenses
+    WHERE template_id = p_template_id AND status = 'CONFIRMED' AND billing_cycle IS NOT NULL;
+
+    LOOP
+        v_date := public._monthly_billing_date(v_month, p_billing_day);
+        EXIT WHEN v_date >= p_today AND NOT EXISTS (
+            SELECT 1 FROM public.expenses
+            WHERE template_id = p_template_id AND billing_cycle = to_char(v_month, 'YYYY-MM')
+              AND id IS DISTINCT FROM p_ignore_expense_id
+        );
+        v_month := (v_month + INTERVAL '1 month')::date;
+    END LOOP;
+    RETURN v_date;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public._next_monthly_billing_date(UUID, INTEGER, DATE, UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._next_monthly_billing_date(UUID, INTEGER, DATE, UUID) TO service_role;
+
+-- R158: a changed billing day also moves the upcoming PLANNED cycle. It stays when the user chose its date, when it is overdue,
+-- or when the new day has already passed in its month (that month keeps the old date, the new day applies from the next cycle).
+CREATE OR REPLACE FUNCTION public._move_planned_cycle(p_template_id UUID, p_old_day INTEGER, p_new_day INTEGER, p_today DATE)
+RETURNS VOID AS $$
+DECLARE
+    v_exp public.expenses%ROWTYPE;
+    v_month DATE;
+    v_date DATE;
+BEGIN
+    -- The generator keeps the earliest PLANNED row, so only that one matters.
+    SELECT * INTO v_exp
+    FROM public.expenses
+    WHERE template_id = p_template_id AND status = 'PLANNED'
+    ORDER BY target_date ASC, id ASC
+    LIMIT 1
+    FOR UPDATE;
+
+    v_month := to_date(v_exp.billing_cycle, 'YYYY-MM');
+    IF v_month IS NULL OR v_exp.target_date < p_today
+       OR v_exp.target_date <> public._monthly_billing_date(v_month, p_old_day)
+       OR public._monthly_billing_date(v_month, p_new_day) < p_today
+       OR COALESCE(v_exp.start_date, v_exp.target_date) <> v_exp.target_date
+       OR COALESCE(v_exp.end_date, v_exp.target_date) <> v_exp.target_date THEN
+        RETURN;
+    END IF;
+
+    v_date := public._next_monthly_billing_date(p_template_id, p_new_day, p_today, v_exp.id);
+    UPDATE public.expenses
+    SET target_date = v_date,
+        start_date = CASE WHEN start_date IS NULL THEN NULL ELSE v_date END,
+        end_date = CASE WHEN end_date IS NULL THEN NULL ELSE v_date END,
+        billing_cycle = to_char(v_date, 'YYYY-MM')
+    WHERE id = v_exp.id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public._move_planned_cycle(UUID, INTEGER, INTEGER, DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._move_planned_cycle(UUID, INTEGER, INTEGER, DATE) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.move_planned_cycle_on_billing_day_change()
+RETURNS TRIGGER AS $$
+BEGIN
+    PERFORM public._move_planned_cycle(NEW.id, OLD.billing_day, NEW.billing_day, (NOW() AT TIME ZONE 'Asia/Seoul')::date);
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.move_planned_cycle_on_billing_day_change() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_move_planned_cycle_on_billing_day_change ON public.subscription_templates;
+CREATE TRIGGER trg_move_planned_cycle_on_billing_day_change
+AFTER UPDATE OF billing_day ON public.subscription_templates
+FOR EACH ROW
+WHEN (OLD.billing_day IS DISTINCT FROM NEW.billing_day AND OLD.cycle_type = 'MONTHLY_DAY' AND NEW.cycle_type = 'MONTHLY_DAY')
+EXECUTE FUNCTION public.move_planned_cycle_on_billing_day_change();
+
+-- R158: a PLANNED cycle whose date was moved to another month settles (paid or cancelled) as the month of the billing date
+-- within 7 days of that planned date. The payment date is not used: an unmoved cycle paid early keeps its own month.
+CREATE OR REPLACE FUNCTION public.align_billing_cycle_on_settle()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_billing_day INTEGER;
+    v_cycle VARCHAR(7);
+BEGIN
+    SELECT billing_day INTO v_billing_day
+    FROM public.subscription_templates
+    WHERE id = NEW.template_id AND cycle_type = 'MONTHLY_DAY';
+    IF NOT FOUND THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT to_char(c.billing_date, 'YYYY-MM') INTO v_cycle
+    FROM (
+        SELECT public._monthly_billing_date((date_trunc('month', OLD.target_date) + make_interval(months => o))::date, v_billing_day) AS billing_date
+        FROM generate_series(-1, 1) AS o
+    ) AS c
+    WHERE abs(c.billing_date - OLD.target_date) <= 7;
+
+    IF v_cycle IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.expenses
+        WHERE template_id = NEW.template_id AND billing_cycle = v_cycle AND id <> NEW.id
+    ) THEN
+        NEW.billing_cycle := v_cycle;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.align_billing_cycle_on_settle() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_align_billing_cycle_on_settle ON public.expenses;
+CREATE TRIGGER trg_align_billing_cycle_on_settle
+BEFORE UPDATE OF status ON public.expenses
+FOR EACH ROW
+WHEN (OLD.status = 'PLANNED' AND NEW.status <> 'PLANNED' AND NEW.template_id IS NOT NULL
+      AND NEW.billing_cycle IS NOT NULL AND to_char(OLD.target_date, 'YYYY-MM') <> NEW.billing_cycle)
+EXECUTE FUNCTION public.align_billing_cycle_on_settle();
+
 -- R107-A (MIGRATION_R107A_SERVER_SUBSCRIPTION_GENERATION.sql): single implementation of the subscription generation rules (D1). Called by ensure_subscription_expenses (lazy, per user)
 --    and run_daily_subscription_automation (pg_cron). Templates are locked FOR UPDATE so both paths serialize (D3).
 CREATE OR REPLACE FUNCTION public.generate_subscription_expenses_core(p_user_id UUID, p_today DATE)
@@ -4844,8 +4989,6 @@ DECLARE
     v_tpl public.subscription_templates%ROWTYPE;
     v_created INTEGER := 0;
     v_rows INTEGER;
-    v_month DATE;
-    v_day INTEGER;
     v_next_date DATE;
     v_latest_confirmed DATE;
     v_step INTEGER;
@@ -4883,25 +5026,15 @@ BEGIN
                 WHERE user_id = p_user_id AND template_id = v_tpl.id AND status = 'PLANNED'
             );
 
-            -- getAdjustedBillingDate: billing day clamped to the month's last day; this month first, next month when the
-            -- date has passed, and skip any month whose billing_cycle already exists (any status).
-            v_day := COALESCE(NULLIF(v_tpl.billing_day, 0), 1);
-            v_month := date_trunc('month', p_today)::date;
-            LOOP
-                v_next_date := v_month + (LEAST(v_day, EXTRACT(DAY FROM (v_month + INTERVAL '1 month' - INTERVAL '1 day'))::INTEGER) - 1);
-                EXIT WHEN v_next_date >= p_today AND NOT EXISTS (
-                    SELECT 1 FROM public.expenses
-                    WHERE template_id = v_tpl.id AND billing_cycle = to_char(v_month, 'YYYY-MM')
-                );
-                v_month := (v_month + INTERVAL '1 month')::date;
-            END LOOP;
+            -- This month first, next month when the date has passed; months with a cycle are skipped (R158: shared helper).
+            v_next_date := public._next_monthly_billing_date(v_tpl.id, v_tpl.billing_day, p_today);
 
             INSERT INTO public.expenses(
                 user_id, template_id, game_id, billing_cycle, title, category, status, target_date,
                 original_price, discount_amount, point_discount_amount, used_points, earned_points, final_amount,
                 payment_method, point_platform, deduct_from_asset
             ) VALUES (
-                p_user_id, v_tpl.id, v_tpl.game_id, to_char(v_month, 'YYYY-MM'), v_tpl.title, v_tpl.category, 'PLANNED', v_next_date,
+                p_user_id, v_tpl.id, v_tpl.game_id, to_char(v_next_date, 'YYYY-MM'), v_tpl.title, v_tpl.category, 'PLANNED', v_next_date,
                 v_tpl.default_price, 0, 0, 0, 0, v_tpl.default_price,
                 v_tpl.payment_method, v_point_platform, true
             )
@@ -5118,6 +5251,7 @@ DECLARE
     v_exp public.expenses%ROWTYPE;
     v_tpl public.subscription_templates%ROWTYPE;
     v_cutoff TIMESTAMPTZ;
+    v_due DATE;
     v_confirmed INTEGER := 0;
 BEGIN
     IF p_user_id IS NULL OR p_today IS NULL THEN
@@ -5145,7 +5279,9 @@ BEGIN
           AND t.auto_confirm
           AND t.is_active
           AND t.payment_method IN ('GOOGLE_PLAY', 'GALAXY_STORE')
-          AND e.target_date BETWEEN p_today - 2 AND p_today
+          -- R159: a version pass is due on the version end date, like the screens, budget and notices (R156).
+          AND CASE WHEN t.cycle_type = 'VERSION_PASS' THEN COALESCE(e.end_date, e.target_date) ELSE e.target_date END
+              BETWEEN p_today - 2 AND p_today
           AND e.created_at < v_cutoff
         ORDER BY e.target_date ASC, e.id ASC
     LOOP
@@ -5158,11 +5294,12 @@ BEGIN
             CONTINUE WHEN NOT FOUND OR v_exp.status <> 'PLANNED' OR v_exp.auto_confirm_blocked;
 
             SELECT * INTO v_tpl FROM public.subscription_templates WHERE id = v_exp.template_id;
+            v_due := CASE WHEN v_tpl.cycle_type = 'VERSION_PASS' THEN COALESCE(v_exp.end_date, v_exp.target_date) ELSE v_exp.target_date END;
 
-            -- D8: pay on the planned date with the generated snapshot price, no discount or point use; earn by the store rate.
+            -- D8: pay on the due date with the generated snapshot price, no discount or point use; earn by the store rate.
             PERFORM public._process_expense_payment_core(
                 p_user_id, v_exp.id, v_exp.original_price, 0, 0, 0,
-                v_tpl.payment_method, v_tpl.payment_method, v_exp.deduct_from_asset, v_exp.target_date, NULL, NULL
+                v_tpl.payment_method, v_tpl.payment_method, v_exp.deduct_from_asset, v_due, NULL, NULL
             );
             UPDATE public.expenses SET auto_confirmed_at = NOW() WHERE id = v_exp.id;
 
