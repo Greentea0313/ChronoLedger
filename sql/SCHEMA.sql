@@ -4110,24 +4110,39 @@ BEGIN
        AND (NEW.start_date IS DISTINCT FROM OLD.start_date OR NEW.end_date IS DISTINCT FROM OLD.end_date) THEN
         IF NEW.schedule_type = 'VERSION' THEN
             -- R157: only dates taken from the version move with it. Any other due date was chosen by the user and is kept.
+            -- Dates are computed from the updated row itself (no self join), so a date saved concurrently is not lost.
             UPDATE public.expenses AS e
-            SET start_date = CASE WHEN c.covers_version THEN NEW.start_date ELSE c.next_target END,
-                end_date = CASE WHEN c.covers_version THEN NEW.end_date ELSE c.next_target END,
-                target_date = c.next_target
-            FROM (
-                SELECT x.id,
-                    COALESCE(x.start_date = OLD.start_date AND x.end_date = OLD.end_date, false) AS covers_version,
-                    CASE x.target_date
-                        WHEN OLD.start_date THEN NEW.start_date
-                        WHEN OLD.end_date THEN NEW.end_date -- R56 version pass: due on the period end.
-                        ELSE x.target_date
-                    END AS next_target
-                FROM public.expenses AS x
-                WHERE x.schedule_id = NEW.id AND x.status = 'PLANNED'
-            ) AS c
-            WHERE e.id = c.id AND e.status = 'PLANNED'
-              -- A multi-day period other than the version period (e.g. a pickup period) is left as it is.
-              AND (c.covers_version OR e.start_date IS NOT DISTINCT FROM e.end_date);
+            SET (start_date, end_date, target_date) = (
+                SELECT
+                    CASE WHEN k.follows_version THEN NEW.start_date WHEN k.is_period THEN e.start_date ELSE k.due_date END,
+                    CASE WHEN k.follows_version THEN NEW.end_date WHEN k.is_period THEN e.end_date ELSE k.due_date END,
+                    CASE
+                        WHEN NOT k.follows_version AND k.is_period THEN e.target_date
+                        WHEN k.is_period AND e.target_date = e.end_date THEN NEW.end_date -- R56 version pass: due on the period end.
+                        WHEN k.is_period AND e.target_date = e.start_date THEN NEW.start_date
+                        ELSE k.due_date
+                    END
+                FROM (
+                    SELECT p.is_period,
+                        CASE
+                            -- A pass (generated, or due on its period end) follows even if its period is stale, e.g. restored
+                            -- after a cancel. Another period, such as a pickup period, is not the version's to move.
+                            WHEN p.is_period THEN p.is_version_period OR e.template_id IS NOT NULL OR e.target_date = e.end_date
+                            -- One-day version: only a generated pass covers it, anything else is a single-day expense.
+                            ELSE p.is_version_period AND e.template_id IS NOT NULL
+                        END AS follows_version,
+                        CASE e.target_date
+                            WHEN OLD.start_date THEN NEW.start_date
+                            WHEN OLD.end_date THEN NEW.end_date
+                            ELSE e.target_date
+                        END AS due_date
+                    FROM (
+                        SELECT COALESCE(e.start_date <> e.end_date, false) AS is_period,
+                            COALESCE(e.start_date = OLD.start_date AND e.end_date = OLD.end_date, false) AS is_version_period
+                    ) AS p
+                ) AS k
+            )
+            WHERE e.schedule_id = NEW.id AND e.status = 'PLANNED';
         ELSE
             UPDATE public.expenses
             SET start_date = NEW.start_date, end_date = NEW.end_date, target_date = NEW.end_date
