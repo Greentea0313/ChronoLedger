@@ -1142,6 +1142,128 @@ describe("ExpenseModal", () => {
       expect(update).toHaveBeenCalledWith(expect.objectContaining({ schedule_id: "v-old", target_date: "2030-01-10" }))
     })
 
+    describe("R178: an edit without a date change keeps the stored VERSION link", () => {
+      // The version was postponed after the due date was chosen, so the date now falls before it or inside another version.
+      const movedVersions = [
+        { id: "v-other", title: "버전 1.0", start_date: "2030-01-01", end_date: "2030-01-15" },
+        { id: "v-linked", title: "버전 1.1", start_date: "2030-01-20", end_date: "2030-02-20" },
+      ]
+      const linkedRow = {
+        id: "exp-linked",
+        title: "버전 패키지",
+        original_price: 11000,
+        category: "게임",
+        game_id: "g1",
+        schedule_id: "v-linked",
+        target_date: "2030-01-18",
+        start_date: "2030-01-18",
+        end_date: "2030-01-18",
+        payment_method: "WALLET",
+      }
+
+      async function savePrice(onCompleted: ReturnType<typeof vi.fn>) {
+        fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "12000" } })
+        fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
+        await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      }
+
+      it.each([
+        ["no version covers the date", "2030-01-18"],
+        ["another version covers the date", "2030-01-10"],
+      ])("keeps the link and the chosen date when %s", async (_label, date) => {
+        setupVersions(movedVersions)
+        const onCompleted = vi.fn()
+        render(
+          <ExpenseModal
+            open
+            onOpenChange={vi.fn()}
+            onCompleted={onCompleted}
+            editingExpense={{ ...linkedRow, target_date: date, start_date: date, end_date: date }}
+          />,
+        )
+
+        await waitForVersionOption("버전 1.1")
+        await savePrice(onCompleted)
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({
+          original_price: 12000,
+          schedule_id: "v-linked",
+          target_date: date,
+          start_date: date,
+          end_date: date,
+        }))
+      })
+
+      it("keeps the link and moves a version pass to the linked version's period", async () => {
+        setupVersions(movedVersions)
+        const onCompleted = vi.fn()
+        render(
+          <ExpenseModal
+            open
+            onOpenChange={vi.fn()}
+            onCompleted={onCompleted}
+            editingExpense={{ ...linkedRow, target_date: "2030-01-15", start_date: "2030-01-02", end_date: "2030-01-15" }}
+          />,
+        )
+
+        await waitForVersionOption("버전 1.1")
+        expect((screen.getByLabelText(/버전 패스형/) as HTMLInputElement).checked).toBe(true)
+        await savePrice(onCompleted)
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({
+          schedule_id: "v-linked",
+          target_date: "2030-02-20",
+          start_date: "2030-01-20",
+          end_date: "2030-02-20",
+        }))
+      })
+
+      it("keeps the link and the pass period when the linked version is not in the loaded list", async () => {
+        setupVersions([movedVersions[0]])
+        const onCompleted = vi.fn()
+        render(
+          <ExpenseModal
+            open
+            onOpenChange={vi.fn()}
+            onCompleted={onCompleted}
+            editingExpense={{ ...linkedRow, target_date: "2030-01-15", start_date: "2030-01-02", end_date: "2030-01-15" }}
+          />,
+        )
+
+        await waitForVersionOption("기존에 연결된 버전 일정")
+        await savePrice(onCompleted)
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({
+          schedule_id: "v-linked",
+          target_date: "2030-01-15",
+          start_date: "2030-01-02",
+          end_date: "2030-01-15",
+        }))
+      })
+
+      it("re-matches by date once the date is changed, and restores the link when it is changed back", async () => {
+        setupVersions(movedVersions)
+        const onCompleted = vi.fn()
+        render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={linkedRow} />)
+
+        await waitForVersionOption("버전 1.1")
+        fireEvent.change(screen.getByLabelText("지출 예정일"), { target: { value: "2030-01-10" } })
+        await waitForVersionOption("버전 1.0")
+        fireEvent.change(screen.getByLabelText("지출 예정일"), { target: { value: "2030-01-18" } })
+        await waitForVersionOption("버전 1.1")
+        await savePrice(onCompleted)
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({ schedule_id: "v-linked", target_date: "2030-01-18" }))
+      })
+
+      it("drops the link when the category is no longer 게임", async () => {
+        setupVersions(movedVersions)
+        const onCompleted = vi.fn()
+        render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} editingExpense={linkedRow} />)
+
+        await waitForVersionOption("버전 1.1")
+        fireEvent.change(screen.getByLabelText("카테고리"), { target: { value: "생활" } })
+        await savePrice(onCompleted)
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({ schedule_id: null, game_id: null }))
+      })
+    })
+
     it("links the next VERSION on the shared boundary day when the date is picked manually", async () => {
       setupVersions(boundaryVersions)
       const onCompleted = vi.fn()
