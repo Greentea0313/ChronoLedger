@@ -7,7 +7,7 @@
 ## 2026-12-31 (`R157` 버전 일정 변경 시 직접 정한 결제 예정일 유지)
 
 - **예정 지출**: 관리자가 버전 일정 날짜를 바꿔도 직접 정한 하루짜리 결제 예정일은 그대로 유지함. 예정일이 버전 시작일·종료일과 같을 때만 새 날짜를 따라감. 버전 패스처럼 버전 기간을 가진 예정은 현행처럼 새 기간을 따르고, 픽업 기간을 가진 예정은 바뀌지 않음
-- **DB**: `sync_version_expenses_trigger()` 본문만 교체. SQL `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 적용 필요. 테이블·RLS·금액 계산·앱 변경 없음
+- **DB**: `sync_version_expenses_trigger()` 본문만 교체. SQL `MIGRATION_R157_KEEP_PLANNED_DATE_ON_VERSION_MOVE.sql` 운영 적용 완료(2026-12-31). 테이블·RLS·금액 계산·앱 변경 없음
 
 ## 2026-12-24 (`R176` 관리자 캐릭터 이미지 출처 링크)
 
