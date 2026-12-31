@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input"
 import { FavoriteScheduleActions } from "@/components/calendar/favorite-schedule-actions"
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
-import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Edit3, FileText, Gamepad2, ImagePlus, Loader2, Trash2, Wallet, X } from "lucide-react"
+import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Edit3, FileText, Gamepad2, ImagePlus, Loader2, Trash2, Wallet, X, RotateCcw } from "lucide-react"
 import { LinkifiedText, hasLink } from "@/components/ui/linkified-text"
 import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
@@ -803,6 +803,37 @@ export default function GamesPage() {
     }
   }
 
+  // Storage goes first: downloadUserIcon still shows a leftover object even when custom_icon_path is null.
+  const handleRestoreIcon = async (gameId: string) => {
+    if (!user) return
+    setIconDialogGame(null)
+    if (isOffline()) {
+      setAlertDialog({ title: "아이콘 복원 실패", description: OFFLINE_WRITE_MESSAGE })
+      return
+    }
+    setUploadingGameId(gameId)
+    try {
+      await deleteUserIcon(user.id, gameId)
+      setGameIcons((prev) => {
+        const next = { ...prev }
+        delete next[gameId]
+        return next
+      })
+      const { error } = await supabase
+        .from("user_games")
+        .update({ custom_icon_path: null })
+        .eq("user_id", user.id)
+        .eq("game_id", gameId)
+      if (error) throw error
+      setUserGames((prev) => prev.map((row) => (row.game_id === gameId ? { ...row, custom_icon_path: null } : row)))
+      setAlertDialog({ title: "아이콘 복원 완료", description: "게임 아이콘을 기본 아이콘으로 되돌렸습니다." })
+    } catch {
+      setAlertDialog({ title: "아이콘 복원 실패", description: "아이콘 복원에 실패했습니다. 잠시 후 다시 시도해 주세요." })
+    } finally {
+      setUploadingGameId(null)
+    }
+  }
+
   const handleUnsubscribe = (userGameId: string, gameId: string, gameName: string) => {
     setUnsubscribeTarget({ userGameId, gameId, gameName })
   }
@@ -833,6 +864,11 @@ export default function GamesPage() {
       setIsUnsubscribing(false)
     }
   }
+
+  const iconDialogCustomSrc = iconDialogGame ? gameIcons[iconDialogGame.id] : undefined
+  const canRestoreIcon =
+    iconDialogGame !== null &&
+    (!!iconDialogCustomSrc || userGames.some((g) => g.game_id === iconDialogGame.id && !!g.custom_icon_path))
 
   const budgetEditingGame = useMemo(
     () => userGames.find((g) => g.id === budgetGameId) ?? null,
@@ -1467,6 +1503,24 @@ export default function GamesPage() {
         title={iconDialogGame ? `${iconDialogGame.name} 아이콘 등록` : "게임 아이콘 등록"}
         description="이미지 URL, 붙여넣기, 파일 중 하나로 등록합니다. PNG·JPG·WebP는 256×256 WebP로 변환되고 GIF(2MB 이하)는 애니메이션 원본이 유지됩니다."
         allowGif
+        header={
+          iconDialogGame && canRestoreIcon ? (
+            <div className="flex items-center gap-3 rounded-md border border-line bg-surface-2 p-2.5">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-line">
+                <GameIcon
+                  src={iconDialogCustomSrc ?? null}
+                  alt={`${iconDialogGame.name} 현재 아이콘`}
+                  fallbackIcon={<Gamepad2 className="h-6 w-6 text-content-secondary" />}
+                />
+              </div>
+              <p className="min-w-0 flex-1 text-xs text-content-secondary">현재 커스텀 아이콘 사용 중</p>
+              <Button type="button" variant="ghost" size="sm" className="shrink-0 text-xs" onClick={() => void handleRestoreIcon(iconDialogGame.id)}>
+                <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                기본 아이콘 복원
+              </Button>
+            </div>
+          ) : null
+        }
         convert={async (file) => (await preparePersonalImageBlob(file)).blob}
         previewSrc={(blob) => URL.createObjectURL(blob)}
         onRegister={(blob) => (iconDialogGame ? handleIconUpload(iconDialogGame.id, blob) : Promise.resolve("게임을 선택해 주세요."))}
