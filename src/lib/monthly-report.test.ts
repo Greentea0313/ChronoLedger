@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
+import { buildMonthlySpendTrend,
   buildCumulativeDailySpend,
   buildMonthlyCategoryComparison,
   getDaysInMonth,
@@ -103,5 +103,37 @@ describe("buildCumulativeDailySpend", () => {
     expect(days).toHaveLength(31)
     expect(days[27].current).toBe(0)
     expect(days[28].current).toBeNull()
+  })
+})
+
+describe("buildMonthlySpendTrend", () => {
+  const row = (target_date: string, final_amount: number, status = "CONFIRMED") => ({ status, target_date, final_amount })
+
+  it("fills empty months with 0 and compares each month with the calendar month before it", () => {
+    const points = buildMonthlySpendTrend([row("2026-10-01", 100), row("2026-12-01", 150), row("2026-11-01", 999, "PLANNED")], "2027-01")
+    expect(points.map((p) => [p.label, p.amount, p.change, p.changePercent])).toEqual([
+      ["10월", 100, null, null],
+      ["11월", 0, -100, -100],
+      ["12월", 150, 150, null],
+    ])
+    expect(points.every((p) => p.closedAmount === p.amount && !p.inProgress)).toBe(true)
+  })
+
+  it("draws only the segment into the current month as open", () => {
+    const points = buildMonthlySpendTrend([row("2026-10-01", 100), row("2026-11-01", 200), row("2026-12-01", 50)], "2026-12")
+    expect(points.map((p) => p.closedAmount)).toEqual([100, 200, null])
+    expect(points.map((p) => p.openAmount)).toEqual([null, 200, 50])
+    expect(points[2]).toMatchObject({ inProgress: true, changePercent: -75 })
+  })
+
+  it("keeps the last 6 months and compares the first shown month with the hidden one", () => {
+    const rows = ["01", "02", "03", "04", "05", "06", "07"].map((m, i) => row(`2026-${m}-01`, (i + 1) * 100))
+    const points = buildMonthlySpendTrend(rows, "2026-12")
+    expect(points).toHaveLength(6)
+    expect(points[0]).toMatchObject({ monthKey: "2026-02", change: 100, changePercent: 100 })
+  })
+
+  it("returns nothing without confirmed spending", () => {
+    expect(buildMonthlySpendTrend([row("2026-12-01", 100, "PLANNED")], "2026-12")).toEqual([])
   })
 })

@@ -140,6 +140,7 @@ describe("ExpensesPage", () => {
     // 통계 타이틀 확인
     expect(screen.getByText("카테고리별 지출 비중")).toBeTruthy()
     expect(screen.getByText("월별 소비 추이")).toBeTruthy()
+    expect(screen.getByRole("img", { name: /^월별 소비 추이 선 그래프: / })).toBeTruthy()
     expect(screen.getByRole("combobox", { name: "카테고리별 지출 비중 기간 선택" })).toBeTruthy()
     expect(screen.getByRole("combobox", { name: "게임별 과금 분석 기간 선택" })).toBeTruthy()
 
@@ -986,7 +987,7 @@ describe("ExpensesPage", () => {
       render(<ExpensesPage />)
       expect(await screen.findByText("일별 누적 확정 지출")).toBeTruthy()
 
-      const seriesNames = () => screen.getAllByTestId("line-series").map((node) => `${node.getAttribute("data-key")}:${node.textContent}`)
+      const seriesNames = () => within(screen.getByRole("img", { name: /일별 누적 확정 지출 차트/ })).getAllByTestId("line-series").map((node) => `${node.getAttribute("data-key")}:${node.textContent}`)
       // 이번 달 10월 선택: 이전 달 9월이 먼저. 이름 문자열 정렬("10월" < "9월")이 켜져 있으면 뒤집힌다.
       expect(seriesNames()).toEqual(["previous:9월", "current:10월"])
       expect(screen.getByTestId("legend-sorter").textContent).toBe("none")

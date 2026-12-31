@@ -31,7 +31,8 @@ import { ExpenseImportModal } from "@/components/expense/expense-import-modal"
 import { TwoMonthBudgetCard } from "@/components/finance/two-month-budget-card"
 import { calculateGameBudgetUsage, calculateTwoMonthBudgetComparison, getNextMonthKey } from "@/lib/budget-calculations"
 import { formatAmountAxisTick, getGameTooltipLabel } from "@/lib/chart-format"
-import { buildCumulativeDailySpend, getPreviousMonthKey } from "@/lib/monthly-report"
+import { buildCumulativeDailySpend, buildMonthlySpendTrend, getPreviousMonthKey } from "@/lib/monthly-report"
+import { MonthlyTrendChart } from "@/components/finance/monthly-trend-chart"
 import {
   isSortOrderColumnMissingError,
   loadGameOrder,
@@ -256,7 +257,6 @@ export default function ExpensesPage() {
   // 차트 마우스 호버 하이라이트 상태
   const [activeCategoryIndex, setActiveCategoryIndex] = useState<number | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
-  const [activeMonthlyIndex, setActiveMonthlyIndex] = useState<number | null>(null)
   const [activeGameIndex, setActiveGameIndex] = useState<number | null>(null)
   const [categoryMonth, setCategoryMonth] = useState<string>(MONTH_CURRENT)
   const [cumulativeMonth, setCumulativeMonth] = useState<string>(MONTH_CURRENT)
@@ -657,6 +657,9 @@ export default function ExpensesPage() {
   // 통계: 오직 CONFIRMED 지출만 집계
   const currentMonthKey = getKstToday().slice(0, 7)
 
+  // 월별 소비 추이: 오직 CONFIRMED 지출만 집계
+  const monthlyData = useMemo(() => buildMonthlySpendTrend(expenses, currentMonthKey), [expenses, currentMonthKey])
+
   const categoryMonthOptions = useMemo(
     () => buildMonthOptions(expenses.filter((e) => e.status === "CONFIRMED").map((e) => e.target_date), currentMonthKey),
     [expenses, currentMonthKey],
@@ -748,28 +751,6 @@ export default function ExpensesPage() {
   const toggleSelectedCategory = (category: string) => {
     setSelectedCategory((prev) => (prev === category ? null : category))
   }
-
-  // 월별 소비 추이: 오직 CONFIRMED 지출만 집계
-  const monthlyData = useMemo(() => {
-    const sums: Record<string, number> = {}
-    for (const exp of expenses) {
-      if (exp.status !== "CONFIRMED") continue
-      const monthKey = exp.target_date.slice(0, 7) // 'YYYY-MM'
-      sums[monthKey] = (sums[monthKey] || 0) + exp.final_amount
-    }
-    return Object.entries(sums)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-6)
-      .map(([monthKey, amount]) => {
-        const parts = monthKey.split("-")
-        const monthNum = parts[1] ? parseInt(parts[1], 10) : 1
-        return {
-          monthKey,
-          label: `${monthNum}월`,
-          amount,
-        }
-      })
-  }, [expenses])
 
   // 게임별 소비 통계 (오직 CONFIRMED + category === '게임')
   const gameStatsData = useMemo(() => {
@@ -1443,7 +1424,7 @@ export default function ExpensesPage() {
               </CardContent>
             </Card>
 
-            {/* 월별 소비 추이 (세로 막대그래프) */}
+            {/* 월별 소비 추이 (선 그래프) */}
             <Card className="flex flex-col">
               <CardHeader>
                 <CardTitle>월별 소비 추이</CardTitle>
@@ -1452,62 +1433,7 @@ export default function ExpensesPage() {
                 {monthlyData.length === 0 ? (
                   <EmptyState message="확정된 소비 추이 데이터가 없습니다." hint="결제 완료된 지출만 추이에 반영됩니다." />
                 ) : (
-                  <div className="h-[260px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        accessibilityLayer={false}
-                        data={monthlyData}
-                        margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-                        onMouseLeave={() => setActiveMonthlyIndex(null)}
-                      >
-                        <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="3 3" opacity={0.6} />
-                        <XAxis
-                          dataKey="label"
-                          axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
-                          tickLine={{ stroke: "rgb(var(--border))" }}
-                          tick={{ fill: "rgb(var(--text-secondary))", fontSize: 12 }}
-                        />
-                        <YAxis
-                          axisLine={{ stroke: "rgb(var(--border))", strokeWidth: 1 }}
-                          tickLine={{ stroke: "rgb(var(--border))" }}
-                          tick={{ fill: "rgb(var(--text-secondary))", fontSize: 12 }}
-                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                          tickFormatter={formatAmountAxisTick}
-                        />
-                        <Tooltip
-                          wrapperStyle={TOOLTIP_WRAPPER_STYLE}
-                          cursor={false}
-                          contentStyle={{
-                            backgroundColor: "rgb(var(--surface))",
-                            borderColor: "rgb(var(--border))",
-                            borderRadius: "8px",
-                            color: "rgb(var(--text-primary))",
-                          }}
-                          itemStyle={{ color: "rgb(var(--text-primary))" }}
-                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                          formatter={(value: any) => [`${Number(value).toLocaleString()} 원`, "소비액"]}
-                        />
-                        <Bar dataKey="amount" radius={[4, 4, 0, 0]} maxBarSize={36}>
-                          {monthlyData.map((_, index) => {
-                            const isHovered = activeMonthlyIndex === index
-                            return (
-                              <Cell
-                                key={`month-${index}`}
-                                fill={isHovered ? "#818CF8" : "#6366F1"}
-                                stroke={isHovered ? "rgb(var(--text-primary))" : "rgb(var(--text-secondary))"}
-                                strokeWidth={isHovered ? 2.5 : 1.5}
-                                cursor="pointer"
-                                onMouseEnter={() => setActiveMonthlyIndex(index)}
-                                style={{
-                                  transition: "all 0.15s ease",
-                                }}
-                              />
-                            )
-                          })}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <MonthlyTrendChart data={monthlyData} />
                 )}
               </CardContent>
             </Card>
