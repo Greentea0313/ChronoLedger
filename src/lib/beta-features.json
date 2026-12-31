@@ -13,5 +13,10 @@
     "status": "alpha",
     "ready": false,
     "note": "R154 다크·라이트 기본 톤 조정"
+  },
+  "release-news": {
+    "status": "beta",
+    "ready": false,
+    "note": "R177 앱 안 새 소식"
   }
 }
