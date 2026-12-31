@@ -211,7 +211,7 @@
 --                                  CONFIRMED·CANCELLED 불변.
 --   R158-01 DB fixture 역할         다른 달로 옮긴 매월 구독 회차 확정·취소 시 청구일 7일 이내 달로 billing_cycle 정정(8일·같은 달·이미 있는 달은 유지),
 --                                  이미 확정된 달보다 앞선 회차 재생성 없음, 말일 보정, 내부 함수 API 실행 차단.
---   R158-02 authenticated          청구일 변경 시 오지 않은 회차만 새 날짜·달 표시로 이동(직접 옮긴 날짜·지난 예정 유지),
+--   R158-02 authenticated          청구일 변경 시 오지 않은 회차만 새 날짜·달 표시로 이동(직접 옮긴 날짜·지난 예정·새 청구일이 지난 달 유지, 고정 날짜는 R158-01),
 --                                  결제·취소 RPC 뒤 다음 회차 1건. R159(버전 패스 종료일 자동 확정)는 R107C-01에서 검증.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
@@ -6539,7 +6539,40 @@ BEGIN
         UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
     END LOOP;
 
-    IF has_function_privilege('authenticated', 'public._next_monthly_billing_date(uuid,integer,date,uuid)', 'EXECUTE')
+    -- Billing day change on a fixed day, then the cycle generated after the planned one is paid on its date.
+    FOR c IN
+        SELECT * FROM (VALUES
+            -- name, today, old day, new day, cycle, planned date, expected date, expected cycle, expected next date
+            ('new day passed this month',   DATE '2027-01-03',  5,  2, '2027-01', DATE '2027-01-05', DATE '2027-01-05', '2027-01', DATE '2027-02-02'),
+            ('new day is today',            DATE '2027-01-02',  5,  2, '2027-01', DATE '2027-01-05', DATE '2027-01-02', '2027-01', DATE '2027-02-02'),
+            ('due today, new day passed',   DATE '2027-01-05',  5,  2, '2027-01', DATE '2027-01-05', DATE '2027-01-05', '2027-01', DATE '2027-02-02'),
+            ('new day later this month',    DATE '2027-01-03',  5, 25, '2027-01', DATE '2027-01-05', DATE '2027-01-25', '2027-01', DATE '2027-02-25'),
+            ('late day to a passed day',    DATE '2026-12-20', 25,  5, '2026-12', DATE '2026-12-25', DATE '2026-12-25', '2026-12', DATE '2027-01-05'),
+            ('next month cycle, earlier',   DATE '2026-12-20',  5,  2, '2027-01', DATE '2027-01-05', DATE '2027-01-02', '2027-01', DATE '2027-02-02'),
+            ('next month cycle, this month', DATE '2026-12-20', 5, 25, '2027-01', DATE '2027-01-05', DATE '2026-12-25', '2026-12', DATE '2027-01-25'),
+            ('month end clamp',             DATE '2027-02-10', 15, 31, '2027-02', DATE '2027-02-15', DATE '2027-02-28', '2027-02', DATE '2027-03-31')
+        ) AS t(name, today, old_day, new_day, cycle, planned, expected, expected_cycle, expected_next)
+    LOOP
+        INSERT INTO public.subscription_templates(user_id, title, cycle_type, billing_day, default_price, payment_method)
+        VALUES (v_user, 'R158 fixed ' || c.name, 'MONTHLY_DAY', c.new_day, 1000, 'WALLET') RETURNING id INTO v_tpl;
+        INSERT INTO public.expenses(user_id, template_id, billing_cycle, title, category, status, target_date)
+        VALUES (v_user, v_tpl, c.cycle, 'R158 cycle', '정기 구독', 'PLANNED', c.planned) RETURNING id INTO v_exp;
+        PERFORM public._move_planned_cycle(v_tpl, c.old_day, c.new_day, c.today);
+        SELECT target_date, billing_cycle INTO v_next, v_cycle FROM public.expenses WHERE id = v_exp;
+        IF v_next <> c.expected OR v_cycle <> c.expected_cycle THEN
+            RAISE EXCEPTION 'FAIL: R158 billing day change, %: % / %, expected % / %', c.name, v_next, v_cycle, c.expected, c.expected_cycle;
+        END IF;
+        UPDATE public.expenses SET status = 'CONFIRMED' WHERE id = v_exp;
+        PERFORM public.generate_subscription_expenses_core(v_user, c.expected);
+        SELECT target_date INTO STRICT v_next FROM public.expenses WHERE template_id = v_tpl AND status = 'PLANNED';
+        IF v_next <> c.expected_next THEN
+            RAISE EXCEPTION 'FAIL: R158 billing day change, %: next %, expected %', c.name, v_next, c.expected_next;
+        END IF;
+        UPDATE public.subscription_templates SET is_active = false WHERE id = v_tpl;
+    END LOOP;
+
+    IF has_function_privilege('authenticated', 'public._move_planned_cycle(uuid,integer,integer,date)', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public._next_monthly_billing_date(uuid,integer,date,uuid)', 'EXECUTE')
        OR has_function_privilege('anon', 'public._next_monthly_billing_date(uuid,integer,date,uuid)', 'EXECUTE')
        OR has_function_privilege('authenticated', 'public._monthly_billing_date(date,integer)', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL: R158 internal helpers are executable by API roles';
@@ -6572,7 +6605,9 @@ BEGIN
             -- name, old day, new day, planned date, has period, expected date
             ('follows',            v_old,  v_new,  v_old,     false, v_new),
             ('follows with period', v_old, v_new,  v_old,     true,  v_new),
-            ('passed day',         v_old,  v_past, v_old,     true,  (v_past + INTERVAL '1 month')::date),
+            -- The new day has passed in the cycle's month: kept. Around a month change it is still ahead in that month: moved.
+            ('passed day',         v_old,  v_past, v_old,     true,
+                CASE WHEN to_char(v_old, 'YYYY-MM') = to_char(v_past, 'YYYY-MM') THEN v_old ELSE (v_past + INTERVAL '1 month')::date END),
             ('user-chosen date',   v_old,  v_new,  v_old + 1, true,  v_old + 1),
             ('overdue',            v_past, v_new,  v_past,    true,  v_past),
             ('same day',           v_old,  v_old,  v_old,     true,  v_old)

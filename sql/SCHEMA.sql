@@ -4883,36 +4883,49 @@ $$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public;
 REVOKE ALL ON FUNCTION public._next_monthly_billing_date(UUID, INTEGER, DATE, UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public._next_monthly_billing_date(UUID, INTEGER, DATE, UUID) TO service_role;
 
--- R158: a changed billing day also moves the upcoming PLANNED cycle, unless the user chose its date or it is overdue.
-CREATE OR REPLACE FUNCTION public.move_planned_cycle_on_billing_day_change()
-RETURNS TRIGGER AS $$
+-- R158: a changed billing day also moves the upcoming PLANNED cycle. It stays when the user chose its date, when it is overdue,
+-- or when the new day has already passed in its month (that month keeps the old date, the new day applies from the next cycle).
+CREATE OR REPLACE FUNCTION public._move_planned_cycle(p_template_id UUID, p_old_day INTEGER, p_new_day INTEGER, p_today DATE)
+RETURNS VOID AS $$
 DECLARE
-    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
     v_exp public.expenses%ROWTYPE;
+    v_month DATE;
     v_date DATE;
 BEGIN
     -- The generator keeps the earliest PLANNED row, so only that one matters.
     SELECT * INTO v_exp
     FROM public.expenses
-    WHERE template_id = NEW.id AND status = 'PLANNED'
+    WHERE template_id = p_template_id AND status = 'PLANNED'
     ORDER BY target_date ASC, id ASC
     LIMIT 1
     FOR UPDATE;
 
-    IF NOT FOUND OR v_exp.billing_cycle IS NULL OR v_exp.target_date < v_today
-       OR v_exp.target_date <> public._monthly_billing_date(to_date(v_exp.billing_cycle, 'YYYY-MM'), OLD.billing_day)
+    v_month := to_date(v_exp.billing_cycle, 'YYYY-MM');
+    IF v_month IS NULL OR v_exp.target_date < p_today
+       OR v_exp.target_date <> public._monthly_billing_date(v_month, p_old_day)
+       OR public._monthly_billing_date(v_month, p_new_day) < p_today
        OR COALESCE(v_exp.start_date, v_exp.target_date) <> v_exp.target_date
        OR COALESCE(v_exp.end_date, v_exp.target_date) <> v_exp.target_date THEN
-        RETURN NEW;
+        RETURN;
     END IF;
 
-    v_date := public._next_monthly_billing_date(NEW.id, NEW.billing_day, v_today, v_exp.id);
+    v_date := public._next_monthly_billing_date(p_template_id, p_new_day, p_today, v_exp.id);
     UPDATE public.expenses
     SET target_date = v_date,
         start_date = CASE WHEN start_date IS NULL THEN NULL ELSE v_date END,
         end_date = CASE WHEN end_date IS NULL THEN NULL ELSE v_date END,
         billing_cycle = to_char(v_date, 'YYYY-MM')
     WHERE id = v_exp.id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public._move_planned_cycle(UUID, INTEGER, INTEGER, DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._move_planned_cycle(UUID, INTEGER, INTEGER, DATE) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.move_planned_cycle_on_billing_day_change()
+RETURNS TRIGGER AS $$
+BEGIN
+    PERFORM public._move_planned_cycle(NEW.id, OLD.billing_day, NEW.billing_day, (NOW() AT TIME ZONE 'Asia/Seoul')::date);
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
