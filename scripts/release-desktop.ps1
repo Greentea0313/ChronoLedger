@@ -321,6 +321,9 @@ try {
       } else {
         Write-Host "Could not restore version files. Run: git checkout HEAD -- $($versionFiles -join ' ')" -ForegroundColor Red
       }
+      if ($graduateIds.Count -gt 0) {
+        Write-Host "The graduation commit ($($graduateIds -join ', ')) is still on local main, not pushed. Run again to finish the release, or undo it with: git revert HEAD" -ForegroundColor Yellow
+      }
     }
   }
 

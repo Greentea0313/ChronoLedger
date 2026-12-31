@@ -5,6 +5,13 @@ const { useAuth } = vi.hoisted(() => ({ useAuth: vi.fn() }))
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 // R149 D10: these cases cover the beta gate, so pin the feature to beta whatever the registry says.
 vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
+// A release empties `unreleased` in the real file, so these cases use fixed notes.
+vi.mock("@/lib/release-notes.json", () => ({
+  default: {
+    unreleased: [{ kind: "new", title: "예정 기능", feature: "release-news" }],
+    releases: [{ version: "0.7.9", date: "2026-12-22", items: [{ kind: "new", title: "지난 기능" }] }],
+  },
+}))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }))
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/lib/storage-upload", () => ({
