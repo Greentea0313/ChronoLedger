@@ -5,6 +5,7 @@ import { LANDING_REDIRECT_SCRIPT } from "@/components/landing/landing-redirect"
 import { getSiteUrl } from "@/lib/public-catalog"
 import { isBetaChannel } from "@/lib/app-channel"
 
+const SITE_NAME = "가챠노트"
 const TITLE = "가챠노트 — 게임 일정·과금 기록"
 const DESCRIPTION = "게임 픽업·버전 일정과 과금 내역을 한곳에서 관리하는 가계부·일정 캘린더"
 
@@ -37,14 +38,27 @@ export async function generateMetadata(): Promise<Metadata> {
     title: TITLE,
     description: DESCRIPTION,
     ...(site ? { metadataBase: new URL(site), alternates: { canonical: `${site}/` } } : {}),
-    openGraph: { title: TITLE, description: DESCRIPTION, type: "website", images: ["/icons/icon-512.png"] },
+    openGraph: { siteName: SITE_NAME, title: TITLE, description: DESCRIPTION, type: "website", images: ["/icons/icon-512.png"] },
   }
 }
 
+/** WebSite structured data: the name Google shows above search results. Needs an absolute home URL. */
+function buildSiteNameJsonLd(site: string): string {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: ["GachaNote", "gacha-note", new URL(site).host],
+    url: `${site}/`,
+  })
+}
+
 export default function RootPage() {
+  const site = getSiteUrl()
   return (
     <main className="min-h-screen bg-app text-content">
       <script dangerouslySetInnerHTML={{ __html: LANDING_REDIRECT_SCRIPT }} />
+      {site && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildSiteNameJsonLd(site) }} />}
       <div className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
         <header className="space-y-4">
           <h1 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">가챠노트</h1>
