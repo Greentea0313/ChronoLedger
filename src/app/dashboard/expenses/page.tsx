@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client"
 import { trackTab } from "@/lib/usage-tracker"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
+import { LoadErrorBanner } from "@/components/ui/load-error-banner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
@@ -62,6 +63,14 @@ function isMissingIncomesTable(error: { code?: string } | null | undefined): boo
   return code === "42P01" || code === "PGRST205"
 }
 const SUBSCRIPTIONS_PER_PAGE = 12
+
+const LOAD_SECTION_LABELS = {
+  expenses: "지출 내역",
+  subscriptions: "정기 구독",
+  incomes: "수익 내역",
+  budgets: "예산",
+} as const
+type LoadSection = keyof typeof LOAD_SECTION_LABELS
 
 function getPaginationRange(current: number, total: number): (number | "...")[] {
   if (total <= 7) {
@@ -228,6 +237,12 @@ export default function ExpensesPage() {
   const [templates, setTemplates] = useState<SubscriptionTemplateRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const hasLoadedInitialRef = useRef(false)
+  // 조회에 실패한 영역. 빈 목록·0원이 실제 데이터처럼 보이지 않도록 안내와 재시도에 쓴다.
+  const [loadFailures, setLoadFailures] = useState<Partial<Record<LoadSection, boolean>>>({})
+  const [isRetrying, setIsRetrying] = useState(false)
+  const markLoad = useCallback((section: LoadSection, failed: boolean) => {
+    setLoadFailures((prev) => (Boolean(prev[section]) === failed ? prev : { ...prev, [section]: failed }))
+  }, [])
 
   // 모달 제어 상태
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false)
@@ -338,6 +353,7 @@ export default function ExpensesPage() {
       if (data.length < EXPENSE_FETCH_PAGE_SIZE) break
     }
 
+    markLoad("expenses", !rows)
     if (rows) {
       setExpenses(rows)
       preloadImages(rows.map((e) => e.games?.default_icon_url).filter(Boolean) as string[])
@@ -389,7 +405,7 @@ export default function ExpensesPage() {
     }
     hasLoadedInitialRef.current = true
     setIsLoading(false)
-  }, [userId, loadCustomIconsForGameIds])
+  }, [userId, loadCustomIconsForGameIds, markLoad])
 
   const loadGameBudgets = useCallback(async () => {
     if (!userId) return
@@ -452,16 +468,20 @@ export default function ExpensesPage() {
         .order("income_date", { ascending: false })
         .order("created_at", { ascending: false })
       if (error) {
-        if (!isMissingIncomesTable(error)) console.error("수익 내역을 불러오지 못했습니다:", error)
+        const isMissing = isMissingIncomesTable(error)
+        if (!isMissing) console.error("수익 내역을 불러오지 못했습니다:", error)
+        markLoad("incomes", !isMissing)
         setIncomes([])
         return
       }
+      markLoad("incomes", false)
       setIncomes(((data ?? []) as unknown as IncomeRow[]).map((row) => ({ ...row, amount: Number(row.amount) })))
     } catch (cause) {
       console.error("수익 내역을 불러오지 못했습니다:", cause)
+      markLoad("incomes", true)
       setIncomes([])
     }
-  }, [userId])
+  }, [userId, markLoad])
 
   useEffect(() => {
     void loadIncomes()
@@ -486,6 +506,7 @@ export default function ExpensesPage() {
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+      markLoad("subscriptions", Boolean(fallback.error))
       if (!fallback.error && fallback.data) {
         const rows = (fallback.data as unknown as SubscriptionTemplateRow[]).map((r) => ({
           ...r,
@@ -496,6 +517,7 @@ export default function ExpensesPage() {
         void loadCustomIconsForGameIds(rows.map((t) => t.game_id).filter(Boolean) as string[])
       }
     } else if (data) {
+      markLoad("subscriptions", false)
       let rows = data as unknown as SubscriptionTemplateRow[]
       try {
         const q = supabase.from("subscription_templates").select("id, auto_confirm")
@@ -515,7 +537,7 @@ export default function ExpensesPage() {
       preloadImages(rows.map((t) => t.games?.default_icon_url).filter(Boolean) as string[])
       void loadCustomIconsForGameIds(rows.map((t) => t.game_id).filter(Boolean) as string[])
     }
-  }, [userId, loadCustomIconsForGameIds])
+  }, [userId, loadCustomIconsForGameIds, markLoad])
 
   useEffect(() => {
     void loadExpenses()
@@ -529,6 +551,7 @@ export default function ExpensesPage() {
         supabase.from("user_finances").select("default_budget").eq("user_id", userId),
         supabase.from("monthly_budgets").select("year, month, budget_amount").eq("user_id", userId),
       ])
+      markLoad("budgets", Boolean(financeRes?.error || monthlyRes?.error))
       if (!financeRes?.error && Array.isArray(financeRes?.data) && financeRes.data.length > 0) {
         setDefaultBudget(Number(financeRes.data[0].default_budget ?? 0))
       } else {
@@ -547,12 +570,24 @@ export default function ExpensesPage() {
       }
     } catch {
       // 예산 조회 실패가 지출 내역/통계 로드를 막지 않도록 비차단 처리
+      markLoad("budgets", true)
     }
-  }, [userId])
+  }, [userId, markLoad])
 
   useEffect(() => {
     void loadBudgets()
   }, [loadBudgets])
+
+  const failedSections = (Object.keys(LOAD_SECTION_LABELS) as LoadSection[]).filter((key) => loadFailures[key])
+
+  const handleRetryLoad = async () => {
+    setIsRetrying(true)
+    try {
+      await Promise.all([loadExpenses(), loadSubscriptions(), loadIncomes(), loadBudgets()])
+    } finally {
+      setIsRetrying(false)
+    }
+  }
 
   const twoMonthComparison = useMemo(() => {
     const kstToday = getKstToday()
@@ -1257,6 +1292,14 @@ export default function ExpensesPage() {
         </div>
       </header>
 
+      {failedSections.length > 0 && (
+        <LoadErrorBanner
+          message={`${failedSections.map((key) => LOAD_SECTION_LABELS[key]).join(" · ")} 정보를 불러오지 못했습니다. 화면의 목록과 금액이 실제와 다를 수 있습니다.`}
+          isRetrying={isRetrying}
+          onRetry={() => void handleRetryLoad()}
+        />
+      )}
+
       {/* 뷰 전환 서브 탭 */}
       <Tabs
         value={activeTab}
@@ -1861,8 +1904,8 @@ export default function ExpensesPage() {
             <CardContent className="pt-4">
               {incomes.length === 0 ? (
                 <EmptyState
-                  message="등록된 수익 내역이 없습니다."
-                  hint="우측 상단 '+ 수익 추가' 버튼으로 새 수익을 등록해 보세요."
+                  message={loadFailures.incomes ? "수익 내역을 불러오지 못했습니다." : "등록된 수익 내역이 없습니다."}
+                  hint={loadFailures.incomes ? "위의 '다시 시도' 버튼을 눌러 주세요." : "우측 상단 '+ 수익 추가' 버튼으로 새 수익을 등록해 보세요."}
                 />
               ) : (
                 <>
@@ -1977,8 +2020,8 @@ export default function ExpensesPage() {
               )}
               {displayedExpenses.length === 0 ? (
                 <EmptyState
-                  message={showPastExpenses ? "과거 지출 내역이 없습니다." : "최근 지출 내역이 없습니다."}
-                  hint={showPastExpenses ? "'최근 내역 보기'를 눌러 돌아갈 수 있습니다." : "우측 상단 '+ 지출 추가' 버튼으로 새 지출을 등록해 보세요."}
+                  message={loadFailures.expenses ? "지출 내역을 불러오지 못했습니다." : showPastExpenses ? "과거 지출 내역이 없습니다." : "최근 지출 내역이 없습니다."}
+                  hint={loadFailures.expenses ? "위의 '다시 시도' 버튼을 눌러 주세요." : showPastExpenses ? "'최근 내역 보기'를 눌러 돌아갈 수 있습니다." : "우측 상단 '+ 지출 추가' 버튼으로 새 지출을 등록해 보세요."}
                 />
               ) : (
                 <>
@@ -2382,8 +2425,8 @@ export default function ExpensesPage() {
             <Card>
               <CardContent className="p-8">
                 <EmptyState
-                  message={templates.length === 0 ? "등록된 정기 구독이 없습니다." : "선택한 카테고리의 정기 구독이 없습니다."}
-                  hint={templates.length === 0 ? "우측 상단 '+ 구독 추가' 버튼을 눌러 정기 결제 항목을 등록하세요." : "카테고리 필터를 '전체'로 변경해 보세요."}
+                  message={loadFailures.subscriptions ? "정기 구독을 불러오지 못했습니다." : templates.length === 0 ? "등록된 정기 구독이 없습니다." : "선택한 카테고리의 정기 구독이 없습니다."}
+                  hint={loadFailures.subscriptions ? "위의 '다시 시도' 버튼을 눌러 주세요." : templates.length === 0 ? "우측 상단 '+ 구독 추가' 버튼을 눌러 정기 결제 항목을 등록하세요." : "카테고리 필터를 '전체'로 변경해 보세요."}
                 />
               </CardContent>
             </Card>
