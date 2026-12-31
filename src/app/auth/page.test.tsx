@@ -81,6 +81,11 @@ describe("AuthPage", () => {
     expect(push).toHaveBeenCalledWith("/auth/signup")
   })
 
+  it("links to the password reset page (R162)", () => {
+    render(<AuthPage />)
+    expect(screen.getByRole("link", { name: "비밀번호를 잊으셨나요?" }).getAttribute("href")).toBe("/auth/reset-password")
+  })
+
   it("requests Google OAuth with the Web/PWA callback", async () => {
     signInWithOAuth.mockResolvedValue({ data: { url: "https://provider.invalid" }, error: null })
     render(<AuthPage />)
