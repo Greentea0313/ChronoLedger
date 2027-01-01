@@ -131,7 +131,7 @@ export default function AdminRequestsPage() {
   // R81: request whose replacement icon is being registered in the shared image dialog.
   const [iconDialogRequest, setIconDialogRequest] = useState<{ id: string; name: string } | null>(null)
 
-  const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+  const isAdmin = role === "admin"
 
   /** R155 §4.2: only a new CONTENTS request offers 「주기 콘텐츠로 승인」 (edit requests keep the target's flag in the RPC). */
   const offersRecurringChoice = (request: ScheduleRequest) => !request.target_schedule_id && request.schedule_type === "CONTENTS"

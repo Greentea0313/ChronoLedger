@@ -158,7 +158,9 @@
 --                                  승인 게임 조회(anon/일반/관리자)·비승인 게임 차단(games_status_check + APPROVED RLS 정책 정의),
 --                                  CHECK(non-WebP·https·20,001자·axis_key·빈 옵션)·트리거(없는 축/옵션) 23514 메시지 단위 검증,
 --                                  옵션 순서 변경 유지·옵션 제거·축 제거 정리 및 게임 삭제 ON DELETE CASCADE.
---   R80    authenticated / A       public.users.role=admin(JWT 없음) 분류 아이콘 쓰기 허용, 권한 회수 후 쓰기 거부(42501/0행).
+--   R170   DB fixture / authenticated / A   관리자 근거 단일화: app_metadata 변경이 users.role 사본에 반영, 근거와 다른 users.role 변경은 SQL Editor·SECURITY DEFINER에서도 거부,
+--                                     토큰에 claim이 없으면 사본이 admin이어도 쓰기 거부, is_admin()은 NULL 없음·anon 실행 불가, is_admin() 밖의 판정식 0건.
+--   R171   authenticated / A / admin    게임 5·일정 20·캐릭터 20건 검토 대기 상한(경계·한 문장 여러 행·종류별 독립·반려 후 재제출·다른 사용자 무영향·관리자 제외).
 --   R85-01 DB fixture / B / admin  games.daily_reset_time 분 단위 CHECK, game_schedules/schedule_requests 시각·날짜·순서·분·예상 CHECK,
 --                                  approve_schedule_request 신규/수정 시각·예상 복사(+R84 알림 유지), 시각만 수정 시 예정 지출 날짜 불변, anon 조회.
 --   R107A-01 DB fixture 역할       generate_subscription_expenses_core 날짜 규칙 이식(MONTHLY_DAY 당월·말일 보정·지난 결제일 다음 달·확정 회차 건너뛰기·
@@ -4665,7 +4667,7 @@ $$;
 RESET ROLE;
 
 -- §7-3 (R80-amended security boundary): user_metadata.role = 'admin' is NEVER accepted as admin.
--- (Note: public.users.role = 'admin' without JWT is intentionally allowed since R80 and verified in the R80 block below.)
+-- (Note: public.users.role alone is not accepted either since R170; verified in the R170 block below.)
 SELECT set_config(
     'request.jwt.claims',
     jsonb_build_object(
@@ -4865,56 +4867,130 @@ END;
 $$;
 \echo PASS: R64 classification option icon CRUD, RLS/read scope, SQLSTATE/message validation, cleanup, and CASCADE
 
--- R80: an admin promoted only through public.users.role (no JWT app_metadata.role) can write icons;
--- the same user without the role is denied by RLS.
-SELECT role AS r80_original_role FROM public.users WHERE id = :'test_user_id'::uuid \gset
-UPDATE public.users SET role = 'admin' WHERE id = :'test_user_id'::uuid;
-SELECT set_config(
-    'request.jwt.claims',
-    jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated')::text,
-    true
-);
-SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
-SET LOCAL ROLE authenticated;
-INSERT INTO public.game_classification_icons (game_id, axis_key, option_value, icon_data_url)
-VALUES (current_setting('chronoledger.r13_game_id')::uuid, 'element', '물', 'data:image/webp;base64,' || repeat('B', 32))
-ON CONFLICT (game_id, axis_key, option_value) DO UPDATE SET icon_data_url = EXCLUDED.icon_data_url;
+-- R170: app_metadata.role is the only admin source; users.role is a guarded copy. (Replaces the R80 users.role fallback.)
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '', true);
+CREATE FUNCTION pg_temp.r170_definer_promote(p_user UUID) RETURNS VOID AS $$
+    UPDATE public.users SET role = 'admin' WHERE id = p_user;
+$$ LANGUAGE sql SECURITY DEFINER;
 DO $$
+DECLARE
+    v_user UUID := current_setting('chronoledger.test_user_id')::uuid;
+    v_new UUID := gen_random_uuid();
+    v_opt_out BOOLEAN;
+    v_left TEXT;
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM public.game_classification_icons
-        WHERE game_id = current_setting('chronoledger.r13_game_id')::uuid
-          AND axis_key = 'element' AND option_value = '물'
-          AND icon_data_url = 'data:image/webp;base64,' || repeat('B', 32)
-    ) THEN
-        RAISE EXCEPTION 'FAIL: R80 users.role admin could not write a classification icon';
+    IF public.is_admin() IS DISTINCT FROM false THEN
+        RAISE EXCEPTION 'FAIL: R170 is_admin() without a token must be false';
     END IF;
+    IF has_function_privilege('anon', 'public.is_admin()', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.is_admin()', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.sync_users_role_from_auth()', 'EXECUTE')
+       OR has_function_privilege('authenticated', 'public.prevent_users_role_self_change()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R170 function grants';
+    END IF;
+
+    -- The copy cannot be set directly, not even by the SQL Editor role or a SECURITY DEFINER function.
+    BEGIN
+        UPDATE public.users SET role = 'admin' WHERE id = v_user;
+        RAISE EXCEPTION 'FAIL: R170 users.role set without app_metadata';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+    BEGIN
+        PERFORM pg_temp.r170_definer_promote(v_user);
+        RAISE EXCEPTION 'FAIL: R170 SECURITY DEFINER function promoted a user';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+
+    -- An upsert with a fixed role (set_usage_analytics_opt_out) keeps working for admins and never changes the role.
+    UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb WHERE id = v_user;
+    SELECT usage_analytics_opt_out INTO v_opt_out FROM public.users WHERE id = v_user;
+    PERFORM public.set_usage_analytics_opt_out(true);
+    IF NOT EXISTS (SELECT 1 FROM public.users WHERE id = v_user AND role = 'admin' AND usage_analytics_opt_out) THEN
+        RAISE EXCEPTION 'FAIL: R170 admin could not opt out of usage analytics';
+    END IF;
+    PERFORM public.set_usage_analytics_opt_out(v_opt_out);
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data - 'role' WHERE id = v_user;
+
+    -- app_metadata drives the copy on sign-up, grant, unrelated change, revoke; other role values mean user.
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_new, 'authenticated', 'authenticated', 'r170-' || replace(v_new::text, '-', '') || '@example.invalid', '', '{"role":"admin"}'::jsonb, '{"role":"admin"}'::jsonb);
+    IF (SELECT role FROM public.users WHERE id = v_new) <> 'admin' THEN
+        RAISE EXCEPTION 'FAIL: R170 sign-up with app_metadata admin';
+    END IF;
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"provider":"google"}'::jsonb WHERE id = v_new;
+    IF (SELECT role FROM public.users WHERE id = v_new) <> 'admin' THEN
+        RAISE EXCEPTION 'FAIL: R170 unrelated app_metadata change demoted the copy';
+    END IF;
+    BEGIN
+        UPDATE public.users SET role = 'user' WHERE id = v_new;
+        RAISE EXCEPTION 'FAIL: R170 users.role demoted without app_metadata';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data - 'role' WHERE id = v_new;
+    IF (SELECT role FROM public.users WHERE id = v_new) <> 'user' THEN
+        RAISE EXCEPTION 'FAIL: R170 revoke did not reach the copy';
+    END IF;
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role":"owner"}'::jsonb, raw_user_meta_data = '{"role":"admin"}'::jsonb WHERE id = v_new;
+    IF (SELECT role FROM public.users WHERE id = v_new) <> 'user' THEN
+        RAISE EXCEPTION 'FAIL: R170 user_metadata or unknown role became admin';
+    END IF;
+
+    -- No admin expression may live outside is_admin(); new code must call it.
+    SELECT string_agg(x.name, ', ') INTO v_left FROM (
+        SELECT 'function ' || p.proname AS name FROM pg_proc p
+        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.prosrc LIKE '%''admin''%'
+          -- Allowed: is_admin() itself, the users.role copy, and account classification by raw_app_meta_data.
+          AND (p.proname NOT IN ('is_admin', 'prevent_users_role_self_change', 'sync_users_role_from_auth',
+                                'notify_admins_of_request_submission', 'get_admin_user_stats', 'get_admin_usage_stats')
+               OR p.prosrc ~ $re$\mrole\M\s*=\s*'admin'$re$)
+        UNION ALL
+        SELECT 'policy ' || pp.policyname FROM pg_policies pp
+        WHERE pp.schemaname IN ('public', 'storage')
+          AND coalesce(pp.qual, '') || coalesce(pp.with_check, '') LIKE '%''admin''%'
+    ) x;
+    IF v_left IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R170 admin checks outside is_admin(): %', v_left;
+    END IF;
+    IF (SELECT count(*) FROM pg_policies WHERE schemaname IN ('public', 'storage')
+        AND coalesce(qual, '') || coalesce(with_check, '') LIKE '%is_admin()%') <> 11 THEN
+        RAISE EXCEPTION 'FAIL: R170 expected 11 admin policies';
+    END IF;
+
+    -- User A is an admin in the database but keeps the old token for the next check.
+    UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb WHERE id = v_user;
 END;
 $$;
-RESET ROLE;
-UPDATE public.users SET role = :'r80_original_role' WHERE id = :'test_user_id'::uuid;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated')::text, true);
 SET LOCAL ROLE authenticated;
 DO $$
 BEGIN
+    IF (SELECT role FROM public.users WHERE id = auth.uid()) <> 'admin' OR public.is_admin() THEN
+        RAISE EXCEPTION 'FAIL: R170 stale-token fixture';
+    END IF;
     BEGIN
-        DELETE FROM public.game_classification_icons
-        WHERE game_id = current_setting('chronoledger.r13_game_id')::uuid AND axis_key = 'element' AND option_value = '물';
-        IF FOUND THEN
-            RAISE EXCEPTION 'FAIL: R80 non-admin deleted a classification icon';
-        END IF;
         INSERT INTO public.game_classification_icons (game_id, axis_key, option_value, icon_data_url)
         VALUES (current_setting('chronoledger.r13_game_id')::uuid, 'element', '물', 'data:image/webp;base64,' || repeat('C', 32))
         ON CONFLICT (game_id, axis_key, option_value) DO UPDATE SET icon_data_url = EXCLUDED.icon_data_url;
-        RAISE EXCEPTION 'FAIL: R80 non-admin wrote a classification icon';
+        RAISE EXCEPTION 'FAIL: R170 users.role alone wrote a classification icon';
     EXCEPTION WHEN insufficient_privilege THEN
-        IF SQLSTATE <> '42501' OR SQLERRM NOT LIKE '%row-level security%' THEN
-            RAISE EXCEPTION 'FAIL: R80 non-admin upsert unexpected error (% / %)', SQLSTATE, SQLERRM;
+        IF SQLERRM NOT LIKE '%row-level security%' THEN
+            RAISE;
         END IF;
     END;
 END;
 $$;
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+INSERT INTO public.game_classification_icons (game_id, axis_key, option_value, icon_data_url)
+VALUES (current_setting('chronoledger.r13_game_id')::uuid, 'element', '물', 'data:image/webp;base64,' || repeat('B', 32))
+ON CONFLICT (game_id, axis_key, option_value) DO UPDATE SET icon_data_url = EXCLUDED.icon_data_url;
 RESET ROLE;
-\echo PASS: R80 users.role admin writes classification icons, non-admin is denied
+UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data - 'role' WHERE id = :'test_user_id'::uuid;
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated')::text, true);
+\echo PASS: R170 app_metadata is the only admin source, users.role is a guarded copy, every admin check uses is_admin()
 
 -- R76 empty presets, atomic slot changes, preset ordering, and RPC ACL.
 SELECT set_config(
@@ -8309,7 +8385,7 @@ VALUES
     (:'r134_user_id'::uuid, 'authenticated', 'authenticated', 'r134-user@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{"nickname":"R134 private nickname"}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '1 hour', current_setting('chronoledger.r134_reference_at')::timestamptz),
     (:'r134_cron_user_id'::uuid, 'authenticated', 'authenticated', 'r134-cron@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '60 days', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '5 minutes');
 
-UPDATE public.users SET role = 'admin' WHERE id = :'r134_admin_profile_id'::uuid;
+UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb WHERE id = :'r134_admin_profile_id'::uuid;
 INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status)
 VALUES (:'r134_pending_id'::uuid, repeat(md5(:'r134_pending_id'), 2), 'PENDING');
 INSERT INTO public.expenses(user_id, title, category, target_date, original_price, final_amount, memo)
@@ -9732,7 +9808,7 @@ BEGIN
         (v_admin, 'authenticated', 'authenticated', 'r151-admin-' || replace(v_admin::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb),
         (v_admin_profile, 'authenticated', 'authenticated', 'r151-adminp-' || replace(v_admin_profile::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
         (v_admin_pending, 'authenticated', 'authenticated', 'r151-admind-' || replace(v_admin_pending::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"],"role":"admin"}'::jsonb, '{}'::jsonb);
-    UPDATE public.users SET role = 'admin' WHERE id = v_admin_profile;
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb WHERE id = v_admin_profile;
     INSERT INTO public.account_deletion_requests(user_id, status_token_hash, status) VALUES (v_admin_pending, repeat('5', 64), 'PENDING');
     PERFORM set_config('chronoledger.r151_user', v_user::text, true);
     PERFORM set_config('chronoledger.r151_admin', v_admin::text, true);
@@ -10656,6 +10732,88 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
 \echo PASS: R164 anonymous masked error log, caps, swallowed job failures, Discord alert windows, purge, grants and admin report
+
+-- R171: PENDING game/schedule/character requests are capped per user and kind (5/20/20); admins are exempt.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+    v_other UUID := gen_random_uuid();
+    v_game UUID;
+    v_case RECORD;
+    v_insert TEXT;
+    v_count INTEGER;
+BEGIN
+    PERFORM set_config('request.jwt.claim.sub', '', true);
+    PERFORM set_config('request.jwt.claims', '', true);
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    SELECT u, 'authenticated', 'authenticated', 'r171-' || replace(u::text, '-', '') || '@example.invalid', '', '{}'::jsonb, '{}'::jsonb
+    FROM unnest(ARRAY[v_user, v_other]) u;
+    INSERT INTO public.games(name, default_icon_url, status)
+    VALUES ('R171 game ' || v_user, 'data:image/webp;base64,UklGRg==', 'APPROVED') RETURNING id INTO v_game;
+
+    IF has_function_privilege('authenticated', 'public.enforce_pending_request_limit()', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R171 trigger function is callable';
+    END IF;
+
+    FOR v_case IN SELECT * FROM (VALUES
+        ('game_requests', 5, '게임', 'INSERT INTO public.game_requests(user_id, name) SELECT $1, ''r171 '' || g FROM generate_series(1, $3) g WHERE $2 IS NOT NULL'),
+        ('schedule_requests', 20, '일정', 'INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, start_date, end_date) SELECT $1, $2, ''r171 '' || g, ''VERSION'', ''2031-01-01'', ''2031-01-02'' FROM generate_series(1, $3) g'),
+        ('character_requests', 20, '캐릭터', 'INSERT INTO public.character_requests(user_id, game_id, name) SELECT $1, $2, ''r171 '' || g FROM generate_series(1, $3) g')
+    ) AS t(tbl, cap, label, ins) LOOP
+        v_insert := v_case.ins;
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+
+        -- One statement over the cap fails as a whole; exactly the cap passes; the next one fails.
+        SET LOCAL ROLE authenticated;
+        BEGIN
+            EXECUTE v_insert USING v_user, v_game, v_case.cap + 1;
+            RAISE EXCEPTION 'FAIL: R171 % bulk insert passed the cap', v_case.tbl;
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM <> format('검토 대기 중인 %s 요청은 최대 %s건까지 등록할 수 있습니다. 검토가 끝나면 다시 제출해 주세요.', v_case.label, v_case.cap) THEN RAISE; END IF;
+        END;
+        EXECUTE v_insert USING v_user, v_game, v_case.cap;
+        BEGIN
+            EXECUTE v_insert USING v_user, v_game, 1;
+            RAISE EXCEPTION 'FAIL: R171 % accepted cap + 1', v_case.tbl;
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT LIKE '검토 대기 중인 %' THEN RAISE; END IF;
+        END;
+        -- Someone else's id fails on RLS, not on that user's count.
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+        BEGIN
+            EXECUTE v_insert USING v_user, v_game, 1;
+            RAISE EXCEPTION 'FAIL: R171 % inserted for another user', v_case.tbl;
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        -- Another user is unaffected.
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+        EXECUTE v_insert USING v_other, v_game, 1;
+        RESET ROLE;
+
+        -- A processed request frees exactly one slot.
+        EXECUTE format('UPDATE public.%1$I SET request_status = ''REJECTED'' WHERE id = (SELECT id FROM public.%1$I WHERE user_id = $1 LIMIT 1)', v_case.tbl) USING v_user;
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+        SET LOCAL ROLE authenticated;
+        EXECUTE v_insert USING v_user, v_game, 1;
+        BEGIN
+            EXECUTE v_insert USING v_user, v_game, 1;
+            RAISE EXCEPTION 'FAIL: R171 % freed more than one slot', v_case.tbl;
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT LIKE '검토 대기 중인 %' THEN RAISE; END IF;
+        END;
+        -- Admins are exempt.
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_user, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+        EXECUTE v_insert USING v_user, v_game, 1;
+        RESET ROLE;
+        EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = $1 AND request_status = ''PENDING''', v_case.tbl) INTO v_count USING v_user;
+        IF v_count <> v_case.cap + 1 THEN
+            RAISE EXCEPTION 'FAIL: R171 % pending count %', v_case.tbl, v_count;
+        END IF;
+    END LOOP;
+END $$;
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+\echo PASS: R171 pending game/schedule/character requests are capped per user and kind, freed on review, admins exempt
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

@@ -52,8 +52,7 @@ BEGIN
     INSERT INTO public.users (id, nickname, role)
     VALUES (v_user_id, '크로노테스터', 'user')
     ON CONFLICT (id) DO UPDATE
-    SET nickname = COALESCE(public.users.nickname, '크로노테스터'),
-        role = 'user';
+    SET nickname = COALESCE(public.users.nickname, '크로노테스터');
 
     -- 2. 공용 게임 카탈로그 14종 등록/갱신 (12개 단위 페이지네이션 테스트를 위해 14개 구성)
     INSERT INTO public.games (name, default_icon_url, status)

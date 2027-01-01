@@ -31,7 +31,7 @@ Supabase
 
 - 클라이언트는 Supabase SDK를 통해 데이터 조회와 허용된 사용자 요청을 수행한다. 비밀 키를 포함하지 않는다.
 - `public.users`(역할·닉네임)는 본인 행만 조회한다. 가입 닉네임은 메타데이터 `nickname`(최대 20자) 또는 `NULL`이며 이메일에서 만들지 않는다(`MIGRATION_USERS_PROFILE_PRIVACY.sql`).
-- PostgreSQL RLS는 개인 데이터 소유권을 강제한다. 관리자 권한은 JWT `app_metadata.role=admin`을 기준으로 하며 값은 Supabase 관리 콘솔/서버에서만 부여한다.
+- PostgreSQL RLS는 개인 데이터 소유권을 강제한다. 관리자 권한은 JWT `app_metadata.role=admin`을 기준으로 하며 값은 Supabase 관리 콘솔/서버에서만 부여한다. DB는 `public.is_admin()` 하나로만 판정하고, `public.users.role`은 `auth.users` 트리거가 맞추는 화면 표시용 사본이라 직접 바꿀 수 없다(R170). 게임·일정·캐릭터 요청은 사용자별 검토 대기 5·20·20건까지만 받는다(R171).
 - 공용 `games` 카탈로그와 `game_schedules`는 인증 사용자가 읽는다. 직접 변경은 관리자만 가능하다. 사용자 제안은 `game_requests`·`schedule_requests`·`character_requests`·`feedback_requests`(기타 건의, 본인 조회·`PENDING` 등록만 허용)에 저장하고 관리자 승인·반려·답변 RPC(`answer_feedback_request` 등)로 반영한다.
 - `public.notifications`는 본인 `SELECT`만 허용하며 직접 쓰기를 원천 차단함. 알림 행은 관리자 승인·반려·건의 답변 RPC 내부에서 같은 트랜잭션으로 생성하고, 읽음 처리는 `mark_notifications_read` `SECURITY DEFINER` RPC만 허용함(R84).
 - 자산·포인트 원장·지갑 설정·확정 지출은 전용 `SECURITY DEFINER` RPC 경로에서 검증 및 원자적으로 변경한다. 함수 실행 권한은 `authenticated`로 제한한다.
