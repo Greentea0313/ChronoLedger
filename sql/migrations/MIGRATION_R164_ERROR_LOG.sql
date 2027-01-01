@@ -283,7 +283,7 @@ REVOKE ALL ON FUNCTION public.run_daily_subscription_automation() FROM PUBLIC, a
 GRANT EXECUTE ON FUNCTION public.run_daily_subscription_automation() TO service_role;
 
 -- 4. Alert and admin report.
--- R164-5. Discord delivery. Returns false when no webhook is registered.
+-- R164-5. Discord delivery. Returns false when no webhook is registered or pg_net is not installed.
 CREATE OR REPLACE FUNCTION public._send_error_webhook(p_content TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -294,7 +294,7 @@ DECLARE
     v_url TEXT;
 BEGIN
     SELECT url INTO v_url FROM public.error_webhook_config WHERE id = true;
-    IF v_url IS NULL THEN
+    IF v_url IS NULL OR to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL THEN
         RETURN false;
     END IF;
     PERFORM net.http_post(
@@ -327,6 +327,9 @@ BEGIN
     END IF;
     IF char_length(v_url) > 300 OR v_url !~ '^https://(discord|discordapp)\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$' THEN
         RAISE EXCEPTION '디스코드 웹훅 주소 형식이 아닙니다.' USING ERRCODE = '23514';
+    END IF;
+    IF to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL THEN
+        RAISE EXCEPTION 'pg_net 확장이 꺼져 있어 알림을 보낼 수 없습니다. Database > Extensions에서 켜세요.' USING ERRCODE = '55000';
     END IF;
     INSERT INTO public.error_webhook_config(id, url, updated_at)
     VALUES (true, v_url, NOW())

@@ -10422,6 +10422,17 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R164 90-day purge boundary';
     END IF;
 
+    -- Without pg_net (a new local database) registration fails with a clear error. A stand-in then covers the rest, rolled back at the end.
+    IF to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL THEN
+        BEGIN
+            PERFORM public.set_error_webhook_config('https://discord.com/api/webhooks/123/abc');
+            RAISE EXCEPTION 'FAIL: R164 webhook registered without pg_net';
+        EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
+        END;
+        CREATE SCHEMA IF NOT EXISTS net;
+        CREATE FUNCTION net.http_post(url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer)
+            RETURNS bigint LANGUAGE sql AS 'SELECT 1::bigint';
+    END IF;
     PERFORM public.set_error_webhook_config(' https://discord.com/api/webhooks/123/abc-DEF_1 ');
     IF (SELECT last_sent_at FROM public.error_webhook_config) IS NULL THEN
         RAISE EXCEPTION 'FAIL: R164 registration did not send the test message';
