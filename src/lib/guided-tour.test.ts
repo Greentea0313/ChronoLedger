@@ -4,6 +4,7 @@ import {
   getGuidedTourStorageKey,
   getTourAnchorState,
   getTourSteps,
+  isTourAutoStartAccount,
   markGuidedTourCompleted,
   readGuidedTourCompleted,
 } from "./guided-tour"
@@ -25,6 +26,14 @@ describe("guided-tour", () => {
     const steps = getTourSteps(false)
     expect(steps.length).toBeGreaterThan(0)
     expect(steps.every((step) => step.route === "/dashboard" && !step.signedInOnly)).toBe(true)
+  })
+
+  it("자동 시작 대상은 가입 7일 이내 계정뿐이다", () => {
+    const now = Date.parse("2027-01-10T00:00:00Z")
+    expect(isTourAutoStartAccount("2027-01-09T00:00:00Z", now)).toBe(true)
+    expect(isTourAutoStartAccount("2027-01-03T00:00:00Z", now)).toBe(true)
+    expect(isTourAutoStartAccount("2027-01-02T23:59:59Z", now)).toBe(false)
+    expect(isTourAutoStartAccount(undefined, now)).toBe(false)
   })
 
   it("단계 id와 앵커가 중복되지 않는다", () => {
