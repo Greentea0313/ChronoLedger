@@ -22,6 +22,7 @@ describe("R154 기본 톤 토큰", () => {
       expect(theme.tile).toBe(theme.bg)
       expect(theme["schedule-pickup"]).toBe(theme.primary)
       expect(theme["schedule-broadcast"]).toBe("255 74 66")
+      expect(theme["schedule-broadcast-dot"]).toBe("255 74 66")
     }
     expect(tokens(":root,\n[data-theme] {")).toEqual({
       "chip-bg": "var(--surface-2)",
@@ -46,6 +47,8 @@ describe("R154 기본 톤 토큰", () => {
       "primary-hover": "175 186 255",
       "schedule-pickup": "155 168 255",
       "schedule-broadcast": "255 145 138",
+      "schedule-broadcast-dot": "255 122 115",
+      danger: "255 140 143",
       "schedule-other": "255 140 102",
       "chip-bg": "39 41 47",
       "chip-text": "179 187 200",

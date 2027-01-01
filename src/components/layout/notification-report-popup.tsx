@@ -125,9 +125,12 @@ export function NotificationReportPopup({
                     itemStyle={{ color: "rgb(var(--text-primary))" }}
                     formatter={(value: unknown) => `${Number(value).toLocaleString("ko-KR")} 원`}
                   />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11 }}
+                    formatter={(value: string) => <span className="text-content-secondary">{value}</span>}
+                  />
                   <Bar dataKey="current" name={currentLabel} fill={CURRENT_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
-                  <Bar dataKey="previous" name={previousLabel} fill={PREVIOUS_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
+                  <Bar dataKey="previous" name={previousLabel} fill={PREVIOUS_COLOR} fillOpacity={0.45} radius={[0, 4, 4, 0]} maxBarSize={14} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
