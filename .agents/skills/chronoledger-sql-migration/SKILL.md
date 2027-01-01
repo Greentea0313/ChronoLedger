@@ -22,7 +22,7 @@ Any change to money, ledger, points, RLS or SQL/RPC is a promotion condition (`.
 - Personal tables also get the pending-deletion block: a `RESTRICTIVE` policy `"Block account deletion users from <table>"` and the `block_pending_account_deletion_<table>` trigger using `public.block_pending_account_data_mutations()`; add the table to both loops in `SCHEMA.sql`.
 - Add `DELETE FROM public.<table> WHERE user_id = v_req.user_id;` to `purge_expired_account_deletion_requests`. A migration redefines the whole function from the current `SCHEMA.sql` body; note in the README row that it must be re-run if an older purge migration (`MIGRATION_PG_CRON.sql`, `MIGRATION_R13_CHARACTERS_AND_PRESETS.sql`, `MIGRATION_R35_FAVORITE_SCHEDULES.sql`, …) is re-applied later.
 - Money and balance changes go through one `SECURITY DEFINER` RPC with `SET search_path = public`: check `auth.uid()` and `public.account_deletion_is_pending(auth.uid())`, validate input, change rows and balances in the same transaction, then `REVOKE ALL ON FUNCTION … FROM PUBLIC, anon; GRANT EXECUTE … TO authenticated;`. Never split them into client updates.
-- Admin checks use the JWT claim `app_metadata.role = 'admin'` (existing policies also accept `public.users.role = 'admin'`); never `user_metadata`.
+- Admin checks call `public.is_admin()` (JWT claim `app_metadata.role = 'admin'`, R170; `(SELECT public.is_admin())` in policies); never `public.users.role` (a synced copy for the UI) or `user_metadata`. `TESTS.sql` R170 fails on any other admin expression and on a changed admin policy count.
 - Amounts are integer KRW `BIGINT`; points are separate integers.
 
 ## 3. TESTS.sql patterns

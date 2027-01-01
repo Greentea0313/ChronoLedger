@@ -27,7 +27,7 @@
    - 29·30·31일 청구일은 월말에 맞게 보정한다. `billing_cycle` 유니크 제약과 취소 회차 상태를 유지해 새로고침이나 동시 로드가 중복 지출을 만들지 않게 한다. `billing_cycle`은 예정일을 옮겨도 그대로이고 확정·취소 시점에 DB 트리거가 맞춘다(`R158`).
 
 9. **관리자 역할 변경**
-   - 권한은 `app_metadata.role=admin`의 JWT 클레임을 사용한다. `user_metadata`나 브라우저 환경변수로 관리자 권한을 결정하지 않는다. 역할 변경 후 기존 세션의 JWT가 갱신되어야 권한이 반영된다.
+   - 권한은 `app_metadata.role=admin`의 JWT 클레임을 사용한다. `user_metadata`나 브라우저 환경변수로 관리자 권한을 결정하지 않는다. 역할 변경 후 기존 세션의 JWT가 갱신되어야 권한이 반영된다. `public.users.role`은 사본이라 직접 바꾸면 거부되며, 지정 직후에는 관리자 메뉴가 보여도 다시 로그인하기 전까지 저장이 거부될 수 있다(R170).
 
 10. **DB 초안 검증 상태**
     - 사용자가 테스트 프로젝트에서 `sql/tests/TESTS.sql` rollback-only smoke suite를 PASS로 실행했고 테스트 변경이 롤백됐음을 확인했다(Phase 10 이전 스키마 기준). 이는 핵심 흐름의 스모크 통과이지 전체 SRS 수용 기준 검증 완료가 아니다. 2026-10-29 현재 스키마에서는 `WAL-01`(WALLET 결제 무적립) 단언이 현행 적립 RPC와 맞지 않아 실패한다(27번 참고). 전체 DDL을 재실행하지 말고 상세 검증은 [to-do.md](to-do.md)의 계획을 따른다.
@@ -116,7 +116,7 @@
     - 방어책: 운영 재현 보고를 받으면 먼저 `git fetch origin` 후 `git status -sb`와 `git merge-base --is-ancestor <수정 SHA> origin/main`으로 배포 대상에 포함됐는지 확인한다. Run 마감 보고에는 push 여부를 명시한다.
 33. **PL/pgSQL 관리자 가드의 `NULL` 우회**
     - 증상: `IF NOT ((auth.jwt()->'app_metadata'->>'role' = 'admin') OR EXISTS (...)) THEN RAISE` 형태는 일반 사용자 JWT에 `role` 키가 없으면 `NULL OR FALSE = NULL`, `NOT NULL = NULL`이 되어 `RAISE`를 건너뛴다. R13 `approve/reject_character_request`에서 비관리자 승인이 재현됐다(2026-11-04, `78c132f` 리뷰).
-    - 방어책: 기존 RPC처럼 `v_is_admin := ...; IF NOT coalesce(v_is_admin, false) THEN RAISE`로 작성한다. 관리자 RPC를 추가하면 `TESTS.sql`에 비관리자 호출 거부 테스트를 함께 넣는다. 로컬 PostgreSQL 서버가 없으면 PGlite(`@electric-sql/pglite`)에 auth/storage 최소 스텁을 두고 마이그레이션을 적용해 확인할 수 있다.
+    - 방어책: `NULL`을 돌려주지 않는 `public.is_admin()`만 쓴다(R170, 판정식을 직접 쓰면 `TESTS.sql` R170이 실패함). 관리자 RPC를 추가하면 `TESTS.sql`에 비관리자 호출 거부 테스트를 함께 넣는다. 로컬 PostgreSQL 서버가 없으면 PGlite(`@electric-sql/pglite`)에 auth/storage 최소 스텁을 두고 마이그레이션을 적용해 확인할 수 있다.
 34. **워크트리 안에서 연 세션이 낡은 `docs/handoff.md`를 읽음**
     - 증상: `.worktrees/<run_id>`를 작업 폴더로 연 기존 Claude 세션(예: Step 2 Sonnet 세션)에서 `"인수인계 문서를 확인해"`를 입력하면, 이미 끝난 Step 3을 유일한 과제로 보고함(2026-11-09). 워크트리 브랜치의 `docs/handoff.md`는 Run 생성 시점(`fe8a776`) 사본이고, Dispatch Queue 갱신은 루트 `main`에만 기록됨. 기존 세션은 이전 대화 맥락(마지막으로 본 큐 상태)도 그대로 믿음.
     - 방어책: 큐는 항상 루트 폴더의 `docs/handoff.md`(예: `C:\Users\Inha\Desktop\Project\ChronoLedger\docs\handoff.md`)를 절대 경로로 읽음. 다음 Step은 루트 폴더에서 새 세션으로 시작하는 것을 권장함. 워크트리 세션을 재사용할 때는 루트 handoff를 다시 읽으라고 명시함. 워크트리 사본의 `docs/handoff.md`는 병합 충돌을 피하기 위해 수정하지 않음.
@@ -182,7 +182,7 @@
 
 49. **CSP는 빌드 후처리로만 들어가며 새 외부 출처는 직접 추가해야 함**
     - 증상: 새 외부 API·스크립트·웹소켓이 배포본에서만 `Refused to connect/load` 오류로 막힘. 개발 서버(`npm run dev`)에서는 재현되지 않음.
-    - 원인: `npm run build`의 `postbuild`(`scripts/inject-csp.mjs`)가 각 HTML에 인라인 스크립트 SHA-256 해시 기반 CSP `<meta>`를 넣음. 허용 출처는 `'self'`·Supabase URL·`wsrv.nl`·Tauri IPC뿐임.
+    - 원인: `npm run build`의 `postbuild`(`scripts/inject-csp.mjs`)가 각 HTML에 인라인 스크립트 SHA-256 해시 기반 CSP `<meta>`를 넣음. 허용 출처는 `'self'`·Supabase URL·`wsrv.nl`·Tauri IPC뿐임. 이미지(`img-src`)는 더 좁아 `game-assets` 공개 경로와 Google 프로필 사진(`*.googleusercontent.com`)만 허용함(`R173`).
     - 방어책: 새 출처는 `inject-csp.mjs`의 `buildPolicy`에 추가함. `next build`를 직접 실행하면 CSP가 빠지므로 배포·CI는 `npm run build`를 씀. `tauri.conf.json`의 `security.csp`는 `null`로 두어야 Tauri가 정책을 덮어쓰지 않음. 사용자 입력 외부 이미지 URL은 직접 `fetch`가 차단되고 `wsrv.nl` 폴백으로 처리됨.
 
 50. **`public.users`는 본인 행만 조회됨**

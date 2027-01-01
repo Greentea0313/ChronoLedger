@@ -165,6 +165,7 @@ CREATE TABLE public.guest_client_visits (
     CONSTRAINT chk_guest_client_visits_seen_order CHECK (last_seen_at >= first_seen_at)
 );
 CREATE INDEX idx_guest_client_visits_last_seen_at ON public.guest_client_visits (last_seen_at DESC);
+CREATE INDEX idx_guest_client_visits_first_seen_at ON public.guest_client_visits (first_seen_at); -- R139-REV-002: daily cap count
 
 CREATE TABLE public.guest_visit_daily_rate_limits (
     kst_date DATE NOT NULL,
@@ -307,21 +308,39 @@ ON public.users FOR UPDATE TO authenticated
 USING (auth.uid() = id)
 WITH CHECK (auth.uid() = id);
 
--- 본인 프로필 UPDATE는 role 변경을 허용하지 않는다(관리자 판정이 users.role도 인정하므로 자기 승격 차단).
--- 컬럼 단위 GRANT 대신 트리거를 쓰면 이후 GRANT ALL ... TO authenticated가 실행되어도 보호가 유지된다.
+-- R170: 관리자 판정은 이 함수 하나로만 한다(근거: 서버만 바꾸는 JWT app_metadata.role, NULL 없이 true/false).
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+    SELECT coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false);
+$$ LANGUAGE sql STABLE SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
+
+-- R170: users.role은 auth.users.raw_app_meta_data.role의 사본(화면 표시용)이다. 누가 바꾸든 근거와 다른 값은 UPDATE면 거부하고 INSERT면 근거 값으로 맞춘다.
 CREATE OR REPLACE FUNCTION public.prevent_users_role_self_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_role TEXT := CASE WHEN EXISTS (
+        SELECT 1 FROM auth.users au WHERE au.id = NEW.id AND au.raw_app_meta_data ->> 'role' = 'admin'
+    ) THEN 'admin' ELSE 'user' END;
 BEGIN
-    IF NEW.role IS DISTINCT FROM OLD.role AND current_user IN ('authenticated', 'anon') THEN
-        RAISE EXCEPTION '사용자 역할은 변경할 수 없습니다.' USING ERRCODE = 'insufficient_privilege';
+    -- INSERT only aligns the value: BEFORE INSERT also fires for upserts that hit an existing admin row.
+    IF TG_OP = 'INSERT' THEN
+        NEW.role := v_role;
+    ELSIF NEW.role IS DISTINCT FROM v_role THEN
+        RAISE EXCEPTION '사용자 역할은 변경할 수 없습니다.'
+            USING ERRCODE = 'insufficient_privilege',
+                  HINT = '관리자 지정은 auth.users.raw_app_meta_data의 role로만 합니다(sql/README.md A절).';
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+REVOKE ALL ON FUNCTION public.prevent_users_role_self_change() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS trg_prevent_users_role_self_change ON public.users;
 CREATE TRIGGER trg_prevent_users_role_self_change
-BEFORE UPDATE OF role ON public.users
+BEFORE INSERT OR UPDATE OF role ON public.users
 FOR EACH ROW EXECUTE FUNCTION public.prevent_users_role_self_change();
 
 -- R146: 사용 통계 수집 거부(opt-out) 값은 set_usage_analytics_opt_out RPC로만 바꾼다(끌 때 기존 기록 즉시 삭제, D9-A).
@@ -356,6 +375,25 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
+-- R170: 관리자 지정·해제(app_metadata.role 변경)를 users.role 사본에 반영한다.
+CREATE OR REPLACE FUNCTION public.sync_users_role_from_auth()
+RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE public.users
+    SET role = CASE WHEN NEW.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin' ELSE 'user' END
+    WHERE id = NEW.id;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.sync_users_role_from_auth() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_sync_users_role_from_auth ON auth.users;
+CREATE TRIGGER trg_sync_users_role_from_auth
+AFTER UPDATE OF raw_app_meta_data ON auth.users
+FOR EACH ROW
+WHEN ((OLD.raw_app_meta_data ->> 'role') IS DISTINCT FROM (NEW.raw_app_meta_data ->> 'role'))
+EXECUTE FUNCTION public.sync_users_role_from_auth();
+
 -- 스키마 적용 전에 이미 가입된 auth.users 백필
 INSERT INTO public.users (id, role, nickname)
 SELECT id, 'user', NULLIF(left(btrim(coalesce(raw_user_meta_data ->> 'nickname', '')), 20), '') FROM auth.users
@@ -372,6 +410,14 @@ CREATE TABLE public.monthly_budgets (
     UNIQUE(user_id, year, month)
 );
 
+-- R173: 이 앱의 공개 game-assets 버킷에 있는 정식 아이콘 주소인지 판정한다(경로는 업로드 RLS 정책과 같음).
+CREATE OR REPLACE FUNCTION public.is_game_asset_url(p_url TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE SET search_path = public
+AS $$
+    SELECT p_url ~ '^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/game-assets/(games|characters/[0-9a-f-]{36})/[0-9a-f]{64}\.webp$'
+$$;
+
 -- 3. 공용 게임 마스터 카탈로그
 CREATE TABLE public.games (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -383,6 +429,11 @@ CREATE TABLE public.games (
     daily_reset_time TIME,
     character_source_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT chk_games_default_icon_url CHECK (
+        public.is_game_asset_url(default_icon_url)
+        OR default_icon_url ~ '^/assets/games/[A-Za-z0-9_.-]+$'
+        OR (length(default_icon_url) <= 150000 AND default_icon_url LIKE 'data:image/webp;base64,%')
+    ),
     CONSTRAINT chk_games_daily_reset_time_minute CHECK (daily_reset_time IS NULL OR date_trunc('minute', daily_reset_time) = daily_reset_time),
     CONSTRAINT chk_games_character_source_url CHECK (
         character_source_url IS NULL
@@ -475,7 +526,7 @@ CREATE TABLE IF NOT EXISTS public.game_characters (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_game_characters_game_name UNIQUE (game_id, name),
-    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR default_icon_url LIKE 'https://%')))
+    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url))))
 );
 CREATE INDEX IF NOT EXISTS idx_game_characters_game_id ON public.game_characters(game_id);
 
@@ -537,7 +588,7 @@ CREATE TABLE IF NOT EXISTS public.character_requests (
     game_id UUID NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
     target_character_id UUID REFERENCES public.game_characters(id) ON DELETE SET NULL,
     name VARCHAR(100) NOT NULL,
-    default_icon_url TEXT CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR default_icon_url LIKE 'https://%'))),
+    default_icon_url TEXT CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url)))),
     rarity VARCHAR(30),
     attributes JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(attributes) = 'object'),
     memo VARCHAR(500),
@@ -694,8 +745,9 @@ FOR EACH ROW EXECUTE FUNCTION public.validate_user_character_preset();
 CREATE OR REPLACE FUNCTION public.cleanup_deleted_game_character_presets()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+    -- R134-REV-001: keep preset updated_at; it means "the user edited it" and feeds the admin activity stats.
     UPDATE public.user_character_presets
-    SET character_ids = array_remove(character_ids, OLD.id), updated_at = NOW()
+    SET character_ids = array_remove(character_ids, OLD.id)
     WHERE game_id = OLD.game_id AND OLD.id = ANY(character_ids);
     UPDATE public.game_schedules SET pickup_character_ids = array_remove(pickup_character_ids, OLD.id), updated_at = NOW()
     WHERE game_id = OLD.game_id AND OLD.id = ANY(pickup_character_ids);
@@ -868,8 +920,7 @@ DECLARE
     v_is_admin BOOLEAN;
     v_attr RECORD;
 BEGIN
-    v_is_admin := ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.' USING ERRCODE = 'insufficient_privilege';
     END IF;
@@ -935,8 +986,7 @@ DECLARE
     v_is_admin BOOLEAN;
     v_user_id UUID;
 BEGIN
-    v_is_admin := ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.' USING ERRCODE = 'insufficient_privilege';
     END IF;
@@ -1088,7 +1138,7 @@ BEGIN
         IF v_item ? 'icon_url' AND jsonb_typeof(v_item -> 'icon_url') <> 'null' THEN
             IF jsonb_typeof(v_item -> 'icon_url') <> 'string' THEN RETURN false; END IF;
             v_icon := v_item ->> 'icon_url';
-            IF length(v_icon) > 150000 OR NOT (v_icon LIKE 'data:image/webp;base64,%' OR v_icon LIKE 'https://%') THEN RETURN false; END IF;
+            IF length(v_icon) > 150000 OR NOT (v_icon LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(v_icon)) THEN RETURN false; END IF;
         END IF;
     END LOOP;
     RETURN true;
@@ -1585,6 +1635,10 @@ BEGIN
     --    (커스텀 적립 포인트 p_custom_earned_points가 주어지면 해당 값 우선 적용)
     IF v_store_platform IN ('GOOGLE_PLAY', 'GALAXY_STORE') AND v_final_amount > 0 THEN
         IF p_custom_earned_points IS NOT NULL AND p_custom_earned_points >= 0 THEN
+            -- R160: 오입력 방지. 한 결제의 적립 포인트는 실결제액을 넘을 수 없음
+            IF p_custom_earned_points > v_final_amount THEN
+                RAISE EXCEPTION '적립 포인트는 실결제액을 넘을 수 없습니다.';
+            END IF;
             v_earned_points := p_custom_earned_points;
         ELSE
             v_earned_points := FLOOR(v_final_amount * coalesce(v_earn_rate, 0) / 100);
@@ -2093,6 +2147,7 @@ DECLARE
     v_ip TEXT;
     v_ip_hash CHAR(64);
     v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_day_start TIMESTAMPTZ := v_today::timestamp AT TIME ZONE 'Asia/Seoul';
     v_bucket_count INTEGER;
 BEGIN
     IF auth.uid() IS NOT NULL THEN
@@ -2134,7 +2189,7 @@ BEGIN
 
     DELETE FROM public.guest_visit_daily_rate_limits WHERE kst_date < v_today;
     IF (SELECT count(*) FROM public.guest_client_visits
-        WHERE (first_seen_at AT TIME ZONE 'Asia/Seoul')::date = v_today) >= 5000 THEN
+        WHERE first_seen_at >= v_day_start AND first_seen_at < v_day_start + INTERVAL '1 day') >= 5000 THEN
         RETURN false;
     END IF;
 
@@ -2708,15 +2763,15 @@ DROP POLICY IF EXISTS "Users read game characters" ON public.game_characters;
 CREATE POLICY "Users read game characters" ON public.game_characters FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "Admin manage game characters" ON public.game_characters;
 CREATE POLICY "Admin manage game characters" ON public.game_characters FOR ALL TO authenticated
-    USING (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
-    WITH CHECK (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'));
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 DROP POLICY IF EXISTS "Read icons of approved games" ON public.game_classification_icons;
 CREATE POLICY "Read icons of approved games" ON public.game_classification_icons FOR SELECT TO anon, authenticated
     USING (EXISTS (SELECT 1 FROM public.games g WHERE g.id = game_id AND g.status = 'APPROVED'));
 DROP POLICY IF EXISTS "Admin manage classification icons" ON public.game_classification_icons;
 CREATE POLICY "Admin manage classification icons" ON public.game_classification_icons FOR ALL TO authenticated
-    USING (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
-    WITH CHECK (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'));
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 DROP POLICY IF EXISTS "Users insert own character requests" ON public.character_requests;
 CREATE POLICY "Users insert own character requests" ON public.character_requests FOR INSERT TO authenticated
     WITH CHECK (auth.uid() = user_id AND request_status = 'PENDING' AND admin_memo IS NULL AND approved_character_id IS NULL);
@@ -2724,8 +2779,8 @@ DROP POLICY IF EXISTS "Users read own character requests" ON public.character_re
 CREATE POLICY "Users read own character requests" ON public.character_requests FOR SELECT TO authenticated USING (auth.uid() = user_id);
 DROP POLICY IF EXISTS "Admin manage character requests" ON public.character_requests;
 CREATE POLICY "Admin manage character requests" ON public.character_requests FOR ALL TO authenticated
-    USING (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
-    WITH CHECK (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false) OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'));
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 DROP POLICY IF EXISTS "Manage own user characters" ON public.user_characters;
 CREATE POLICY "Manage own user characters" ON public.user_characters FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS "Manage own character presets" ON public.user_character_presets;
@@ -2778,8 +2833,7 @@ DECLARE
     v_day_start TIMESTAMPTZ;
     v_day_end TIMESTAMPTZ;
 BEGIN
-    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = NEW.user_id AND u.role = 'admin') THEN
+    IF public.is_admin() THEN
         RETURN NEW;
     END IF;
 
@@ -2808,6 +2862,48 @@ CREATE TRIGGER trg_enforce_daily_feedback_limit
 BEFORE INSERT ON public.feedback_requests
 FOR EACH ROW EXECUTE FUNCTION public.enforce_daily_feedback_request_limit();
 
+-- R171: 게임·일정·캐릭터 요청은 사용자·종류별 검토 대기(PENDING) 건수를 제한한다. 인자: 상한, 안내 문구의 종류 이름.
+CREATE OR REPLACE FUNCTION public.enforce_pending_request_limit()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_limit INTEGER := TG_ARGV[0]::integer;
+    v_label TEXT := TG_ARGV[1];
+    v_count INTEGER;
+BEGIN
+    -- Another user's id is left to RLS (no hint about their count); server-side inserts without a token are trusted.
+    IF public.is_admin() OR NEW.user_id IS DISTINCT FROM auth.uid() OR NEW.request_status IS DISTINCT FROM 'PENDING' THEN
+        RETURN NEW;
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtext('pending_request_limit:' || TG_TABLE_NAME || ':' || NEW.user_id::text));
+    EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = $1 AND request_status = ''PENDING''', TG_TABLE_NAME)
+    INTO v_count USING NEW.user_id;
+
+    -- Not check_violation: older clients read 23514 on these tables as "migration not applied".
+    IF v_count >= v_limit THEN
+        RAISE EXCEPTION '검토 대기 중인 % 요청은 최대 %건까지 등록할 수 있습니다. 검토가 끝나면 다시 제출해 주세요.', v_label, v_limit;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+REVOKE ALL ON FUNCTION public.enforce_pending_request_limit() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_enforce_pending_request_limit ON public.game_requests;
+CREATE TRIGGER trg_enforce_pending_request_limit
+BEFORE INSERT ON public.game_requests
+FOR EACH ROW EXECUTE FUNCTION public.enforce_pending_request_limit('5', '게임');
+
+DROP TRIGGER IF EXISTS trg_enforce_pending_request_limit ON public.schedule_requests;
+CREATE TRIGGER trg_enforce_pending_request_limit
+BEFORE INSERT ON public.schedule_requests
+FOR EACH ROW EXECUTE FUNCTION public.enforce_pending_request_limit('20', '일정');
+
+DROP TRIGGER IF EXISTS trg_enforce_pending_request_limit ON public.character_requests;
+CREATE TRIGGER trg_enforce_pending_request_limit
+BEFORE INSERT ON public.character_requests
+FOR EACH ROW EXECUTE FUNCTION public.enforce_pending_request_limit('20', '캐릭터');
+
 -- R84 기타 건의 요청: 본인 조회/PENDING 등록, 관리자 전체 조회/관리, 직접 UPDATE/DELETE 차단.
 ALTER TABLE public.feedback_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.feedback_requests FROM PUBLIC, anon, authenticated;
@@ -2826,14 +2922,8 @@ CREATE POLICY "Create own feedback requests" ON public.feedback_requests FOR INS
     );
 DROP POLICY IF EXISTS "Admins manage all feedback requests" ON public.feedback_requests;
 CREATE POLICY "Admins manage all feedback requests" ON public.feedback_requests FOR ALL TO authenticated
-    USING (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin')
-    )
-    WITH CHECK (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin')
-    );
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
 -- R84 앱 내 알림함: 본인 조회만 허용, 직접 쓰기 권한 없음(RPC·DB 함수 전용), anon 차단.
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
@@ -2925,7 +3015,7 @@ GRANT EXECUTE ON FUNCTION public.enqueue_game_budget_notifications(DATE) TO serv
 
 -- R114/R120: 월간 리포트. p_today(KST)가 1일일 때만 전월 CONFIRMED 지출이 1건 이상인 사용자에게 1건.
 --   본문: 'N월 확정 지출 X원(전월 대비 ±Y%) · 예산 초과 게임 K개'. 전전월 확정 합이 0이면 '(전월 기록 없음)'.
---   예산 초과 = 전월 귀속 예정+확정 합 > monthly_budget(B2 규칙). source_id = user_id, scheduled_for = 전월 1일.
+--   예산 초과 = 전월 귀속 CONFIRMED 합 > monthly_budget(R120). source_id = user_id, scheduled_for = 전월 1일.
 CREATE OR REPLACE FUNCTION public.enqueue_monthly_report_notifications(p_today DATE)
 RETURNS INTEGER AS $$
 DECLARE
@@ -3741,8 +3831,6 @@ BEGIN
             v_today
         FROM (
             SELECT au.id FROM auth.users au WHERE au.raw_app_meta_data ->> 'role' = 'admin'
-            UNION
-            SELECT pu.id FROM public.users pu WHERE pu.role = 'admin'
         ) a
         WHERE a.id IS DISTINCT FROM NEW.user_id
           AND NOT public.account_deletion_is_pending(a.id)
@@ -3790,8 +3878,7 @@ EXECUTE FUNCTION public.notify_admins_of_request_submission();
 CREATE OR REPLACE FUNCTION public.pin_request_created_at()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-       OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = NEW.user_id AND u.role = 'admin') THEN
+    IF public.is_admin() THEN
         RETURN NEW;
     END IF;
     NEW.created_at := NOW();
@@ -3827,8 +3914,7 @@ DECLARE
     v_request public.feedback_requests%ROWTYPE;
     v_trimmed_answer TEXT;
 BEGIN
-    v_is_admin := ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.' USING ERRCODE = 'insufficient_privilege';
     END IF;
@@ -4205,8 +4291,7 @@ DECLARE
     v_character_name TEXT;
     v_icon_url TEXT;
 BEGIN
-    v_is_admin := (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.';
     END IF;
@@ -4306,8 +4391,7 @@ DECLARE
     v_is_admin BOOLEAN;
     v_user_id UUID;
 BEGIN
-    v_is_admin := (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.';
     END IF;
@@ -4336,8 +4420,7 @@ DECLARE
     v_game_id UUID;
     v_is_admin BOOLEAN;
 BEGIN
-    v_is_admin := (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.';
     END IF;
@@ -4374,8 +4457,7 @@ DECLARE
     v_is_admin BOOLEAN;
     v_user_id UUID;
 BEGIN
-    v_is_admin := (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+    v_is_admin := public.is_admin();
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.';
     END IF;
@@ -4405,8 +4487,7 @@ DECLARE
     v_url TEXT := btrim(p_default_icon_url);
     v_is_admin BOOLEAN;
 BEGIN
-    v_is_admin := (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin')
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+    v_is_admin := public.is_admin();
 
     IF NOT coalesce(v_is_admin, false) THEN
         RAISE EXCEPTION '관리자 권한이 필요합니다.';
@@ -4520,14 +4601,8 @@ ALTER TABLE public.store_point_transactions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read approved games" ON public.games FOR SELECT USING (status = 'APPROVED');
 GRANT SELECT ON public.games TO anon;
 CREATE POLICY "Allow admin manage games" ON public.games FOR ALL TO authenticated
-    USING (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    )
-    WITH CHECK (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    );
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
 -- 개인 아이콘은 비공개 버킷이며 원본 WebP/GIF(최대 2 MiB)를 저장한다.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -4578,8 +4653,7 @@ CREATE POLICY "Public read game assets" ON storage.objects FOR SELECT TO anon, a
 CREATE POLICY "Admins insert game assets" ON storage.objects FOR INSERT TO authenticated
     WITH CHECK (
         bucket_id = 'game-assets'
-        AND (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-             OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
+        AND (SELECT public.is_admin())
         AND position('..' IN name) = 0
         AND (((storage.foldername(name))[1] = 'games' AND array_length(storage.foldername(name), 1) = 1 AND name ~ '^games/[0-9a-f]{64}\.webp$')
              OR ((storage.foldername(name))[1] = 'characters' AND array_length(storage.foldername(name), 1) = 2 AND name ~ '^characters/[0-9a-f-]{36}/[0-9a-f]{64}\.webp$'))
@@ -4588,16 +4662,14 @@ CREATE POLICY "Admins insert game assets" ON storage.objects FOR INSERT TO authe
 CREATE POLICY "Admins update game assets" ON storage.objects FOR UPDATE TO authenticated
     USING (
         bucket_id = 'game-assets'
-        AND (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-             OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
+        AND (SELECT public.is_admin())
         AND position('..' IN name) = 0
         AND (((storage.foldername(name))[1] = 'games' AND array_length(storage.foldername(name), 1) = 1 AND name ~ '^games/[0-9a-f]{64}\.webp$')
              OR ((storage.foldername(name))[1] = 'characters' AND array_length(storage.foldername(name), 1) = 2 AND name ~ '^characters/[0-9a-f-]{36}/[0-9a-f]{64}\.webp$'))
     )
     WITH CHECK (
         bucket_id = 'game-assets'
-        AND (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-             OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
+        AND (SELECT public.is_admin())
         AND position('..' IN name) = 0
         AND (((storage.foldername(name))[1] = 'games' AND array_length(storage.foldername(name), 1) = 1 AND name ~ '^games/[0-9a-f]{64}\.webp$')
              OR ((storage.foldername(name))[1] = 'characters' AND array_length(storage.foldername(name), 1) = 2 AND name ~ '^characters/[0-9a-f-]{36}/[0-9a-f]{64}\.webp$'))
@@ -4606,8 +4678,7 @@ CREATE POLICY "Admins update game assets" ON storage.objects FOR UPDATE TO authe
 CREATE POLICY "Admins delete game assets" ON storage.objects FOR DELETE TO authenticated
     USING (
         bucket_id = 'game-assets'
-        AND (coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-             OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin'))
+        AND (SELECT public.is_admin())
         AND position('..' IN name) = 0
         AND (((storage.foldername(name))[1] = 'games' AND array_length(storage.foldername(name), 1) = 1 AND name ~ '^games/[0-9a-f]{64}\.webp$')
              OR ((storage.foldername(name))[1] = 'characters' AND array_length(storage.foldername(name), 1) = 2 AND name ~ '^characters/[0-9a-f-]{36}/[0-9a-f]{64}\.webp$'))
@@ -4618,42 +4689,24 @@ CREATE POLICY "Users insert own game requests" ON public.game_requests FOR INSER
 CREATE POLICY "Users read own game requests" ON public.game_requests FOR SELECT TO authenticated
     USING (auth.uid() = user_id);
 CREATE POLICY "Admin manage game requests" ON public.game_requests FOR ALL TO authenticated
-    USING (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    )
-    WITH CHECK (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    );
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
 -- game_schedules 정책 (공용 읽기, 관리자만 쓰기)
 CREATE POLICY "Allow public read schedules" ON public.game_schedules FOR SELECT TO authenticated USING (true);
 GRANT SELECT ON public.game_schedules TO anon;
 CREATE POLICY "Allow anon read official schedules" ON public.game_schedules FOR SELECT TO anon USING (is_official = true);
 CREATE POLICY "Allow admin manage schedules" ON public.game_schedules FOR ALL TO authenticated
-    USING (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    )
-    WITH CHECK (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    );
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
 -- schedule_requests 정책 (유저는 본인 등록/조회만, 관리자는 전체 검토)
 CREATE POLICY "Users insert own requests" ON public.schedule_requests FOR INSERT TO authenticated
     WITH CHECK (auth.uid() = user_id AND request_status = 'PENDING' AND admin_memo IS NULL);
 CREATE POLICY "Users read own requests" ON public.schedule_requests FOR SELECT TO authenticated USING (auth.uid() = user_id);
 CREATE POLICY "Admin manage requests" ON public.schedule_requests FOR ALL TO authenticated
-    USING (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    )
-    WITH CHECK (
-        (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
-        OR EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
-    );
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
 -- 개인 데이터 기본 격리 (auth.uid() = user_id)
 CREATE POLICY "Read own finances" ON public.user_finances FOR SELECT TO authenticated USING (auth.uid() = user_id);
@@ -5524,8 +5577,7 @@ DECLARE
 BEGIN
     IF auth.uid() IS NULL
        OR NOT (
-           coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-           OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin')
+           public.is_admin()
        ) THEN
         RAISE EXCEPTION '관리자만 유저 통계를 조회할 수 있습니다.' USING ERRCODE = '42501';
     END IF;
@@ -5540,7 +5592,7 @@ BEGIN
             au.id,
             au.created_at,
             CASE
-                WHEN pu.role = 'admin' OR au.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin'
+                WHEN au.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin'
                 WHEN lower(btrim(coalesce(au.raw_app_meta_data ->> 'is_simulation_bot', ''))) = 'true'
                     OR EXISTS (
                         SELECT 1 FROM public.expenses e
@@ -5835,11 +5887,11 @@ BEGIN
     -- Opted-out users, admins and simulation bots: store nothing, not an error (CREV-007).
     -- FOR SHARE serializes with set_usage_analytics_opt_out's row update, so a batch racing an opt-out
     -- either finishes before the opt-out deletes its rows or sees the new flag (D9-A, PR 15 review P3-1).
-    SELECT coalesce(u.role = 'admin' OR u.usage_analytics_opt_out, false) INTO v_skip
+    SELECT coalesce(u.usage_analytics_opt_out, false) INTO v_skip
     FROM public.users u WHERE u.id = v_user_id
     FOR SHARE;
     IF coalesce(v_skip, false)
-       OR coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
+       OR public.is_admin()
        OR EXISTS (SELECT 1 FROM auth.users au WHERE au.id = v_user_id
                   AND lower(btrim(coalesce(au.raw_app_meta_data ->> 'is_simulation_bot', ''))) = 'true') THEN
         RETURN 0;
@@ -5984,8 +6036,7 @@ DECLARE
 BEGIN
     IF auth.uid() IS NULL
        OR NOT (
-           coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-           OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin')
+           public.is_admin()
        ) THEN
         RAISE EXCEPTION '관리자만 사용 통계를 조회할 수 있습니다.' USING ERRCODE = '42501';
     END IF;
@@ -6009,7 +6060,7 @@ BEGIN
         FROM auth.users au
         LEFT JOIN public.users pu ON pu.id = au.id
         WHERE au.id IN (SELECT DISTINCT user_id FROM period_rows)
-          AND NOT coalesce(pu.role = 'admin' OR au.raw_app_meta_data ->> 'role' = 'admin', false)
+          AND NOT coalesce(au.raw_app_meta_data ->> 'role' = 'admin', false)
           AND NOT (
               lower(btrim(coalesce(au.raw_app_meta_data ->> 'is_simulation_bot', ''))) = 'true'
               OR EXISTS (
@@ -6394,8 +6445,7 @@ DECLARE
 BEGIN
     IF auth.uid() IS NULL
        OR NOT (
-           coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
-           OR EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'admin')
+           public.is_admin()
        ) THEN
         RAISE EXCEPTION '관리자만 오류 기록을 조회할 수 있습니다.' USING ERRCODE = '42501';
     END IF;
