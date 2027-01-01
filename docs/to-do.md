@@ -202,7 +202,8 @@
 
 #### 개선 (구조·운영)
 
-- [ ] R167. [구현(2027-01-02, `Claude Opus (High)`) · PR #100 · 독립 Opus 리뷰·병합 대기 · SQL 변경 없음 · 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R167] 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
+- [x] R167. [완료(2027-01-02, `Claude Opus (High)`) · PR #100 사용자 병합 지시 · 독립 Opus 리뷰 승인(P1~P3 0건) · 배포 대기 · SQL 변경 없음 · 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R167] 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
+  - [ ] `R167-REV-001`(P4, 선택): 게임 화면(`dashboard/games/page.tsx`)의 같은 `getPaginationRange`를 `src/lib/pagination.ts`로 바꿈. 게임 화면을 나눌 때 함께 처리. 지갑 내역 창의 같은 이름 함수는 본문이 달라 제외
 - [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰·추가분 재리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `9d2e9484`: 신규·업그레이드 각 100 PASS, 양쪽 `CHECK_SCHEMA_DRIFT.sql` 0행)
   - [ ] 사용자: 병합 뒤 운영에 `R169` → `R160` → `R173` → `R134_R139` → `R170` 순서로 적용하고 확인 쿼리 실행
