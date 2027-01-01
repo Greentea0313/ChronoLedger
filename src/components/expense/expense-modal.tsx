@@ -919,7 +919,6 @@ export function ExpenseModal({
         const targetTemplateId = plannedExpense?.template_id
         if (targetTemplateId && user?.id) {
           await createNextIntervalSubscriptionExpense({
-            userId: user.id,
             templateId: targetTemplateId,
             originalTargetDate: plannedExpense.target_date,
             paymentDate: input.paymentDate,
