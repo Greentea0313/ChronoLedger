@@ -182,7 +182,7 @@
 
 49. **CSP는 빌드 후처리로만 들어가며 새 외부 출처는 직접 추가해야 함**
     - 증상: 새 외부 API·스크립트·웹소켓이 배포본에서만 `Refused to connect/load` 오류로 막힘. 개발 서버(`npm run dev`)에서는 재현되지 않음.
-    - 원인: `npm run build`의 `postbuild`(`scripts/inject-csp.mjs`)가 각 HTML에 인라인 스크립트 SHA-256 해시 기반 CSP `<meta>`를 넣음. 허용 출처는 `'self'`·Supabase URL·`wsrv.nl`·Tauri IPC뿐임.
+    - 원인: `npm run build`의 `postbuild`(`scripts/inject-csp.mjs`)가 각 HTML에 인라인 스크립트 SHA-256 해시 기반 CSP `<meta>`를 넣음. 허용 출처는 `'self'`·Supabase URL·`wsrv.nl`·Tauri IPC뿐임. 이미지(`img-src`)는 더 좁아 `game-assets` 공개 경로와 Google 프로필 사진(`*.googleusercontent.com`)만 허용함(`R173`).
     - 방어책: 새 출처는 `inject-csp.mjs`의 `buildPolicy`에 추가함. `next build`를 직접 실행하면 CSP가 빠지므로 배포·CI는 `npm run build`를 씀. `tauri.conf.json`의 `security.csp`는 `null`로 두어야 Tauri가 정책을 덮어쓰지 않음. 사용자 입력 외부 이미지 URL은 직접 `fetch`가 차단되고 `wsrv.nl` 폴백으로 처리됨.
 
 50. **`public.users`는 본인 행만 조회됨**
