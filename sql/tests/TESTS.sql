@@ -231,6 +231,7 @@
 --   R173-01 DB fixture / 사용자    아이콘 칸 4곳(games·game_characters·character_requests·픽업 제안)이 game-assets 정식 주소·게임 내장 그림만 받고(WebP Data URL은 요청·제안만, R109-CLEANUP)
 --                                  외부·유사 호스트·다른 버킷·쿼리·경로 이탈 주소를 거부, 일반 사용자 요청 등록 유지.
 --   R169-01 DB fixture             schema_migration_log API 역할 접근 차단·RLS, 재실행 행 누적, 파일 이름·적용 시각 CHECK
+--   R180-01 DB fixture             옛 결제 함수(인자 9개)·옛 구독 중지 트리거 없음
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -10983,6 +10984,18 @@ BEGIN
     END;
 END $$;
 \echo PASS: R169 schema_migration_log grants, RLS, re-run rows and name check
+
+-- R180: definitions removed by MIGRATION_R180 stay removed. Pausing a template is covered by the FR-052 block above.
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'process_expense_payment') <> 1 THEN
+        RAISE EXCEPTION 'FAIL: R180 process_expense_payment must have one signature';
+    END IF;
+    IF to_regproc('public.cancel_planned_expenses_on_template_deactivation') IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R180 the legacy subscription pause trigger function is back';
+    END IF;
+END $$;
+\echo PASS: R180 no legacy payment overload or subscription pause trigger
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back

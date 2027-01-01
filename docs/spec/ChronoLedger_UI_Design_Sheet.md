@@ -914,7 +914,7 @@ Important state messages:
 - Already generated: no duplicate row.
 - Cancelled current cycle: not auto-regenerated.
 - Inactive template: no new cycle generated.
-- Deactivation cancels already-generated unpaid planned rows using `TEMPLATE_DEACTIVATION` rather than deleting them. (FR-052)
+- Deactivation deletes already-generated unpaid planned rows; resuming generates the next cycle again. (FR-052)
 
 ## 9.5 Delete behavior
 
