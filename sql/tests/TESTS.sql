@@ -218,6 +218,9 @@
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
 --   R179-01 DB fixture / admin      get_admin_user_stats.daily_active_users_30d 30일 오름차순·하루 1인 1회(여러 행·수단 중복 제외)·KST 자정 경계,
 --                                  관리자·SIM-BOT·탈퇴 대기 제외, 첫 기록일 이전 null·기록 시작 후 무접속일 0, 기록 전무 시 전부 null, 기존 키 유지.
+--   R164-01 anon / DB fixture / B / admin  record_client_error 가림·허용 목록·같은 오류 합산·하루 200종 상한, error_logs 직접 접근 거부, 식별 칼럼 없음,
+--                                  구독 일 배치가 삼킨 실패 기록, 디스코드 주소 검사·등록 확인 메시지, 전날 화면 오류·24시간 작업 실패 집계 경계(시작 못 한 실행 포함),
+--                                  90일 정리, pg_cron 스케줄, get_admin_error_report 관리자 전용·묶음·첫 줄만 노출.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -10119,6 +10122,246 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
 \echo PASS: R176 games.character_source_url CHECK, admin-only write RLS, anon/user read and classification icon trigger isolation
+
+-- R164: anonymous error log, swallowed job failures, daily Discord alert and admin report.
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    -- Masking and allow-lists are enforced in the database, whatever the caller sends.
+    PERFORM public.record_client_error(
+        'TypeError',
+        '메모 실패 user@example.com https://x.example/a?b=1 6f1c2b7e-1111-4222-8333-123456789abc 15,000 error #418 (reading ''map'') eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abc',
+        '/games/:id', 'app/games/page-1a2b.js:1:234', 'web', '1.2.3'
+    );
+    PERFORM public.record_client_error(
+        'TypeError',
+        '메모 실패 user@example.com https://x.example/a?b=1 6f1c2b7e-1111-4222-8333-123456789abc 15,000 error #418 (reading ''map'') eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abc',
+        '/games/:id', 'app/games/page-1a2b.js:1:234', 'web', '1.2.3'
+    );
+    PERFORM public.record_client_error('이름 <b>', NULL, '/dashboard?month=2026-01', 'https://evil.example/x', 'toaster', 'v1');
+
+    BEGIN
+        PERFORM 1 FROM public.error_logs;
+        RAISE EXCEPTION 'FAIL: R164 anon read error_logs';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO public.error_logs(kst_date, source, fingerprint, origin, error_name) VALUES (CURRENT_DATE, 'client', repeat('a', 64), 'x', 'x');
+        RAISE EXCEPTION 'FAIL: R164 anon wrote error_logs';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        PERFORM public.get_admin_error_report(7);
+        RAISE EXCEPTION 'FAIL: R164 anon executed get_admin_error_report';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+END $$;
+RESET ROLE;
+
+DO $$
+DECLARE
+    v_row public.error_logs%ROWTYPE;
+    v_fn TEXT;
+BEGIN
+    SELECT * INTO v_row FROM public.error_logs WHERE source = 'client' AND origin = '/games/:id';
+    IF v_row.event_count <> 2
+       OR v_row.message <> '<text> <text> <email> <url> <id> # error #418 (reading ''map'') <token>'
+       OR v_row.location <> 'app/games/page-1a2b.js:1:234' OR v_row.client_platform <> 'web' OR v_row.app_version <> '1.2.3' THEN
+        RAISE EXCEPTION 'FAIL: R164 masked client row mismatch (%)', v_row;
+    END IF;
+    SELECT * INTO v_row FROM public.error_logs WHERE source = 'client' AND origin = 'other';
+    IF v_row.error_name <> 'Error' OR v_row.message <> '' OR v_row.location IS NOT NULL
+       OR v_row.client_platform IS NOT NULL OR v_row.app_version IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: R164 invalid fields were not dropped (%)', v_row;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'error_logs' AND column_name ~ '(user|email|ip|agent|device)'
+    ) THEN
+        RAISE EXCEPTION 'FAIL: R164 error_logs has an identifying column';
+    END IF;
+
+    -- Execution grants: browser reports are anon only, everything internal is closed to API roles.
+    IF has_function_privilege('authenticated', 'public.record_client_error(text,text,text,text,text,text)', 'EXECUTE')
+       OR NOT has_function_privilege('anon', 'public.record_client_error(text,text,text,text,text,text)', 'EXECUTE') THEN
+        RAISE EXCEPTION 'FAIL: R164 record_client_error grants';
+    END IF;
+    FOREACH v_fn IN ARRAY ARRAY[
+        'public._upsert_error_log(text,text,text,text,text,text,text)', 'public._record_job_error(text,text,text,text)',
+        'public._send_error_webhook(text)', 'public.set_error_webhook_config(text)', 'public.run_daily_error_check(timestamptz)'
+    ] LOOP
+        IF has_function_privilege('anon', v_fn, 'EXECUTE') OR has_function_privilege('authenticated', v_fn, 'EXECUTE') THEN
+            RAISE EXCEPTION 'FAIL: R164 % is executable by an API role', v_fn;
+        END IF;
+    END LOOP;
+    IF has_table_privilege('authenticated', 'public.error_logs', 'SELECT') OR has_table_privilege('service_role', 'public.error_logs', 'SELECT')
+       OR has_table_privilege('service_role', 'public.error_webhook_config', 'SELECT') THEN
+        RAISE EXCEPTION 'FAIL: R164 direct table grants remain';
+    END IF;
+END $$;
+
+-- Daily cap per source: client junk never blocks a job record.
+DO $$
+DECLARE
+    v_count INTEGER;
+BEGIN
+    FOR i IN 1..210 LOOP
+        PERFORM public.record_client_error('E' || i, 'x', '/auth');
+    END LOOP;
+    SELECT count(*) INTO v_count FROM public.error_logs WHERE source = 'client';
+    IF v_count <> 200 THEN
+        RAISE EXCEPTION 'FAIL: R164 client cap expected 200, got %', v_count;
+    END IF;
+    PERFORM public._record_job_error('chronoledger-test', '단계', 'P0001', '처리 실패 12345');
+    IF NOT EXISTS (SELECT 1 FROM public.error_logs WHERE source = 'job' AND origin = 'chronoledger-test'
+                   AND error_name = 'SQLSTATE P0001' AND message = '단계: 처리 실패 #') THEN
+        RAISE EXCEPTION 'FAIL: R164 job record missing after client cap';
+    END IF;
+    DELETE FROM public.error_logs;
+END $$;
+
+-- A swallowed failure inside the daily subscription job is recorded and the job still succeeds.
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users(id, aud, role, email, encrypted_password, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user, 'authenticated', 'authenticated', 'r164-' || v_user || '@example.invalid', '', NOW(), NOW(), '{}'::jsonb, '{}'::jsonb);
+    INSERT INTO public.subscription_templates(user_id, title, default_price, payment_method, cycle_type, billing_day, is_active, auto_confirm)
+    VALUES (v_user, 'R164', 1000, 'GOOGLE_PLAY', 'MONTHLY_DAY', 1, true, true);
+    PERFORM set_config('chronoledger.r164_user', v_user::text, true);
+END $$;
+CREATE FUNCTION pg_temp.r164_fail() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.user_id = current_setting('chronoledger.r164_user')::uuid THEN
+        RAISE EXCEPTION 'forced failure for 98765';
+    END IF;
+    RETURN NEW;
+END $$;
+DELETE FROM public.expenses WHERE user_id = current_setting('chronoledger.r164_user')::uuid;
+CREATE TRIGGER r164_fail BEFORE INSERT ON public.expenses FOR EACH ROW EXECUTE FUNCTION pg_temp.r164_fail();
+SELECT public.run_daily_subscription_automation();
+DROP TRIGGER r164_fail ON public.expenses;
+DO $$
+BEGIN
+    IF (SELECT sum(event_count) FROM public.error_logs WHERE source = 'job' AND origin = 'chronoledger-subscription-daily'
+        AND error_name = 'SQLSTATE P0001' AND message LIKE '구독 회차 생성: forced failure for #') IS DISTINCT FROM 1 THEN
+        RAISE EXCEPTION 'FAIL: R164 swallowed job failure not recorded (%)', (SELECT jsonb_agg(to_jsonb(e)) FROM public.error_logs e);
+    END IF;
+END $$;
+
+-- Alert: Discord URLs only, silent without errors or webhook, yesterday/24h windows, 90-day purge.
+DO $$
+DECLARE
+    v_now TIMESTAMPTZ := '2031-03-10 00:20:30+00';
+    v_bad TEXT;
+    v_jobid BIGINT;
+BEGIN
+    DELETE FROM public.error_logs;
+    DELETE FROM public.error_webhook_config;
+    FOREACH v_bad IN ARRAY ARRAY[
+        'http://discord.com/api/webhooks/1/abc', 'https://discord.com.evil.example/api/webhooks/1/abc',
+        'https://evil.example/?https://discord.com/api/webhooks/1/abc', 'https://discord.com/api/webhooks/1/abc?wait=1'
+    ] LOOP
+        BEGIN
+            PERFORM public.set_error_webhook_config(v_bad);
+            RAISE EXCEPTION 'FAIL: R164 webhook URL accepted: %', v_bad;
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+    END LOOP;
+
+    INSERT INTO public.error_logs(kst_date, source, fingerprint, origin, error_name, event_count, first_seen_at, last_seen_at) VALUES
+        ('2031-03-09', 'client', repeat('a', 64), '/auth', 'TypeError', 3, v_now, v_now),
+        ('2030-12-11', 'client', repeat('b', 64), '/auth', 'TypeError', 1, v_now, v_now),
+        ('2030-12-10', 'client', repeat('c', 64), '/auth', 'TypeError', 1, v_now, v_now);
+    IF public.run_daily_error_check(v_now) THEN
+        RAISE EXCEPTION 'FAIL: R164 alert sent without a webhook';
+    END IF;
+    IF (SELECT min(kst_date) FROM public.error_logs) <> '2030-12-11'::date THEN
+        RAISE EXCEPTION 'FAIL: R164 90-day purge boundary';
+    END IF;
+
+    PERFORM public.set_error_webhook_config(' https://discord.com/api/webhooks/123/abc-DEF_1 ');
+    IF (SELECT last_sent_at FROM public.error_webhook_config) IS NULL THEN
+        RAISE EXCEPTION 'FAIL: R164 registration did not send the test message';
+    END IF;
+    IF NOT public.run_daily_error_check(v_now) THEN
+        RAISE EXCEPTION 'FAIL: R164 yesterday screen errors did not alert';
+    END IF;
+    IF public.run_daily_error_check(v_now + INTERVAL '1 day') THEN
+        RAISE EXCEPTION 'FAIL: R164 alert repeated for an older day';
+    END IF;
+
+    -- Swallowed job failures count once: inside the window only.
+    DELETE FROM public.error_logs;
+    INSERT INTO public.error_logs(kst_date, source, fingerprint, origin, error_name, first_seen_at, last_seen_at)
+    VALUES ('2031-03-10', 'job', repeat('d', 64), 'chronoledger-subscription-daily', 'SQLSTATE P0001', '2031-03-09 23:50+00', '2031-03-09 23:50+00');
+    IF NOT public.run_daily_error_check(v_now) OR public.run_daily_error_check(v_now + INTERVAL '1 day') THEN
+        RAISE EXCEPTION 'FAIL: R164 swallowed job failure window';
+    END IF;
+
+    -- Whole-job failures, including a run that never started (no start_time).
+    DELETE FROM public.error_logs;
+    SELECT jobid INTO v_jobid FROM cron.job WHERE jobname = 'chronoledger-push-retry';
+    INSERT INTO cron.job_run_details(jobid, runid, database, username, command, status, return_message, start_time, end_time) VALUES
+        (v_jobid, 9000000000001, current_database(), current_user, 'x', 'succeeded', '', '2031-03-09 00:19+00', '2031-03-09 00:19+00'),
+        (v_jobid, 9000000000002, current_database(), current_user, 'x', 'failed', 'job startup timeout', NULL, NULL),
+        (v_jobid, 9000000000003, current_database(), current_user, 'x', 'failed', E'ERROR:  boom 777\nDETAIL:  Failing row contains (secret memo)', '2031-03-09 12:00+00', '2031-03-09 12:00+00'),
+        (v_jobid, 9000000000004, current_database(), current_user, 'x', 'succeeded', '', '2031-03-10 00:19+00', '2031-03-10 00:19+00');
+    IF NOT public.run_daily_error_check(v_now) OR public.run_daily_error_check(v_now + INTERVAL '1 day') THEN
+        RAISE EXCEPTION 'FAIL: R164 failed cron runs window';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'chronoledger-error-check' AND schedule = '20 0 * * *') THEN
+        RAISE EXCEPTION 'FAIL: R164 cron schedule missing';
+    END IF;
+
+    PERFORM public.set_error_webhook_config(NULL);
+    IF EXISTS (SELECT 1 FROM public.error_webhook_config) THEN
+        RAISE EXCEPTION 'FAIL: R164 webhook not removed';
+    END IF;
+    INSERT INTO public.error_logs(kst_date, source, fingerprint, origin, error_name, message, app_version, event_count, first_seen_at, last_seen_at) VALUES
+        ('2031-03-09', 'client', repeat('e', 64), '/auth', 'TypeError', 'm', '1.0.0', 2, v_now, v_now),
+        ('2031-03-10', 'client', repeat('f', 64), '/auth', 'TypeError', 'm', '1.0.1', 1, v_now, v_now),
+        ('2031-03-01', 'client', repeat('0', 64), '/auth', 'RangeError', 'old', NULL, 1, v_now, v_now);
+END $$;
+
+-- Admin report: admins only, grouped rows, first line of the job error only.
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'other_user_id', 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+    PERFORM public.get_admin_error_report(7);
+    RAISE EXCEPTION 'FAIL: R164 non-admin read the error report';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'other_user_id', 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_report JSONB := public.get_admin_error_report(7, '2031-03-10 01:00+00');
+    v_job JSONB;
+BEGIN
+    IF jsonb_array_length(v_report -> 'errors') <> 1 OR (v_report ->> 'client_event_total')::int <> 3
+       OR v_report #>> '{errors,0,events}' <> '3' OR v_report #> '{errors,0,versions}' <> '["1.0.0", "1.0.1"]'::jsonb
+       OR (v_report ->> 'webhook_configured')::boolean THEN
+        RAISE EXCEPTION 'FAIL: R164 report errors (%)', v_report;
+    END IF;
+    SELECT j INTO v_job FROM jsonb_array_elements(v_report -> 'jobs') j WHERE j ->> 'name' = 'chronoledger-push-retry';
+    IF (v_job ->> 'failed_runs')::int <> 2 OR v_job ->> 'last_error' <> 'ERROR:  boom #'
+       OR (v_job ->> 'last_run_at')::timestamptz <> '2031-03-10 00:19+00'::timestamptz THEN
+        RAISE EXCEPTION 'FAIL: R164 report job (%)', v_job;
+    END IF;
+    BEGIN
+        PERFORM public.get_admin_error_report(8);
+        RAISE EXCEPTION 'FAIL: R164 invalid period accepted';
+    EXCEPTION WHEN invalid_parameter_value THEN NULL;
+    END;
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
+\echo PASS: R164 anonymous masked error log, caps, swallowed job failures, Discord alert windows, purge, grants and admin report
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
