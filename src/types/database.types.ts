@@ -616,6 +616,9 @@ isOneToOne: false
 "import_confirmed_expenses":
 { Args: { "p_rows": Json }; Returns: Json
                            },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "mark_notifications_read":
 { Args: { "p_notification_ids"?: string[] | null }; Returns: number
                            },

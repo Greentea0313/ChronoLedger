@@ -13,6 +13,7 @@ nextEnv.loadEnvConfig(process.cwd())
 
 const OUT_DIR = "out"
 const IMAGE_PROXY_ORIGIN = "https://wsrv.nl" // src/lib/image-resizer.ts fallback for external icon URLs
+const GOOGLE_AVATAR_SOURCE = "https://*.googleusercontent.com" // profile photos of Google sign-in users
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 if (!supabaseUrl) throw new Error("inject-csp: NEXT_PUBLIC_SUPABASE_URL is required to build the CSP.")
@@ -25,8 +26,8 @@ function buildPolicy(scriptHashes) {
     // 'wasm-unsafe-eval': the ONNX Runtime icon upscaler compiles WebAssembly from /ort/.
     `script-src 'self' 'wasm-unsafe-eval' ${scriptHashes.join(" ")}`.trim(),
     "style-src 'self' 'unsafe-inline'",
-    // https: covers Google avatars, Supabase Storage URLs and admin-set https icon URLs.
-    "img-src 'self' data: blob: https:",
+    // R173: catalog icons come only from the public game-assets bucket; personal icons are blob: URLs.
+    `img-src 'self' data: blob: ${supabase.origin}/storage/v1/object/public/game-assets/ ${GOOGLE_AVATAR_SOURCE}`,
     "media-src 'self' blob:",
     "font-src 'self' data:",
     // ipc: / http://ipc.localhost are the Tauri v2 IPC channels; harmless on the web build.

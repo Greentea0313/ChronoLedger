@@ -31,7 +31,7 @@ type SettingsTab = "personal" | "notifications"
 export default function SettingsPage() {
   const { user, role, beginAccountDeletionTracking } = useAuth()
   const { isTourAvailable, startTour } = useGuidedTour()
-  const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+  const isAdmin = role === "admin"
   const [activeTab, setActiveTab] = useState<SettingsTab>("personal")
   const [confirmationEmail, setConfirmationEmail] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)

@@ -63,8 +63,8 @@
   - [x] 저장한 주간 링크 자동 이동이 공유 페이지의 앱 전환을 막던 문제를 A10-R1 버튼 탭 방식으로 수정·병합(`e7b63a8`, 2026-11-30)
   - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시 — `002`는 코드에 이미 반영돼 있음을 2027-01-02 확인, `001`·`003`만 남음
 - [x] R120. [Run `r120-alerts-feedback-limit-and-sw` 완료 · `main` 병합 `0ab7a50` · Step 4 운영 DB·배포·모바일 실기기 확인 완료(사용자, 2026-11-30) · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/specs/r120-r122-ux-alerts-and-gif-spec.md) §2
-  - [ ] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가
-  - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정, 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘 — 2027-01-02 `002`·`004` 처리, `003`(`SCHEMA.sql` 주석)만 남음
+  - [x] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가(2027-01-02, PR #98)
+  - [x] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정(`003` 완료, 2027-01-02, PR #98), 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘 — `002`·`004` 처리(2027-01-02, PR #95)
 - [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 독립 리뷰 완료(Claude Sonnet, 차단 0건) · 사용자 로고 확인 대기] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
   - [x] 독립 리뷰: Claude Sonnet (`Medium`) — 차단 0건, P4 `R126-REV-001`(접근성 이름 테스트)은 테스트 보강으로 반영됨(2026-12-01)
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
@@ -83,7 +83,7 @@
   - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`) — 2026-12-20 확인: 색인 안 된 4개는 favicon·manifest·`/auth`·`/dashboard`로 의도된 비색인이라 정상으로 보임, 닫을지 사용자 확인 대기
 - [x] R134. [Run `r134-admin-user-stats` 완료 · `main` 병합 `b908839`(2026-12-06, 리뷰 P4 2건 비차단) · 운영 DB·배포·실화면 확인 완료 · 🐳] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md)
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
-  - [ ] 후속(P4, 선택): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임
+  - [ ] 후속(P4): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 대기
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
 - [ ] R148. [설계 확정 D1-B·D2-A·D3-A·베타 기능(R149 `BetaFeatureGate`) · 구현 [PR #37](https://github.com/Greentea0313/ChronoLedger/pull/37) · 독립 Opus 리뷰 P2·P3 반영 · 구조 변경 재리뷰·Carbon 교차 검증 대기] 화면 이동형 단계 투어 튜토리얼(홈→게임→소비→설정) — [`docs/r148-guided-tour-spec.md`](r148-guided-tour-spec.md)
 - [ ] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
@@ -91,7 +91,7 @@
   - [x] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가 — 2027-01-02 일괄 저장 중 비활성 테스트 추가
 - [x] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7873489655`) · 🐳 로컬 DB 통과(`#issuecomment-7874047587`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](archive/specs/r151-admin-request-notification-spec.md)
   - [x] 후속 `N2`: [구현 [PR #50](https://github.com/Greentea0313/ChronoLedger/pull/50) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7887533924`, P3·P4 반영) · 🐳 로컬 DB 통과(`#issuecomment-7887758988`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 사용자 결정(2026-12-20)대로 「대기 N건」 → `오늘 요청·건의 N건 접수됨`(KST 오늘 접수 건수, 처리 시 갱신 없음) — `MIGRATION_R151B_ADMIN_REQUEST_NOTIFICATION_COUNT.sql`
-  - [ ] 후속(비차단, 선택): 리뷰 `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강
+  - [x] 후속(비차단, 선택): 리뷰 `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강(2027-01-02, PR #98)
 - [x] R152. [설계 확정(2026-12-20 사용자 승인) · 구현 [PR #47](https://github.com/Greentea0313/ChronoLedger/pull/47) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7881270723`, P4-1 반영) · 🐳 로컬 DB 통과(`#issuecomment-7882839991`) · `main` 병합·운영 DB 적용 완료(2026-12-20 사용자 확인)] 단일 일정(시작일 = 종료일) 관심 일정 종료 1일 전 알림 제외, `R145-XREV-001~003` 함께 처리 — [`docs/spec/revisions_and_decisions.md`](spec/revisions_and_decisions.md) R152
   - [ ] 사용자: `release.bat` 배포(웹·데스크톱) 후 알림함 종료 일정 팝업·설정 설명 확인
 - [ ] R154. [설계 확정(2026-12-21 사용자 결정 D1~D4) · 구현 [PR #56](https://github.com/Greentea0313/ChronoLedger/pull/56) · 베타 `default-tone-v2`(`ready: false`) · 독립 Opus 리뷰 조건부 승인(`#issuecomment-7914059471`)·P2-1·P3-1·P3-2 반영·2차 조건부 승인(`#issuecomment-7914363246`)·P2-2 기록 · SQL 변경 없음] 다크·라이트 기본 톤 조정(다크 밝힘·라이트 순백 완화, 캘린더 칸 `--tile` 토큰) — [`docs/r154-default-tone-spec.md`](r154-default-tone-spec.md)
@@ -115,7 +115,7 @@
   - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 통합 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
   - [x] 사용자 확인: 운영 DB 마이그레이션·README 확인 쿼리·배포·`/admin/stats` 게스트·로그인 비율 실화면 확인 완료(2026-12-07)
   - [x] `R139-REV-001` 운영 `guest_visit_daily_rate_limits` 오늘 행 3건(서로 다른 해시) 확인으로 IP 헤더 수신 확인(2026-12-07)
-  - [ ] 후속(P4, 선택): `R139-REV-002` 신규 등록마다 `first_seen_at` 날짜 캐스트 전체 스캔 개선
+  - [ ] 후속(P4): `R139-REV-002` 신규 등록마다 `first_seen_at` 날짜 캐스트 전체 스캔 개선 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 대기
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
@@ -133,7 +133,7 @@
 - [ ] R107. [명세 완료 2026-11-25(Claude Opus) · Run 등록 대기 · SQL/금전 변경 → Opus 승격 조건 ①] 정기·반복 지출 자동화 — 명세 [`docs/r107-recurring-expense-automation-spec.md`](archive/specs/r107-recurring-expense-automation-spec.md), 운영 SQL 적용 순서 §6:
   - [x] R107-A. [Run `r107a-server-subscription-generation` 완료·`main` 병합 `7aa2984`(2026-11-25, iteration-01 P4 2건 비차단, 🐳 로컬 2경로 2회 멱등·`TESTS.sql` 48개·2세션 동시성 PASS, Vitest 1,026개 통과) · **운영 DB 적용·확인 쿼리 검증 완료(사용자, 2026-11-25)** · **남음: 앱 배포(`main` push) 및 1주 관찰 후 `R107-A-CLEANUP`**] 서버 측 정기 지출 생성 통일(`pg_cron` `chronoledger-subscription-daily`, `INTERVAL_30` 부분 유니크 인덱스, SQL 단일 구현 + 클라이언트 RPC 전환·폴백) — Run `r107a-server-subscription-generation` (인수 기준 `A-1`~`A-9`)
   - [x] R107A-REV-001·002. [Run `r107c-auto-confirm` 완료·`main` 병합 `9268bf0`(2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/r107a-server-subscription-generation/iteration-01/review.json`] ① `R107-B`·`R107-C`에서 `advance_interval_subscription.Args.p_original_target_date`의 `| null` 보존, ② `R107-C`에서 `refund_expense_payment`에 롤백 통합 시 비활성 템플릿(`is_active = false`) 생략 명시 및 검증 완료.
-  - [ ] R107-A-CLEANUP. `R107-A` 운영 적용·1주 관찰 후 `subscription-sync.ts` 폴백 TS 제거 (사용자 지목 시)
+  - [x] R107-A-CLEANUP. `R107-A` 운영 적용·1주 관찰 후 `subscription-sync.ts` 폴백 TS 제거(2027-01-02, PR #98)
   - [x] R107-B. [Run `r107b-due-today-notification` 완료·`main` 병합 `a84c6de`(2026-11-25, iteration-01 리뷰 발견 0건, 🐳 로컬 2경로 2회 멱등·`TESTS.sql` 49개 PASS, Vitest 1,037개 통과) · **운영 DB 적용·확인 쿼리 검증 완료(사용자, 2026-11-25), 앱 배포(`main` push)만 남음**] "오늘 결제 예정 N건" 알림(`EXPENSE_DUE_TODAY`, `notification_settings.expense_due_today`)
   - [x] R107-C. [Run `r107c-auto-confirm` 완료·`main` 병합 `9268bf0`(2026-11-26, iteration-01 P4 2건 비차단, 🐳 로컬 2경로 각 2회 멱등·`TESTS.sql` 54개·`C-5` 2세션 병렬 3종 PASS, Vitest 78파일/1,074개·`next build` 통과) · **운영 DB `MIGRATION_R107C_AUTO_CONFIRM.sql` 적용·확인 쿼리 검증 완료(사용자, 2026-11-26) · 남음(사용자): `main` push 배포·구독 모달 `자동 확정` 동작 1회 확인**] 템플릿별 자동 확정(`auto_confirm`, 스토어 결제수단 한정, `process_expense_payment` core 추출, 환불 롤백 원자화, `EXPENSE_AUTO_CONFIRMED` 요약 알림, 구독 모달 토글·자동 확정 배지) — Run `r107c-auto-confirm` (인수 기준 `C-1`~`C-12`)
   - [x] R107C-REV-001·002. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · ② 운영 DB 적용·검증 완료(사용자, 2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/r107c-auto-confirm/iteration-01/review.json`] ① `src/components/subscription/subscription-modal.tsx` 수정 저장 시 미결제 `PLANNED` 지출 동기화 `update`에 `payment_method`·`point_platform` 포함 보완, ② `expenses.auto_confirmed_at` 상태 불변식 `CHECK (auto_confirmed_at IS NULL OR status <> 'PLANNED')` 선택 보강(자산·원장 영향 없음).
@@ -165,7 +165,9 @@
 - [x] R172. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #87 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과(`85821ec`) · `main` 병합 `471335c` · 운영 DB 적용 완료 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 네이버페이 자동 충전만 총자산 부족 시 거부하던 불일치(`R112` `F2`) → 모든 결제 방식에서 음수 허용으로 통일 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R172
   - [x] 🐳 로컬 Supabase 검증(2027-01-02, `85821ec`: 신규·업그레이드 각 95 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql` 적용·확인 쿼리(2027-01-02 사용자 확인)
-- [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
+- [ ] R173. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #94 · 허용 범위 사용자 확정(2027-01-02) · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6`, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R173). `data:` 허용 제거는 `R109-CLEANUP`에 남김
+  - [x] 🐳 로컬 Supabase 검증(2027-01-02, `ca13cc6`: 신규·업그레이드 각 97 PASS)
+  - [ ] 사용자: 운영 `MIGRATION_R173_ICON_URL_HOSTS.sql` 적용·확인 쿼리
 
 #### 추가 (새 기능)
 
@@ -199,8 +201,8 @@
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
 - [ ] R169. 운영 DB 마이그레이션 적용 이력 추적(`R112` `A1`)
-- [ ] R170. 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화 — 설계 결정 필요(`R112` `S4`)
-- [ ] R171. 게임·일정·캐릭터 요청 제출 상한(상한은 기타 건의에만 있음, `R112` `S5`)
+- [ ] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 대기 · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
+- [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
 
 #### 확인 필요 (사용자)
 

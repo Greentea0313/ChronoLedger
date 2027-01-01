@@ -126,7 +126,7 @@ export function RequestSubmissionModal({
   initialKind?: RequestKind
 } = {}) {
   const { user, role } = useAuth()
-  const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+  const isAdmin = role === "admin"
   const isOnline = useOnlineStatus()
   const [isOpen, setIsOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("submit")
@@ -543,6 +543,11 @@ export function RequestSubmissionModal({
             : isDailyLimitError
               ? `오늘 등록 가능한 건의 횟수(${DAILY_FEEDBACK_LIMIT}건)를 모두 사용했습니다.`
               : "건의를 저장하지 못했습니다. 입력값과 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
+          return
+        }
+        // R171: the DB caps PENDING requests per user and kind; its message already names the kind and the limit.
+        if (result.error.code === "P0001" && (result.error.message ?? "").startsWith("검토 대기 중인")) {
+          setSubmitError(result.error.message)
           return
         }
         const migrationError = result.error.code === "42703" || result.error.code === "PGRST204" || result.error.code === "23514"

@@ -326,9 +326,8 @@ export default function ExpensesPage() {
     }
 
     if (!isOffline()) {
-      const now = new Date()
       try {
-        await ensureMonthlySubscriptionExpenses(userId, now.getFullYear(), now.getMonth() + 1)
+        await ensureMonthlySubscriptionExpenses()
       } catch (subErr) {
         console.warn("구독 자동 생성 건너뜀 (비차단):", subErr)
       }
@@ -1213,8 +1212,7 @@ export default function ExpensesPage() {
         prev.map((t) => (t.id === template.id ? { ...t, is_active: newActive } : t)),
       )
       if (newActive) {
-        const now = new Date()
-        await ensureMonthlySubscriptionExpenses(user.id, now.getFullYear(), now.getMonth() + 1).catch(() => {})
+        await ensureMonthlySubscriptionExpenses().catch(() => {})
       }
       void loadExpenses()
     }

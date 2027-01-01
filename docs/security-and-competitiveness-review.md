@@ -17,18 +17,18 @@
 
 ### 🟠 중간
 
-- **S4. 관리자 판정 근거 이중화**
+- **S4. 관리자 판정 근거 이중화** (`R170`에서 `public.is_admin()`로 통일, 2027-01-02)
   - 정책·RPC 다수가 JWT `app_metadata.role = 'admin'` 외에 `public.users.role = 'admin'`도 인정함(R80에서 의도적으로 확정).
   - CLAUDE.md "JWT 클레임만으로 판정" 원칙과 불일치함.
   - 자기 승격 차단 트리거 `prevent_users_role_self_change`는 `current_user IN ('authenticated','anon')`일 때만 동작함 → 이후 `users`를 갱신하는 `SECURITY DEFINER` 함수가 추가되면 우회 경로가 됨.
   - 권장: 판정을 `public.is_admin()` 단일 함수로 모으고 근거를 하나로 정하는 결정 필요(📐 설계 결정 사안).
-- **S5. 요청·건의 입력 횟수 무제한**
+- **S5. 요청·건의 입력 횟수 무제한** (건의 `R120`, 나머지 `R171`에서 상한 추가, 2027-01-02)
   - `feedback_requests`·`game_requests`·`schedule_requests`·`character_requests` INSERT에 개수·빈도 제한 없음 → 1인이 관리자 대기열을 채울 수 있음.
   - 권장: `user_expense_presets` 상한 트리거와 같은 방식으로 "사용자당 미처리 PENDING N건" 상한 트리거 추가.
 
 ### 🟡 낮음
 
-- **S6. 아이콘 URL 임의 `https://` 허용**
+- **S6. 아이콘 URL 임의 `https://` 허용** (`R173`에서 제한함, 2027-01-02)
   - `games`·`game_characters`의 `default_icon_url`이 임의 외부 호스트를 허용함(관리자 입력 한정) → 열람자 IP가 외부 호스트에 노출되고, CSP `img-src https:`를 좁힐 수 없음.
   - 권장: `R109-CLEANUP` 때 `game-assets` 공개 URL 접두사만 허용으로 축소.
 - **S7. 외부 이미지 URL 직접 `fetch`**
