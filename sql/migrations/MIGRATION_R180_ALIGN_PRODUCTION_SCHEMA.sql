@@ -136,9 +136,14 @@ BEGIN
         billing_cycle = to_char(n.next_date, 'YYYY-MM')
     FROM (
         SELECT p.id, public._next_monthly_billing_date(t.id, t.billing_day, (NOW() AT TIME ZONE 'Asia/Seoul')::date, p.id) AS next_date
-        FROM public.expenses AS p
+        FROM (
+            -- Only the earliest one: the generator removes any other PLANNED row.
+            SELECT DISTINCT ON (template_id) * FROM public.expenses
+            WHERE template_id = ANY (v_templates) AND status = 'PLANNED'
+            ORDER BY template_id, target_date, id
+        ) AS p
         JOIN public.subscription_templates AS t ON t.id = p.template_id
-        WHERE t.id = ANY (v_templates) AND t.is_active AND t.cycle_type = 'MONTHLY_DAY' AND p.status = 'PLANNED'
+        WHERE t.is_active AND t.cycle_type = 'MONTHLY_DAY'
           AND p.target_date = public._monthly_billing_date(to_date(p.billing_cycle, 'YYYY-MM'), t.billing_day)
           AND COALESCE(p.start_date, p.target_date) = p.target_date
           AND COALESCE(p.end_date, p.target_date) = p.target_date
