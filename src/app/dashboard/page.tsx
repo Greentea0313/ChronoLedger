@@ -395,7 +395,7 @@ export default function DashboardPage() {
       }
       if (!isOffline()) {
         try {
-          await ensureMonthlySubscriptionExpenses(user.id, year, month)
+          await ensureMonthlySubscriptionExpenses()
         } catch (subErr) {
           console.warn("구독 자동 생성 건너뜀 (비차단):", subErr)
         }
