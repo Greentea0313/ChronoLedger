@@ -1285,6 +1285,17 @@ export default function AdminPage() {
       }
     }
 
+    // R176-REV-001: check the link before the icon upload, so a rejected save leaves no unreferenced icon.
+    let sourceUrl: string | null = null
+    if (!isTemplateSave) {
+      const sourceCheck = normalizeHttpsSourceUrl(gameFormCharacterSourceUrl)
+      if (sourceCheck.error) {
+        setGameFormError(sourceCheck.error)
+        return
+      }
+      sourceUrl = sourceCheck.value
+    }
+
     setIsSubmittingGame(true)
     setGameFormError(null)
     setIsProcessingIcon(true)
@@ -1301,21 +1312,10 @@ export default function AdminPage() {
     }
 
     const resetValue = normalizeTimeInput(gameFormResetTime)
-    let sourceUrl: string | null = null
-    if (!isTemplateSave) {
-      const sourceCheck = normalizeHttpsSourceUrl(gameFormCharacterSourceUrl)
-      if (sourceCheck.error) {
-        setGameFormError(sourceCheck.error)
-        setIsSubmittingGame(false)
-        setIsProcessingIcon(false)
-        return
-      }
-      sourceUrl = sourceCheck.value
-    }
     let resetTimeDropped = false
     let sourceUrlDropped = false
     if (editingGame) {
-      // 게임 수정 (게임 정보 수정은 이름·아이콘·출처리스트·초기화시각, 템플릿 흐름은 템플릿 컬럼만 갱신)
+      // 게임 수정 (게임 정보 수정은 이름·아이콘·캐릭터 이미지 출처·초기화시각, 템플릿 흐름은 템플릿 컬럼만 갱신)
       const updatePayload = isTemplateSave
         ? {
             max_preset_slots: maxPresetSlots,

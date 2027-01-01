@@ -33,11 +33,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `${game.name} 픽업·버전 일정 | 가챠노트`
   const description = `${game.name}의 진행 중 일정 ${groups.ongoing.length}건, 예정 일정 ${groups.upcoming.length}건을 한눈에 확인하세요.`
   const site = getSiteUrl()
+  // R116-REV-001: without a site URL a relative image would be published as `localhost`, so it is left out.
+  const image = resolveOgImage(game.default_icon_url)
+  const images = site || image.startsWith("https://") ? [image] : undefined
   return {
     title,
     description,
     ...(site ? { metadataBase: new URL(site), alternates: { canonical: `${site}/games/${game.id}` } } : {}),
-    openGraph: { title, description, type: "website", images: [resolveOgImage(game.default_icon_url)] },
+    openGraph: { title, description, type: "website", images },
   }
 }
 

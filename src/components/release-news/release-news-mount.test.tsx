@@ -117,6 +117,18 @@ describe("R177 새 소식 BetaFeatureGate (R149 D9 필수 케이스)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
+  it("목록을 닫으면 프로필 메뉴 버튼으로 초점이 돌아감 (R177-REV-002)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
+    useAuth.mockReturnValue(auth())
+    renderTopbar()
+    await waitFor(() => expect(screen.getByTestId("release-news-dot")).toBeTruthy())
+    fireEvent.click(screen.getByRole("button", { name: "tester 프로필 메뉴 (새 소식 있음)" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "새 소식" }))
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(profileButton()))
+  })
+
   it("새 이용자는 점 없이 현재 버전을 저장함", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_CHANNEL", "beta")
     useAuth.mockReturnValue(auth({ user: { id: "u1", created_at: "2030-01-01T00:00:00Z" } }))
