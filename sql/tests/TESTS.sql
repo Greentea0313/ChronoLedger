@@ -1725,7 +1725,9 @@ UPDATE public.user_character_presets SET character_ids = ARRAY[:'r13_character_1
 
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
 SET LOCAL ROLE authenticated;
-DO $$ BEGIN
+DO $$
+DECLARE v_request UUID; v_constraint TEXT;
+BEGIN
     -- R109-CLEANUP: without an uploaded URL the request's Data URL is refused and the request stays PENDING.
     BEGIN
         PERFORM public.approve_character_request(current_setting('chronoledger.r13_new_request_id')::uuid);
@@ -1734,6 +1736,25 @@ DO $$ BEGIN
     IF (SELECT request_status FROM public.character_requests WHERE id = current_setting('chronoledger.r13_new_request_id')::uuid) <> 'PENDING' THEN
         RAISE EXCEPTION 'FAIL: R109-CLEANUP refused approval did not keep the request PENDING';
     END IF;
+    -- Same refusal for an edit request and a game request (each fixture rolls back with its own block).
+    BEGIN
+        INSERT INTO public.character_requests(user_id, game_id, target_character_id, name, default_icon_url)
+        VALUES (auth.uid(), current_setting('chronoledger.r13_game_id')::uuid, current_setting('chronoledger.r13_character_2_id')::uuid, 'R109 data edit', 'data:image/webp;base64,AAAA')
+        RETURNING id INTO v_request;
+        PERFORM public.approve_character_request(v_request);
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP edit approval stored a request Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_game_characters_icon_valid' THEN RAISE; END IF;
+    END;
+    BEGIN
+        INSERT INTO public.game_requests(user_id, name) VALUES (auth.uid(), 'R109 data game') RETURNING id INTO v_request;
+        PERFORM public.approve_game_request(v_request, 'data:image/webp;base64,AAAA');
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP game approval stored a Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_games_default_icon_url' THEN RAISE; END IF;
+    END;
 END $$;
 SELECT public.approve_character_request(:'r13_new_request'::uuid, 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c6', 32) || '.webp');
 SELECT public.approve_character_request(:'r13_update_request'::uuid);
