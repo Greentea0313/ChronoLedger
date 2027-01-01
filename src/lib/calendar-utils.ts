@@ -18,12 +18,6 @@ function toLocalDate(year: number, month: number, day: number): Date {
   return new Date(year, month - 1, day)
 }
 
-export function getAdjustedBillingDate(year: number, month: number, billingDay: number): string {
-  const lastDay = new Date(year, month, 0).getDate()
-  const safeBillingDay = Math.min(Math.max(1, billingDay), lastDay)
-  return formatDate(toLocalDate(year, month, safeBillingDay))
-}
-
 export function buildCalendarGrid(year: number, month: number): CalendarCell[] {
   const firstDate = toLocalDate(year, month, 1)
   const firstWeekday = firstDate.getDay()

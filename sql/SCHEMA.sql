@@ -432,7 +432,6 @@ CREATE TABLE public.games (
     CONSTRAINT chk_games_default_icon_url CHECK (
         public.is_game_asset_url(default_icon_url)
         OR default_icon_url ~ '^/assets/games/[A-Za-z0-9_.-]+$'
-        OR (length(default_icon_url) <= 150000 AND default_icon_url LIKE 'data:image/webp;base64,%')
     ),
     CONSTRAINT chk_games_daily_reset_time_minute CHECK (daily_reset_time IS NULL OR date_trunc('minute', daily_reset_time) = daily_reset_time),
     CONSTRAINT chk_games_character_source_url CHECK (
@@ -526,7 +525,7 @@ CREATE TABLE IF NOT EXISTS public.game_characters (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_game_characters_game_name UNIQUE (game_id, name),
-    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url))))
+    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR public.is_game_asset_url(default_icon_url))
 );
 CREATE INDEX IF NOT EXISTS idx_game_characters_game_id ON public.game_characters(game_id);
 

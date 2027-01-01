@@ -174,7 +174,7 @@
 --                                  approve_schedule_request 단일 오버로드(R155 이후 (uuid, jsonb, boolean))·권한, 픽업 제안 game-assets 아이콘 허용·http 거부(R173 이후).
 --   R109-02~06 anon / B / admin   game-assets anon·일반 사용자 쓰기 거부(INSERT 42501, UPDATE/DELETE 0행, user-icons→game-assets 이동 거부),
 --                                  관리자 유효 경로 INSERT/UPDATE/DELETE·잘못된 경로 거부, user-icons 본인 업로드 유지,
---                                  p_pickup_icon_overrides 적용(URL·빈 문자열 NULL·키 없음 폴백)·1인자 호출 하위호환·잘못된 주소 거부·R84 알림 유지.
+--                                  p_pickup_icon_overrides 적용(URL·빈 문자열 NULL·키 없음 폴백)·이미지 본문 제안의 1인자 승인 거부와 PENDING 유지(R109-CLEANUP)·잘못된 주소 거부·R84 알림 유지.
 --   R107C-01 DB fixture / C       auto_confirm 컬럼·WALLET CHECK, 내부 함수(core·auto_confirm·run_daily) service_role 전용·공개 RPC 권한 불변,
 --                                  자동 확정 매트릭스(옵션·스토어·blocked·창 2일·당일 생성·강제 실패 격리·탈퇴 대기·타 사용자), 예정일 결제(월 경계),
 --                                  스냅샷 금액·스토어 적립·EARN 원장·자산 차감이 수동 결제와 동일, 다음 회차(MONTHLY·INTERVAL_30, VERSION_PASS 추가 없음), 재실행 멱등.
@@ -228,7 +228,7 @@
 --   R164-01 anon / DB fixture / B / admin  record_client_error 가림·허용 목록·같은 오류 합산·하루 200종 상한, error_logs 직접 접근 거부, 식별 칼럼 없음,
 --                                  구독 일 배치가 삼킨 생성·자동 확정 실패 기록과 기록 실패 시 배치 계속, 디스코드 주소 검사·등록 확인 메시지, 전날 화면 오류·24시간 작업 실패 집계 경계(시작 못 한 실행 포함),
 --                                  90일 정리, pg_cron 스케줄, get_admin_error_report 관리자 전용·묶음·첫 줄만 노출.
---   R173-01 DB fixture / 사용자    아이콘 칸 4곳(games·game_characters·character_requests·픽업 제안)이 game-assets 정식 주소·WebP Data URL·게임 내장 그림만 받고
+--   R173-01 DB fixture / 사용자    아이콘 칸 4곳(games·game_characters·character_requests·픽업 제안)이 game-assets 정식 주소·게임 내장 그림만 받고(WebP Data URL은 요청·제안만, R109-CLEANUP)
 --                                  외부·유사 호스트·다른 버킷·쿼리·경로 이탈 주소를 거부, 일반 사용자 요청 등록 유지.
 --   R169-01 DB fixture             schema_migration_log API 역할 접근 차단·RLS, 재실행 행 누적, 파일 이름·적용 시각 CHECK
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
@@ -1592,25 +1592,25 @@ UPDATE public.games SET max_preset_slots = 1 WHERE id = :'r13_other_game_id';
 INSERT INTO public.games (name, default_icon_url) VALUES ('R13 delete game', '/assets/games/delete.webp') RETURNING id AS r13_delete_game_id \gset
 SELECT set_config('chronoledger.r13_delete_game_id', :'r13_delete_game_id', true);
 
-INSERT INTO public.game_characters(game_id, name, default_icon_url, rarity, attributes) VALUES (:'r13_game_id', 'R13 character 1', 'data:image/webp;base64,c1', '5★', '{"element":"불"}') RETURNING id AS r13_character_1 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url, rarity, attributes) VALUES (:'r13_game_id', 'R13 character 1', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c1', 32) || '.webp', '5★', '{"element":"불"}') RETURNING id AS r13_character_1 \gset
 SELECT set_config('chronoledger.r13_character_1_id', :'r13_character_1', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url, rarity, attributes) VALUES (:'r13_game_id', 'R13 character 2', 'data:image/webp;base64,c2', '4★', '{"element":"물"}') RETURNING id AS r13_character_2 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url, rarity, attributes) VALUES (:'r13_game_id', 'R13 character 2', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c2', 32) || '.webp', '4★', '{"element":"물"}') RETURNING id AS r13_character_2 \gset
 SELECT set_config('chronoledger.r13_character_2_id', :'r13_character_2', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 3', 'data:image/webp;base64,c3') RETURNING id AS r13_character_3 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 3', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c3', 32) || '.webp') RETURNING id AS r13_character_3 \gset
 SELECT set_config('chronoledger.r13_character_3_id', :'r13_character_3', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 4', 'data:image/webp;base64,c4') RETURNING id AS r13_character_4 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 4', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c4', 32) || '.webp') RETURNING id AS r13_character_4 \gset
 SELECT set_config('chronoledger.r13_character_4_id', :'r13_character_4', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 5', 'data:image/webp;base64,c5') RETURNING id AS r13_character_5 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_game_id', 'R13 character 5', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c5', 32) || '.webp') RETURNING id AS r13_character_5 \gset
 SELECT set_config('chronoledger.r13_character_5_id', :'r13_character_5', true);
 INSERT INTO public.game_characters(game_id, name, rarity, attributes)
 VALUES (:'r13_game_id', 'R13 iconless character', '4★', '{"element":"물"}')
 RETURNING id AS r13_iconless_character \gset
 SELECT set_config('chronoledger.r13_iconless_character_id', :'r13_iconless_character', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_other_game_id', 'R13 other character', 'data:image/webp;base64,other-char') RETURNING id AS r13_other_character \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_other_game_id', 'R13 other character', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_other_game_id' || '/' || repeat('d1', 32) || '.webp') RETURNING id AS r13_other_character \gset
 SELECT set_config('chronoledger.r13_other_character_id', :'r13_other_character', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_other_game_id', 'R13 other character 2', 'data:image/webp;base64,other-char-2') RETURNING id AS r13_other_character_2 \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_other_game_id', 'R13 other character 2', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_other_game_id' || '/' || repeat('d2', 32) || '.webp') RETURNING id AS r13_other_character_2 \gset
 SELECT set_config('chronoledger.r13_other_character_2_id', :'r13_other_character_2', true);
-INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_delete_game_id', 'R13 delete character', 'data:image/webp;base64,delete-char') RETURNING id AS r13_delete_character \gset
+INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (:'r13_delete_game_id', 'R13 delete character', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_delete_game_id' || '/' || repeat('d3', 32) || '.webp') RETURNING id AS r13_delete_character \gset
 SELECT set_config('chronoledger.r13_delete_character_id', :'r13_delete_character', true);
 
 INSERT INTO public.character_requests(user_id, game_id, name, default_icon_url, rarity, attributes)
@@ -1726,15 +1726,46 @@ UPDATE public.user_character_presets SET character_ids = ARRAY[:'r13_character_1
 
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'admin'))::text, true);
 SET LOCAL ROLE authenticated;
-SELECT public.approve_character_request(:'r13_new_request'::uuid);
+DO $$
+DECLARE v_request UUID; v_constraint TEXT;
+BEGIN
+    -- R109-CLEANUP: without an uploaded URL the request's Data URL is refused and the request stays PENDING.
+    BEGIN
+        PERFORM public.approve_character_request(current_setting('chronoledger.r13_new_request_id')::uuid);
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP approval stored a request Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    IF (SELECT request_status FROM public.character_requests WHERE id = current_setting('chronoledger.r13_new_request_id')::uuid) <> 'PENDING' THEN
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP refused approval did not keep the request PENDING';
+    END IF;
+    -- Same refusal for an edit request and a game request (each fixture rolls back with its own block).
+    BEGIN
+        INSERT INTO public.character_requests(user_id, game_id, target_character_id, name, default_icon_url)
+        VALUES (auth.uid(), current_setting('chronoledger.r13_game_id')::uuid, current_setting('chronoledger.r13_character_2_id')::uuid, 'R109 data edit', 'data:image/webp;base64,AAAA')
+        RETURNING id INTO v_request;
+        PERFORM public.approve_character_request(v_request);
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP edit approval stored a request Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_game_characters_icon_valid' THEN RAISE; END IF;
+    END;
+    BEGIN
+        INSERT INTO public.game_requests(user_id, name) VALUES (auth.uid(), 'R109 data game') RETURNING id INTO v_request;
+        PERFORM public.approve_game_request(v_request, 'data:image/webp;base64,AAAA');
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP game approval stored a Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN
+        GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+        IF v_constraint <> 'chk_games_default_icon_url' THEN RAISE; END IF;
+    END;
+END $$;
+SELECT public.approve_character_request(:'r13_new_request'::uuid, 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || :'r13_game_id' || '/' || repeat('c6', 32) || '.webp');
 SELECT public.approve_character_request(:'r13_update_request'::uuid);
 SELECT public.approve_character_request(:'r13_iconless_request'::uuid);
 RESET ROLE;
 DO $$ BEGIN
     IF (SELECT request_status FROM public.character_requests WHERE id = current_setting('chronoledger.r13_new_request_id')::uuid) <> 'APPROVED'
-       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = current_setting('chronoledger.r13_game_id')::uuid AND name = 'R13 new request' AND rarity = '5★') THEN RAISE EXCEPTION 'FAIL: admin could not approve new character'; END IF;
+       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = current_setting('chronoledger.r13_game_id')::uuid AND name = 'R13 new request' AND rarity = '5★' AND default_icon_url LIKE '%/' || repeat('c6', 32) || '.webp') THEN RAISE EXCEPTION 'FAIL: admin could not approve new character'; END IF;
     IF (SELECT request_status FROM public.character_requests WHERE id = current_setting('chronoledger.r13_update_request_id')::uuid) <> 'APPROVED'
-       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE id = current_setting('chronoledger.r13_character_1_id')::uuid AND name = 'R13 renamed character' AND default_icon_url = 'data:image/webp;base64,c1') THEN RAISE EXCEPTION 'FAIL: admin update did not preserve omitted icon'; END IF;
+       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE id = current_setting('chronoledger.r13_character_1_id')::uuid AND name = 'R13 renamed character' AND default_icon_url LIKE '%/' || repeat('c1', 32) || '.webp') THEN RAISE EXCEPTION 'FAIL: admin update did not preserve omitted icon'; END IF;
     IF (SELECT request_status FROM public.character_requests WHERE id = current_setting('chronoledger.r13_iconless_request_id')::uuid) <> 'APPROVED'
        OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = current_setting('chronoledger.r13_game_id')::uuid AND name = 'R13 iconless request' AND default_icon_url IS NULL) THEN
         RAISE EXCEPTION 'FAIL: admin could not approve iconless regular character';
@@ -1939,7 +1970,7 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN IF SQLERRM='R52_EXPECTED_REQUEST_CROSS_GAME_REJECTION' THEN RAISE; ELSIF SQLERRM NOT LIKE '%같은 게임의 카탈로그%' THEN RAISE; END IF; END;
 
  INSERT INTO public.game_characters(game_id,name,default_icon_url)
- SELECT v_game,'R52 many '||n,'data:image/webp;base64,extra' FROM generate_series(1,9) n;
+ SELECT v_game,'R52 many '||n,NULL FROM generate_series(1,9) n;
  SELECT array_agg(id) INTO v_many FROM public.game_characters WHERE game_id=v_game AND name LIKE 'R52 many %';
  BEGIN
   INSERT INTO public.game_schedules(game_id,title,schedule_type,pickup_character_ids,start_date,end_date)
@@ -1950,7 +1981,7 @@ BEGIN
 
  -- Deletion cleanup removes deleted IDs from schedules and PENDING requests while keeping APPROVED requests intact.
  INSERT INTO public.game_characters(game_id,name,default_icon_url)
- VALUES(v_game,'R52 cleanup character','data:image/webp;base64,cleanup') RETURNING id INTO v_cleanup_character;
+ VALUES(v_game,'R52 cleanup character',NULL) RETURNING id INTO v_cleanup_character;
  INSERT INTO public.game_schedules(game_id,title,schedule_type,pickup_character_ids,start_date,end_date)
  VALUES(v_game,'R52 cleanup schedule','PICKUP',ARRAY[v_cleanup_character],CURRENT_DATE,CURRENT_DATE);
  INSERT INTO public.schedule_requests(user_id,game_id,title,schedule_type,pickup_character_ids,start_date,end_date)
@@ -1984,7 +2015,7 @@ BEGIN
   UPDATE public.character_requests SET target_character_id=v_pickup WHERE id=v_request;
   RAISE EXCEPTION 'R52_EXPECTED_TARGET_REJECTION';
  EXCEPTION WHEN raise_exception THEN IF SQLERRM='R52_EXPECTED_TARGET_REJECTION' THEN RAISE; ELSIF SQLERRM NOT LIKE '%정식 캐릭터%' THEN RAISE; END IF; END;
- INSERT INTO public.game_characters(game_id,name,default_icon_url) VALUES(v_game,'R52 downgrade guard','data:image/webp;base64,guard') RETURNING id INTO v_guard;
+ INSERT INTO public.game_characters(game_id,name,default_icon_url) VALUES(v_game,'R52 downgrade guard',NULL) RETURNING id INTO v_guard;
  INSERT INTO public.user_characters(user_id,game_id,character_id) VALUES(v_user,v_game,v_guard);
  BEGIN
   UPDATE public.game_characters SET is_pickup_only=true WHERE id=v_guard;
@@ -2006,7 +2037,7 @@ BEGIN
  OR public.is_valid_pickup_new_characters('[{"name":"external","icon_url":"http://example.invalid/a.webp"}]'::jsonb)
  OR public.is_valid_pickup_new_characters(jsonb_build_array(jsonb_build_object('name','large','icon_url','data:image/webp;base64,'||repeat('A',150001))))
  THEN RAISE EXCEPTION 'FAIL: pickup proposal validation accepted invalid data'; END IF;
- INSERT INTO public.game_characters(game_id,name,default_icon_url) SELECT v_game,'R52 count '||n,'data:image/webp;base64,count' FROM generate_series(1,8) n;
+ INSERT INTO public.game_characters(game_id,name,default_icon_url) SELECT v_game,'R52 count '||n,NULL FROM generate_series(1,8) n;
  SELECT array_agg(id) INTO v_ids FROM public.game_characters WHERE game_id=v_game AND name LIKE 'R52 count %';
  BEGIN
   INSERT INTO public.schedule_requests(user_id,game_id,title,schedule_type,pickup_character_ids,pickup_new_characters,start_date,end_date)
@@ -2050,7 +2081,7 @@ RESET ROLE;
 DO $$
 DECLARE v_game UUID := current_setting('chronoledger.r13_game_id')::uuid; v_user UUID := current_setting('chronoledger.other_user_id')::uuid; v_ids UUID[]; v_req UUID; v_new_name TEXT := 'R52 rollback proposal';
 BEGIN
- INSERT INTO public.game_characters(game_id,name,default_icon_url) SELECT v_game,'R52 limit '||n,'data:image/webp;base64,a' FROM generate_series(1,8) n;
+ INSERT INTO public.game_characters(game_id,name,default_icon_url) SELECT v_game,'R52 limit '||n,NULL FROM generate_series(1,8) n;
  SELECT array_agg(id) INTO v_ids FROM public.game_characters WHERE game_id=v_game AND name LIKE 'R52 limit %';
  ALTER TABLE public.schedule_requests DROP CONSTRAINT chk_schedule_requests_pickup_new_characters_valid;
  INSERT INTO public.schedule_requests(user_id,game_id,title,schedule_type,pickup_character_ids,pickup_new_characters,start_date,end_date)
@@ -5860,7 +5891,11 @@ BEGIN
 
     INSERT INTO public.schedule_requests(user_id, game_id, title, schedule_type, pickup_new_characters, start_date, end_date)
     VALUES (v_other, v_game, 'R109 override request', 'PICKUP',
-            '[{"name":"R109 override A","icon_url":"data:image/webp;base64,AAAA"},{"name":"R109 override B","icon_url":"data:image/webp;base64,BBBB"},{"name":"R109 override C","icon_url":"data:image/webp;base64,CCCC"}]'::jsonb,
+            jsonb_build_array(
+                jsonb_build_object('name', 'R109 override A', 'icon_url', 'data:image/webp;base64,AAAA'),
+                jsonb_build_object('name', 'R109 override B', 'icon_url', 'data:image/webp;base64,BBBB'),
+                jsonb_build_object('name', 'R109 override C', 'icon_url', 'https://r173test.supabase.co/storage/v1/object/public/game-assets/characters/' || v_game::text || '/' || repeat('cc', 32) || '.webp')
+            ),
             CURRENT_DATE, CURRENT_DATE)
     RETURNING id INTO v_req;
     PERFORM set_config('chronoledger.r109_override_req', v_req::text, true);
@@ -6024,13 +6059,16 @@ BEGIN
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> 1 THEN RAISE EXCEPTION 'FAIL: R109 admin could not delete a game asset'; END IF;
 
-    -- A: override URL, B: empty override -> NULL icon, C: no key -> proposal Data URL.
+    -- A: override URL, B: empty override -> NULL icon, C: no key -> proposal icon (a managed URL).
     PERFORM public.approve_schedule_request(
         current_setting('chronoledger.r109_override_req')::uuid,
         jsonb_build_object('R109 override A', v_storage_url, 'R109 override B', '')
     );
-    -- Legacy single-argument call keeps the proposal icon.
-    PERFORM public.approve_schedule_request(current_setting('chronoledger.r109_legacy_req')::uuid);
+    -- R109-CLEANUP: a legacy single-argument call cannot copy the proposal's Data URL into the catalog.
+    BEGIN
+        PERFORM public.approve_schedule_request(current_setting('chronoledger.r109_legacy_req')::uuid);
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP approval stored a proposal Data URL in the catalog';
+    EXCEPTION WHEN check_violation THEN NULL; END;
 
     BEGIN
         PERFORM public.approve_schedule_request(
@@ -6052,15 +6090,15 @@ DECLARE
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 override A' AND default_icon_url = v_storage_url AND is_pickup_only)
        OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 override B' AND default_icon_url IS NULL)
-       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 override C' AND default_icon_url = 'data:image/webp;base64,CCCC')
-       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 legacy' AND default_icon_url = 'data:image/webp;base64,DDDD') THEN
+       OR NOT EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 override C' AND default_icon_url LIKE '%/' || repeat('cc', 32) || '.webp')
+       OR EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 legacy') THEN
         RAISE EXCEPTION 'FAIL: R109 approve_schedule_request icon overrides were not applied';
     END IF;
     IF (SELECT cardinality(pickup_character_ids) FROM public.game_schedules WHERE game_id = v_game AND title = 'R109 override request') <> 3 THEN
         RAISE EXCEPTION 'FAIL: R109 approved schedule did not link all new pickup characters';
     END IF;
     IF (SELECT request_status FROM public.schedule_requests WHERE id = current_setting('chronoledger.r109_override_req')::uuid) <> 'APPROVED'
-       OR (SELECT request_status FROM public.schedule_requests WHERE id = current_setting('chronoledger.r109_legacy_req')::uuid) <> 'APPROVED'
+       OR (SELECT request_status FROM public.schedule_requests WHERE id = current_setting('chronoledger.r109_legacy_req')::uuid) <> 'PENDING'
        OR (SELECT request_status FROM public.schedule_requests WHERE id = current_setting('chronoledger.r109_invalid_req')::uuid) <> 'PENDING'
        OR EXISTS (SELECT 1 FROM public.game_characters WHERE game_id = v_game AND name = 'R109 invalid') THEN
         RAISE EXCEPTION 'FAIL: R109 request status or invalid-override rollback is wrong';
@@ -6069,9 +6107,10 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R109 approve_schedule_request lost the R84 approval notification';
     END IF;
 END $$;
-\echo PASS: R109-02~06 anon/non-admin write denial, admin path rules, user-icons unchanged, pickup icon overrides and legacy call
+\echo PASS: R109-02~06 anon/non-admin write denial, admin path rules, user-icons unchanged, pickup icon overrides and legacy Data URL refusal
 
--- R173: icon columns accept only the game-assets bucket (plus bundled images for games and WebP Data URLs).
+-- R173 / R109-CLEANUP: catalog icons accept only the game-assets bucket (plus bundled images for games);
+-- request icons also accept WebP Data URLs until an admin uploads them.
 DO $$
 DECLARE
     v_game UUID := current_setting('chronoledger.r13_game_id')::uuid;
@@ -6086,11 +6125,9 @@ BEGIN
     END IF;
 
     UPDATE public.games SET default_icon_url = v_base || 'games/' || v_hash || '.webp' WHERE id = v_game;
-    UPDATE public.games SET default_icon_url = 'data:image/webp;base64,AAAA' WHERE id = v_game;
     UPDATE public.games SET default_icon_url = '/assets/games/star_rail.png' WHERE id = v_game;
     INSERT INTO public.game_characters(game_id, name, default_icon_url)
     VALUES (v_game, 'R173 managed', v_base || 'characters/' || v_game::text || '/' || v_hash || '.webp'),
-           (v_game, 'R173 data', 'data:image/webp;base64,AAAA'),
            (v_game, 'R173 none', NULL);
 
     FOREACH v_url IN ARRAY ARRAY[
@@ -6124,6 +6161,15 @@ BEGIN
         END IF;
     END LOOP;
     DELETE FROM public.game_characters WHERE game_id = v_game AND name LIKE 'R173 %';
+
+    BEGIN
+        UPDATE public.games SET default_icon_url = 'data:image/webp;base64,AAAA' WHERE id = v_game;
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP games accepted a Data URL';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO public.game_characters(game_id, name, default_icon_url) VALUES (v_game, 'R109 data', 'data:image/webp;base64,AAAA');
+        RAISE EXCEPTION 'FAIL: R109-CLEANUP game_characters accepted a Data URL';
+    EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 
 -- R173: the CHECK functions must be callable by the role that writes the rows.
@@ -6131,7 +6177,7 @@ SET LOCAL ROLE authenticated;
 INSERT INTO public.character_requests(user_id, game_id, name, default_icon_url)
 VALUES (auth.uid(), current_setting('chronoledger.r13_game_id')::uuid, 'R173 user request', 'data:image/webp;base64,AAAA');
 RESET ROLE;
-\echo PASS: R173 icon URLs limited to the game-assets bucket, bundled game images and WebP Data URLs
+\echo PASS: R173/R109-CLEANUP catalog icons limited to game-assets and bundled game images, request icons keep WebP Data URLs
 
 -- ============================================================================
 -- R107-C: per-template auto confirm (spec docs/r107-recurring-expense-automation-spec.md §5, C-1..C-10).
@@ -8413,7 +8459,7 @@ SELECT set_config('chronoledger.r134_game_id', :'r134_game_id', true);
 INSERT INTO public.user_games(user_id, game_id, created_at, updated_at)
 VALUES (:'r134_user_id'::uuid, :'r134_game_id'::uuid, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
 INSERT INTO public.game_characters(game_id, name, default_icon_url, created_by)
-VALUES (:'r134_game_id'::uuid, 'R134 test character', 'data:image/webp;base64,r134-character', current_setting('chronoledger.test_user_id')::uuid)
+VALUES (:'r134_game_id'::uuid, 'R134 test character', NULL, current_setting('chronoledger.test_user_id')::uuid)
 RETURNING id AS r134_character_id \gset
 INSERT INTO public.user_characters(user_id, game_id, character_id, is_owned, created_at, updated_at)
 VALUES (:'r134_user_id'::uuid, :'r134_game_id'::uuid, :'r134_character_id'::uuid, true, current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes', current_setting('chronoledger.r134_reference_at')::timestamptz - INTERVAL '30 minutes');
@@ -10841,7 +10887,7 @@ BEGIN
     SELECT u, 'authenticated', 'authenticated', 'r171-' || replace(u::text, '-', '') || '@example.invalid', '', '{}'::jsonb, '{}'::jsonb
     FROM unnest(ARRAY[v_user, v_other]) u;
     INSERT INTO public.games(name, default_icon_url, status)
-    VALUES ('R171 game ' || v_user, 'data:image/webp;base64,UklGRg==', 'APPROVED') RETURNING id INTO v_game;
+    VALUES ('R171 game ' || v_user, '/assets/games/r171.webp', 'APPROVED') RETURNING id INTO v_game;
 
     IF has_function_privilege('authenticated', 'public.enforce_pending_request_limit()', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL: R171 trigger function is callable';

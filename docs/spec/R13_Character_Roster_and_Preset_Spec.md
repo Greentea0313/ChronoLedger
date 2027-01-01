@@ -305,7 +305,7 @@ This section records the outcome of the §6 checklist. It is normative: Phase 13
 - **Verdict**: Sound with the amendments applied inline above.
 - **Amendments made**:
   - `character_requests` user `INSERT` policy now requires `auth.uid() = user_id` (it was missing; without it a user could file requests under another user's ID).
-  - Icon text columns (`game_characters.default_icon_url`, `character_requests.default_icon_url`) are capped at 150,000 characters and limited to `data:image/webp;base64,` values or this app's public `game-assets` Storage URLs (arbitrary `https://` hosts were removed in R173). A 256×256 WebP under 100 KiB encodes to at most ~137,000 characters. Without this cap, any user could store arbitrarily large text through requests.
+  - `game_characters.default_icon_url` accepts only this app's public `game-assets` Storage URLs or `NULL` (R109-CLEANUP). `character_requests.default_icon_url` is capped at 150,000 characters and also accepts `data:image/webp;base64,` values until an admin uploads them on approval (arbitrary `https://` hosts were removed in R173). A 256×256 WebP under 100 KiB encodes to at most ~137,000 characters. Without this cap, any user could store arbitrarily large text through requests.
   - `character_requests.memo` is `VARCHAR(500)` instead of unbounded `TEXT`.
   - `approve_character_request` verifies the update target belongs to the request's game and validates rarity/attributes against `classification_schema`.
   - Users get `USING` and `WITH CHECK` on `user_characters` and `user_character_presets`.

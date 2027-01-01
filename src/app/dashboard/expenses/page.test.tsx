@@ -1526,7 +1526,7 @@ describe("ExpensesPage 수익 내역 (R93)", () => {
 })
 
 describe("ExpensesPage R107-A", () => {
-  it("ensure_subscription_expenses RPC가 미적용(PGRST202)이어도 Legacy 폴백 후 지출 페이지가 정상 로드된다", async () => {
+  it("ensure_subscription_expenses RPC가 없어도(PGRST202) 지출 페이지가 정상 로드된다", async () => {
     useAuth.mockReturnValue({ user: { id: "user-123" }, isLoading: false })
     rpc.mockReset()
     rpc.mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "missing rpc" } })
