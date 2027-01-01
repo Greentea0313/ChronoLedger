@@ -244,8 +244,7 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
           // ignore sync failure
         }
 
-        const now = new Date()
-        await ensureMonthlySubscriptionExpenses(user.id, now.getFullYear(), now.getMonth() + 1).catch(() => {})
+        await ensureMonthlySubscriptionExpenses().catch(() => {})
       } else {
         const insertPayload: TablesInsert<"subscription_templates"> & { auto_confirm?: boolean } = {
           user_id: user.id,
@@ -277,8 +276,7 @@ export function SubscriptionModal({ open, onOpenChange, onCreated, editingTempla
         }
 
         // 템플릿 생성 즉시 첫 회차 동기화 생성
-        const now = new Date()
-        await ensureMonthlySubscriptionExpenses(user.id, now.getFullYear(), now.getMonth() + 1).catch(() => {})
+        await ensureMonthlySubscriptionExpenses().catch(() => {})
       }
 
       onCreated?.()

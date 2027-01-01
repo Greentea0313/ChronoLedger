@@ -165,6 +165,7 @@ CREATE TABLE public.guest_client_visits (
     CONSTRAINT chk_guest_client_visits_seen_order CHECK (last_seen_at >= first_seen_at)
 );
 CREATE INDEX idx_guest_client_visits_last_seen_at ON public.guest_client_visits (last_seen_at DESC);
+CREATE INDEX idx_guest_client_visits_first_seen_at ON public.guest_client_visits (first_seen_at); -- R139-REV-002: daily cap count
 
 CREATE TABLE public.guest_visit_daily_rate_limits (
     kst_date DATE NOT NULL,
@@ -744,8 +745,9 @@ FOR EACH ROW EXECUTE FUNCTION public.validate_user_character_preset();
 CREATE OR REPLACE FUNCTION public.cleanup_deleted_game_character_presets()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
+    -- R134-REV-001: keep preset updated_at; it means "the user edited it" and feeds the admin activity stats.
     UPDATE public.user_character_presets
-    SET character_ids = array_remove(character_ids, OLD.id), updated_at = NOW()
+    SET character_ids = array_remove(character_ids, OLD.id)
     WHERE game_id = OLD.game_id AND OLD.id = ANY(character_ids);
     UPDATE public.game_schedules SET pickup_character_ids = array_remove(pickup_character_ids, OLD.id), updated_at = NOW()
     WHERE game_id = OLD.game_id AND OLD.id = ANY(pickup_character_ids);
@@ -2145,6 +2147,7 @@ DECLARE
     v_ip TEXT;
     v_ip_hash CHAR(64);
     v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_day_start TIMESTAMPTZ := v_today::timestamp AT TIME ZONE 'Asia/Seoul';
     v_bucket_count INTEGER;
 BEGIN
     IF auth.uid() IS NOT NULL THEN
@@ -2186,7 +2189,7 @@ BEGIN
 
     DELETE FROM public.guest_visit_daily_rate_limits WHERE kst_date < v_today;
     IF (SELECT count(*) FROM public.guest_client_visits
-        WHERE (first_seen_at AT TIME ZONE 'Asia/Seoul')::date = v_today) >= 5000 THEN
+        WHERE first_seen_at >= v_day_start AND first_seen_at < v_day_start + INTERVAL '1 day') >= 5000 THEN
         RETURN false;
     END IF;
 
@@ -3012,7 +3015,7 @@ GRANT EXECUTE ON FUNCTION public.enqueue_game_budget_notifications(DATE) TO serv
 
 -- R114/R120: 월간 리포트. p_today(KST)가 1일일 때만 전월 CONFIRMED 지출이 1건 이상인 사용자에게 1건.
 --   본문: 'N월 확정 지출 X원(전월 대비 ±Y%) · 예산 초과 게임 K개'. 전전월 확정 합이 0이면 '(전월 기록 없음)'.
---   예산 초과 = 전월 귀속 예정+확정 합 > monthly_budget(B2 규칙). source_id = user_id, scheduled_for = 전월 1일.
+--   예산 초과 = 전월 귀속 CONFIRMED 합 > monthly_budget(R120). source_id = user_id, scheduled_for = 전월 1일.
 CREATE OR REPLACE FUNCTION public.enqueue_monthly_report_notifications(p_today DATE)
 RETURNS INTEGER AS $$
 DECLARE
