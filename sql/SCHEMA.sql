@@ -1585,6 +1585,10 @@ BEGIN
     --    (커스텀 적립 포인트 p_custom_earned_points가 주어지면 해당 값 우선 적용)
     IF v_store_platform IN ('GOOGLE_PLAY', 'GALAXY_STORE') AND v_final_amount > 0 THEN
         IF p_custom_earned_points IS NOT NULL AND p_custom_earned_points >= 0 THEN
+            -- R160: 오입력 방지. 한 결제의 적립 포인트는 실결제액을 넘을 수 없음
+            IF p_custom_earned_points > v_final_amount THEN
+                RAISE EXCEPTION '적립 포인트는 실결제액을 넘을 수 없습니다.';
+            END IF;
             v_earned_points := p_custom_earned_points;
         ELSE
             v_earned_points := FLOOR(v_final_amount * coalesce(v_earn_rate, 0) / 100);

@@ -170,8 +170,21 @@ export function validatePayment(
   return null
 }
 
+/** R160: 한 결제의 적립 포인트는 실결제액을 넘을 수 없다. 적립하지 않는 결제(스토어 미지정·실결제액 0원)는 검사하지 않는다. */
+export function validateEarnedPoints(
+  earnedPoints: number,
+  finalAmount: number,
+  pointPlatform: PointPlatform | null,
+): string | null {
+  if (!pointPlatform || finalAmount <= 0) return null
+  if (!Number.isSafeInteger(earnedPoints) || earnedPoints < 0) return "적립 포인트는 0 이상의 정수로 입력해 주세요."
+  if (earnedPoints <= finalAmount) return null
+  return `적립 포인트는 실결제액(${finalAmount.toLocaleString()}원)을 넘을 수 없습니다. 입력한 값을 확인해 주세요.`
+}
+
 const ERROR_MESSAGES: Array<[string, string]> = [
   ["적립 포인트를 이미 사용", "적립된 포인트를 이미 사용해 잔액이 부족하므로 결제를 취소할 수 없습니다."],
+  ["적립 포인트는 실결제액", "적립 포인트는 실결제액을 넘을 수 없습니다. 입력한 값을 확인해 주세요."],
   ["포인트 잔액이 부족", "포인트 잔액이 부족합니다."],
   ["총 자산 잔액이 부족하여 네이버페이를 충전", "총 자산 잔액이 부족하여 네이버페이를 충전할 수 없습니다."],
   ["네이버페이 지갑 설정이 없습니다", "네이버페이 지갑이 없습니다. 설정에서 지갑을 먼저 생성해 주세요."],

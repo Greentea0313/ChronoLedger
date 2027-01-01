@@ -37,7 +37,7 @@
 
 ## 2. 원장·기능 정합성
 
-- **F1. 적립 포인트 직접 입력 상한 없음**: `_process_expense_payment_core`의 `p_custom_earned_points`에 상한이 없음 → 입력 실수 한 번에 지갑 잔액이 크게 왜곡됨. 권장: 실결제액 이하 등 상한 결정 후 RPC 검증 추가(💰 Opus 조건 ①).
+- **F1. 적립 포인트 직접 입력 상한 없음** (`R160`에서 실결제액까지로 제한, 2027-01-02): `_process_expense_payment_core`의 `p_custom_earned_points`에 상한이 없음 → 입력 실수 한 번에 지갑 잔액이 크게 왜곡됨. 권장: 실결제액 이하 등 상한 결정 후 RPC 검증 추가(💰 Opus 조건 ①).
 - **F2. 총자산 음수 허용 불일치** (`R172`에서 모두 허용으로 통일, 2027-01-02): `NAVER_PAY` 충전은 총자산 부족 시 거부하나 `WALLET` + 자산 차감은 음수까지 통과함. 의도 여부 명세 확인 필요.
 - **F3. 루트 경로 이중 정의**: `public/_redirects`는 `/ → /auth 302`, `src/app/page.tsx`는 `/dashboard`로 이동함. `page.tsx`는 `<main>` 안에 `<head>`를 두어 잘못된 HTML도 만듦.
 - ~~F4. 닉네임 길이 UI 불일치~~: S1에서 설정 카드 20자 제한·DB 64자 상한으로 정리함.
