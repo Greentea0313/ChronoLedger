@@ -6,6 +6,7 @@ import {
   mapPaymentError,
   mergeEventMemo,
   resolvePointPlatform,
+  validateEarnedPoints,
   validatePayment,
   type PaymentInput,
 } from "./payment-calculations"
@@ -81,7 +82,15 @@ describe("payment calculations", () => {
 
   it("maps refund rejection to a friendly message and hides unknown errors", () => {
     expect(mapPaymentError("적립 포인트를 이미 사용하여 환불을 진행할 수 없습니다.", "x")).toContain("이미 사용")
+    expect(mapPaymentError("적립 포인트는 실결제액을 넘을 수 없습니다.", "x")).toContain("입력한 값을 확인")
     expect(mapPaymentError("internal sql detail", "fallback")).toBe("fallback")
+  })
+
+  it("rejects earned points above the final amount only when the payment earns points (R160)", () => {
+    expect(validateEarnedPoints(10000, 10000, "GALAXY_STORE")).toBeNull()
+    expect(validateEarnedPoints(10001, 10000, "GALAXY_STORE")).toContain("실결제액(10,000원)")
+    expect(validateEarnedPoints(500, 0, "GOOGLE_PLAY")).toBeNull()
+    expect(validateEarnedPoints(99999, 10000, null)).toBeNull()
   })
 
   it("calculates Google Play boost multiplier earnings and generates memo tags", () => {

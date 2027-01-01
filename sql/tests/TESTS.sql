@@ -213,6 +213,8 @@
 --                                  이미 확정된 달보다 앞선 회차 재생성 없음, 말일 보정, 내부 함수 API 실행 차단.
 --   R158-02 authenticated          청구일 변경 시 오지 않은 회차만 새 날짜·달 표시로 이동(직접 옮긴 날짜·지난 예정·새 청구일이 지난 달 유지, 고정 날짜는 R158-01),
 --                                  결제·취소 RPC 뒤 다음 회차 1건. R159(버전 패스 종료일 자동 확정)는 R107C-01에서 검증.
+--   R160-01 authenticated          직접 입력 적립 포인트가 실결제액을 넘으면 거부(포인트 사용·네이버페이 충전 포함 전체 롤백), 같은 값은 허용·환불 회수,
+--                                  미입력 시 적립률 100% 자동 계산 허용, 실결제액 0원·스토어 미지정 결제는 검사하지 않고 적립 0.
 --   R172-01 authenticated          총자산보다 큰 네이버페이 자동 충전 허용(음수 차감·RECHARGE/USE 원장·잔액), 이미 음수일 때 잔액 결제·환불·WALLET 결제,
 --                                  총자산 행이 없으면 거부하고 잔액·원장·지출 불변.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
@@ -8132,6 +8134,82 @@ END $$;
 RESET ROLE;
 ROLLBACK TO SAVEPOINT r172_negative_total_asset;
 \echo PASS: R172 Naver Pay recharge and WALLET payments both lower total_asset below zero with a consistent ledger
+
+-- R160: p_custom_earned_points above the final amount is rejected and leaves no partial change.
+SAVEPOINT r160_earned_points_cap;
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user, 'authenticated', 'authenticated', 'r160-' || replace(v_user::text, '-', '') || '@example.invalid', '',
+            '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+    UPDATE public.user_finances SET total_asset = 100000 WHERE user_id = v_user;
+    UPDATE public.store_wallets SET current_balance = 500 WHERE user_id = v_user AND platform = 'GOOGLE_PLAY';
+    UPDATE public.store_wallets SET user_tier = NULL, earn_rate = 100 WHERE user_id = v_user AND platform = 'GALAXY_STORE';
+    INSERT INTO public.expenses (user_id, title, category, target_date, original_price, final_amount)
+    SELECT v_user, t.title, '기타', (now() AT TIME ZONE 'Asia/Seoul')::date, 10000, 10000
+    FROM (VALUES ('R160 cap'), ('R160 auto'), ('R160 free'), ('R160 no store')) AS t(title);
+    PERFORM set_config('chronoledger.r160_user', v_user::text, true);
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r160_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r160_user'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_user UUID := auth.uid();
+    v_today DATE := (now() AT TIME ZONE 'Asia/Seoul')::date;
+    v_method TEXT;
+    v_id UUID;
+BEGIN
+    -- 10,000 - 1,000 discount - 100 points = 8,900 final.
+    SELECT id INTO v_id FROM public.expenses WHERE user_id = v_user AND title = 'R160 cap';
+    FOREACH v_method IN ARRAY ARRAY['WALLET', 'NAVER_PAY'] LOOP
+        BEGIN
+            PERFORM public.process_expense_payment(v_id, 10000, 1000, 100, 100, 'GOOGLE_PLAY', v_method, true, v_today, 8901);
+            RAISE EXCEPTION 'FAIL: R160 accepted earned points above the final amount (%)', v_method;
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM <> '적립 포인트는 실결제액을 넘을 수 없습니다.' THEN RAISE; END IF;
+        END;
+    END LOOP;
+    IF (SELECT status FROM public.expenses WHERE id = v_id) <> 'PLANNED'
+       OR (SELECT total_asset FROM public.user_finances WHERE user_id = v_user) <> 100000
+       OR (SELECT current_balance FROM public.store_wallets WHERE user_id = v_user AND platform = 'GOOGLE_PLAY') <> 500
+       OR EXISTS (SELECT 1 FROM public.store_wallets WHERE user_id = v_user AND platform = 'NAVER_PAY' AND current_balance <> 0)
+       OR EXISTS (SELECT 1 FROM public.store_point_transactions WHERE user_id = v_user) THEN
+        RAISE EXCEPTION 'FAIL: R160 rejected payment left partial changes';
+    END IF;
+
+    PERFORM public.process_expense_payment(v_id, 10000, 1000, 100, 100, 'GOOGLE_PLAY', 'WALLET', true, v_today, 8900);
+    IF (SELECT earned_points FROM public.expenses WHERE id = v_id) <> 8900
+       OR (SELECT current_balance FROM public.store_wallets WHERE user_id = v_user AND platform = 'GOOGLE_PLAY') <> 9300 THEN
+        RAISE EXCEPTION 'FAIL: R160 rejected or changed earned points equal to the final amount';
+    END IF;
+    PERFORM public.refund_expense_payment(v_id);
+    IF (SELECT current_balance FROM public.store_wallets WHERE user_id = v_user AND platform = 'GOOGLE_PLAY') <> 500 THEN
+        RAISE EXCEPTION 'FAIL: R160 refund did not take back the earned points';
+    END IF;
+
+    SELECT id INTO v_id FROM public.expenses WHERE user_id = v_user AND title = 'R160 auto';
+    PERFORM public.process_expense_payment(v_id, 10000, 0, 0, 0, 'GALAXY_STORE', 'WALLET', true, v_today);
+    IF (SELECT earned_points FROM public.expenses WHERE id = v_id) <> 10000 THEN
+        RAISE EXCEPTION 'FAIL: R160 changed the automatic earn at a 100%% rate';
+    END IF;
+
+    -- Payments that never earn ignore the value as before.
+    SELECT id INTO v_id FROM public.expenses WHERE user_id = v_user AND title = 'R160 free';
+    PERFORM public.process_expense_payment(v_id, 10000, 10000, 0, 0, 'GOOGLE_PLAY', 'WALLET', true, v_today, 500);
+    SELECT id INTO v_id FROM public.expenses WHERE user_id = v_user AND title = 'R160 no store';
+    PERFORM public.process_expense_payment(v_id, 10000, 0, 0, 0, NULL, 'WALLET', true, v_today, 99999);
+    IF (SELECT count(*) FROM public.expenses WHERE user_id = v_user AND title IN ('R160 free', 'R160 no store')
+        AND status = 'CONFIRMED' AND earned_points = 0) <> 2 THEN
+        RAISE EXCEPTION 'FAIL: R160 blocked or credited a payment that does not earn';
+    END IF;
+END $$;
+RESET ROLE;
+ROLLBACK TO SAVEPOINT r160_earned_points_cap;
+\echo PASS: R160 earned points above the final amount are rejected without partial changes, equal and automatic values still work
 
 -- R134: deterministic account classification, activity, KST ranges and Zero-PII response.
 SELECT gen_random_uuid() AS r134_admin_meta_id \gset

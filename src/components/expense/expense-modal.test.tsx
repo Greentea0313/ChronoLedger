@@ -669,6 +669,27 @@ describe("ExpenseModal", () => {
     }))
   })
 
+  it("blocks earned points above the final amount before saving anything (R160)", async () => {
+    setup()
+    const onCompleted = vi.fn()
+    render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+    await waitForGameLoaded()
+
+    fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "오입력" } })
+    fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "5900" } })
+    fireEvent.change(screen.getByLabelText("예상 적립 포인트 (P):"), { target: { value: "5901" } })
+    fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+
+    expect((await screen.findByRole("alert")).textContent).toContain("실결제액(5,900원)")
+    expect(insert).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText("예상 적립 포인트 (P):"), { target: { value: "5900" } })
+    fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+    await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+    expect(rpc).toHaveBeenCalledWith("process_expense_payment", expect.objectContaining({ p_custom_earned_points: 5900 }))
+  })
+
   it("passes the store point platform to the RPC even when no points are used so earning is not skipped", async () => {
     rpc.mockResolvedValue({ error: null })
     const onCompleted = vi.fn()
