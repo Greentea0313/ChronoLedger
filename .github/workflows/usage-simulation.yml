@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      test_alert:
+        description: 'Only send a test alert to the webhook (the bot does not run)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,8 +41,17 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Send test alert
+        if: inputs.test_alert
+        env:
+          SIMULATION_ALERT_WEBHOOK_URL: ${{ secrets.SIMULATION_ALERT_WEBHOOK_URL }}
+          FAILED_STEP: test_alert
+          FAILURE_REASON: TEST_ALERT_NOT_A_FAILURE
+        run: node scripts/ops/usage-simulation.mjs --notify-failure
+
       - name: Run usage simulation
         id: sim
+        if: ${{ !inputs.test_alert }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}

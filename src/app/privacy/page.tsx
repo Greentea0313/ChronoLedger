@@ -22,6 +22,7 @@ const COLLECTED: ReadonlyArray<readonly [string, string]> = [
   ["접속 수단 기록", "계정별로 웹·데스크톱·모바일 앱 중 어떤 수단으로 접속했는지와 처음·마지막 접속 시각"],
   ["게스트 방문 기록", "로그인하지 않고 방문한 기기를 무작위 값에서 만든 해시(되돌릴 수 없는 값)와 접속 수단, 처음·마지막 방문 시각. 이름·이메일·IP 주소는 저장하지 않으며 계정과 연결되지 않음"],
   ["사용 통계", "어떤 화면·탭을 열었는지, 화면에 머문 시간, 주요 버튼을 누른 횟수를 접속 수단별로 하루 단위로 모은 값"],
+  ["오류 기록", "화면에서 오류가 났을 때의 오류 종류와 내용, 발생한 화면과 앱 버전, 접속 수단, 횟수. 로그인하지 않은 방문자의 화면 오류도 포함하며, 숫자·주소·한글처럼 입력한 내용일 수 있는 부분은 가린 뒤 저장함. 계정·IP 주소·기기 식별정보와 연결하지 않아 누가 겪었는지 알 수 없음"],
 ]
 
 const PURPOSES: ReadonlyArray<string> = [
@@ -30,12 +31,14 @@ const PURPOSES: ReadonlyArray<string> = [
   "알림 정보: 일정 알림 발송",
   "접속 수단 기록, 게스트 방문 기록: 웹·데스크톱·모바일 앱별 이용 규모 파악",
   "사용 통계: 자주 쓰이지 않는 화면과 기능을 찾아 서비스를 개선",
+  "오류 기록: 오류 원인 파악과 수정",
 ]
 
 const RETENTION: ReadonlyArray<string> = [
   "계정 정보와 가계부 데이터: 계정을 유지하는 동안 보관하며, 탈퇴 처리가 끝나면 함께 영구 삭제됩니다.",
   "사용 통계: 기록일로부터 90일 뒤 자동 삭제됩니다. 탈퇴 처리가 끝나면 90일이 지나지 않았어도 함께 삭제됩니다.",
   "게스트 방문 기록: 마지막 방문일로부터 90일 뒤 자동 삭제됩니다.",
+  "오류 기록: 기록일로부터 90일 뒤 자동 삭제됩니다.",
   "접속 수단 기록: 계정을 유지하는 동안 보관하며, 탈퇴 처리가 끝나면 함께 삭제됩니다.",
 ]
 
@@ -76,7 +79,7 @@ export default function PrivacyPage() {
         <header className="space-y-2">
           <h1 className="text-2xl font-bold text-primary">{TITLE}</h1>
           <p className="text-sm leading-relaxed text-content-secondary">{DESCRIPTION}</p>
-          <p className="text-sm text-content-secondary">시행일: 2027년 1월 1일</p>
+          <p className="text-sm text-content-secondary">시행일: 2027년 1월 2일</p>
         </header>
 
         <section aria-labelledby="privacy-collected" className="space-y-3">

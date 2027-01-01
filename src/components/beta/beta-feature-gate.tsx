@@ -2,6 +2,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react"
 import { isBetaFeatureGraduated, type BetaFeatureId } from "@/lib/beta-features"
+import { reportClientError } from "@/lib/error-reporter"
 import { useBetaFeatures } from "@/lib/use-beta-features"
 
 class BetaErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
@@ -13,6 +14,7 @@ class BetaErrorBoundary extends Component<{ children: ReactNode; fallback?: Reac
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error("[R149] 베타 기능 오류로 숨김 처리함:", error, info.componentStack)
+    reportClientError(error) // R164: hidden failures are otherwise invisible
   }
 
   render() {

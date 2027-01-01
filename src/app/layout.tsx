@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import { DefaultToneMount } from "@/components/theme/default-tone-mount";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { DesktopUpdateBanner } from "@/components/layout/desktop-update-banner";
+import { ErrorReporterMount } from "@/components/error/error-reporter-mount";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-app text-content">
+        <ErrorReporterMount />
         {/* AuthProvider로 감싸기 */}
         <AuthProvider>
           <DefaultToneMount />
