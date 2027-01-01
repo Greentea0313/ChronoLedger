@@ -60,6 +60,7 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
   // R177: only the gated release news host ever sets this, so it stays false while the feature is off.
   const [hasNews, setHasNews] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const userId = user?.id
   const avatarUrl = customAvatarUrl ?? googleAvatarUrl
   const isGuest = !user
@@ -175,6 +176,7 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
           {!isGuest && (
           <div ref={menuRef} className="relative">
             <button
+              ref={menuButtonRef}
               type="button"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
@@ -227,6 +229,8 @@ export function Topbar({ onLogout, isLoggingOut, logoutError }: TopbarProps) {
                     role="menuitem"
                     onClick={() => {
                       setMenuOpen(false)
+                      // The menu item unmounts, so the dialog returns focus to the menu button instead.
+                      menuButtonRef.current?.focus()
                       setReleaseNewsOpen(true)
                     }}
                     className="flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-left text-sm text-content-secondary hover:bg-surface-2 hover:text-content"

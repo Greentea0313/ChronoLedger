@@ -2849,6 +2849,7 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
       expect(await screen.findByText(/공백 없는 https:\/\/ 주소/)).toBeTruthy()
       expect(gamesBuilder.update).not.toHaveBeenCalled()
+      expect(uploadGameAssetFromSource).not.toHaveBeenCalled()
 
       fireEvent.change(sourceInput, { target: { value: "  https://wiki.example.com/genshin  " } })
       fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
@@ -2865,6 +2866,25 @@ describe("AdminPage - 게임 분류 설정 및 캐릭터 관리 (Phase 13.2)", (
       fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
       await waitFor(() => expect(gamesBuilder.update).toHaveBeenCalledTimes(1))
       expect(gamesBuilder.update.mock.calls[0][0]).not.toHaveProperty("character_source_url")
+    })
+
+    it("등록된 출처 링크를 비우면 null로 저장한다 (R176-REV-002)", async () => {
+      gamesBuilder.order.mockResolvedValue({
+        data: [{ id: "game-1", name: "원신", default_icon_url: GAME_ASSET_URL, character_source_url: "https://wiki.example.com/genshin" }],
+        error: null,
+      })
+      gamesBuilder.update.mockReturnValue(gamesBuilder)
+      gamesBuilder.eq.mockResolvedValue({ error: null })
+
+      render(<AdminPage />)
+      fireEvent.click(await screen.findByRole("tab", { name: /등록된 게임 목록/ }))
+      fireEvent.click(await screen.findByRole("button", { name: "게임 수정: 원신" }))
+      fireEvent.change(screen.getByLabelText("캐릭터 이미지 출처 링크 (선택)"), { target: { value: "" } })
+      fireEvent.click(screen.getByRole("button", { name: "수정 저장" }))
+
+      await waitFor(() => {
+        expect(gamesBuilder.update).toHaveBeenCalledWith(expect.objectContaining({ character_source_url: null }))
+      })
     })
 
     it("R176 미적용 DB(42703/PGRST204)에서 daily_reset_time을 보존해 조회·저장 폴백한다", async () => {

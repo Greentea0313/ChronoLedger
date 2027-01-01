@@ -61,10 +61,10 @@
   - [x] 운영 DB 마이그레이션·README 확인 쿼리, `send-notifications` 재배포, `main` push, `desktop-v0.4.0` 릴리스 완료(사용자 알림, 2026-11-30)
   - [x] 사용자 확인: 설치된 PWA에서 `[출석체크 열기]`로 앱 내 출석체크 진입, Windows 트레이·토스트(`119B-7`) 확인 완료(사용자, 2026-11-30)
   - [x] 저장한 주간 링크 자동 이동이 공유 페이지의 앱 전환을 막던 문제를 A10-R1 버튼 탭 방식으로 수정·병합(`e7b63a8`, 2026-11-30)
-  - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시
+  - [ ] 후속(P4, 선택): `R119-REV-001` 트레이 생성 실패 시 닫기 숨김 해제, `R119-REV-002` 비모바일 알림함 조회에서 출석체크 제외, `R119-REV-003` 데스크톱 권한 배지 `차단됨` 표시 — `002`는 코드에 이미 반영돼 있음을 2027-01-02 확인, `001`·`003`만 남음
 - [x] R120. [Run `r120-alerts-feedback-limit-and-sw` 완료 · `main` 병합 `0ab7a50` · Step 4 운영 DB·배포·모바일 실기기 확인 완료(사용자, 2026-11-30) · 🐳] 매주 일요일 24:00(= 월요일 00:00 KST) 갤럭시 스토어 주간 링크 초기화(`reset_weekly_galaxy_store_attendance_urls`), 게임 월 예산 알림 `CONFIRMED` 100% 단일화(`GAME_BUDGET_80` 폐지), 기타 건의(`feedback_requests`) KST 1일 최대 3건 제한(트리거·모달 잔여 횟수, 관리자 무제한), 모바일 푸시 `notificationclick` 포커스 선행 및 `openWindow` 폴백 수정 — [`docs/r120-r122-ux-alerts-and-gif-spec.md`](archive/specs/r120-r122-ux-alerts-and-gif-spec.md) §2
   - [x] `R120-REV-001` (P3) `TESTS.sql`에 일일 보조 가드의 지난주 링크 정리 단언 추가(2027-01-02, PR #98)
-  - [ ] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정(`003` 완료, 2027-01-02, PR #98), 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘
+  - [x] `R120-REV-002`·`003`·`004` (P4) `notification_settings` Insert `user_id` 필수 복원, 월간 리포트 주석 확정 기준으로 수정(`003` 완료, 2027-01-02, PR #98), 건의 모달 일일 제한 판정을 메시지 기준으로 좁힘 — `002`·`004` 처리(2027-01-02, PR #95)
 - [ ] R126. [`main` 직접 수정 `6819472`(결정 `ea166e3`) · 독립 리뷰 완료(Claude Sonnet, 차단 0건) · 사용자 로고 확인 대기] 가챠노트 로고 안쪽 외곽선 A안(인라인 하이라이트) — SVG 로고 컴포넌트 `BrandLogo`로 상단바·로그인·로그인 콜백 화면 교체
   - [x] 독립 리뷰: Claude Sonnet (`Medium`) — 차단 0건, P4 `R126-REV-001`(접근성 이름 테스트)은 테스트 보강으로 반영됨(2026-12-01)
   - [ ] 사용자 확인: 배포 후 상단바·로그인 화면 로고 표시(다크·라이트)
@@ -77,7 +77,7 @@
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
   - [x] 사용자 확인: Google Search Console 소유 확인·`sitemap.xml` 제출(2026-12-01)
   - [ ] 사용자 확인: Search Console sitemap 상태가 "성공"으로 바뀌었는지 — 2026-12-20 재제출함, 발견된 페이지는 18(공개 페이지가 늘어 15 아님)로 표시, 성공 상태 확인 대기
-  - [ ] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략
+  - [x] `R116-REV-001` (P4) `NEXT_PUBLIC_SITE_URL`이 없을 때 상대 경로 OG 이미지가 `localhost`로 출력되지 않게 생략 — 2027-01-02 처리(게임 목록·첫 화면 포함)
 - [ ] R133. [Run `r133-public-landing-page` 완료 · `main` 병합 `3dd1aee` · 운영 배포 `439a0b0`(데스크톱 0.5.9) · 사용자 확인 2026-12-05 · 색인 요청만 대기] 공개 랜딩 페이지 `/` — 메인 주소 Search Console 「robots.txt에 의해 차단됨」 해결, 로그인 사용자·데스크톱은 대시보드로 바로 이동 — [`docs/r133-landing-page-spec.md`](r133-landing-page-spec.md)
   - [x] 사용자 확인: 배포 후 `/` 랜딩·로그인 시 `/dashboard` 이동·데스크톱 앱 바로 대시보드·실제 URL 테스트 정상(2026-12-05)
   - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`) — 2026-12-20 확인: 색인 안 된 4개는 favicon·manifest·`/auth`·`/dashboard`로 의도된 비색인이라 정상으로 보임, 닫을지 사용자 확인 대기
@@ -88,7 +88,7 @@
 - [ ] R148. [설계 확정 D1-B·D2-A·D3-A·베타 기능(R149 `BetaFeatureGate`) · 구현 [PR #37](https://github.com/Greentea0313/ChronoLedger/pull/37) · 독립 Opus 리뷰 P2·P3 반영 · 구조 변경 재리뷰·Carbon 교차 검증 대기] 화면 이동형 단계 투어 튜토리얼(홈→게임→소비→설정) — [`docs/r148-guided-tour-spec.md`](r148-guided-tour-spec.md)
 - [ ] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
   - [ ] 사용자 확인: 배포 후 `/dashboard/characters`에서 희귀도별 일괄 보유·일괄 해제(즐겨찾기 동시 해제 다이얼로그 포함) 동작 확인
-  - [ ] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가
+  - [x] `R150-REV-001`(P4, 선택): 희귀도 버튼 비활성 조건 테스트 추가 — 2027-01-02 일괄 저장 중 비활성 테스트 추가
 - [x] R151. [설계 확정 D1-A·D2-B · 구현 [PR #43](https://github.com/Greentea0313/ChronoLedger/pull/43) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7873489655`) · 🐳 로컬 DB 통과(`#issuecomment-7874047587`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 요청·건의 제출 시 관리자 알림(관리자별 KST 하루 1건 묶음, 토글 없음) — [`docs/r151-admin-request-notification-spec.md`](archive/specs/r151-admin-request-notification-spec.md)
   - [x] 후속 `N2`: [구현 [PR #50](https://github.com/Greentea0313/ChronoLedger/pull/50) · 독립 Opus 리뷰 APPROVE(`#issuecomment-7887533924`, P3·P4 반영) · 🐳 로컬 DB 통과(`#issuecomment-7887758988`) · `main` 병합·운영 DB 적용·확인 쿼리 완료(2026-12-20 사용자 확인)] 사용자 결정(2026-12-20)대로 「대기 N건」 → `오늘 요청·건의 N건 접수됨`(KST 오늘 접수 건수, 처리 시 갱신 없음) — `MIGRATION_R151B_ADMIN_REQUEST_NOTIFICATION_COUNT.sql`
   - [x] 후속(비차단, 선택): 리뷰 `N3` 일정·캐릭터 실제 삽입·다음 KST 일자 새 행 단언 보강(2027-01-02, PR #98)
@@ -174,9 +174,9 @@
 - [x] R176. [**완료(2026-12-29 사용자 확인)** · `main` 병합 `fcaf5d4`(2026-12-24) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료(2026-12-29 사용자 확인) · 배포됨(`desktop-v0.7.12`부터)] 관리자 게임별 캐릭터 이미지 출처 바로가기 링크(`games.character_source_url`, 게임 등록·수정 입력, `캐릭터 관리` 툴바 컨트롤 고정 폭·`+ 캐릭터 추가` 문구 통일·비활성 고정 `이미지 출처` 버튼, 캐릭터 추가·수정 모달 보조 링크) — [`docs/r176-admin-character-source-link-spec.md`](archive/specs/r176-admin-character-source-link-spec.md)
   - [x] 사용자: 운영 `MIGRATION_R176_CHARACTER_SOURCE_URL.sql` 적용(2026-12-29 사용자 확인) · 배포 포함 확인(`desktop-v0.7.12`, `release` 브랜치)
   - [x] 사용자 확인: `/admin` 링크 저장·`이미지 출처` 버튼 동작(2026-12-29)
-  - [ ] `R176-REV-001`(P4, 선택): 출처 링크 검증을 아이콘 업로드 앞으로 이동
-  - [ ] `R176-REV-002`(P4, 선택): 링크 해제·새 게임 등록·픽업 전용 모달 링크 테스트 추가
-  - [ ] `R176-REV-003`(P4, 선택): `admin/page.tsx` 주석 오타 `출처리스트` 정정
+  - [x] `R176-REV-001`(P4, 선택): 출처 링크 검증을 아이콘 업로드 앞으로 이동 — 2027-01-02 처리
+  - [ ] `R176-REV-002`(P4, 선택): 링크 해제·새 게임 등록·픽업 전용 모달 링크 테스트 추가 — 2027-01-02 링크 해제 테스트만 추가, 새 게임 등록·픽업 전용 모달은 남음
+  - [x] `R176-REV-003`(P4, 선택): `admin/page.tsx` 주석 오타 `출처리스트` 정정 — 2027-01-02 처리
 - [ ] R179. [구현(2026-12-31, `Claude Opus (High)`) · PR #76 `main` 병합 `dd3a02f`(리뷰: Claude Opus) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료 · 배포 대기] 관리자 유저 통계 최근 30일 일별 접속 추이 추가, 접속·신규 가입 추이 선 그래프 표시 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R179
   - [x] 🐳 로컬 Supabase 통과(2027-01-01, 사용자 PC, `6def6eb`: 신규 설치·업그레이드 각 `TESTS.sql` 92 PASS)
   - [x] 사용자: 운영 `MIGRATION_R179_DAILY_ACTIVE_USERS.sql` 적용·확인 쿼리(2027-01-01 사용자 확인)
