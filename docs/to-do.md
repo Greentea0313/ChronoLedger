@@ -185,9 +185,9 @@
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
-- [ ] R164. [구현(2027-01-02, `Claude Opus (High)`) · PR #90 · 독립 Opus 리뷰 승인(`#issuecomment-8285988319`, P3 2건 반영) · `LOCAL_DB_DEFERRED` · 배포 필요] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
-  - [ ] 🐳 로컬 Supabase 검증(신규 설치·업그레이드 각 `TESTS.sql`) — 통과 전 `main` 병합 금지
-  - [ ] 사용자: 운영 `MIGRATION_R164_ERROR_LOG.sql` 적용·확인 쿼리
+- [ ] R164. [구현(2027-01-02, `Claude Opus (High)`) · PR #90 · 독립 Opus 리뷰 승인(`#issuecomment-8285988319`, P3 2건 반영) · 🐳 로컬 DB 통과 · 배포 필요] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
+  - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `0a65757`: 신규 설치·업그레이드 각 `TESTS.sql` 96 PASS, 함수 본문 일치)
+  - [ ] 사용자: 운영 `MIGRATION_R164_ERROR_LOG.sql` 적용·확인 쿼리(알림 전송에 `pg_net` 확장 필요)
   - [ ] 사용자: SQL Editor에서 `SELECT public.set_error_webhook_config('<디스코드 웹훅 주소>');` 실행 후 확인 메시지 도착 확인
   - [ ] 사용자: 배포 후 없는 주소 안내와 `/admin/errors` 확인
 - [ ] R165. JSON 백업 복원(`R113`은 내보내기만, 복원 제외였음)
