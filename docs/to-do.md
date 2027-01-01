@@ -71,7 +71,7 @@
 - [x] R127. [Run `r127-usage-simulation-bot` 완료 · `main` 병합 `817f2e7` · 수동 실행 #1 녹색(사용자, 2026-12-01) · 열린 후속 2건 · DB 변경 없음] GitHub Actions 예약(일 1회)·수동 실행 경량 Node 실사용 시뮬레이션 테스트 봇(전용 계정 로그인, 알림 OFF 격리, 30일 자동 skip 종료, 대시보드·지출 조회 및 메모·관심일정 생성·즉시 물리 삭제 왕복, RPC 금지, Discord/Slack 웹훅 실패 알림) — [`docs/r127-usage-simulation-bot-spec.md`](archive/specs/r127-usage-simulation-bot-spec.md)
   - [x] 사용자 확인: 봇 전용 계정·Secrets 등록, 수동 실행 #1 녹색(모든 단계 ok, 메모 삭제 재조회로 `[SIM-BOT]` 잔여 없음 확인)(`127-8`, 2026-12-01)
   - [x] `R127-REV-001` (P3) 실패 알림 단계 조건을 `if: failure()`로 단순화 — `main` 직접 수정(2026-12-01), 회귀 테스트 2건
-  - [ ] 사용자 확인: 웹훅 등록 후 강제 실패 1회로 Discord·Slack 알림 도착 확인
+  - [ ] 사용자 확인: 웹훅 알림 도착 확인(Secret 등록은 2027-01-01 예약 실행 로그로 확인됨) — `R164` 병합 후 GitHub Actions에서 `test_alert`를 켜고 수동 실행 1회
   - [x] `R127-REV-002` (P4) 실패 로그 출력에 `sanitizeReason` 적용 — `R128`에서 해소(`main` 병합 `75750fa`, 2026-12-01)
 - [x] R116. [Run `r116-public-game-pages` 완료 · `main` 병합 `7be4ae1` · 배포 확인·sitemap 제출(사용자, 2026-12-01) · 열린 후속 2건] 공개 게임별 일정 페이지·`robots.txt`·sitemap(빌드 생성, 배포 때만 갱신) — [`docs/r113-r116-data-budget-public-spec.md`](archive/specs/r113-r116-data-budget-public-spec.md) §6
   - [x] 사용자 확인: `NEXT_PUBLIC_SITE_URL` 설정·배포 후 게임 페이지 HTML·canonical·`robots.txt`·`sitemap.xml` 확인(2026-12-01)
@@ -182,7 +182,11 @@
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
-- [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
+- [ ] R164. [구현(2027-01-02, `Claude Opus (High)`) · PR #90 · 독립 Opus 리뷰 대기 · `LOCAL_DB_DEFERRED` · 배포 필요] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
+  - [ ] 🐳 로컬 Supabase 검증(신규 설치·업그레이드 각 `TESTS.sql`) — 통과 전 `main` 병합 금지
+  - [ ] 사용자: 운영 `MIGRATION_R164_ERROR_LOG.sql` 적용·확인 쿼리
+  - [ ] 사용자: SQL Editor에서 `SELECT public.set_error_webhook_config('<디스코드 웹훅 주소>');` 실행 후 확인 메시지 도착 확인
+  - [ ] 사용자: 배포 후 없는 주소 안내와 `/admin/errors` 확인
 - [ ] R165. JSON 백업 복원(`R113`은 내보내기만, 복원 제외였음)
 - [ ] R166. 월 과금 리포트·캐릭터 프리셋 이미지 공유 카드(`R112` `C4`)
 
