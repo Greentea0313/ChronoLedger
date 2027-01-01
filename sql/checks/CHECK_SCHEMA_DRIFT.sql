@@ -65,7 +65,7 @@ WITH actual AS MATERIALIZED (
         UNION ALL
         SELECT 'trigger', s.nspname || '.' || c.relname || '.' || t.tgname, pg_get_triggerdef(t.oid) || ' enabled=' || t.tgenabled::text
         FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace s ON s.oid = c.relnamespace
-        WHERE NOT t.tgisinternal AND p.pronamespace = 'public'::regnamespace
+        WHERE NOT t.tgisinternal AND 'public'::regnamespace IN (p.pronamespace, c.relnamespace)
         UNION ALL
         SELECT 'policy', schemaname || '.' || tablename || '.' || policyname,
             concat_ws(' ', permissive, roles::text, cmd, 'USING', qual, 'CHECK', with_check)

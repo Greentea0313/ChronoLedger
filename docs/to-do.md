@@ -196,7 +196,7 @@
 #### 개선 (구조·운영)
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
-- [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · ⚠️ LOCAL_DB_DEFERRED · 독립 리뷰 대기] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
+- [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰 승인(P3 3건 반영) · ⚠️ LOCAL_DB_DEFERRED] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
   - [ ] 🐳 로컬 Supabase 통과(신규 설치·업그레이드 각 `TESTS.sql`, 양쪽에서 `CHECK_SCHEMA_DRIFT.sql` 0행)
   - [ ] 사용자: 병합 뒤 운영 `MIGRATION_R169_SCHEMA_MIGRATION_LOG.sql` 적용과 확인 쿼리
   - [ ] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정)

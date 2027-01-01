@@ -5,11 +5,12 @@ import { schemaHash, snapshotSql } from "./build-schema-check.mjs"
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n")
 
-// Files marked in sql/README.md as applied up to the day the history table was added (R169) stay unchanged.
-const appliedBeforeLog = new Set(
-  Array.from(read("sql/README.md").matchAll(/^\| `(MIGRATION_\w+)\.sql` \| ✅ 운영 적용 (\d{4}-\d{2}-\d{2})/gm))
-    .filter(([, name, date]) => date <= "2027-01-02" && name !== "MIGRATION_R169_SCHEMA_MIGRATION_LOG")
-    .map(([, name]) => name),
+// Files backfilled by R169 ran before the history table existed and stay unchanged. Every other file records itself.
+const backfilled = new Set(
+  Array.from(
+    read("sql/migrations/MIGRATION_R169_SCHEMA_MIGRATION_LOG.sql").matchAll(/^ {4}\(\d+, .+, '(MIGRATION_\w+)'\)/gm),
+    ([, name]) => name,
+  ),
 )
 
 describe("sql/migrations history rows (R169)", () => {
@@ -17,7 +18,7 @@ describe("sql/migrations history rows (R169)", () => {
     .filter((file) => file.endsWith(".sql"))
     .map((file) => file.replace(/\.sql$/, ""))
 
-  it.each(names.filter((name) => !appliedBeforeLog.has(name)))("%s records its own run right before COMMIT", (name) => {
+  it.each(names.filter((name) => !backfilled.has(name)))("%s records its own run right before COMMIT", (name) => {
     expect(read(`sql/migrations/${name}.sql`).trimEnd()).toMatch(
       new RegExp(`\\nINSERT INTO public\\.schema_migration_log \\(name\\) VALUES \\('${name}'\\);\\s+COMMIT;$`),
     )

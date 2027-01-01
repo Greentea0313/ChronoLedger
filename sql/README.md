@@ -51,7 +51,7 @@
 - **최근 적용 이력**: `SELECT id, name, applied_at AT TIME ZONE 'Asia/Seoul' AS applied_kst, is_backfilled FROM public.schema_migration_log ORDER BY id DESC LIMIT 20;` → 위쪽이 최근 실행임. 일괄 등록 행의 날짜는 사용자가 적용을 확인한 날이며 비어 있으면 날짜를 모르는 것임
 - **차이 점검**: [`checks/CHECK_SCHEMA_DRIFT.sql`](checks/CHECK_SCHEMA_DRIFT.sql) 전체를 SQL Editor에 붙여 실행함. 조회만 하며 사용자 데이터를 읽지 않음. 0행이면 저장소와 같고, 행이 나오면 `상태`와 함께 결과를 그대로 전달해 원인을 확인한 뒤 고침(자동 수정 없음)
   - 최신 `main`의 마이그레이션을 모두 적용한 뒤 실행함. 아직 적용하지 않은 마이그레이션은 차이로 나옴
-  - 시드 행(허용 키·게임 목록 등)과 칼럼 순서는 비교하지 않음. Supabase가 `public`에 만든 객체가 있으면 `저장소에 없음`으로 나올 수 있음
+  - 비교하지 않는 것: 시드 행(허용 키·게임 목록 등), 칼럼 순서, 테이블·함수 소유자, `TRUNCATE` 등 조회·추가·수정·삭제 밖의 테이블 권한, 시퀀스·ENUM, 이름이 `chronoledger-`로 시작하지 않는 예약 작업. Supabase가 `public`에 만든 객체가 있으면 `저장소에 없음`으로 나올 수 있음
 - `R169` 이전 파일은 스스로 기록하지 않음. 재실행했다면 `INSERT INTO public.schema_migration_log (name) VALUES ('<확장자를 뺀 파일 이름>');`을 이어서 실행함
 
 ## C. 시드·더미·테스트
