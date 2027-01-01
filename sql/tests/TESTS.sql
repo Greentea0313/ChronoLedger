@@ -4873,6 +4873,7 @@ DO $$
 DECLARE
     v_user UUID := current_setting('chronoledger.test_user_id')::uuid;
     v_new UUID := gen_random_uuid();
+    v_opt_out BOOLEAN;
     v_left TEXT;
 BEGIN
     IF public.is_admin() IS DISTINCT FROM false THEN
@@ -4897,6 +4898,16 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R170 SECURITY DEFINER function promoted a user';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
+
+    -- An upsert with a fixed role (set_usage_analytics_opt_out) keeps working for admins and never changes the role.
+    UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb WHERE id = v_user;
+    SELECT usage_analytics_opt_out INTO v_opt_out FROM public.users WHERE id = v_user;
+    PERFORM public.set_usage_analytics_opt_out(true);
+    IF NOT EXISTS (SELECT 1 FROM public.users WHERE id = v_user AND role = 'admin' AND usage_analytics_opt_out) THEN
+        RAISE EXCEPTION 'FAIL: R170 admin could not opt out of usage analytics';
+    END IF;
+    PERFORM public.set_usage_analytics_opt_out(v_opt_out);
+    UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data - 'role' WHERE id = v_user;
 
     -- app_metadata drives the copy on sign-up, grant, unrelated change, revoke; other role values mean user.
     INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
@@ -4925,8 +4936,11 @@ BEGIN
     -- No admin expression may live outside is_admin(); new code must call it.
     SELECT string_agg(x.name, ', ') INTO v_left FROM (
         SELECT 'function ' || p.proname AS name FROM pg_proc p
-        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.proname <> 'is_admin'
-          AND (p.prosrc LIKE '%auth.jwt() -> ''app_metadata'' ->> ''role''%' OR p.prosrc ~ $re$\mrole\M\s*=\s*'admin'$re$)
+        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.prosrc LIKE '%''admin''%'
+          -- Allowed: is_admin() itself, the users.role copy, and account classification by raw_app_meta_data.
+          AND (p.proname NOT IN ('is_admin', 'prevent_users_role_self_change', 'sync_users_role_from_auth',
+                                'notify_admins_of_request_submission', 'get_admin_user_stats', 'get_admin_usage_stats')
+               OR p.prosrc ~ $re$\mrole\M\s*=\s*'admin'$re$)
         UNION ALL
         SELECT 'policy ' || pp.policyname FROM pg_policies pp
         WHERE pp.schemaname IN ('public', 'storage')
@@ -10621,6 +10635,13 @@ BEGIN
             RAISE EXCEPTION 'FAIL: R171 % accepted cap + 1', v_case.tbl;
         EXCEPTION WHEN raise_exception THEN
             IF SQLERRM NOT LIKE '검토 대기 중인 %' THEN RAISE; END IF;
+        END;
+        -- Someone else's id fails on RLS, not on that user's count.
+        PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+        BEGIN
+            EXECUTE v_insert USING v_user, v_game, 1;
+            RAISE EXCEPTION 'FAIL: R171 % inserted for another user', v_case.tbl;
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
         END;
         -- Another user is unaffected.
         PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);

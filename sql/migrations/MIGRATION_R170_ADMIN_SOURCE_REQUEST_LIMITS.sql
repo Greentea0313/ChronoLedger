@@ -37,15 +37,18 @@ BEGIN
     RAISE NOTICE 'R170 admin backfill: app_metadata %, users.role %', v_to_auth, v_to_profile;
 END $$;
 
--- 3. users.role is a copy: reject any value that differs from app_metadata, and follow app_metadata changes.
+-- 3. users.role is a copy: inserts are aligned, updates that differ from app_metadata are rejected, app_metadata changes follow.
 CREATE OR REPLACE FUNCTION public.prevent_users_role_self_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_role TEXT := CASE WHEN EXISTS (
+        SELECT 1 FROM auth.users au WHERE au.id = NEW.id AND au.raw_app_meta_data ->> 'role' = 'admin'
+    ) THEN 'admin' ELSE 'user' END;
 BEGIN
-    IF NEW.role IS DISTINCT FROM (
-        CASE WHEN EXISTS (
-            SELECT 1 FROM auth.users au WHERE au.id = NEW.id AND au.raw_app_meta_data ->> 'role' = 'admin'
-        ) THEN 'admin' ELSE 'user' END
-    ) THEN
+    -- INSERT only aligns the value: BEFORE INSERT also fires for upserts that hit an existing admin row.
+    IF TG_OP = 'INSERT' THEN
+        NEW.role := v_role;
+    ELSIF NEW.role IS DISTINCT FROM v_role THEN
         RAISE EXCEPTION '사용자 역할은 변경할 수 없습니다.'
             USING ERRCODE = 'insufficient_privilege',
                   HINT = '관리자 지정은 auth.users.raw_app_meta_data의 role로만 합니다(sql/README.md A절).';
@@ -59,16 +62,6 @@ DROP TRIGGER IF EXISTS trg_prevent_users_role_self_change ON public.users;
 CREATE TRIGGER trg_prevent_users_role_self_change
 BEFORE INSERT OR UPDATE OF role ON public.users
 FOR EACH ROW EXECUTE FUNCTION public.prevent_users_role_self_change();
-
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.users (id, role, nickname)
-  VALUES (new.id, CASE WHEN new.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin' ELSE 'user' END, NULLIF(left(btrim(coalesce(new.raw_user_meta_data ->> 'nickname', '')), 20), ''))
-  ON CONFLICT (id) DO NOTHING;
-  RETURN new;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE OR REPLACE FUNCTION public.sync_users_role_from_auth()
 RETURNS TRIGGER AS $$
@@ -186,8 +179,11 @@ BEGIN
 
     SELECT string_agg(x.name, ', ') INTO v_left FROM (
         SELECT 'function ' || p.proname AS name FROM pg_proc p
-        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.proname <> 'is_admin'
-          AND (p.prosrc LIKE '%auth.jwt() -> ''app_metadata'' ->> ''role''%' OR p.prosrc ~ $re$\mrole\M\s*=\s*'admin'$re$)
+        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.prosrc LIKE '%''admin''%'
+          -- Allowed: is_admin() itself, the users.role copy, and account classification by raw_app_meta_data.
+          AND (p.proname NOT IN ('is_admin', 'prevent_users_role_self_change', 'sync_users_role_from_auth',
+                                'notify_admins_of_request_submission', 'get_admin_user_stats', 'get_admin_usage_stats')
+               OR p.prosrc ~ $re$\mrole\M\s*=\s*'admin'$re$)
         UNION ALL
         SELECT 'policy ' || pp.policyname FROM pg_policies pp
         WHERE pp.schemaname IN ('public', 'storage')
@@ -206,7 +202,8 @@ DECLARE
     v_label TEXT := TG_ARGV[1];
     v_count INTEGER;
 BEGIN
-    IF public.is_admin() OR NEW.request_status IS DISTINCT FROM 'PENDING' THEN
+    -- Another user's id is left to RLS (no hint about their count); server-side inserts without a token are trusted.
+    IF public.is_admin() OR NEW.user_id IS DISTINCT FROM auth.uid() OR NEW.request_status IS DISTINCT FROM 'PENDING' THEN
         RETURN NEW;
     END IF;
 

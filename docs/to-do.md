@@ -197,7 +197,7 @@
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
 - [ ] R169. 운영 DB 마이그레이션 적용 이력 추적(`R112` `A1`)
-- [ ] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 리뷰·🐳 로컬 DB(`LOCAL_DB_DEFERRED`)·운영 적용 대기 · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
+- [ ] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB(`LOCAL_DB_DEFERRED`)·운영 적용 대기 · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
 
 #### 확인 필요 (사용자)

@@ -316,15 +316,18 @@ $$ LANGUAGE sql STABLE SET search_path = public;
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
 
--- R170: users.role은 auth.users.raw_app_meta_data.role의 사본(화면 표시용)이다. 누가 바꾸든 근거와 다른 값은 거부한다.
+-- R170: users.role은 auth.users.raw_app_meta_data.role의 사본(화면 표시용)이다. 누가 바꾸든 근거와 다른 값은 UPDATE면 거부하고 INSERT면 근거 값으로 맞춘다.
 CREATE OR REPLACE FUNCTION public.prevent_users_role_self_change()
 RETURNS TRIGGER AS $$
+DECLARE
+    v_role TEXT := CASE WHEN EXISTS (
+        SELECT 1 FROM auth.users au WHERE au.id = NEW.id AND au.raw_app_meta_data ->> 'role' = 'admin'
+    ) THEN 'admin' ELSE 'user' END;
 BEGIN
-    IF NEW.role IS DISTINCT FROM (
-        CASE WHEN EXISTS (
-            SELECT 1 FROM auth.users au WHERE au.id = NEW.id AND au.raw_app_meta_data ->> 'role' = 'admin'
-        ) THEN 'admin' ELSE 'user' END
-    ) THEN
+    -- INSERT only aligns the value: BEFORE INSERT also fires for upserts that hit an existing admin row.
+    IF TG_OP = 'INSERT' THEN
+        NEW.role := v_role;
+    ELSIF NEW.role IS DISTINCT FROM v_role THEN
         RAISE EXCEPTION '사용자 역할은 변경할 수 없습니다.'
             USING ERRCODE = 'insufficient_privilege',
                   HINT = '관리자 지정은 auth.users.raw_app_meta_data의 role로만 합니다(sql/README.md A절).';
@@ -360,7 +363,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
   INSERT INTO public.users (id, role, nickname)
-  VALUES (new.id, CASE WHEN new.raw_app_meta_data ->> 'role' = 'admin' THEN 'admin' ELSE 'user' END, NULLIF(left(btrim(coalesce(new.raw_user_meta_data ->> 'nickname', '')), 20), ''))
+  VALUES (new.id, 'user', NULLIF(left(btrim(coalesce(new.raw_user_meta_data ->> 'nickname', '')), 20), ''))
   ON CONFLICT (id) DO NOTHING;
   RETURN new;
 END;
@@ -392,7 +395,7 @@ EXECUTE FUNCTION public.sync_users_role_from_auth();
 
 -- 스키마 적용 전에 이미 가입된 auth.users 백필
 INSERT INTO public.users (id, role, nickname)
-SELECT id, CASE WHEN raw_app_meta_data ->> 'role' = 'admin' THEN 'admin' ELSE 'user' END, NULLIF(left(btrim(coalesce(raw_user_meta_data ->> 'nickname', '')), 20), '') FROM auth.users
+SELECT id, 'user', NULLIF(left(btrim(coalesce(raw_user_meta_data ->> 'nickname', '')), 20), '') FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. 월별 소비 예산
@@ -2847,7 +2850,8 @@ DECLARE
     v_label TEXT := TG_ARGV[1];
     v_count INTEGER;
 BEGIN
-    IF public.is_admin() OR NEW.request_status IS DISTINCT FROM 'PENDING' THEN
+    -- Another user's id is left to RLS (no hint about their count); server-side inserts without a token are trusted.
+    IF public.is_admin() OR NEW.user_id IS DISTINCT FROM auth.uid() OR NEW.request_status IS DISTINCT FROM 'PENDING' THEN
         RETURN NEW;
     END IF;
 
