@@ -176,7 +176,9 @@ export function validateEarnedPoints(
   finalAmount: number,
   pointPlatform: PointPlatform | null,
 ): string | null {
-  if (!pointPlatform || finalAmount <= 0 || earnedPoints <= finalAmount) return null
+  if (!pointPlatform || finalAmount <= 0) return null
+  if (!Number.isSafeInteger(earnedPoints) || earnedPoints < 0) return "적립 포인트는 0 이상의 정수로 입력해 주세요."
+  if (earnedPoints <= finalAmount) return null
   return `적립 포인트는 실결제액(${finalAmount.toLocaleString()}원)을 넘을 수 없습니다. 입력한 값을 확인해 주세요.`
 }
 

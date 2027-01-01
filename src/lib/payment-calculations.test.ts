@@ -89,6 +89,8 @@ describe("payment calculations", () => {
   it("rejects earned points above the final amount only when the payment earns points (R160)", () => {
     expect(validateEarnedPoints(10000, 10000, "GALAXY_STORE")).toBeNull()
     expect(validateEarnedPoints(10001, 10000, "GALAXY_STORE")).toContain("실결제액(10,000원)")
+    expect(validateEarnedPoints(100.5, 10000, "GOOGLE_PLAY")).toContain("정수")
+    expect(validateEarnedPoints(-5, 10000, "GOOGLE_PLAY")).toContain("정수")
     expect(validateEarnedPoints(500, 0, "GOOGLE_PLAY")).toBeNull()
     expect(validateEarnedPoints(99999, 10000, null)).toBeNull()
   })

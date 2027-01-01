@@ -684,6 +684,14 @@ describe("ExpenseModal", () => {
     expect(insert).not.toHaveBeenCalled()
     expect(rpc).not.toHaveBeenCalled()
 
+    // A boost multiplier above 100% fills the same field and is blocked too (D3).
+    fireEvent.click(screen.getByLabelText("포인트 부스트 이벤트 적용"))
+    fireEvent.change(screen.getByLabelText("부스트 배율:"), { target: { value: "1001" } })
+    fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+    expect((await screen.findByRole("alert")).textContent).toContain("실결제액(5,900원)")
+    expect(insert).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
+
     fireEvent.change(screen.getByLabelText("예상 적립 포인트 (P):"), { target: { value: "5900" } })
     fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
     await waitFor(() => expect(onCompleted).toHaveBeenCalled())
