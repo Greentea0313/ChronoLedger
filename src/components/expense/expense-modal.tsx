@@ -748,7 +748,6 @@ export function ExpenseModal({
         isRechargeNeeded: result.needsRecharge,
         finalBalance: result.finalNaverPayBalance,
         assetDeduction: result.rechargeAmount,
-        isAssetInsufficient: false,
       }
     } catch {
       const shortage = Math.max(0, finalAmount - naverBalance)
@@ -759,25 +758,17 @@ export function ExpenseModal({
         isRechargeNeeded: shortage > 0,
         finalBalance: shortage > 0 ? naverBalance + rechargeAmount - finalAmount : naverBalance - finalAmount,
         assetDeduction: rechargeAmount,
-        isAssetInsufficient: totalAsset < rechargeAmount,
       }
     }
   }, [paymentMethod, finalAmount, naverBalance, totalAsset])
 
   const payButtonLabel = useMemo(() => {
     if (isSubmitting) return "처리 중..."
-    if (paymentMethod === "NAVER_PAY" && naverCalc?.isRechargeNeeded) {
-      if (naverCalc.isAssetInsufficient) return "총 자산 부족"
-      return "충전 후 결제"
-    }
+    if (paymentMethod === "NAVER_PAY" && naverCalc?.isRechargeNeeded) return "충전 후 결제"
     return "결제 확정"
   }, [isSubmitting, paymentMethod, naverCalc])
 
-  const isPayDisabled = Boolean(
-    isSubmitting ||
-      !isOnline ||
-      (paymentMethod === "NAVER_PAY" && naverCalc?.isAssetInsufficient),
-  )
+  const isPayDisabled = isSubmitting || !isOnline
 
   const handleSubmit = async (
     event: FormEvent | React.MouseEvent,
@@ -789,9 +780,6 @@ export function ExpenseModal({
     setError(null)
 
     if (actionType === "PAY") {
-      if (paymentMethod === "NAVER_PAY" && naverCalc?.isAssetInsufficient) {
-        return setError("충전에 필요한 총 자산이 부족합니다.")
-      }
       const validation = validatePayment(input, getKstToday(), input.usedPoints > 0 ? (pointWallet?.current_balance ?? 0) : null)
       if (validation) return setError(validation)
     }
@@ -1434,35 +1422,28 @@ export function ExpenseModal({
                   할인 및 포인트로 전액 결제되어 추가 충전 및 결제액이 없습니다 (0원 결제).
                 </div>
               ) : naverCalc && naverCalc.isRechargeNeeded ? (
-                naverCalc.isAssetInsufficient ? (
-                  <div className="rounded bg-danger/10 border border-danger/30 p-2.5 text-xs text-danger space-y-1">
-                    <div className="flex justify-between font-semibold">
-                      <span>⚠️ 총 자산 잔액 부족</span>
-                      <span>필요 충전: {naverCalc.rechargeAmount.toLocaleString()} 원</span>
-                    </div>
-                    <p>
-                      부족 금액 {naverCalc.shortage.toLocaleString()}원을 충전하기 위한 총 자산(보유: {totalAsset.toLocaleString()}원)이 부족합니다.
-                    </p>
+                <div className="rounded bg-surface-2 border border-line p-2.5 text-xs space-y-1.5">
+                  <div className="flex justify-between text-content">
+                    <span>결제 필요 부족액</span>
+                    <span className="text-warning font-semibold">{naverCalc.shortage.toLocaleString()} 원</span>
                   </div>
-                ) : (
-                  <div className="rounded bg-surface-2 border border-line p-2.5 text-xs space-y-1.5">
-                    <div className="flex justify-between text-content">
-                      <span>결제 필요 부족액</span>
-                      <span className="text-warning font-semibold">{naverCalc.shortage.toLocaleString()} 원</span>
-                    </div>
-                    <div className="flex justify-between text-content">
-                      <span>10,000원 단위 자동 충전액</span>
-                      <span className="text-success font-semibold">+{naverCalc.rechargeAmount.toLocaleString()} 원</span>
-                    </div>
-                    <div className="flex justify-between text-content-secondary border-t border-line pt-1">
-                      <span>충전 및 결제 후 예상 잔액</span>
-                      <span className="text-content font-medium">{naverCalc.finalBalance.toLocaleString()} 원</span>
-                    </div>
-                    <p className="text-[11px] text-content-secondary mt-1">
-                      * 총 자산({totalAsset.toLocaleString()}원)에서 {naverCalc.rechargeAmount.toLocaleString()}원이 차감되어 충전 후 결제됩니다.
-                    </p>
+                  <div className="flex justify-between text-content">
+                    <span>10,000원 단위 자동 충전액</span>
+                    <span className="text-success font-semibold">+{naverCalc.rechargeAmount.toLocaleString()} 원</span>
                   </div>
-                )
+                  <div className="flex justify-between text-content-secondary border-t border-line pt-1">
+                    <span>충전 및 결제 후 예상 잔액</span>
+                    <span className="text-content font-medium">{naverCalc.finalBalance.toLocaleString()} 원</span>
+                  </div>
+                  <p className="text-[11px] text-content-secondary mt-1">
+                    * 총 자산({totalAsset.toLocaleString()}원)에서 {naverCalc.rechargeAmount.toLocaleString()}원이 차감되어 충전 후 결제됩니다.
+                  </p>
+                  {totalAsset < naverCalc.assetDeduction && (
+                    <p className="text-[11px] text-warning">
+                      결제 후 총 자산은 {(totalAsset - naverCalc.assetDeduction).toLocaleString()}원이 됩니다.
+                    </p>
+                  )}
+                </div>
               ) : (
                 <div className="text-xs text-success flex justify-between items-center py-1">
                   <span>머니 잔액이 충분하여 추가 충전 없이 결제됩니다.</span>
