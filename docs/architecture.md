@@ -98,4 +98,5 @@ Supabase
 - Excalidraw 다이어그램 자산(VS Code Excalidraw 확장 또는 [excalidraw.com](https://excalidraw.com)에서 열람 가능):
   - 데이터베이스 통합 ERD(20개 테이블, `SECURITY DEFINER` RPC 쓰기 경계, 트리거 및 Storage 연동): [chronoledger-erd.excalidraw](diagrams/chronoledger-erd.excalidraw)
   - 비개발자·자연어 기반 서비스 기능 상호작용 & 목적 지도(6대 영역, 3대 순환 루프): [chronoledger-functional-map.excalidraw](diagrams/chronoledger-functional-map.excalidraw)
+- 오류 기록(`R164`): `src/lib/error-reporter.ts`가 가린 화면 오류를 로그인 토큰 없이 `record_client_error`로 보내고, `chronoledger-error-check`(`pg_cron`, 매일 09:20 KST)가 90일 정리와 디스코드 알림 1건을 맡음. 관리자 화면은 `/admin/errors`.
 - 계정 삭제 처리는 `request_account_deletion` 직후 `pg_net` 웹훅 + 5분 주기 `pg_cron`(`dispatch_due_account_deletions`)이 Edge Function(`purge-account-deletions`)을 호출해 Storage API로 `user-icons` 비공개 객체를 먼저 삭제·검증한 뒤, `purge_expired_account_deletion_requests`가 빈 스토리지를 교차 확인하고 개인 데이터 및 `auth.users`를 원자적으로 영구 삭제함(최대 10회 지수 백오프 후 `MANUAL_REVIEW` 전환, R142).

@@ -637,6 +637,15 @@ isOneToOne: false
 "get_admin_usage_stats":
 { Args: { "p_days"?: number,"p_reference_at"?: string }; Returns: Json
                            },
+"record_client_error":
+{ Args: { "p_app_version"?: string | null,"p_location"?: string | null,"p_message": string,"p_name": string,"p_platform"?: string | null,"p_screen": string }; Returns: boolean
+                           },
+"run_daily_error_check":
+{ Args: { "p_now"?: string }; Returns: boolean
+                           },
+"get_admin_error_report":
+{ Args: { "p_days"?: number,"p_reference_at"?: string }; Returns: Json
+                           },
 "process_expense_payment":
 { Args: { "p_custom_earned_points"?: number | null,"p_deduct_asset": boolean,"p_discount_amount": number,"p_expense_id": string,"p_memo"?: string | null,"p_original_price": number,"p_payment_date": string,"p_payment_method": string,"p_point_discount_amount": number,"p_point_platform": string | null,"p_used_points": number }; Returns: undefined
                            },

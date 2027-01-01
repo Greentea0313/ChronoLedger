@@ -260,6 +260,15 @@ describe("R127 usage-simulation workflow & security invariants", () => {
     expect(notifyStep).not.toMatch(/if:[^\n]*env\./)
   })
 
+  it("test_alert sends only the webhook message and never runs the bot (R164)", () => {
+    const yml = readFileSync(join(process.cwd(), ".github/workflows/usage-simulation.yml"), "utf8")
+    const testStep = yml.slice(yml.indexOf("- name: Send test alert"), yml.indexOf("- name: Run usage simulation"))
+    expect(testStep).toMatch(/\n\s+if: inputs\.test_alert\s*\n/)
+    expect(testStep).toContain("--notify-failure")
+    const simStep = yml.slice(yml.indexOf("- name: Run usage simulation"), yml.indexOf("- name: Notify failure via webhook"))
+    expect(simStep).toContain("if: ${{ !inputs.test_alert }}")
+  })
+
   it("skips the webhook request when SIMULATION_ALERT_WEBHOOK_URL is empty (R127-REV-001)", async () => {
     const fetchImpl = vi.fn()
     const res = await sendFailureWebhook({ webhookUrl: "", fetchImpl, warn: vi.fn() })

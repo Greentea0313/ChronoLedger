@@ -17,7 +17,7 @@ async function main() {
       process.env.GITHUB_SERVER_URL && process.env.GITHUB_REPOSITORY && process.env.GITHUB_RUN_ID
         ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
         : ""
-    await sendFailureWebhook({
+    const result = await sendFailureWebhook({
       webhookUrl,
       runNumber: process.env.GITHUB_RUN_NUMBER || "0",
       eventName: process.env.GITHUB_EVENT_NAME || "unknown",
@@ -25,6 +25,7 @@ async function main() {
       reason: process.env.FAILURE_REASON || "WORKFLOW_STEP_FAILED",
       runUrl,
     })
+    console.log(`webhook sent=${result.sent} status=${result.status ?? result.skipped ?? "error"}`)
     return
   }
 

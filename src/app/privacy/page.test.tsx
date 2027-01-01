@@ -12,7 +12,7 @@ describe("PrivacyPage (R146, 146-15)", () => {
     render(<PrivacyPage />)
 
     expect(screen.getByRole("heading", { level: 1, name: "개인정보 안내" })).toBeInTheDocument()
-    expect(screen.getByText("시행일: 2027년 1월 1일")).toBeInTheDocument()
+    expect(screen.getByText("시행일: 2027년 1월 2일")).toBeInTheDocument()
     for (const heading of [
       "1. 수집하는 정보",
       "2. 수집 목적",
