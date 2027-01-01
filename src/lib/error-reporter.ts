@@ -34,7 +34,8 @@ const SCREENS = new Set([
 ])
 
 const APP_FRAME = /\/_next\/static\/chunks\/([^\s:?)]+)(?:\?[^\s:)]*)?:(\d+):(\d+)/
-const IGNORED_MESSAGE = /^(Failed to fetch|Load failed|NetworkError when attempting|Network request failed|The network connection was lost|ResizeObserver loop)/
+// postgrest-js returns a lost connection as { message: "TypeError: Failed to fetch", code: "" }.
+const IGNORED_MESSAGE = /^(?:\w*Error: )?(Failed to fetch|Load failed|NetworkError when attempting|Network request failed|The network connection was lost|ResizeObserver loop)|^AbortError:/
 
 interface ErrorLike {
   name?: unknown
@@ -61,9 +62,9 @@ export function maskErrorMessage(message: string): string {
     .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s'"<>]+/gi, "<url>")
     .replace(/[^\s@'"<>()]+@[^\s@'"<>()]+\.[^\s@'"<>()]+/g, "<email>")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>")
-    // Code names such as 'map' or "user.id" stay; any other quoted value may be user input.
-    .replace(/(["'`])((?:(?!\1).)*)\1/g, (match, quote: string, inner: string) =>
-      /^[A-Za-z_$][\w$.()[\]]*$/.test(inner) ? match : `${quote}<text>${quote}`,
+    // Code names such as 'map' or "user.id" stay; any other quoted value may be user input, also one cut off before its end.
+    .replace(/(["'`])((?:(?!\1)[\s\S])*)\1|["`][\s\S]*$/g, (match, quote?: string, inner = "") =>
+      !quote ? `${match[0]}<text>` : /^[A-Za-z_$][\w$.()[\]]*$/.test(inner) ? match : `${quote}<text>${quote}`,
     )
     .replace(/(?=[A-Za-z_-]*\d)[\w-]{32,}/g, "<token>")
     .replace(/[^\x20-\x7e]+/g, (run) => (/^\s+$/.test(run) ? " " : "<text>"))

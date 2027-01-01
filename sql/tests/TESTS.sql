@@ -219,7 +219,7 @@
 --   R179-01 DB fixture / admin      get_admin_user_stats.daily_active_users_30d 30일 오름차순·하루 1인 1회(여러 행·수단 중복 제외)·KST 자정 경계,
 --                                  관리자·SIM-BOT·탈퇴 대기 제외, 첫 기록일 이전 null·기록 시작 후 무접속일 0, 기록 전무 시 전부 null, 기존 키 유지.
 --   R164-01 anon / DB fixture / B / admin  record_client_error 가림·허용 목록·같은 오류 합산·하루 200종 상한, error_logs 직접 접근 거부, 식별 칼럼 없음,
---                                  구독 일 배치가 삼킨 실패 기록, 디스코드 주소 검사·등록 확인 메시지, 전날 화면 오류·24시간 작업 실패 집계 경계(시작 못 한 실행 포함),
+--                                  구독 일 배치가 삼킨 생성·자동 확정 실패 기록과 기록 실패 시 배치 계속, 디스코드 주소 검사·등록 확인 메시지, 전날 화면 오류·24시간 작업 실패 집계 경계(시작 못 한 실행 포함),
 --                                  90일 정리, pg_cron 스케줄, get_admin_error_report 관리자 전용·묶음·첫 줄만 노출.
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
@@ -10247,6 +10247,61 @@ BEGIN
     IF (SELECT sum(event_count) FROM public.error_logs WHERE source = 'job' AND origin = 'chronoledger-subscription-daily'
         AND error_name = 'SQLSTATE P0001' AND message LIKE '구독 회차 생성: forced failure for #') IS DISTINCT FROM 1 THEN
         RAISE EXCEPTION 'FAIL: R164 swallowed job failure not recorded (%)', (SELECT jsonb_agg(to_jsonb(e)) FROM public.error_logs e);
+    END IF;
+END $$;
+
+-- A failed auto confirm stays PLANNED and never stops the next user, even when the error itself cannot be recorded.
+DELETE FROM public.error_logs;
+DO $$
+DECLARE
+    v_today DATE := (NOW() AT TIME ZONE 'Asia/Seoul')::date;
+    v_user UUID;
+    v_tpl UUID;
+BEGIN
+    FOR i IN 1..2 LOOP
+        v_user := gen_random_uuid();
+        INSERT INTO auth.users(id, aud, role, email, encrypted_password, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+        VALUES (v_user, 'authenticated', 'authenticated', 'r164-' || v_user || '@example.invalid', '', NOW(), NOW(), '{}'::jsonb, '{}'::jsonb);
+        UPDATE public.user_finances SET total_asset = 100000 WHERE user_id = v_user;
+        INSERT INTO public.subscription_templates(user_id, title, cycle_type, interval_days, default_price, payment_method, auto_confirm)
+        VALUES (v_user, 'R164 auto', 'INTERVAL_30', 30, 1000, 'GOOGLE_PLAY', true) RETURNING id INTO v_tpl;
+        DELETE FROM public.expenses WHERE template_id = v_tpl;
+        INSERT INTO public.expenses(user_id, template_id, title, category, status, target_date, original_price, final_amount, payment_method, point_platform, created_at)
+        VALUES (v_user, v_tpl, 'R164 auto', '정기 구독', 'PLANNED', v_today, 1000, 1000, 'GOOGLE_PLAY', 'GOOGLE_PLAY', NOW() - INTERVAL '3 days');
+        PERFORM set_config(CASE i WHEN 1 THEN 'chronoledger.r164_fail_user' ELSE 'chronoledger.r164_ok_user' END, v_user::text, true);
+    END LOOP;
+END $$;
+CREATE FUNCTION pg_temp.r164_fail_confirm() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.status = 'CONFIRMED' AND NEW.user_id = current_setting('chronoledger.r164_fail_user')::uuid THEN
+        RAISE EXCEPTION 'forced confirm failure for 98765';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE FUNCTION pg_temp.r164_fail_log() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'forced log failure';
+END $$;
+CREATE TRIGGER r164_fail_confirm BEFORE UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION pg_temp.r164_fail_confirm();
+CREATE TRIGGER r164_fail_log BEFORE INSERT ON public.error_logs FOR EACH ROW EXECUTE FUNCTION pg_temp.r164_fail_log();
+SELECT public.run_daily_subscription_automation();
+DROP TRIGGER r164_fail_log ON public.error_logs;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM public.error_logs)
+       OR (SELECT count(*) FROM public.expenses WHERE user_id = current_setting('chronoledger.r164_ok_user')::uuid AND status = 'CONFIRMED') <> 1
+       OR EXISTS (SELECT 1 FROM public.expenses WHERE user_id = current_setting('chronoledger.r164_fail_user')::uuid AND status <> 'PLANNED') THEN
+        RAISE EXCEPTION 'FAIL: R164 unrecorded failure changed the auto confirm result';
+    END IF;
+END $$;
+SELECT public.run_daily_subscription_automation();
+DROP TRIGGER r164_fail_confirm ON public.expenses;
+DO $$
+BEGIN
+    IF (SELECT sum(event_count) FROM public.error_logs WHERE source = 'job' AND origin = 'chronoledger-subscription-daily'
+        AND error_name = 'SQLSTATE P0001' AND message = '자동 확정: forced confirm failure for #') IS DISTINCT FROM 1
+       OR EXISTS (SELECT 1 FROM public.expenses WHERE user_id = current_setting('chronoledger.r164_fail_user')::uuid AND status <> 'PLANNED') THEN
+        RAISE EXCEPTION 'FAIL: R164 swallowed auto confirm failure not recorded (%)', (SELECT jsonb_agg(to_jsonb(e)) FROM public.error_logs e);
     END IF;
 END $$;
 

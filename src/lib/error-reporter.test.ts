@@ -43,6 +43,9 @@ describe("maskErrorMessage", () => {
     ["Cannot read properties of undefined (reading 'map')", "Cannot read properties of undefined (reading 'map')"],
     [`Unexpected token '가', "가챠 50000원" is not valid JSON`, `Unexpected token '<text>', "<text>" is not valid JSON`],
     [`"my secret memo" is not valid JSON`, `"<text>" is not valid JSON`],
+    ['bad "first line\nsecret diary"', 'bad "<text>"'],
+    [`Can't parse "secret ${"diary ".repeat(200)}"`, `Can't parse "<text>`],
+    ["Can't find variable: foo", "Can't find variable: foo"],
     ["저장 실패 me@example.com 15,000", "<text> <text> <email> #"],
     ["at https://x.example/a?token=1 id 6f1c2b7e-1111-4222-8333-123456789abc", "at <url> id <id>"],
     ["Minified React error #418; visit https://react.dev/errors/418", "Minified React error #418; visit <url>"],
@@ -134,6 +137,8 @@ describe("listenForClientErrors", () => {
 
     reject(Object.assign(new Error("ext"), { stack: "Error: ext\n at chrome-extension://abc/content.js:1:2" }))
     reject({ message: "no code" })
+    reject({ code: "", message: "TypeError: Failed to fetch (db.example)", details: "", hint: "" })
+    reject({ code: "", message: "AbortError: signal is aborted without reason", details: "", hint: "" })
     window.dispatchEvent(Object.assign(new Event("error"), { error: null }))
     stopListening()
     reject(appError("after stop"))
