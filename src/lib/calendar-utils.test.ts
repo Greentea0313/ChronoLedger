@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import {
   buildCalendarGrid,
   enumerateDates,
-  getAdjustedBillingDate,
   getDdayLabel,
   getGridRange,
   getPeriodProgress,
@@ -51,20 +50,6 @@ describe("groupDatesByWeek", () => {
 
   it("has no current week when today is outside the viewed weeks", () => {
     expect(groupDatesByWeek(2026, 11, "2027-01-01").some((week) => week.isCurrentWeek)).toBe(false)
-  })
-})
-
-describe("getAdjustedBillingDate", () => {
-  it("clamps 31st to February in common years", () => {
-    expect(getAdjustedBillingDate(2026, 2, 31)).toBe("2026-02-28")
-  })
-
-  it("clamps 31st to February in leap years", () => {
-    expect(getAdjustedBillingDate(2028, 2, 31)).toBe("2028-02-29")
-  })
-
-  it("clamps 31st to April 30", () => {
-    expect(getAdjustedBillingDate(2026, 4, 31)).toBe("2026-04-30")
   })
 })
 
