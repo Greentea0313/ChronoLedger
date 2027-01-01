@@ -109,7 +109,7 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                    "expense_due_today"?: boolean,"favorite_schedule_end_d1"?: boolean,"favorite_schedule_start"?: boolean,"galaxy_store_attendance"?: boolean,"galaxy_store_attendance_url"?: string | null,"galaxy_store_url_updated_at"?: string | null,"game_budget_alert"?: boolean,"monthly_report"?: boolean,"planned_expense_d1"?: boolean,"push_enabled"?: boolean,"request_result"?: boolean,"updated_at"?: string,"user_id"?: string
+                    "expense_due_today"?: boolean,"favorite_schedule_end_d1"?: boolean,"favorite_schedule_start"?: boolean,"galaxy_store_attendance"?: boolean,"galaxy_store_attendance_url"?: string | null,"galaxy_store_url_updated_at"?: string | null,"game_budget_alert"?: boolean,"monthly_report"?: boolean,"planned_expense_d1"?: boolean,"push_enabled"?: boolean,"request_result"?: boolean,"updated_at"?: string,"user_id": string
                   }
                   Update: {
                     "expense_due_today"?: boolean,"favorite_schedule_end_d1"?: boolean,"favorite_schedule_start"?: boolean,"galaxy_store_attendance"?: boolean,"galaxy_store_attendance_url"?: string | null,"galaxy_store_url_updated_at"?: string | null,"game_budget_alert"?: boolean,"monthly_report"?: boolean,"planned_expense_d1"?: boolean,"push_enabled"?: boolean,"request_result"?: boolean,"updated_at"?: string,"user_id"?: string

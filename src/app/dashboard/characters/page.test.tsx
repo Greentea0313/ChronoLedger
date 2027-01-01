@@ -62,6 +62,7 @@ const db = {
   userCharacters: [] as Row[],
   presets: [] as Row[],
   writeError: null as { message: string } | null,
+  writeHold: null as Promise<void> | null,
   countErrorGames: [] as string[],
   pickupColumnMissing: false,
   favoriteColumnMissing: false,
@@ -153,7 +154,9 @@ function createQuery(table: string) {
   query.update = vi.fn((payload: unknown) => (record("update", payload), query))
   query.delete = vi.fn(() => (record("delete"), query))
   query.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
-    Promise.resolve(execute(table, ctx)).then(resolve, reject)
+    (ctx.op !== "select" && db.writeHold ? db.writeHold : Promise.resolve())
+      .then(() => execute(table, ctx))
+      .then(resolve, reject)
   return query
 }
 
@@ -213,6 +216,7 @@ function seed() {
     },
   ]
   db.writeError = null
+  db.writeHold = null
   db.countErrorGames = []
   db.pickupColumnMissing = false
   db.favoriteColumnMissing = false
@@ -1438,6 +1442,23 @@ describe("CharactersPage", () => {
 
       const c1Card = container.querySelector('[data-testid="character-card"][data-owned="false"]')
       expect(c1Card).toBeTruthy()
+    })
+
+    it("disables every rarity bulk button while a bulk save is pending", async () => {
+      seedBulkScenario()
+      await renderPage()
+      let release = () => {}
+      db.writeHold = new Promise<void>((resolve) => (release = resolve))
+
+      await click(buttonByText("4★ 모두 보유")!)
+      await click(buttonByText("보유로 표시")!)
+      const buttons = () => Array.from(container.querySelectorAll<HTMLButtonElement>('[aria-label="희귀도별 보유 일괄 설정"] button'))
+      expect(buttons().length).toBeGreaterThan(0)
+      expect(buttons().every((button) => button.disabled)).toBe(true)
+
+      await act(async () => release())
+      await flush()
+      expect(buttons().every((button) => !button.disabled)).toBe(true)
     })
 
     it("blocks bulk write when offline and keeps local state unchanged on DB error", async () => {

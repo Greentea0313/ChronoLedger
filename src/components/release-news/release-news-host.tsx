@@ -71,6 +71,8 @@ export function ReleaseNewsHost({ onNewsChange }: { onNewsChange: (hasNews: bool
   useEffect(() => () => setReleaseNewsOpen(false), [])
 
   const contentRef = useRef<HTMLDivElement>(null)
+  // R177-REV-002: the dialog has no Radix trigger, so remember who opened it and give focus back on close.
+  const openerRef = useRef<HTMLElement | null>(null)
   const [page, setPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(RELEASE_NOTES.releases.length / RELEASES_PER_PAGE))
   const pageReleases = RELEASE_NOTES.releases.slice((page - 1) * RELEASES_PER_PAGE, page * RELEASES_PER_PAGE)
@@ -87,7 +89,16 @@ export function ReleaseNewsHost({ onNewsChange }: { onNewsChange: (hasNews: bool
 
   return (
     <Dialog open={open} onOpenChange={setReleaseNewsOpen}>
-      <DialogContent ref={contentRef}>
+      <DialogContent
+        ref={contentRef}
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement as HTMLElement | null
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          openerRef.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>새 소식</DialogTitle>
           <DialogDescription>업데이트로 달라진 점을 모았습니다.</DialogDescription>

@@ -1651,12 +1651,13 @@ describe("GamesPage", () => {
 
     it("R153 개선: row star registers only the missing one when mixed, and marks the favourite period", async () => {
       loadSchedulePreference.mockResolvedValueOnce({ showUnofficialSchedules: true, isAvailable: true })
-      const { insert } = await openTree({ schedules: mergedRows, favorites: ["r1"] })
+      const { insert, delete: del } = await openTree({ schedules: mergedRows, favorites: ["r1"] })
       const section = body().querySelector('section[aria-label="상시·주기 콘텐츠"]') as HTMLElement
       expect(section.querySelectorAll('svg[aria-label="관심 일정"]')).toHaveLength(1)
       await act(async () => Simulate.click(star("바닷속 폐허 관심 일정 등록")!))
       await flush()
       expect(insert).toHaveBeenCalledTimes(1)
+      expect(del).not.toHaveBeenCalled()
     })
 
     it("R153 개선: draws pickup avatars at 44px", async () => {

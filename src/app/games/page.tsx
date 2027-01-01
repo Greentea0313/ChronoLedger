@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: TITLE,
     description: DESCRIPTION,
     ...(site ? { metadataBase: new URL(site), alternates: { canonical: `${site}/games` } } : {}),
-    openGraph: { title: TITLE, description: DESCRIPTION, type: "website", images: ["/icons/icon-512.png"] },
+    openGraph: { title: TITLE, description: DESCRIPTION, type: "website", images: site ? ["/icons/icon-512.png"] : undefined },
   }
 }
 

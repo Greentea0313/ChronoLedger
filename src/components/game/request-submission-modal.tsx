@@ -536,7 +536,7 @@ export function RequestSubmissionModal({
           })
       if (result.error) {
         if (requestKind === "feedback") {
-          const isDailyLimitError = result.error.code === "23514" || (result.error.message ?? "").includes("하루 최대 3건")
+          const isDailyLimitError = (result.error.message ?? "").includes("하루 최대 3건")
           if (isDailyLimitError) void loadRequests()
           setSubmitError(isMissingFeedbackTable(result.error)
             ? "R84 마이그레이션이 적용되지 않았습니다. 관리자에게 DB 마이그레이션 적용을 요청해 주세요."
