@@ -1541,7 +1541,7 @@ export default function ExpensesPage() {
                           type="monotone"
                           dataKey="current"
                           name={`${Number(cumulativeMonthKey.slice(5))}월`}
-                          stroke="#6366F1"
+                          stroke="rgb(var(--primary))"
                           strokeWidth={2}
                           dot={false}
                           connectNulls={false}

@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatAmountAxisTick, formatAmountPointLabel, formatMonthChange } from "@/lib/chart-format"
 import type { MonthlyTrendPoint } from "@/lib/monthly-report"
 
-const LINE_COLOR = "#6366F1"
+const LINE_COLOR = "rgb(var(--primary))"
 /** 선이 라벨을 가로질러도 읽히도록 글자 둘레를 카드 배경색으로 둘러 줌. */
 const HALO = { stroke: "rgb(var(--surface))", strokeWidth: 4, strokeLinejoin: "round", paintOrder: "stroke" } as const
 

@@ -8,7 +8,7 @@ import { buildMonthlyCategoryComparison, getPreviousMonthKey, type ReportExpense
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { NotificationPopupProps } from "./notification-payment-popup"
 
-const CURRENT_COLOR = "#6366F1"
+const CURRENT_COLOR = "rgb(var(--primary))"
 const PREVIOUS_COLOR = "rgb(var(--text-secondary))"
 const REPORT_FETCH_PAGE_SIZE = 1000
 
