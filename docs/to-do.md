@@ -158,8 +158,8 @@
   - [x] 🐳 로컬 Supabase 검증(2027-01-01, `77febd7`: 신규·업그레이드 각 94 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R158_SUBSCRIPTION_DUE_DATES.sql` 적용·확인 쿼리(`R159` 포함, 2027-01-01 사용자 확인)
 - [x] R159. [**완료(2027-01-01 사용자 확인)** · `R158`과 같은 PR·SQL 파일, 운영 DB 적용 완료] 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제되던 결함 수정
-- [ ] R160. [구현 완료(2027-01-02, `Claude Opus (High)`) · PR #93 · 독립 Opus 리뷰 승인(`#issuecomment-8287181956`, P4 2건 반영) · 🐳 로컬 DB(`LOCAL_DB_DEFERRED`)·병합·운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`) → 실결제액을 넘으면 거부 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R160
-  - [ ] 🐳 로컬 Supabase 검증
+- [ ] R160. [구현 완료(2027-01-02, `Claude Opus (High)`) · PR #93 · 독립 Opus 리뷰 승인(`#issuecomment-8287181956`, P4 2건 반영) · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`) → 실결제액을 넘으면 거부 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R160
+  - [x] 🐳 로컬 Supabase 검증(2027-01-02, `6b06446`: 신규·업그레이드 각 97 PASS, 네 PR(#93·94·97·98)을 합친 상태도 각 99 PASS·두 경로 정의 일치)
   - [ ] 사용자: 운영 `MIGRATION_R160_EARNED_POINTS_CAP.sql` 적용·확인 쿼리
 - [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
 - [x] R172. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #87 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과(`85821ec`) · `main` 병합 `471335c` · 운영 DB 적용 완료 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 네이버페이 자동 충전만 총자산 부족 시 거부하던 불일치(`R112` `F2`) → 모든 결제 방식에서 음수 허용으로 통일 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R172
