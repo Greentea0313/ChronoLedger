@@ -15,10 +15,13 @@ export function ScheduleBanner({ type }: ScheduleBannerProps) {
             : "border-purple-500/40 bg-purple-500/15 text-purple-700 dark:text-purple-300"
 
   return (
-    <span
-      className={`inline-flex max-w-full items-center truncate rounded border px-1 py-[1px] text-[8px] md:text-[9px] font-semibold leading-tight ${palette}`}
-    >
-      {type}
+    // R154: the tile backdrop keeps the text contrast the same inside the selected (primary tinted) day cell.
+    <span className="inline-flex max-w-full rounded bg-tile">
+      <span
+        className={`inline-flex max-w-full items-center truncate rounded border px-1 py-[1px] text-[8px] md:text-[9px] font-semibold leading-tight ${palette}`}
+      >
+        {type}
+      </span>
     </span>
   )
 }
