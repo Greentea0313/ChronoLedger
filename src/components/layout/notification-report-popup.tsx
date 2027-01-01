@@ -8,8 +8,8 @@ import { buildMonthlyCategoryComparison, getPreviousMonthKey, type ReportExpense
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { NotificationPopupProps } from "./notification-payment-popup"
 
-const CURRENT_COLOR = "#6366F1"
-const PREVIOUS_COLOR = "rgb(var(--text-secondary))"
+const CURRENT_COLOR = "rgb(var(--primary))"
+const PREVIOUS_COLOR = "rgb(var(--text-secondary) / 0.45)"
 const REPORT_FETCH_PAGE_SIZE = 1000
 
 /** 다음 달 1일(YYYY-MM-01). */
@@ -125,7 +125,10 @@ export function NotificationReportPopup({
                     itemStyle={{ color: "rgb(var(--text-primary))" }}
                     formatter={(value: unknown) => `${Number(value).toLocaleString("ko-KR")} 원`}
                   />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11 }}
+                    formatter={(value: string) => <span className="text-content-secondary">{value}</span>}
+                  />
                   <Bar dataKey="current" name={currentLabel} fill={CURRENT_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
                   <Bar dataKey="previous" name={previousLabel} fill={PREVIOUS_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
                 </BarChart>

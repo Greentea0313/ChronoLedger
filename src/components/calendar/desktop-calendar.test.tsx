@@ -81,7 +81,7 @@ describe("DesktopCalendar", () => {
 
     expect(screen.getByText("BROADCAST")).toBeTruthy()
     expect(screen.getByTitle("특별방송 일정 있음")).toBeTruthy()
-    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-schedule-broadcast")
+    expect(screen.getByTestId("mobile-dot-broadcast").className).toContain("bg-schedule-broadcast-dot")
   })
 
   it("renders an OTHER banner and vermilion mobile dot (R147)", () => {
@@ -139,7 +139,8 @@ describe("DesktopCalendar", () => {
     expect(banners).toEqual(["VERSION", "PICKUP", "CONTENTS"])
 
     const versionElement = screen.getByText("VERSION")
-    const bannerContainer = versionElement.parentElement
+    expect(versionElement.parentElement?.className).toContain("bg-tile")
+    const bannerContainer = versionElement.parentElement?.parentElement
     expect(bannerContainer?.className).toContain("absolute")
     expect(bannerContainer?.className).toContain("bottom-1.5")
     expect(bannerContainer?.className).toContain("left-1.5")

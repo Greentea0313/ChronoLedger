@@ -96,6 +96,7 @@
   --schedule-other: 255 122 80;
   --schedule-pickup: 124 140 255;
   --schedule-broadcast: 255 74 66;
+  --schedule-broadcast-dot: 255 74 66;
   --tile: 15 17 21;
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.18);
   --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.32);
@@ -121,6 +122,7 @@
   --schedule-other: 194 65 31;
   --schedule-pickup: 83 101 212;
   --schedule-broadcast: 255 74 66;
+  --schedule-broadcast-dot: 255 74 66;
   --tile: 236 240 245;
   --shadow-card: 0 4px 16px rgba(27, 35, 52, 0.08);
   --shadow-modal: 0 20px 60px rgba(27, 35, 52, 0.16);
@@ -148,7 +150,10 @@ html[data-tone="v2"] [data-theme="dark"] {
   --primary: 155 168 255;
   --primary-hover: 175 186 255;
   --schedule-pickup: 155 168 255;
-  --schedule-broadcast: 255 122 115;
+  --schedule-broadcast: 255 145 138;
+  --schedule-broadcast-dot: 255 122 115;
+  --danger: 255 140 143;
+  --schedule-other: 255 140 102;
   --chip-bg: 39 41 47;
   --chip-text: 179 187 200;
   --chip-border: 62 65 73;
@@ -167,6 +172,10 @@ html[data-tone="v2"] [data-theme="light"] {
   --primary: 70 86 190;
   --primary-hover: 56 71 170;
   --schedule-pickup: 70 86 190;
+  --schedule-broadcast: 180 28 24;
+  --schedule-other: 165 52 20;
+  --success: 6 102 68;
+  --warning: 112 72 0;
   --chip-bg: 212 217 227;
   --chip-text: 52 59 75;
   --chip-border: 180 188 203;

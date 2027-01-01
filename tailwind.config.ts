@@ -66,6 +66,7 @@ const config: Config = {
         "schedule-other": token("schedule-other"),
         "schedule-pickup": token("schedule-pickup"),
         "schedule-broadcast": token("schedule-broadcast"),
+        "schedule-broadcast-dot": token("schedule-broadcast-dot"),
         tile: token("tile"),
         chip: {
           DEFAULT: token("chip-bg"),
