@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { NotificationPopupProps } from "./notification-payment-popup"
 
 const CURRENT_COLOR = "rgb(var(--primary))"
-const PREVIOUS_COLOR = "rgb(var(--text-secondary))"
+const PREVIOUS_COLOR = "rgb(var(--text-secondary) / 0.45)"
 const REPORT_FETCH_PAGE_SIZE = 1000
 
 /** 다음 달 1일(YYYY-MM-01). */
@@ -130,7 +130,7 @@ export function NotificationReportPopup({
                     formatter={(value: string) => <span className="text-content-secondary">{value}</span>}
                   />
                   <Bar dataKey="current" name={currentLabel} fill={CURRENT_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
-                  <Bar dataKey="previous" name={previousLabel} fill={PREVIOUS_COLOR} fillOpacity={0.45} radius={[0, 4, 4, 0]} maxBarSize={14} />
+                  <Bar dataKey="previous" name={previousLabel} fill={PREVIOUS_COLOR} radius={[0, 4, 4, 0]} maxBarSize={14} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
