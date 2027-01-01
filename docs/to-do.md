@@ -178,7 +178,7 @@
   - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
 - [x] R162. [완료(2027-01-01 사용자 확인) · PR #82 `main` 병합 `5f694eb`(리뷰: Claude Opus) · 배포됨(`v0.9.0`) · SQL 변경 없음] 비밀번호 재설정(메일 인증번호 방식) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R162
   - [x] 사용자: Supabase 사용자 지정 SMTP 연결(Gmail, 2027-01-01 사용자 확인)
-  - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #PRNUM)
+  - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #86)
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
