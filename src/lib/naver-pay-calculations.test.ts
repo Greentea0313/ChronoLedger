@@ -101,14 +101,24 @@ describe("calculateNaverPayPayment", () => {
     })
   })
 
-  it("총 자산 잔액이 충전 필요 금액보다 적으면 에러를 던진다", () => {
-    expect(() =>
+  it("총 자산이 충전 필요 금액보다 적거나 이미 음수여도 막지 않고 음수로 차감한다 (R172)", () => {
+    expect(
       calculateNaverPayPayment({
         paymentAmount: 50_000,
         naverPayBalance: 10_000, // 부족액: 40,000원 -> 충전 필요: 40,000원
         totalAssetBalance: 35_000, // 총 자산 35,000원 < 충전 필요 40,000원
       }),
-    ).toThrow("총 자산 잔액이 부족하여 네이버페이를 충전할 수 없습니다.")
+    ).toEqual({
+      needsRecharge: true,
+      shortageAmount: 40_000,
+      rechargeAmount: 40_000,
+      finalNaverPayBalance: 0,
+      finalTotalAssetBalance: -5_000,
+    })
+
+    expect(
+      calculateNaverPayPayment({ paymentAmount: 10_000, naverPayBalance: 10_000, totalAssetBalance: -1 }),
+    ).toMatchObject({ needsRecharge: false, finalNaverPayBalance: 0, finalTotalAssetBalance: -1 })
   })
 
   it("결제 금액이 0원 이하이면 에러를 던진다", () => {
@@ -129,7 +139,7 @@ describe("calculateNaverPayPayment", () => {
     ).toThrow("결제 금액은 0원보다 커야 합니다.")
   })
 
-  it("네이버페이 잔액 또는 총 자산이 음수이면 에러를 던진다", () => {
+  it("네이버페이 잔액이 음수이거나 총 자산이 정수가 아니면 에러를 던진다", () => {
     expect(() =>
       calculateNaverPayPayment({
         paymentAmount: 10_000,
@@ -142,9 +152,9 @@ describe("calculateNaverPayPayment", () => {
       calculateNaverPayPayment({
         paymentAmount: 10_000,
         naverPayBalance: 10_000,
-        totalAssetBalance: -1,
+        totalAssetBalance: 0.5,
       }),
-    ).toThrow("총 자산 잔액은 0원 이상이어야 합니다.")
+    ).toThrow("총 자산 잔액은 정수여야 합니다.")
   })
 })
 
