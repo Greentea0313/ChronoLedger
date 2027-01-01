@@ -200,9 +200,9 @@
 #### 개선 (구조·운영)
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
-- [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰·추가분 재리뷰 승인 · ⚠️ LOCAL_DB_DEFERRED] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
-  - [ ] 🐳 로컬 Supabase 통과(신규 설치·업그레이드 각 `TESTS.sql`, 양쪽에서 `CHECK_SCHEMA_DRIFT.sql` 0행)
-  - [ ] 사용자: 병합 뒤 운영 `MIGRATION_R169_SCHEMA_MIGRATION_LOG.sql` 적용과 확인 쿼리
+- [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰·추가분 재리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
+  - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `9d2e9484`: 신규·업그레이드 각 100 PASS, 양쪽 `CHECK_SCHEMA_DRIFT.sql` 0행)
+  - [ ] 사용자: 병합 뒤 운영에 `R169` → `R160` → `R173` → `R134_R139` → `R170` 순서로 적용하고 확인 쿼리 실행
   - [ ] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정)
 - [ ] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 대기 · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
