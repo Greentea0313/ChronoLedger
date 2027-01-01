@@ -83,7 +83,7 @@
   - [ ] Search Console `/` 색인 생성 요청(하루 할당량 소진으로 대기) 후 「robots.txt에 의해 차단됨」 유효성 검사 통과 확인(`133-8`) — 2026-12-20 확인: 색인 안 된 4개는 favicon·manifest·`/auth`·`/dashboard`로 의도된 비색인이라 정상으로 보임, 닫을지 사용자 확인 대기
 - [x] R134. [Run `r134-admin-user-stats` 완료 · `main` 병합 `b908839`(2026-12-06, 리뷰 P4 2건 비차단) · 운영 DB·배포·실화면 확인 완료 · 🐳] 관리자 센터 유저 통계 전용 페이지(`/admin/stats`): 순수 일반 유저(관리자·`[SIM-BOT]`·탈퇴대기 제외) 가입·유지 현황, 실사용 활성도(DAU·WAU·MAU), 최근 30일 일별 가입 추이 차트, 게임별 인기 순위 익명 집계(`get_admin_user_stats`) — [`docs/r134-admin-user-stats-spec.md`](archive/specs/r134-admin-user-stats-spec.md)
   - [x] 사용자 확인: 운영 DB `MIGRATION_R134_ADMIN_USER_STATS.sql` 적용·README 확인 쿼리 → `release.bat` 배포 → `/admin/stats` 지표·차트·순위·새로고침 실화면 확인
-  - [ ] 후속(P4): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 대기
+  - [x] 후속(P4): `R134-REV-001` 관리자 캐릭터 삭제 트리거가 프리셋 `updated_at`을 갱신해 활성 집계에 섞임 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 완료(2027-01-02)
   - [x] `R134-REV-002` `is_simulation_bot` 텍스트 비교로 형 변환 오류 방지 — `R135`에서 해소(`main` 병합 `1635998`, 2026-12-06)
 - [ ] R148. [설계 확정 D1-B·D2-A·D3-A·베타 기능(R149 `BetaFeatureGate`) · 구현 [PR #37](https://github.com/Greentea0313/ChronoLedger/pull/37) · 독립 Opus 리뷰 P2·P3 반영 · 구조 변경 재리뷰·Carbon 교차 검증 대기] 화면 이동형 단계 투어 튜토리얼(홈→게임→소비→설정) — [`docs/r148-guided-tour-spec.md`](r148-guided-tour-spec.md)
 - [ ] R150. [`main` 병합 `86e729f`(2026-12-14) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 캐릭터 관리 로스터 희귀도별 보유 일괄 체크·해제(툴바 희귀도 버튼, 확인 다이얼로그, `user_characters` 다건 upsert 1회) — [`docs/r150-rarity-bulk-ownership-spec.md`](r150-rarity-bulk-ownership-spec.md)
@@ -115,7 +115,7 @@
   - [x] Step 3 (`Claude Opus High` Reviewer 🐳): 통합 정적 리뷰(`review.json`), 로컬 DB 게이트·전체 빌드 검증(`test.json`), `main` 병합
   - [x] 사용자 확인: 운영 DB 마이그레이션·README 확인 쿼리·배포·`/admin/stats` 게스트·로그인 비율 실화면 확인 완료(2026-12-07)
   - [x] `R139-REV-001` 운영 `guest_visit_daily_rate_limits` 오늘 행 3건(서로 다른 해시) 확인으로 IP 헤더 수신 확인(2026-12-07)
-  - [ ] 후속(P4): `R139-REV-002` 신규 등록마다 `first_seen_at` 날짜 캐스트 전체 스캔 개선 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 대기
+  - [x] 후속(P4): `R139-REV-002` 신규 등록마다 `first_seen_at` 날짜 캐스트 전체 스캔 개선 — 구현함(PR #98), 로컬 Supabase 통과, 운영 적용 완료(2027-01-02)
 
 ### 경쟁 서비스(픽업지지) 비교 기반 개선 후보 (2026-11-09 등록 · Gemini 4 Argon 리뷰 확정)
 
@@ -141,9 +141,9 @@
 - [x] R109. [Run `r109-icon-storage-migration` 구현·리뷰 완료·`main` 병합 `7f54ef1`(2026-11-25, iteration-01 P4 2건 비차단, 🐳 로컬 2경로 각 2회 멱등·`TESTS.sql` 51개 PASS, Vitest 78파일/1,067개·`next build` 통과) · **남음(사용자): 운영 DB `MIGRATION_R109_GAME_ASSETS_STORAGE.sql` 적용 → `main` push 배포 → `/admin` `[아이콘 Storage 일괄 이전]` 실행**] 공용 게임·캐릭터 기본 아이콘을 공개 읽기 Storage 버킷 `game-assets`(SHA-256 해시 경로·1년 캐시·관리자 전용 쓰기 RLS, 비공개 `user-icons` 유지)로 이전하고 관리자 등록·승인(`approve_schedule_request` `p_pickup_icon_overrides` 포함)·`/admin` 1클릭 일괄 이전 버튼 및 `public/sw.js` Cache-First 이미지 캐시(상한 500개)를 도입함 — 확정 명세 [`docs/r109-icon-storage-migration-spec.md`](archive/specs/r109-icon-storage-migration-spec.md) (Step 1 Claude Opus `High` DB/RLS 🐳 → Step 2 Gemini 4 Neon `High` 업로드·관리자·SW → Step 3 Gemini 4 Carbon `High` 리뷰·병합 🐳 → Step 4 Gemini 4 Hydrogen 마감):
   - [x] R109-REV-001·002. [Run `p4-followups-r108-r109` 완료·`main` 병합 `c52705c`(2026-11-25) · P4 · 선택 후속 · 리뷰 `artifacts/r109-icon-storage-migration/iteration-01/review.json`] ① `src/app/admin/page.tsx` `handleBulkMigrateGameAssets`의 `game_characters` 조회가 전체 카탈로그 1,000명 초과 전에 `.range()` 페이지네이션 또는 미이전 서버 필터를 쓰도록 보완, ② `pendingAssetMigrationCount` 배지 숫자가 선택 게임 외 미이전 캐릭터도 반영하도록 선택 보완(동작 영향 없음).
   - [x] R109-REV-003. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/p4-followups-r108-r109/iteration-01/review.json` `P4F-REV-001`] `src/app/admin/page.tsx` 캐릭터 저장·삭제 핸들러에서 `fetchCharacters()`와 함께 `fetchPendingCharacterAssetCount()`도 호출해 `[아이콘 Storage 일괄 이전 (N)]` 배지 숫자가 새로고침 없이 맞도록 보완(배지 표시만 영향, DB 변경 없음, 담당: Claude Sonnet)
-  - [ ] R109-CLEANUP. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #99 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경] `games`·`game_characters`에서 `data:image/...` 저장 허용을 제거함(요청·분류 아이콘은 유지, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R109-CLEANUP)
+  - [ ] R109-CLEANUP. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #99 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경] `games`·`game_characters`에서 `data:image/...` 저장 허용을 제거함(요청·분류 아이콘은 유지, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R109-CLEANUP)
     - [x] 🐳 로컬 Supabase 검증(2027-01-02, `62bab93`: 신규·업그레이드 각 100 PASS, 차이 점검 0행)
-    - [ ] 사용자: 운영 `MIGRATION_R109_CLEANUP_CATALOG_DATA_URL.sql` 적용·확인 쿼리(`R173` 다음)
+    - [x] 사용자: 운영 `MIGRATION_R109_CLEANUP_CATALOG_DATA_URL.sql` 적용·확인 쿼리(`R173` 다음)(2027-01-02 차이 점검 결과로 확인)
     - [ ] R109-CLEANUP-REV-001. [P4 · 선택] 이름 끝에 탭·줄바꿈이 있는 픽업 제안(API로 직접 보낸 요청)은 승인 화면의 `trim()`과 `approve_schedule_request`의 `btrim()` 기준이 달라 반려만 가능함. 다음에 이 함수를 고칠 때 기준을 맞추고 주소 검사도 `is_game_asset_url`로 바꿈
 - [ ] R40. [우선 낮음] R13 후속: 엔드 콘텐츠별 다중 파티 편성(콘텐츠별 팀 수 제한·캐릭터 중복 금지) 확장 검토 (R13 Phase 13.3 완료 후, 담당: Claude Opus 설계 → GPT Codex / Claude Sonnet)
 
@@ -161,16 +161,16 @@
   - [x] 🐳 로컬 Supabase 검증(2027-01-01, `77febd7`: 신규·업그레이드 각 94 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R158_SUBSCRIPTION_DUE_DATES.sql` 적용·확인 쿼리(`R159` 포함, 2027-01-01 사용자 확인)
 - [x] R159. [**완료(2027-01-01 사용자 확인)** · `R158`과 같은 PR·SQL 파일, 운영 DB 적용 완료] 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제되던 결함 수정
-- [ ] R160. [구현 완료(2027-01-02, `Claude Opus (High)`) · PR #93 · 독립 Opus 리뷰 승인(`#issuecomment-8287181956`, P4 2건 반영) · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`) → 실결제액을 넘으면 거부 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R160
+- [ ] R160. [구현 완료(2027-01-02, `Claude Opus (High)`) · PR #93 · 독립 Opus 리뷰 승인(`#issuecomment-8287181956`, P4 2건 반영) · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`) → 실결제액을 넘으면 거부 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R160
   - [x] 🐳 로컬 Supabase 검증(2027-01-02, `6b06446`: 신규·업그레이드 각 97 PASS, 네 PR(#93·94·97·98)을 합친 상태도 각 99 PASS·두 경로 정의 일치)
-  - [ ] 사용자: 운영 `MIGRATION_R160_EARNED_POINTS_CAP.sql` 적용·확인 쿼리
+  - [x] 사용자: 운영 `MIGRATION_R160_EARNED_POINTS_CAP.sql` 적용·확인 쿼리(2027-01-02 차이 점검 결과로 확인)
 - [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
 - [x] R172. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #87 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과(`85821ec`) · `main` 병합 `471335c` · 운영 DB 적용 완료 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 네이버페이 자동 충전만 총자산 부족 시 거부하던 불일치(`R112` `F2`) → 모든 결제 방식에서 음수 허용으로 통일 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R172
   - [x] 🐳 로컬 Supabase 검증(2027-01-02, `85821ec`: 신규·업그레이드 각 95 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql` 적용·확인 쿼리(2027-01-02 사용자 확인)
-- [ ] R173. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #94 · 허용 범위 사용자 확정(2027-01-02) · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6`, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R173). `data:` 허용 제거는 `R109-CLEANUP`에 남김
+- [ ] R173. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #94 · 허용 범위 사용자 확정(2027-01-02) · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6`, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R173). `data:` 허용 제거는 `R109-CLEANUP`에 남김
   - [x] 🐳 로컬 Supabase 검증(2027-01-02, `ca13cc6`: 신규·업그레이드 각 97 PASS)
-  - [ ] 사용자: 운영 `MIGRATION_R173_ICON_URL_HOSTS.sql` 적용·확인 쿼리
+  - [x] 사용자: 운영 `MIGRATION_R173_ICON_URL_HOSTS.sql` 적용·확인 쿼리(2027-01-02 차이 점검 결과로 확인)
 
 #### 추가 (새 기능)
 
@@ -203,12 +203,15 @@
 #### 개선 (구조·운영)
 
 - [ ] R167. 거대 파일 분리(`admin/page.tsx` 3,542줄, `expenses/page.tsx` 2,876줄, `expense-modal.tsx` 1,523줄 — 2026-12-23 기준, `R112` `A2`)
-- [ ] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰·추가분 재리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 대기] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
+- [x] R169. [구현(2027-01-02, `Claude Opus (High)`) · PR #96 · 독립 Opus 리뷰·추가분 재리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02)] 운영 DB 마이그레이션 적용 이력 추적 + 저장소와의 차이 점검(`R112` `A1`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R169
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `9d2e9484`: 신규·업그레이드 각 100 PASS, 양쪽 `CHECK_SCHEMA_DRIFT.sql` 0행)
-  - [ ] 사용자: 병합 뒤 운영에 `R169` → `R160` → `R173` → `R134_R139` → `R170` 순서로 적용하고 확인 쿼리 실행
-  - [ ] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정)
-- [ ] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 대기 · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
+  - [x] 사용자: 병합 뒤 운영에 `R169` → `R160` → `R173` → `R134_R139` → `R170` 순서로 적용하고 확인 쿼리 실행(2027-01-02 차이 점검 결과로 확인)
+  - [x] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정) — 16행, `R180`에서 처리
+- [x] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 완료(2027-01-02) · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
+- [ ] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 대기 · `LOCAL_DB_DEFERRED` · 운영 적용 대기 · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
+  - [ ] 🐳 로컬 Supabase: 신규·업그레이드 `TESTS.sql`, `CHECK_SCHEMA_DRIFT.sql` 0행
+  - [ ] 사용자: 병합 뒤 운영 `MIGRATION_R180_ALIGN_PRODUCTION_SCHEMA.sql` 적용·차이 점검 0행 확인
 
 #### 확인 필요 (사용자)
 
