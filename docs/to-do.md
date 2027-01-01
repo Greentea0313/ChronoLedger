@@ -143,7 +143,7 @@
   - [x] R109-REV-003. [Run `p4-followups-r107c-r109-r75` 완료·`main` 병합 `ac752b6`(2026-11-26) · P4 · 선택 후속 · 리뷰 `artifacts/p4-followups-r108-r109/iteration-01/review.json` `P4F-REV-001`] `src/app/admin/page.tsx` 캐릭터 저장·삭제 핸들러에서 `fetchCharacters()`와 함께 `fetchPendingCharacterAssetCount()`도 호출해 `[아이콘 Storage 일괄 이전 (N)]` 배지 숫자가 새로고침 없이 맞도록 보완(배지 표시만 영향, DB 변경 없음, 담당: Claude Sonnet)
   - [ ] R109-CLEANUP. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #99 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경] `games`·`game_characters`에서 `data:image/...` 저장 허용을 제거함(요청·분류 아이콘은 유지, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R109-CLEANUP)
     - [x] 🐳 로컬 Supabase 검증(2027-01-02, `62bab93`: 신규·업그레이드 각 100 PASS, 차이 점검 0행)
-    - [x] 사용자: 운영 `MIGRATION_R109_CLEANUP_CATALOG_DATA_URL.sql` 적용·확인 쿼리(`R173` 다음)(2027-01-02 차이 점검 결과로 확인)
+    - [x] 사용자: 운영 `MIGRATION_R109_CLEANUP_CATALOG_DATA_URL.sql` 적용(`R173` 다음, 2027-01-02 차이 점검 0행으로 확인)
     - [ ] R109-CLEANUP-REV-001. [P4 · 선택] 이름 끝에 탭·줄바꿈이 있는 픽업 제안(API로 직접 보낸 요청)은 승인 화면의 `trim()`과 `approve_schedule_request`의 `btrim()` 기준이 달라 반려만 가능함. 다음에 이 함수를 고칠 때 기준을 맞추고 주소 검사도 `is_game_asset_url`로 바꿈
 - [ ] R40. [우선 낮음] R13 후속: 엔드 콘텐츠별 다중 파티 편성(콘텐츠별 팀 수 제한·캐릭터 중복 금지) 확장 검토 (R13 Phase 13.3 완료 후, 담당: Claude Opus 설계 → GPT Codex / Claude Sonnet)
 
@@ -210,9 +210,9 @@
   - [x] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정) — 16행, `R180`에서 처리
 - [x] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 완료(2027-01-02) · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
-- [ ] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
+- [x] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `e8d26a5`: 신규·운영 재현 각 101 PASS, 점검 16행 → 0행, 회차 복구 확인)
-  - [ ] 사용자: 병합 뒤 운영 `MIGRATION_R180_ALIGN_PRODUCTION_SCHEMA.sql` 적용·차이 점검 0행 확인
+  - [x] 사용자: 병합 뒤 운영 `MIGRATION_R180_ALIGN_PRODUCTION_SCHEMA.sql` 적용·차이 점검 0행 확인(2027-01-02 사용자 확인)
 
 #### 확인 필요 (사용자)
 
