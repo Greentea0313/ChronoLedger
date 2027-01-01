@@ -1,7 +1,7 @@
 -- R170: single admin source. Admin = JWT app_metadata.role = 'admin' (auth.users.raw_app_meta_data.role), read only
 --       through public.is_admin(). public.users.role becomes a read-only copy kept in sync by triggers.
 -- R171: cap on PENDING game/schedule/character requests per user.
--- Decisions: docs/spec/revisions_and_decisions.md (R170·R171). Requires R146, R151B, R155, R164, R179.
+-- Decisions: docs/spec/revisions_and_decisions.md (R170·R171). Requires R146, R151B, R155, R164, R169, R179.
 -- Re-runnable. Any unexpected admin check left behind aborts and rolls back the whole file.
 -- The admin must sign out and in once afterwards so the login token carries app_metadata.role.
 
@@ -235,5 +235,7 @@ DROP TRIGGER IF EXISTS trg_enforce_pending_request_limit ON public.character_req
 CREATE TRIGGER trg_enforce_pending_request_limit
 BEFORE INSERT ON public.character_requests
 FOR EACH ROW EXECUTE FUNCTION public.enforce_pending_request_limit('20', '캐릭터');
+
+INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R170_ADMIN_SOURCE_REQUEST_LIMITS');
 
 COMMIT;

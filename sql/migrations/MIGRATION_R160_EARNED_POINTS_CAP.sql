@@ -3,7 +3,7 @@
 -- final amount, so one typing mistake can no longer distort a store point wallet.
 -- Only the body of _process_expense_payment_core() changes (one check added to the R172 version). Earn formula, wallet
 -- balances, ledger rows, signature and grants are unchanged. Existing rows are not touched.
--- Requires MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql. Re-runnable.
+-- Requires MIGRATION_R169_SCHEMA_MIGRATION_LOG.sql and MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql. Re-runnable.
 
 BEGIN;
 
@@ -224,5 +224,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 REVOKE ALL ON FUNCTION public._process_expense_payment_core(UUID, UUID, BIGINT, BIGINT, BIGINT, BIGINT, VARCHAR, VARCHAR, BOOLEAN, DATE, BIGINT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public._process_expense_payment_core(UUID, UUID, BIGINT, BIGINT, BIGINT, BIGINT, VARCHAR, VARCHAR, BOOLEAN, DATE, BIGINT, TEXT) TO service_role;
+
+INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R160_EARNED_POINTS_CAP');
 
 COMMIT;

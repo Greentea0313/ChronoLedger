@@ -5,6 +5,7 @@
 --   - games(새 제약)·game_characters·character_requests 제약과 is_valid_pickup_new_characters가 사용
 --   - data:image/webp;base64,는 계속 허용(제거 여부는 R109-CLEANUP)
 --   - 어긋나는 행이 있으면 건수를 알리고 전체를 되돌림. 행은 고치거나 지우지 않음
+--   - R169(적용 이력 표) 적용 후 실행함
 --   - RLS·트리거·금액·원장 변경 없음 / 재실행 안전(idempotent)
 -- ============================================================================
 
@@ -77,5 +78,7 @@ ALTER TABLE public.game_characters ADD CONSTRAINT chk_game_characters_icon_valid
 
 ALTER TABLE public.character_requests DROP CONSTRAINT IF EXISTS character_requests_default_icon_url_check;
 ALTER TABLE public.character_requests ADD CONSTRAINT character_requests_default_icon_url_check CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url))));
+
+INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R173_ICON_URL_HOSTS');
 
 COMMIT;

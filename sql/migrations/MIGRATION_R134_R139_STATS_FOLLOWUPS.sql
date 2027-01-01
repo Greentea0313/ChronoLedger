@@ -2,7 +2,7 @@
 --   1) Deleting a catalog character no longer bumps user_character_presets.updated_at, so an admin action
 --      is not counted as user activity in get_admin_user_stats.
 --   2) The daily guest registration cap counts an indexed KST time range instead of casting every row.
--- Requires R52 (or later) and R139. Function bodies and one index only: no signature, grant, RLS, limit or amount change.
+-- Requires R52 (or later), R139 and R169. Function bodies and one index only: no signature, grant, RLS, limit or amount change.
 -- Re-runnable. Re-run this file if MIGRATION_R13/R52/R76 or MIGRATION_R139 is ever re-applied.
 BEGIN;
 
@@ -112,5 +112,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.record_guest_client_visit(TEXT, VARCHAR) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.record_guest_client_visit(TEXT, VARCHAR) TO anon, authenticated;
+
+INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R134_R139_STATS_FOLLOWUPS');
 
 COMMIT;

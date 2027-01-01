@@ -94,7 +94,7 @@ Supabase
 - CSP: `npm run build`의 `postbuild`(`scripts/inject-csp.mjs`)가 `out/**/*.html`마다 인라인 스크립트 SHA-256 해시 기반 CSP `<meta>`를 넣는다. 같은 `out/`이 웹과 Tauri에 쓰이므로 `tauri.conf.json` `security.csp`는 `null`로 둔다.
 - CI: `.github/workflows/ci.yml`이 PR·`main` push마다 `tsc`·lint·Vitest·`npm run build`를 실행한다(Supabase 값은 자리표시자). `release`는 `main`에서 통과한 커밋으로만 fast-forward되므로 CI 대상에 넣지 않는다.
 - UI 설계는 [UI Design Sheet](spec/ChronoLedger_UI_Design_Sheet.md)를 따른다. 이는 SRS가 정한 동작을 보존하며, `[PROPOSED]`로 표시된 시각/배치 선택은 구현 전에 확정한다. [한국어 HTML 목업](design-previews/design-v1-ko.html)은 단일 대시보드의 정적 시각 참고 자료다.
-- DDL/RPC/RLS는 [SCHEMA.sql](../sql/SCHEMA.sql)(신규 설치용 통합 마스터)에 둔다. `sql/`은 `migrations/`(기존 DB 동기화, 재실행 안전), `seed/`, `tests/`, `archive/`(실행 금지)로 나뉘며 실행 순서와 반영 확인 쿼리는 [sql/README.md](../sql/README.md)를 따른다. 사용자는 전용 테스트 프로젝트에서 rollback-only smoke suite의 최종 PASS 및 fixture 롤백을 확인했다. 이는 전체 SRS 수용 기준 또는 Production 배포 검증을 뜻하지 않는다.
+- DDL/RPC/RLS는 [SCHEMA.sql](../sql/SCHEMA.sql)(신규 설치용 통합 마스터)에 둔다. `sql/`은 `migrations/`(기존 DB 동기화, 재실행 안전), `seed/`, `tests/`, `checks/`(운영 DB와 저장소의 차이 점검, 조회 전용), `archive/`(실행 금지)로 나뉘며 실행 순서와 반영 확인 쿼리는 [sql/README.md](../sql/README.md)를 따른다. 적용 이력은 DB의 `schema_migration_log`에 실행 1회당 1행씩 남는다(R169). 사용자는 전용 테스트 프로젝트에서 rollback-only smoke suite의 최종 PASS 및 fixture 롤백을 확인했다. 이는 전체 SRS 수용 기준 또는 Production 배포 검증을 뜻하지 않는다.
 - Excalidraw 다이어그램 자산(VS Code Excalidraw 확장 또는 [excalidraw.com](https://excalidraw.com)에서 열람 가능):
   - 데이터베이스 통합 ERD(20개 테이블, `SECURITY DEFINER` RPC 쓰기 경계, 트리거 및 Storage 연동): [chronoledger-erd.excalidraw](diagrams/chronoledger-erd.excalidraw)
   - 비개발자·자연어 기반 서비스 기능 상호작용 & 목적 지도(6대 영역, 3대 순환 루프): [chronoledger-functional-map.excalidraw](diagrams/chronoledger-functional-map.excalidraw)
