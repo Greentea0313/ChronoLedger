@@ -30,7 +30,7 @@
 
 - **S6. 아이콘 URL 임의 `https://` 허용** (`R173`에서 제한함, 2027-01-02)
   - `games`·`game_characters`의 `default_icon_url`이 임의 외부 호스트를 허용함(관리자 입력 한정) → 열람자 IP가 외부 호스트에 노출되고, CSP `img-src https:`를 좁힐 수 없음.
-  - 권장: `R109-CLEANUP` 때 `game-assets` 공개 URL 접두사만 허용으로 축소.
+  - 권장: `R109-CLEANUP` 때 `game-assets` 공개 URL 접두사만 허용으로 축소(2027-01-02 반영, 게임 내장 그림 포함).
 - **S7. 외부 이미지 URL 직접 `fetch`**
   - `src/lib/image-resizer.ts`가 사용자 입력 URL을 직접 가져온 뒤 실패 시 `wsrv.nl` 프록시로 폴백함.
   - S2 CSP 적용 후 직접 요청은 차단되고 프록시 경로만 남음. 프록시에 원본 URL이 그대로 전달되는 구조는 유지됨.
