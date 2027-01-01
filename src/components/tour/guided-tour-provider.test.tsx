@@ -103,7 +103,7 @@ describe("GuidedTourProvider", () => {
     fireEvent.click(screen.getByText("start"))
 
     expect(screen.getByRole("dialog")).toBeTruthy()
-    expect(screen.getByText("ChronoLedger 시작하기")).toBeTruthy()
+    expect(screen.getByText("가챠노트 시작하기")).toBeTruthy()
     expect(screen.getByTestId("guided-tour-progress").textContent).toBe(`1 / ${getTourSteps(true).length}`)
     expect(screen.queryByTestId("guided-tour-highlight")).toBeNull()
 
@@ -225,7 +225,7 @@ describe("GuidedTourProvider", () => {
       </GuidedTourProvider>,
     )
     await waitFor(() => expect(screen.getByTestId("guided-tour").getAttribute("data-suspended")).toBeNull())
-    expect(screen.getByText("ChronoLedger 시작하기")).toBeTruthy()
+    expect(screen.getByText("가챠노트 시작하기")).toBeTruthy()
     clickNext()
     expect(screen.getByText("주요 메뉴")).toBeTruthy()
   })
