@@ -6525,3 +6525,21 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_admin_error_report(INTEGER, TIMESTAMPTZ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_admin_error_report(INTEGER, TIMESTAMPTZ) TO authenticated;
+
+-- ==============================================================================
+-- SQL 적용 이력 (R169). 실행 1회당 1행. API 역할 접근 없음, SQL Editor에서만 읽음.
+-- SCHEMA 행은 이 파일로 설치했고 그 시점까지의 변경이 모두 들어 있다는 뜻임.
+-- ==============================================================================
+CREATE TABLE public.schema_migration_log (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(150) NOT NULL
+        CONSTRAINT chk_schema_migration_log_name CHECK (name ~ '^[A-Z0-9_]+$'),
+    applied_at TIMESTAMPTZ NULL DEFAULT NOW(),
+    is_backfilled BOOLEAN NOT NULL DEFAULT false,
+    CONSTRAINT chk_schema_migration_log_applied_at CHECK (is_backfilled OR applied_at IS NOT NULL)
+);
+
+ALTER TABLE public.schema_migration_log ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.schema_migration_log FROM PUBLIC, anon, authenticated, service_role;
+
+INSERT INTO public.schema_migration_log (name) VALUES ('SCHEMA');
