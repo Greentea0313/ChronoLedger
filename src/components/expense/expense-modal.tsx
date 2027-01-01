@@ -17,6 +17,7 @@ import {
   calculateStoreEventEarn,
   mapPaymentError,
   mergeEventMemo,
+  validateEarnedPoints,
   validatePayment,
   type PaymentMethod,
   type PointPlatform,
@@ -782,6 +783,8 @@ export function ExpenseModal({
     if (actionType === "PAY") {
       const validation = validatePayment(input, getKstToday(), input.usedPoints > 0 ? (pointWallet?.current_balance ?? 0) : null)
       if (validation) return setError(validation)
+      const earnedValidation = validateEarnedPoints(toAmount(earnedPointsInput), finalAmount, input.pointPlatform)
+      if (earnedValidation) return setError(earnedValidation)
     }
     // Planned expenses are stored at list price; discounts and points are entered only when the payment is confirmed.
     if (actionType === "PLAN" && (toAmount(discountAmount) !== 0 || toAmount(usedPoints) !== 0 || couponPercent.trim() !== "")) {
@@ -1374,7 +1377,7 @@ export function ExpenseModal({
                   </div>
                 </div>
                 <div className="flex justify-between items-center mt-1 text-[11px] text-content-secondary">
-                  <span>※ 영수증과 차이가 있을 경우 직접 수정할 수 있습니다.</span>
+                  <span>※ 영수증과 다르면 실결제액 이하로 직접 수정할 수 있습니다.</span>
                   {isEarnedPointsManual && (
                     <button
                       type="button"
