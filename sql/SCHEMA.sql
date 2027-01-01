@@ -1404,7 +1404,6 @@ DECLARE
     v_np_balance BIGINT;
     v_np_shortage BIGINT;
     v_np_recharge BIGINT;
-    v_total_asset BIGINT;
     v_effective_method VARCHAR;
     v_store_platform VARCHAR;
 BEGIN
@@ -1478,19 +1477,11 @@ BEGIN
                 v_np_shortage := v_final_amount - v_np_balance;
                 v_np_recharge := CEIL(v_np_shortage::numeric / 10000.0) * 10000;
 
-                SELECT total_asset INTO v_total_asset
-                FROM public.user_finances
-                WHERE user_id = v_user_id
-                FOR UPDATE;
-
-                IF v_total_asset IS NULL OR v_total_asset < v_np_recharge THEN
-                    RAISE EXCEPTION '총 자산 잔액이 부족하여 네이버페이를 충전할 수 없습니다.';
-                END IF;
-
-                -- 총 자산에서 10,000원 단위 올림 충전액 차감
+                -- 총 자산에서 10,000원 단위 올림 충전액 차감 (R172: WALLET 결제와 같이 총 자산이 부족해도 음수로 차감)
                 UPDATE public.user_finances
                 SET total_asset = total_asset - v_np_recharge, updated_at = NOW()
                 WHERE user_id = v_user_id;
+                IF NOT FOUND THEN RAISE EXCEPTION '사용자 자산 설정이 없습니다.'; END IF;
 
                 -- 네이버페이 지갑에 충전액 증액
                 v_np_balance := v_np_balance + v_np_recharge;

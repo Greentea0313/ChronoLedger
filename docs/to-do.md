@@ -159,7 +159,9 @@
 - [x] R159. [**완료(2027-01-01 사용자 확인)** · `R158`과 같은 PR·SQL 파일, 운영 DB 적용 완료] 자동 확정을 켠 버전 패스가 종료일이 아닌 버전 시작일(`target_date`)에 결제되던 결함 수정
 - [ ] R160. 직접 입력 적립 포인트(`p_custom_earned_points`)에 상한 없음(`R112` `F1`, 코드 확인, SQL·금전 → Opus)
 - [x] R161. [수정 완료(2026-12-24, `Gemini 4 Hydrogen Medium`) · `🚀 배포 필요(웹·데스크톱)` · 실기기 1회 업스케일 확인 대기] 데스크톱 AI 업스케일러가 런타임 로드 실패 시 조용히 일반 변환으로 넘어감(`R112` `F5`) → `image-upscaler.ts` `wasmPaths`를 `{ wasm: "/ort/ort-wasm-simd-threaded.wasm" }`로 지정해 미복사 `.mjs` import 차단 해소
-- [ ] R172. 총자산 음수 허용 불일치(`R112` `F2` — `NAVER_PAY` 충전은 총자산 부족 시 거부하나 `WALLET`+자산 차감은 음수 통과, 의도 여부 명세 확인·RPC 일치, SQL·금전 → Opus)
+- [ ] R172. [구현 완료(2027-01-02, `Claude Opus (High)`) · PR #87 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과 · 병합·운영 적용 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 네이버페이 자동 충전만 총자산 부족 시 거부하던 불일치(`R112` `F2`) → 모든 결제 방식에서 음수 허용으로 통일 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R172
+  - [x] 🐳 로컬 Supabase 검증(2027-01-02, `85821ec`: 신규·업그레이드 각 95 PASS, 함수 본문 일치)
+  - [ ] 사용자: 운영 `MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql` 적용·확인 쿼리(배포보다 먼저)
 - [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
 
 #### 추가 (새 기능)
