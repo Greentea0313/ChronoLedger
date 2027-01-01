@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { isBetaChannel } from "@/lib/app-channel"
 import { getAppVersion } from "@/lib/app-version"
@@ -15,7 +17,7 @@ const KIND_LABELS: Record<ReleaseNoteKind, string> = {
   fixed: "개선·수정",
 }
 
-const MAX_RELEASES = 10
+const RELEASES_PER_PAGE = 5
 
 function ReleaseSection({ title, date, items }: { title: string; date?: string; items: ReleaseNoteItem[] }) {
   return (
@@ -68,20 +70,50 @@ export function ReleaseNewsHost({ onNewsChange }: { onNewsChange: (hasNews: bool
 
   useEffect(() => () => setReleaseNewsOpen(false), [])
 
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(RELEASE_NOTES.releases.length / RELEASES_PER_PAGE))
+  const pageReleases = RELEASE_NOTES.releases.slice((page - 1) * RELEASES_PER_PAGE, page * RELEASES_PER_PAGE)
+
+  // 다시 열면 최신 소식부터 보여 줌
+  useEffect(() => {
+    if (!open) setPage(1)
+  }, [open])
+
+  const goToPage = (next: number) => {
+    setPage(next)
+    if (contentRef.current) contentRef.current.scrollTop = 0
+  }
+
   return (
     <Dialog open={open} onOpenChange={setReleaseNewsOpen}>
-      <DialogContent>
+      <DialogContent ref={contentRef}>
         <DialogHeader>
           <DialogTitle>새 소식</DialogTitle>
           <DialogDescription>업데이트로 달라진 점을 모았습니다.</DialogDescription>
         </DialogHeader>
         {/* 베타 빌드 전용: 배포 전에 문구를 확인함. 운영 빌드의 관리자 베타 미리보기에는 표시하지 않음. */}
-        {isBetaChannel() && RELEASE_NOTES.unreleased.length > 0 && (
+        {page === 1 && isBetaChannel() && RELEASE_NOTES.unreleased.length > 0 && (
           <ReleaseSection title="다음 업데이트 예정" items={RELEASE_NOTES.unreleased} />
         )}
-        {RELEASE_NOTES.releases.slice(0, MAX_RELEASES).map((release) => (
+        {pageReleases.map((release) => (
           <ReleaseSection key={release.version} title={release.version} date={release.date} items={release.items} />
         ))}
+        {totalPages > 1 && (
+          <nav aria-label="새 소식 페이지" className="flex items-center justify-center gap-3 border-t border-line pt-3">
+            <Button type="button" size="sm" variant="outline" onClick={() => goToPage(page - 1)} disabled={page === 1}>
+              <ChevronLeft className="h-4 w-4" />
+              이전
+            </Button>
+            <span className="text-sm text-content-secondary" aria-live="polite">
+              {page} / {totalPages}
+            </span>
+            <Button type="button" size="sm" variant="outline" onClick={() => goToPage(page + 1)} disabled={page === totalPages}>
+              다음
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </nav>
+        )}
         <p className="border-t border-line pt-3 text-xs text-content-secondary">현재 버전 {currentVersion}</p>
       </DialogContent>
     </Dialog>
