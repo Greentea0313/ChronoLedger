@@ -764,6 +764,7 @@ describe("DashboardPage", () => {
 
     it("R148: 알파 채널은 투어를 자동 시작하지 않고 기존 빠른 시작 가이드만 보인다", async () => {
       mockUserWithoutGames()
+      useAuth.mockReturnValue({ user: { id: "user-1", created_at: new Date().toISOString() }, isLoading: false })
       guidedTour.tourCompleted = false
       guidedTour.startTour.mockClear()
       try {
