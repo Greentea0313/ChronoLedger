@@ -141,7 +141,7 @@
 --   R119A-01 DB fixture 역할       GALAXY_STORE_ATTENDANCE 기본 OFF·당일 1회/멱등·설정 없음/탈퇴 대기 제외,
 --                                  삼성 HTTPS URL CHECK 허용/거부, PC-only SKIPPED·모바일 구독 클레임,
 --                                  일반 알림은 PC 구독으로도 기존 클레임 유지.
---   R120-01 DB fixture / auth      Galaxy Store 링크 주간 초기화·KST 주 지연 가드·크론, 확정 지출 100%만 알림·월간 초과 집계,
+--   R120-01 DB fixture / auth      Galaxy Store 링크 주간 초기화·KST 주 지연 가드(지난주 링크 정리·이번 주 유지)·크론, 확정 지출 100%만 알림·월간 초과 집계,
 --                                  feedback_requests 상태 혼합 3건 제한·4번째 거부·관리자 예외·KST 전날 기록 제외.
 --   R122-01 fixture / B            user-icons 비공개·2MiB·WebP/GIF, canonical 프로필/게임/캐릭터 경로만 INSERT/UPDATE,
 --                                  타 사용자·확장자 위장·경로 traversal 거부, 두 custom_icon_path CHECK의 GIF/WebP 허용.
@@ -150,7 +150,8 @@
 --   R131-01 DB fixture / C·D       세 지갑 양수 원자 증액·미생성 Google 지갑 기본값·MANUAL_ADD 원장·메모,
 --                                  total_asset/타인 격리·잘못된 입력·anon·미인증·탈퇴 대기 시 add/adjust 차단.
 --   R134-01 DB fixture / admin      비로그인·일반 사용자 거부(42501), 관리자 성공, 관리자·3종 SIM-BOT·탈퇴대기 배타 제외,
---                                  KST 신규 가입/활동·30일 배열/게임 구독·보유 캐릭터 집계 및 Zero-PII 반환 확인.
+--                                  KST 신규 가입/활동·30일 배열/게임 구독·보유 캐릭터 집계 및 Zero-PII 반환 확인,
+--                                  관리자 캐릭터 삭제가 프리셋 updated_at·활성 집계를 바꾸지 않음.
 --   R135-01 authenticated / A       플랫폼 RPC만 허용, 직접 테이블 권한 회수, 열거값·탈퇴대기 가드,
 --                                  upsert 시 최초 시각 유지, 관리자 응답의 3개 플랫폼·활성 집계 확인.
 --   R64    anon / B / admin        game_classification_icons 관리자 INSERT·UPSERT(updated_at 전진)·DELETE,
@@ -193,7 +194,7 @@
 --   R117-01 fixture / admin     분류 축 3개 허용·4개 거부(검증 함수·games CHECK)·키 중복 거부·2축 유효, 세 번째 축 아이콘 트리거(없는 선택지 거부),
 --                                  세 번째 축 값 요청 승인·없는 값 거부, 세 번째 축 삭제 시 해당 아이콘만 정리.
 --   R137-01 fixture / authenticated A  단일 8인자 함수·구 5인자 호환/비게임 연결 정리·게임/버전/픽업 연결·해제·검증 거부·템플릿 게임/픽업 규칙·템플릿 게임 변경 뒤 메타데이터 수정·원장 불변·anon 거부.
---   R139-01 DB fixture / anon·authenticated·admin  게스트 해시·직접 접근 차단·UUID/플랫폼 검증·봇/로그인 무시·IP 20대/일·전역 5,000건 상한·재방문·로그인 정리·구 1인자 호환·90일 정리/권한·pg_cron·관리자 KST 통계 및 기존 응답 보존.
+--   R139-01 DB fixture / anon·authenticated·admin  게스트 해시·직접 접근 차단·UUID/플랫폼 검증·봇/로그인 무시·IP 20대/일·전역 5,000건 상한(KST 자정 경계)·재방문·로그인 정리·구 1인자 호환·90일 정리/권한·pg_cron·관리자 KST 통계 및 기존 응답 보존.
 --   R142-01 DB fixture / service_role  Storage DELETE 제거·22개 테이블 정리(R146 user_usage_daily 포함)·권한·웹훅 설정 유효성·cron·남은 객체 차단·클레임/재시도/최대 시도·중복 요청 보존·Storage 빈 행 영구 삭제.
 --   R146-01 DB fixture / A·admin·bot·anon  사용 통계 2개 테이블 RLS·전 역할 직접 접근 차단·RPC 권한, 허용 목록·형식·유형↔접두사 행렬·비정수/비객체·0값·1초 미만 체류 건너뜀,
 --                                  101개 배열·비배열 22023·플랫폼 23514, KST 일자 업서트 합산·원소당/일일 상한, 관리자·SIM-BOT 저장 0건,
@@ -201,7 +202,7 @@
 --                                  관리자 집계(제외 계정·고유 사용자·체류 평균·7/30일·KST 자정 경계·고유 사용자 우선 정렬·미사용 버튼·수단별), 탈퇴 purge 연동.
 --   R147-01 DB fixture / admin      OTHER 일정 등록·연결 PLANNED 지출 날짜 동기화·OTHER 복각과 미정의 종류 거부·OTHER 요청 승인 반영.
 --   R151-01 DB fixture / A·admin    요청·건의 제출 시 관리자 알림: 관리자별 KST 하루 1행 묶음·오늘 접수 건수(처리 후 불변·자정 전/다음 자정 제외·비관리자 created_at 고정, N2)·안읽음 복귀·push_status 유지, 제출자·삭제 대기 관리자 제외,
---                                  비PENDING 삽입 무시, 내용·제출자 미노출, 함수 API 실행 차단, 알림 실패 시 제출 유지.
+--                                  비PENDING 삽입 무시, 일정·캐릭터 삽입 건수·다음 KST 일자 새 행(N3), 내용·제출자 미노출, 함수 API 실행 차단, 알림 실패 시 제출 유지.
 --   R155-01 DB fixture / B / admin / anon  is_recurring_content boolean NOT NULL DEFAULT false·CONTENTS 전용 CHECK(4종 거부·종류 변경 시 거부/해제 후 허용), 기존 행 false,
 --                                  일반 사용자 수정 0행·RPC 거부, anon 공식 행만 조회, 플래그만 수정 시 예정 지출 불변, 단일 (uuid, jsonb, boolean) 오버로드·권한,
 --                                  승인 시 신규 NULL→false·true 저장·비CONTENTS true는 23514로 PENDING 유지, 수정 NULL→대상 값 유지·종류 변경 시 false·false 명시, 1인자 호환, R84 알림.
@@ -7426,7 +7427,16 @@ BEGIN
         WHERE user_id = v_user AND galaxy_store_url_updated_at < v_week_start
     ) THEN RAISE EXCEPTION 'FAIL: R120 stale Galaxy URL fixture was not set'; END IF;
 
+    -- R120-REV-001: the daily guard (late weekly cron) clears a URL saved before this KST week and keeps the toggle.
+    PERFORM public.enqueue_daily_notifications();
+    IF NOT EXISTS (
+        SELECT 1 FROM public.notification_settings
+        WHERE user_id = v_user AND galaxy_store_attendance_url IS NULL
+          AND galaxy_store_url_updated_at IS NULL AND galaxy_store_attendance = true
+    ) THEN RAISE EXCEPTION 'FAIL: R120 daily guard kept a last-week URL or changed the toggle'; END IF;
+
     -- Weekly reset clears the URL and timestamp while preserving the opt-in toggle.
+    UPDATE public.notification_settings SET galaxy_store_attendance_url = 'https://samsung.com/r120' WHERE user_id = v_user;
     PERFORM public.reset_weekly_galaxy_store_attendance_urls();
     IF EXISTS (
         SELECT 1 FROM public.notification_settings
@@ -8275,6 +8285,32 @@ BEGIN
     END IF;
 END $$;
 RESET ROLE;
+
+-- R134-REV-001: an admin deleting a catalog character cleans presets without counting as the owner's activity.
+INSERT INTO public.game_characters(game_id, name, created_by)
+VALUES (:'r134_game_id'::uuid, 'R134 deleted character', current_setting('chronoledger.test_user_id')::uuid)
+RETURNING id AS r134_deleted_character_id \gset
+INSERT INTO public.user_character_presets(user_id, game_id, title, character_ids, created_at, updated_at)
+VALUES (:'r134_cron_user_id'::uuid, :'r134_game_id'::uuid, 'R134 dormant preset', ARRAY[:'r134_deleted_character_id', :'r134_character_id']::uuid[], NOW() - INTERVAL '60 days', NOW() - INTERVAL '60 days')
+RETURNING id AS r134_preset_id \gset
+SELECT set_config('chronoledger.r134_preset_id', :'r134_preset_id', true);
+SELECT set_config('chronoledger.r134_character_id', :'r134_character_id', true);
+SELECT set_config('chronoledger.r134_mau_before', public.get_admin_user_stats() -> 'summary' ->> 'mau', true);
+DELETE FROM public.game_characters WHERE id = :'r134_deleted_character_id'::uuid;
+DO $$
+DECLARE
+    v_preset public.user_character_presets%ROWTYPE;
+BEGIN
+    SELECT * INTO v_preset FROM public.user_character_presets WHERE id = current_setting('chronoledger.r134_preset_id')::uuid;
+    IF v_preset.character_ids <> ARRAY[current_setting('chronoledger.r134_character_id')::uuid] THEN
+        RAISE EXCEPTION 'FAIL: R134 deleted character was not removed from the preset';
+    END IF;
+    IF v_preset.updated_at <> NOW() - INTERVAL '60 days'
+       OR public.get_admin_user_stats() -> 'summary' ->> 'mau' <> current_setting('chronoledger.r134_mau_before') THEN
+        RAISE EXCEPTION 'FAIL: R134 admin character deletion counted as user activity';
+    END IF;
+END $$;
+DELETE FROM public.user_character_presets WHERE id = :'r134_preset_id'::uuid;
 \echo PASS: R134 admin-only Zero-PII stats, exclusions, KST activity and signup series, game ranking
 
 -- R135: platform recording is RPC-only; direct table access stays closed.
@@ -8696,6 +8732,32 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R139 global circuit breaker mutated guest rows or IP rate bucket';
     END IF;
 END $$;
+-- R139-REV-002: the cap covers [KST midnight, next KST midnight): yesterday's last moment and tomorrow are not counted.
+DO $$
+DECLARE
+    v_day_start TIMESTAMPTZ := (NOW() AT TIME ZONE 'Asia/Seoul')::date::timestamp AT TIME ZONE 'Asia/Seoul';
+BEGIN
+    UPDATE public.guest_client_visits SET first_seen_at = v_day_start;
+    UPDATE public.guest_client_visits SET first_seen_at = v_day_start - INTERVAL '1 microsecond'
+    WHERE visitor_hash = encode(sha256(convert_to('r139-global-1', 'UTF8')), 'hex');
+    UPDATE public.guest_client_visits SET first_seen_at = v_day_start + INTERVAL '1 day', last_seen_at = v_day_start + INTERVAL '1 day'
+    WHERE visitor_hash = encode(sha256(convert_to('r139-global-2', 'UTF8')), 'hex');
+    IF to_regclass('public.idx_guest_client_visits_first_seen_at') IS NULL THEN
+        RAISE EXCEPTION 'FAIL: R139 first_seen_at index for the daily cap is missing';
+    END IF;
+END $$;
+SET LOCAL ROLE anon;
+DO $$
+BEGIN
+    IF NOT public.record_guest_client_visit(gen_random_uuid()::text, 'web')
+       OR NOT public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 daily cap counted visits outside the KST day';
+    END IF;
+    IF public.record_guest_client_visit(gen_random_uuid()::text, 'web') THEN
+        RAISE EXCEPTION 'FAIL: R139 daily cap ignored visits at KST midnight';
+    END IF;
+END $$;
+RESET ROLE;
 DELETE FROM public.guest_client_visits;
 
 SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r139_admin'), true);
@@ -9584,6 +9646,7 @@ DECLARE
     v_row public.notifications%ROWTYPE;
     v_submitted INTEGER;
     v_count INTEGER;
+    v_game UUID;
 BEGIN
     INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data) VALUES
         (v_user, 'authenticated', 'authenticated', 'r151-user-' || replace(v_user::text, '-', '') || '@example.invalid', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb),
@@ -9691,6 +9754,22 @@ BEGIN
         RAISE EXCEPTION 'FAIL: R151 submission at the next KST midnight must not be counted today: %', v_row.title;
     END IF;
 
+    -- 2c) R151 N3: real schedule and character requests refresh the same row with their own counts.
+    INSERT INTO public.games(name, default_icon_url) VALUES ('R151 game', '/assets/games/r151.webp') RETURNING id INTO v_game;
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.schedule_requests(user_id, game_id, schedule_type, title, start_date, end_date)
+    VALUES (v_user, v_game, 'PICKUP', 'R151 secret schedule', v_today, v_today + 7);
+    INSERT INTO public.character_requests(user_id, game_id, name) VALUES (v_user, v_game, 'R151 secret character');
+    RESET ROLE;
+    SELECT * INTO v_row FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED';
+    IF v_row.id <> v_id OR v_row.title <> '오늘 요청·건의 ' || (v_submitted + 5) || '건 접수됨'
+       OR position('일정 ' || (SELECT count(*) FROM public.schedule_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day')
+                   || ' · 캐릭터 ' || (SELECT count(*) FROM public.character_requests WHERE created_at >= v_day_start AND created_at < v_day_start + INTERVAL '1 day')
+                   || ' · 게임 ' IN v_row.body) = 0
+       OR position('R151 secret' IN v_row.title || v_row.body) > 0 THEN
+        RAISE EXCEPTION 'FAIL: R151 schedule/character submission did not refresh the bundled row: % / %', v_row.title, v_row.body;
+    END IF;
+
     -- 3) An admin's own submission does not notify that admin (other admins still refresh).
     UPDATE public.notifications SET read_at = NOW() WHERE kind = 'ADMIN_REQUEST_SUBMITTED' AND user_id IN (v_admin, v_admin_profile);
     PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
@@ -9710,6 +9789,18 @@ BEGIN
     INSERT INTO public.game_requests(user_id, name, memo, request_status) VALUES (v_user, 'R151 already rejected', NULL, 'REJECTED');
     IF (SELECT read_at FROM public.notifications WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED') IS NULL THEN
         RAISE EXCEPTION 'FAIL: R151 non-PENDING insert must not notify admins';
+    END IF;
+
+    -- 4b) R151 N3: the first submission of the next KST day adds a new unread row and leaves the previous day's row as is.
+    UPDATE public.notifications SET scheduled_for = v_today - 1, title = 'R151 previous day', push_status = 'SENT'
+    WHERE id = v_id;
+    INSERT INTO public.feedback_requests(user_id, category, title, content) VALUES (v_user, '기타', 'R151 next day', 'R151 next day');
+    SELECT * INTO v_row FROM public.notifications
+    WHERE user_id = v_admin_profile AND kind = 'ADMIN_REQUEST_SUBMITTED' AND scheduled_for = v_today;
+    IF NOT FOUND OR v_row.id = v_id OR v_row.read_at IS NOT NULL OR v_row.push_status <> 'PENDING'
+       OR NOT EXISTS (SELECT 1 FROM public.notifications WHERE id = v_id AND scheduled_for = v_today - 1
+                      AND title = 'R151 previous day' AND read_at IS NOT NULL AND push_status = 'SENT') THEN
+        RAISE EXCEPTION 'FAIL: R151 next KST day must add a new row and keep the previous one: % / % / %', v_row.scheduled_for, v_row.read_at, v_row.push_status;
     END IF;
     PERFORM set_config('request.jwt.claim.sub', current_setting('chronoledger.test_user_id'), true);
     PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.test_user_id'), 'role', 'authenticated')::text, true);
