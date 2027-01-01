@@ -10593,7 +10593,7 @@ BEGIN
     SELECT u, 'authenticated', 'authenticated', 'r171-' || replace(u::text, '-', '') || '@example.invalid', '', '{}'::jsonb, '{}'::jsonb
     FROM unnest(ARRAY[v_user, v_other]) u;
     INSERT INTO public.games(name, default_icon_url, status)
-    VALUES ('R171 game ' || v_user, 'https://example.invalid/r171.webp', 'APPROVED') RETURNING id INTO v_game;
+    VALUES ('R171 game ' || v_user, 'data:image/webp;base64,UklGRg==', 'APPROVED') RETURNING id INTO v_game;
 
     IF has_function_privilege('authenticated', 'public.enforce_pending_request_limit()', 'EXECUTE') THEN
         RAISE EXCEPTION 'FAIL: R171 trigger function is callable';
