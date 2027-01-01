@@ -163,7 +163,9 @@
 - [x] R172. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #87 · 독립 Opus 리뷰 승인 · 🐳 로컬 DB 통과(`85821ec`) · `main` 병합 `471335c` · 운영 DB 적용 완료 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 네이버페이 자동 충전만 총자산 부족 시 거부하던 불일치(`R112` `F2`) → 모든 결제 방식에서 음수 허용으로 통일 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R172
   - [x] 🐳 로컬 Supabase 검증(2027-01-02, `85821ec`: 신규·업그레이드 각 95 PASS, 함수 본문 일치)
   - [x] 사용자: 운영 `MIGRATION_R172_NEGATIVE_TOTAL_ASSET_RECHARGE.sql` 적용·확인 쿼리(2027-01-02 사용자 확인)
-- [ ] R173. 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6` — `default_icon_url`의 임의 `https://` 허용을 `game-assets` 공개 URL 접두사로 제한, `R109-CLEANUP`과 연계)
+- [ ] R173. [**구현 완료(2027-01-02)** · `Claude Opus (High)` · PR #94 · 허용 범위 사용자 확인·독립 Opus 리뷰·`⚠️ LOCAL_DB_DEFERRED` 대기 · SQL 변경 · `🚀 배포 필요(웹·데스크톱)`] 공용 아이콘 외부 호스트 제한 및 CSP `img-src` 축소(`R112` `S6`, 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R173). `data:` 허용 제거는 `R109-CLEANUP`에 남김
+  - [ ] 🐳 로컬 Supabase 검증(신규·업그레이드 각 `TESTS.sql`, 마이그레이션 2회)
+  - [ ] 사용자: 운영 `MIGRATION_R173_ICON_URL_HOSTS.sql` 적용·확인 쿼리
 
 #### 추가 (새 기능)
 
