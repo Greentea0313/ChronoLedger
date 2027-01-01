@@ -176,11 +176,11 @@
   - [ ] 사용자: `release.bat` 배포 후 `/admin/stats` 확인
 - [ ] R177. [설계 확정(2026-12-31, `Claude Opus (High)`, 사용자 결정 U1-A·U2-C) · Carbon 교차 확인 조건부 승인·명세 §8~§10 반영(`R177-CREV-001`~`007`, 2026-12-31) · 1단계(화면) `main` 병합(PR #70, 리뷰: Claude Opus) · 2단계(`release.bat` 번호 제안) 구현 PR #72(리뷰: Claude Opus, 지적 반영) · 사용자 PC `release.bat -DryRun` 확인 대기 · 3단계 대기 · SQL 변경 없음] 앱 안 새 소식(메뉴 점 표시·목록·현재 버전 표시)과 버전 올림 기준(`release.bat` 번호 제안) — [`docs/r177-release-notes-and-versioning-spec.md`](r177-release-notes-and-versioning-spec.md)
   - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
-- [ ] R162. [구현(2026-12-31, `Claude Opus (High)`) · PR #82(리뷰: Claude Opus 승인, 지적 반영) · 사용자 SMTP·메일 문구 설정 대기 · SQL 변경 없음] 비밀번호 재설정(메일 인증번호 방식) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R162
-  - [ ] 사용자: Supabase 사용자 지정 SMTP 연결(미연결이면 조직 팀원 외에는 메일이 가지 않음)
-  - [ ] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표에 메일 발송 업체 추가(SMTP 업체 확정 뒤, 문구는 사용자 확인)
-  - [ ] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경
-  - [ ] 사용자: 베타 주소에서 실제 메일로 재설정 확인 후 `release.bat` 배포
+- [x] R162. [완료(2027-01-01 사용자 확인) · PR #82 `main` 병합 `5f694eb`(리뷰: Claude Opus) · 배포됨(`v0.9.0`) · SQL 변경 없음] 비밀번호 재설정(메일 인증번호 방식) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R162
+  - [x] 사용자: Supabase 사용자 지정 SMTP 연결(Gmail, 2027-01-01 사용자 확인)
+  - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #86)
+  - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
+  - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [ ] R164. 클라이언트 오류 수집 + 오류·404 안내 화면(`R112` `A3`)
 - [ ] R165. JSON 백업 복원(`R113`은 내보내기만, 복원 제외였음)

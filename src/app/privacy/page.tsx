@@ -42,7 +42,7 @@ const RETENTION: ReadonlyArray<string> = [
 const PROCESSORS: ReadonlyArray<readonly [string, string]> = [
   ["Supabase", "로그인 인증, 데이터베이스, 이미지 저장소"],
   ["Cloudflare", "웹 사이트 호스팅과 전송"],
-  ["Google", "Google 계정으로 로그인하는 경우의 인증"],
+  ["Google", "Google 계정으로 로그인하는 경우의 인증, 비밀번호 재설정 인증번호 등 계정 관련 메일 발송(Gmail)"],
   ["브라우저 제조사의 푸시 서비스", "알림을 켠 경우 푸시 알림 전달(사용하는 브라우저에 따라 제조사가 다름)"],
 ]
 
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
         <header className="space-y-2">
           <h1 className="text-2xl font-bold text-primary">{TITLE}</h1>
           <p className="text-sm leading-relaxed text-content-secondary">{DESCRIPTION}</p>
-          <p className="text-sm text-content-secondary">시행일: 2026년 12월 10일</p>
+          <p className="text-sm text-content-secondary">시행일: 2027년 1월 1일</p>
         </header>
 
         <section aria-labelledby="privacy-collected" className="space-y-3">

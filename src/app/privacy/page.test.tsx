@@ -12,7 +12,7 @@ describe("PrivacyPage (R146, 146-15)", () => {
     render(<PrivacyPage />)
 
     expect(screen.getByRole("heading", { level: 1, name: "개인정보 안내" })).toBeInTheDocument()
-    expect(screen.getByText("시행일: 2026년 12월 10일")).toBeInTheDocument()
+    expect(screen.getByText("시행일: 2027년 1월 1일")).toBeInTheDocument()
     for (const heading of [
       "1. 수집하는 정보",
       "2. 수집 목적",
@@ -35,6 +35,8 @@ describe("PrivacyPage (R146, 146-15)", () => {
     for (const name of ["Supabase", "Cloudflare", "Google", "브라우저 제조사의 푸시 서비스"]) {
       expect(screen.getByRole("rowheader", { name })).toBeInTheDocument()
     }
+    // R162: reset codes are sent through Gmail SMTP.
+    expect(screen.getByText(/계정 관련 메일 발송\(Gmail\)/)).toBeInTheDocument()
     expect(screen.getByText("문의처: 로그인 후 게임 화면의 「+ 추가 요청」 > 요청 종류 「기타 건의」")).toBeInTheDocument()
     expect(screen.getByText(/끄는 즉시 지금까지 저장된 내 사용 통계도 모두 삭제됩니다/)).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/사용자 확인 후 추가|자리표시자/)
