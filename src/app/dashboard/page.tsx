@@ -9,6 +9,7 @@ import { CalendarGameFilter, type GameFilterOption } from "@/components/calendar
 import { CalendarBgCustomizer } from "@/components/calendar/calendar-bg-customizer"
 import { QuickStartGuide } from "@/components/calendar/quick-start-guide"
 import { useGuidedTour } from "@/components/tour/guided-tour-provider"
+import { isTourAutoStartAccount } from "@/lib/guided-tour"
 import {
   clearCalendarBgRecord,
   DEFAULT_CALENDAR_BG_SETTINGS,
@@ -694,10 +695,10 @@ export default function DashboardPage() {
   const isOnboardingModalOpen = Boolean(
     user && hasLoadedInitial && !error && !loadFailed && userGames.length === 0 && onboardingDismissed === false,
   )
-  // R148: 로그인 사용자 첫 방문 시 다른 모달·시트가 모두 닫힌 뒤 투어를 자동 시작함.
+  // R148: 가입 7일 이내 사용자의 첫 방문 시 다른 모달·시트가 모두 닫힌 뒤 투어를 자동 시작함.
   const canAutoStartTour =
     isTourAvailable &&
-    Boolean(user) &&
+    isTourAutoStartAccount(user?.created_at) &&
     hasLoadedInitial &&
     !error &&
     !loadFailed &&

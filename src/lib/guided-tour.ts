@@ -18,7 +18,7 @@ export const GUIDED_TOUR_STEPS: readonly GuidedTourStep[] = [
     id: "welcome",
     route: "/dashboard",
     anchor: null,
-    title: "ChronoLedger 시작하기",
+    title: "가챠노트 시작하기",
     body: "게임 업데이트·픽업 일정과 과금 계획을 함께 관리하는 방법을 홈·게임·소비·설정 화면 순서로 안내합니다. 언제든 건너뛸 수 있습니다.",
   },
   {
@@ -135,6 +135,14 @@ export function getTourSteps(isSignedIn: boolean): GuidedTourStep[] {
 
 export function getGuidedTourStorageKey(userId: string): string {
   return `chronoledger:tour-completed:v1:${userId}`
+}
+
+const AUTO_START_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** 자동 시작 대상은 가입 7일 이내 계정뿐임. 가입 시각을 알 수 없으면 대상이 아님. */
+export function isTourAutoStartAccount(createdAt: string | undefined, now: number = Date.now()): boolean {
+  const createdAtMs = Date.parse(createdAt ?? "")
+  return now - createdAtMs <= AUTO_START_ACCOUNT_AGE_MS
 }
 
 /** 완료 여부. 저장소를 읽을 수 없으면 null(자동 시작하지 않음). */

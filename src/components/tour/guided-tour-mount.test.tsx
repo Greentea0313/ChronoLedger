@@ -108,7 +108,7 @@ describe("R148 투어 BetaFeatureGate (R149 D9 필수 케이스)", () => {
     await waitFor(() => expect(screen.getByTestId("available").textContent).toBe("true"))
     fireEvent.click(screen.getByText("start"))
     expect(screen.getByRole("dialog")).toBeTruthy()
-    expect(screen.getByText("ChronoLedger 시작하기")).toBeTruthy()
+    expect(screen.getByText("가챠노트 시작하기")).toBeTruthy()
 
     if (previewOn) {
       act(() => setAdminBetaPreview(false))

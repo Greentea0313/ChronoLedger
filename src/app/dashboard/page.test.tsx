@@ -730,6 +730,7 @@ describe("DashboardPage", () => {
 
     it("R148: (베타) 첫 방문 로그인 사용자는 모달이 모두 닫힌 뒤 투어를 자동 시작한다", async () => {
       mockUserWithoutGames()
+      useAuth.mockReturnValue({ user: { id: "user-1", created_at: new Date().toISOString() }, isLoading: false })
       guidedTour.isTourAvailable = true
       guidedTour.tourCompleted = false
       guidedTour.startTour.mockClear()
@@ -738,6 +739,23 @@ describe("DashboardPage", () => {
         expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
         await waitFor(() => expect(guidedTour.startTour).toHaveBeenCalled())
         expect(screen.getByRole("button", { name: /튜토리얼 시작/ })).toBeTruthy()
+      } finally {
+        guidedTour.isTourAvailable = false
+        guidedTour.tourCompleted = null
+      }
+    })
+
+    it("R148: 가입 7일이 지난 계정은 투어를 자동 시작하지 않고 버튼만 보인다", async () => {
+      mockUserWithoutGames()
+      useAuth.mockReturnValue({ user: { id: "user-1", created_at: "2020-01-01T00:00:00Z" }, isLoading: false })
+      guidedTour.isTourAvailable = true
+      guidedTour.tourCompleted = false
+      guidedTour.startTour.mockClear()
+      try {
+        render(<DashboardPage />)
+        expect(await screen.findByLabelText("월간 캘린더")).toBeTruthy()
+        expect(screen.getByRole("button", { name: /튜토리얼 시작/ })).toBeTruthy()
+        expect(guidedTour.startTour).not.toHaveBeenCalled()
       } finally {
         guidedTour.isTourAvailable = false
         guidedTour.tourCompleted = null
@@ -762,6 +780,7 @@ describe("DashboardPage", () => {
     it("R148: 게임 온보딩 모달이 열려 있으면 투어를 자동 시작하지 않는다", async () => {
       window.localStorage.removeItem("gachanote:game-onboarding-dismissed:user-1")
       mockUserWithoutGames()
+      useAuth.mockReturnValue({ user: { id: "user-1", created_at: new Date().toISOString() }, isLoading: false })
       guidedTour.isTourAvailable = true
       guidedTour.tourCompleted = false
       guidedTour.startTour.mockClear()
