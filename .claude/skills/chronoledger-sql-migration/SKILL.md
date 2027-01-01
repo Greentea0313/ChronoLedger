@@ -9,8 +9,8 @@ Any change to money, ledger, points, RLS or SQL/RPC is a promotion condition (`.
 
 ## 1. Files to change together
 
-1. `sql/migrations/MIGRATION_<topic>.sql`: wrap in `BEGIN; … COMMIT;`, re-runnable (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY/TRIGGER IF EXISTS` before `CREATE`). If a function signature changes, `DROP FUNCTION IF EXISTS` the old one first.
-2. `sql/SCHEMA.sql`: the same change for fresh installs. Place tables before the shared pending-deletion loops if you add them to those loops.
+1. `sql/migrations/MIGRATION_<topic>.sql`: wrap in `BEGIN; … COMMIT;`, re-runnable (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY/TRIGGER IF EXISTS` before `CREATE`). If a function signature changes, `DROP FUNCTION IF EXISTS` the old one first. Right before `COMMIT;` record the run: `INSERT INTO public.schema_migration_log (name) VALUES ('<file name without .sql>');` (R169; Vitest fails without it).
+2. `sql/SCHEMA.sql`: the same change for fresh installs. Place tables before the shared pending-deletion loops if you add them to those loops. Then rebuild `sql/checks/CHECK_SCHEMA_DRIFT.sql` on a database that only ran the new `SCHEMA.sql`: `node scripts/ops/build-schema-check.mjs docker exec -i supabase_db_chronoledger-local psql -U postgres -d postgres` (Vitest fails while it is stale).
 3. `sql/README.md` section B: one row with the file, what it does, and check queries with expected results.
 4. `sql/tests/TESTS.sql`: a rollback-only smoke block plus its line in the header table.
 5. `src/types/database.types.ts`: `Row`/`Insert`/`Update`/`Relationships` for new tables and `Args`/`Returns` for new RPCs; then `npx tsc --noEmit`.
@@ -42,6 +42,6 @@ Any change to money, ledger, points, RLS or SQL/RPC is a promotion condition (`.
 - A host `psql` is not required: copy files into the DB container and run them there, which also avoids PowerShell encoding issues:
   - `docker cp sql/SCHEMA.sql supabase_db_chronoledger-local:/tmp/SCHEMA.sql`
   - `docker exec supabase_db_chronoledger-local psql -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f /tmp/SCHEMA.sql`
-- Apply the migration twice to prove it is re-runnable, then run `sql/tests/TESTS.sql` the same way and confirm the final rollback `PASS`.
+- Apply the migration twice to prove it is re-runnable, then run `sql/tests/TESTS.sql` the same way and confirm the final rollback `PASS`. On the upgraded database (old schema + migration) also run `sql/checks/CHECK_SCHEMA_DRIFT.sql`: it must return no rows, otherwise the migration and `SCHEMA.sql` differ.
 - If the local run was not possible, record it as not run in the handoff record; do not claim the SQL was executed. A Run or PR with `sql/` changes is never merged into `main` without a recorded local pass (the migration applied twice on top of the existing schema, a fresh `SCHEMA.sql` load, and `TESTS.sql` passing on a local Supabase).
 - Production is never changed from an agent session: in a Claude project thread, Supabase MCP write tools (`apply_migration`, `deploy_edge_function`, secrets, branches, DDL/DML through `execute_sql`) are forbidden (`.agents/rules/collaboration.md` §5.7).

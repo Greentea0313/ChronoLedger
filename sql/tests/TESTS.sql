@@ -223,6 +223,7 @@
 --   R164-01 anon / DB fixture / B / admin  record_client_error 가림·허용 목록·같은 오류 합산·하루 200종 상한, error_logs 직접 접근 거부, 식별 칼럼 없음,
 --                                  구독 일 배치가 삼킨 생성·자동 확정 실패 기록과 기록 실패 시 배치 계속, 디스코드 주소 검사·등록 확인 메시지, 전날 화면 오류·24시간 작업 실패 집계 경계(시작 못 한 실행 포함),
 --                                  90일 정리, pg_cron 스케줄, get_admin_error_report 관리자 전용·묶음·첫 줄만 노출.
+--   R169-01 DB fixture             schema_migration_log API 역할 접근 차단·RLS, 재실행 행 누적, 파일 이름·적용 시각 CHECK
 --   ACL-01 anon                   authenticated 전용 RPC 실행 -> insufficient_privilege.
 --   END    DB fixture 역할         ROLLBACK 출력 -> fixture 및 데이터 변경 전부 제거.
 --
@@ -10514,6 +10515,37 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', :'test_user_id', true);
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'test_user_id', 'role', 'authenticated')::text, true);
 \echo PASS: R164 anonymous masked error log, caps, swallowed job failures, Discord alert windows, purge, grants and admin report
+
+-- R169: history of applied SQL files. API roles have no access; the privileged role adds one row per run.
+DO $$
+DECLARE
+    v_role TEXT;
+BEGIN
+    FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+        IF has_table_privilege(v_role, 'public.schema_migration_log', 'SELECT, INSERT, UPDATE, DELETE') THEN
+            RAISE EXCEPTION 'FAIL: R169 % can access schema_migration_log', v_role;
+        END IF;
+    END LOOP;
+    IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.schema_migration_log'::regclass) THEN
+        RAISE EXCEPTION 'FAIL: R169 schema_migration_log RLS is off';
+    END IF;
+    INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R169_TEST'), ('MIGRATION_R169_TEST');
+    IF (SELECT count(*) FROM public.schema_migration_log
+        WHERE name = 'MIGRATION_R169_TEST' AND applied_at IS NOT NULL AND NOT is_backfilled) <> 2 THEN
+        RAISE EXCEPTION 'FAIL: R169 a re-run must add its own row';
+    END IF;
+    BEGIN
+        INSERT INTO public.schema_migration_log (name) VALUES ('MIGRATION_R169_TEST.sql');
+        RAISE EXCEPTION 'FAIL: R169 name with an extension accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+    BEGIN
+        INSERT INTO public.schema_migration_log (name, applied_at) VALUES ('MIGRATION_R169_TEST', NULL);
+        RAISE EXCEPTION 'FAIL: R169 a new run without applied_at accepted';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END $$;
+\echo PASS: R169 schema_migration_log grants, RLS, re-run rows and name check
 
 ROLLBACK;
 \echo PASS: all smoke-test fixtures and mutations rolled back
