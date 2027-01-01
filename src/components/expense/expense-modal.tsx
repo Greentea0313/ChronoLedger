@@ -26,6 +26,22 @@ import {
 import { calculateNaverPayPayment } from "@/lib/naver-pay-calculations"
 import { createNextIntervalSubscriptionExpense } from "@/lib/subscription-sync"
 import { getCandidatePickupSchedules, stripLegacyPickupTags } from "@/lib/pickup-expense-utils"
+import { useExpensePresets, type ExpensePreset } from "@/components/expense/use-expense-presets"
+import {
+  type GameOption,
+  type ScheduleOption,
+  type PaymentPlatform,
+  CATEGORIES,
+  PLATFORM_LABELS,
+  labelClassName,
+  inputClassName,
+  toAmount,
+} from "@/components/expense/expense-modal-shared"
+import { ExpensePresetSection } from "@/components/expense/expense-preset-section"
+import { ExpenseGameFields } from "@/components/expense/expense-game-fields"
+import { ExpenseAmountFields } from "@/components/expense/expense-amount-fields"
+import { ExpenseStoreEventSection } from "@/components/expense/expense-store-event-section"
+import { ExpenseNaverPayPreview } from "@/components/expense/expense-naver-pay-preview"
 
 export interface PlannedExpenseInput {
   id: string
@@ -102,44 +118,6 @@ interface ExpenseModalProps {
   prefill?: ExpensePrefill | null
 }
 
-interface GameOption {
-  id: string
-  name: string
-}
-
-/** R102: saved expense preset (a user's frequently used purchase). */
-interface ExpensePreset {
-  id: string
-  title: string
-  category: "게임" | "식비" | "교통" | "생활" | "기타"
-  game_id: string | null
-  original_price: number
-  payment_method: PaymentMethod
-  point_platform: "GOOGLE_PLAY" | "GALAXY_STORE" | null
-  deduct_from_asset: boolean
-}
-
-const PRESET_COLUMNS = "id, title, category, game_id, original_price, payment_method, point_platform, deduct_from_asset"
-const PRESET_LIMIT = 20
-const PRESET_LIMIT_MESSAGE = "과금 프리셋은 최대 20개까지 저장할 수 있습니다. 사용하지 않는 프리셋을 삭제해 주세요."
-const PRESET_MIGRATION_MESSAGE = "DB 업데이트(R102) 적용 후 프리셋을 저장할 수 있습니다."
-
-/** `user_expense_presets` not migrated yet (R102): the preset UI stays hidden instead of failing the modal. */
-function isMissingPresetTable(error: { code?: string } | null | undefined): boolean {
-  const code = error?.code ?? ""
-  return code === "42P01" || code === "PGRST205"
-}
-
-interface ScheduleOption {
-  id: string
-  game_id: string
-  title: string
-  schedule_type: "VERSION" | "PICKUP"
-  start_date: string
-  end_date: string
-  is_official?: boolean
-}
-
 function isMissingIsOfficialColumn(error: unknown): boolean {
   const value = error as { code?: string; message?: string; details?: string } | null
   const code = value?.code ?? ""
@@ -155,26 +133,11 @@ interface WalletInfo {
   current_balance: number
   earn_rate: number
 }
-
-export type PaymentPlatform = "GOOGLE_PLAY" | "GALAXY_STORE" | "OTHER"
-
-const CATEGORIES = ["게임", "식비", "교통", "생활", "기타"] as const
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   WALLET: "내 지갑",
   NAVER_PAY: "네이버페이",
 }
-const PLATFORM_LABELS: Record<PaymentPlatform, string> = {
-  GOOGLE_PLAY: "Google Play",
-  GALAXY_STORE: "Galaxy Store",
-  OTHER: "기타 (스토어 외)",
-}
 const AVAILABLE_PAYMENT_METHODS: PaymentMethod[] = ["WALLET", "NAVER_PAY"]
-const labelClassName = "block text-xs text-content-secondary"
-const inputClassName = "bg-surface-2 text-content border-line-control"
-
-function toAmount(value: string): number {
-  return value.trim() === "" ? 0 : Number(value)
-}
 
 export function ExpenseModal({
   open,
@@ -212,7 +175,6 @@ export function ExpenseModal({
   const [isEarnedPointsManual, setIsEarnedPointsManual] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedPresetId, setSelectedPresetId] = useState("")
   const isEditMode = Boolean(editingExpense)
   const isPlannedPayment = Boolean(plannedExpense && !isEditMode)
   const pendingExpenseId = useRef<string | null>(null)
@@ -230,11 +192,7 @@ export function ExpenseModal({
   const pendingPickupIdRef = useRef<string | null>(null)
   const titleRef = useRef(title)
   titleRef.current = title
-  const [presets, setPresets] = useState<ExpensePreset[]>([])
-  const [arePresetsAvailable, setArePresetsAvailable] = useState(true)
   const [presetMessage, setPresetMessage] = useState<{ type: "error" | "success"; text: string } | null>(null)
-  const [isSavingPreset, setIsSavingPreset] = useState(false)
-  const [deletingPresetId, setDeletingPresetId] = useState<string | null>(null)
 
   useEffect(() => {
     const plannedId = plannedExpense?.id ?? null
@@ -386,39 +344,28 @@ export function ExpenseModal({
 
   const isNewRegistration = !plannedExpense && !editingExpense
 
-  const loadPresets = async (): Promise<boolean> => {
-    if (!userId) return true
-    try {
-      const { data, error: loadError } = await supabase
-        .from("user_expense_presets")
-        .select(PRESET_COLUMNS)
-        .eq("user_id", userId)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true })
-      if (loadError) {
-        if (isMissingPresetTable(loadError)) setArePresetsAvailable(false)
-        else console.error("과금 프리셋을 불러오지 못했습니다:", loadError)
-        setPresets([])
-        return false
-      }
-      setArePresetsAvailable(true)
-      setPresets(Array.isArray(data) ? (data as ExpensePreset[]).filter((preset) => typeof preset?.id === "string") : [])
-      return true
-    } catch (cause) {
-      console.error("과금 프리셋을 불러오지 못했습니다:", cause)
-      setPresets([])
-      return false
-    }
-  }
-
-  useEffect(() => {
-    if (!open || !userId || !isNewRegistration) return
-    void loadPresets()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, userId, isNewRegistration])
-
-  const visiblePresets = presets.filter((preset) => preset.game_id === null || preset.game_id === gameId)
-  const selectedPreset = visiblePresets.find((preset) => preset.id === selectedPresetId) ?? null
+  const {
+    arePresetsAvailable,
+    isSavingPreset,
+    deletingPresetId,
+    setSelectedPresetId,
+    visiblePresets,
+    selectedPreset,
+    handleDeletePreset,
+    handleSavePreset,
+  } = useExpensePresets({
+    open,
+    userId,
+    isNewRegistration,
+    setPresetMessage,
+    title,
+    category,
+    gameId,
+    originalPrice,
+    paymentMethod,
+    paymentPlatform,
+    deductAsset,
+  })
 
   const applyPreset = (preset: ExpensePreset) => {
     setPresetMessage(null)
@@ -447,82 +394,6 @@ export function ExpenseModal({
     setPickupScheduleId("")
     setPaymentMethod(preset.payment_method)
     setDeductAsset(preset.deduct_from_asset)
-  }
-
-  const handleDeletePreset = async (preset: ExpensePreset) => {
-    if (deletingPresetId !== null) return
-    if (isOffline()) {
-      setPresetMessage({ type: "error", text: OFFLINE_WRITE_MESSAGE })
-      return
-    }
-    setDeletingPresetId(preset.id)
-    setPresetMessage(null)
-    try {
-      const { error: deleteError } = await supabase.from("user_expense_presets").delete().eq("id", preset.id)
-      if (deleteError) {
-        setPresetMessage({ type: "error", text: "프리셋을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요." })
-      } else {
-        setPresets((prev) => prev.filter((item) => item.id !== preset.id))
-      }
-    } catch {
-      setPresetMessage({ type: "error", text: "프리셋을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요." })
-    } finally {
-      setDeletingPresetId(null)
-    }
-  }
-
-  const handleSavePreset = async () => {
-    if (!userId || isSavingPreset) return
-    setPresetMessage(null)
-    const trimmedTitle = title.trim()
-    const price = toAmount(originalPrice)
-    if (trimmedTitle.length < 1 || trimmedTitle.length > 150) {
-      setPresetMessage({ type: "error", text: "프리셋 항목명을 1~150자로 입력해 주세요." })
-      return
-    }
-    if (!Number.isInteger(price) || price < 0) {
-      setPresetMessage({ type: "error", text: "프리셋 금액은 0원 이상의 정수로 입력해 주세요." })
-      return
-    }
-    if (isOffline()) {
-      setPresetMessage({ type: "error", text: OFFLINE_WRITE_MESSAGE })
-      return
-    }
-    if (presets.length >= PRESET_LIMIT) {
-      setPresetMessage({ type: "error", text: PRESET_LIMIT_MESSAGE })
-      return
-    }
-    setIsSavingPreset(true)
-    try {
-      const { error: insertError } = await supabase.from("user_expense_presets").insert({
-        user_id: userId,
-        title: trimmedTitle,
-        category,
-        game_id: category === "게임" && gameId ? gameId : null,
-        original_price: price,
-        payment_method: paymentMethod,
-        point_platform: paymentPlatform === "GOOGLE_PLAY" || paymentPlatform === "GALAXY_STORE" ? paymentPlatform : null,
-        deduct_from_asset: deductAsset,
-        sort_order: presets.length,
-      })
-      if (insertError) {
-        setPresetMessage({
-          type: "error",
-          text: isMissingPresetTable(insertError)
-            ? PRESET_MIGRATION_MESSAGE
-            : insertError.code === "23514"
-              ? PRESET_LIMIT_MESSAGE
-              : "프리셋을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-        })
-        return
-      }
-      await loadPresets()
-      setPresetMessage({ type: "success", text: "프리셋을 저장했습니다." })
-    } catch {
-      setPresetMessage({ type: "error", text: "프리셋을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." })
-    } finally {
-      setIsSavingPreset(false)
-    }
   }
 
   useEffect(() => {
@@ -983,58 +854,18 @@ export function ExpenseModal({
 
         <form className="space-y-3" onSubmit={(event) => void handleSubmit(event)}>
           {isNewRegistration && arePresetsAvailable && userId && (
-            <section aria-label="자주 쓰는 과금 프리셋" data-testid="expense-presets" className="space-y-2 rounded-md border border-line bg-surface-2 p-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-content">자주 쓰는 과금</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleSavePreset()}
-                  disabled={isSavingPreset || !isOnline}
-                  className="h-7 px-2 text-xs"
-                >
-                  {isSavingPreset ? "저장 중..." : "프리셋 저장"}
-                </Button>
-              </div>
-              {visiblePresets.length > 0 ? (
-                <div className="flex items-center gap-1.5">
-                  <CustomSelect
-                    aria-label="자주 쓰는 과금 프리셋 선택"
-                    size="sm"
-                    value={selectedPreset?.id ?? ""}
-                    placeholder="프리셋 선택..."
-                    onValueChange={(nextId) => {
-                      setSelectedPresetId(nextId)
-                      const found = visiblePresets.find((preset) => preset.id === nextId)
-                      if (found) applyPreset(found)
-                    }}
-                    options={visiblePresets.map((preset) => ({
-                      value: preset.id,
-                      label: `${preset.title} (${preset.original_price.toLocaleString()}원)`,
-                    }))}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => selectedPreset && void handleDeletePreset(selectedPreset)}
-                    disabled={!selectedPreset || deletingPresetId !== null}
-                    aria-label={selectedPreset ? `${selectedPreset.title} 프리셋 삭제` : "선택된 프리셋 삭제"}
-                    className="h-8 shrink-0 px-2.5 text-xs text-content-secondary hover:text-danger"
-                  >
-                    삭제
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-[11px] text-content-muted">저장된 프리셋이 없습니다. 항목을 입력한 뒤 [프리셋 저장]으로 등록해 보세요.</p>
-              )}
-              {presetMessage && (
-                <p role={presetMessage.type === "error" ? "alert" : "status"} className={presetMessage.type === "error" ? "text-xs text-danger" : "text-xs text-success"}>
-                  {presetMessage.text}
-                </p>
-              )}
-            </section>
+            <ExpensePresetSection
+              isOnline={isOnline}
+              presetMessage={presetMessage}
+              isSavingPreset={isSavingPreset}
+              deletingPresetId={deletingPresetId}
+              setSelectedPresetId={setSelectedPresetId}
+              visiblePresets={visiblePresets}
+              selectedPreset={selectedPreset}
+              handleDeletePreset={handleDeletePreset}
+              handleSavePreset={handleSavePreset}
+              applyPreset={applyPreset}
+            />
           )}
 
           {!isPlannedPayment && (
@@ -1066,65 +897,17 @@ export function ExpenseModal({
               </div>
 
               {isGameCategory && (
-                <>
-                  <div>
-                    <label htmlFor="expense-game" className={labelClassName}>게임</label>
-                    <CustomSelect
-                      id="expense-game"
-                      value={gameId}
-                      onChange={(event) => {
-                        setGameId(event.target.value)
-                        setPickupScheduleId("")
-                      }}
-                    >
-                      <option value="">게임 선택 안 함</option>
-                      {games.map((game) => (
-                        <option key={game.id} value={game.id}>{game.name}</option>
-                      ))}
-                    </CustomSelect>
-                  </div>
-                  {gameId && (
-                    <>
-                      <div>
-                        <label htmlFor="expense-schedule" className={labelClassName}>연결된 버전 일정</label>
-                        <CustomSelect
-                          id="expense-schedule"
-                          className="opacity-60 cursor-not-allowed"
-                          value={matchingVersion?.id ?? keptScheduleId ?? ""}
-                          disabled
-                        >
-                          <option value={matchingVersion?.id ?? keptScheduleId ?? ""}>
-                            {matchingVersion?.title ?? (keptScheduleId ? "기존에 연결된 버전 일정" : "해당 날짜에 진행 중인 버전 일정이 없습니다")}
-                          </option>
-                        </CustomSelect>
-                      </div>
-
-                      {matchingVersion && (
-                        <div className="pt-0.5">
-                          <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                            <Checkbox
-                              id="expense-version-pass-toggle"
-                              checked={isVersionPass}
-                              onChange={(e) => {
-                                setIsVersionPass(e.target.checked)
-                              }}
-                            />
-                            <span className="font-medium text-primary">
-                              버전 패스형 (버전 종료일까지 결제 유예)
-                            </span>
-                          </label>
-                          {isVersionPass && (
-                            <p className="text-[11px] text-primary mt-1 pl-5">
-                              ※ 유효 기간: {matchingVersion.start_date} ~ {matchingVersion.end_date} (버전 종료일 전까지 결제 유예 가능)
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {pickupField}
-                    </>
-                  )}
-                </>
+                <ExpenseGameFields
+                  games={games}
+                  gameId={gameId}
+                  setGameId={setGameId}
+                  isVersionPass={isVersionPass}
+                  setIsVersionPass={setIsVersionPass}
+                  setPickupScheduleId={setPickupScheduleId}
+                  keptScheduleId={keptScheduleId}
+                  matchingVersion={matchingVersion}
+                  pickupField={pickupField}
+                />
               )}
 
               <div>
@@ -1137,55 +920,20 @@ export function ExpenseModal({
           {isPlannedPayment && <p className="text-sm font-semibold">{plannedExpense?.title}</p>}
           {isPlannedPayment && pickupField}
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor="expense-price" className={labelClassName}>정가 (원)</label>
-              <Input id="expense-price" type="number" inputMode="numeric" min={0} step={1} value={originalPrice} onChange={(event) => handlePriceChange(event.target.value)} className={inputClassName} />
-            </div>
-            <div>
-              <label htmlFor="expense-coupon" className={labelClassName}>쿠폰 (%)</label>
-              <Input id="expense-coupon" type="number" inputMode="numeric" min={0} max={100} step={1} placeholder={isEditMode ? "결제 확정 때 입력" : "선택 사항"} disabled={isEditMode} value={couponPercent} onChange={(event) => handleCouponChange(event.target.value)} className={inputClassName} />
-            </div>
-            <div>
-              <label htmlFor="expense-discount" className={labelClassName}>할인 (원)</label>
-              <Input id="expense-discount" type="number" inputMode="numeric" min={0} step={1} placeholder={isEditMode ? "결제 확정 때 입력" : undefined} disabled={isEditMode} value={discountAmount} onChange={(event) => handleDiscountChange(event.target.value)} className={inputClassName} />
-            </div>
-            <div>
-              <label htmlFor="expense-used-points" className={labelClassName}>사용 포인트 (P)</label>
-              <Input
-                id="expense-used-points"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                value={usedPoints}
-                disabled={isEditMode || paymentPlatform === "OTHER"}
-                placeholder={isEditMode ? "결제 확정 때 입력" : paymentPlatform === "OTHER" ? "스토어 외 포인트 사용 불가" : undefined}
-                onChange={(event) => handleUsedPointsChange(event.target.value)}
-                className={inputClassName}
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="expense-final-amount" className={labelClassName}>최종 실결제액 (원)</label>
-              <span className="text-[11px] text-info">
-                {isEditMode ? "예정 지출은 정가로 저장됩니다. 할인·포인트는 결제 확정 때 입력합니다" : "수동 수정 시 할인이 자동 역산됩니다"}
-              </span>
-            </div>
-            <Input
-              id="expense-final-amount"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              disabled={isEditMode}
-              value={finalAmountInput}
-              onChange={(event) => handleFinalAmountChange(event.target.value)}
-              className={inputClassName}
-            />
-          </div>
+          <ExpenseAmountFields
+            originalPrice={originalPrice}
+            discountAmount={discountAmount}
+            couponPercent={couponPercent}
+            usedPoints={usedPoints}
+            paymentPlatform={paymentPlatform}
+            finalAmountInput={finalAmountInput}
+            isEditMode={isEditMode}
+            handlePriceChange={handlePriceChange}
+            handleCouponChange={handleCouponChange}
+            handleDiscountChange={handleDiscountChange}
+            handleUsedPointsChange={handleUsedPointsChange}
+            handleFinalAmountChange={handleFinalAmountChange}
+          />
 
           <div className="grid grid-cols-2 gap-2">
             <div>
@@ -1248,150 +996,23 @@ export function ExpenseModal({
 
           {/* 스토어 포인트 적립 및 이벤트 부스트/페이백 설정 */}
           {paymentPlatform !== "OTHER" && (
-            <div className="rounded-lg border border-primary/30 bg-primary/10 p-3 space-y-2.5 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-primary">
-                  {PLATFORM_LABELS[paymentPlatform]} 포인트 적립
-                </span>
-                <span className="text-xs text-content-secondary">
-                  기본 적립률: {baseEarnRate}%
-                </span>
-              </div>
-
-              {/* Google Play 포인트 부스트 이벤트 */}
-              {paymentPlatform === "GOOGLE_PLAY" && (
-                <div className="space-y-1.5 pt-1 border-t border-primary/20">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                    <Checkbox
-                      id="expense-google-boost-toggle"
-                      checked={isGoogleBoostEnabled}
-                      onChange={(e) => {
-                        setIsGoogleBoostEnabled(e.target.checked)
-                        setIsEarnedPointsManual(false)
-                      }}
-                    />
-                    <span className="font-medium text-primary">포인트 부스트 이벤트 적용</span>
-                  </label>
-
-                  {isGoogleBoostEnabled && (
-                    <div className="pl-5 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <label htmlFor="expense-google-multiplier" className="text-xs text-content-secondary whitespace-nowrap">
-                          부스트 배율:
-                        </label>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            id="expense-google-multiplier"
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            min="1"
-                            value={googleBoostMultiplier}
-                            onChange={(e) => {
-                              setGoogleBoostMultiplier(e.target.value)
-                              setIsEarnedPointsManual(false)
-                            }}
-                            className="h-7 w-20 px-2 text-xs bg-surface-2 border-line text-content"
-                          />
-                          <span className="text-xs text-content-secondary">배</span>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-primary">
-                        이벤트 고정: 1,000원당 {Number(googleBoostMultiplier) || 1}P ({storeEventResult.effectiveRate}%)
-                        <span className="block text-content-secondary">등급별 기본 적립률과 무관하게 기본 1P(0.1%) × 부스트 배율로 적립됩니다.</span>
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Galaxy Store 페이백 이벤트 */}
-              {paymentPlatform === "GALAXY_STORE" && (
-                <div className="space-y-1.5 pt-1 border-t border-primary/20">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-content">
-                    <Checkbox
-                      id="expense-galaxy-payback-toggle"
-                      checked={isGalaxyPaybackEnabled}
-                      onChange={(e) => {
-                        setIsGalaxyPaybackEnabled(e.target.checked)
-                        setIsEarnedPointsManual(false)
-                      }}
-                    />
-                    <span className="font-medium text-primary">페이백 이벤트 적용</span>
-                  </label>
-
-                  {isGalaxyPaybackEnabled && (
-                    <div className="pl-5 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <label htmlFor="expense-galaxy-payback-rate" className="text-xs text-content-secondary whitespace-nowrap">
-                          페이백률:
-                        </label>
-                        <div className="flex items-center gap-1">
-                          <Input
-                            id="expense-galaxy-payback-rate"
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            min="0.1"
-                            max="100"
-                            value={galaxyPaybackRate}
-                            onChange={(e) => {
-                              setGalaxyPaybackRate(e.target.value)
-                              setIsEarnedPointsManual(false)
-                            }}
-                            className="h-7 w-20 px-2 text-xs bg-surface-2 border-line text-content"
-                          />
-                          <span className="text-xs text-content-secondary">%</span>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-primary">
-                        적립률: {galaxyPaybackRate || 0}% (기본 등급 적립률 대체)
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 예상 적립 포인트 표시 및 수동 오버라이드 */}
-              <div className="pt-1.5 border-t border-primary/20">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="expense-earned-points" className="text-xs text-content-secondary whitespace-nowrap">
-                    예상 적립 포인트 (P):
-                  </label>
-                  <div className="flex items-center gap-1">
-                    <Input
-                      id="expense-earned-points"
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
-                      step="1"
-                      value={earnedPointsInput}
-                      onChange={(e) => {
-                        setEarnedPointsInput(e.target.value)
-                        setIsEarnedPointsManual(true)
-                      }}
-                      className="h-7 w-28 px-2 text-right text-xs bg-surface-2 border-line text-content"
-                    />
-                    <span className="text-xs text-content-secondary">P</span>
-                  </div>
-                </div>
-                <div className="flex justify-between items-center mt-1 text-[11px] text-content-secondary">
-                  <span>※ 영수증과 다르면 실결제액 이하로 직접 수정할 수 있습니다.</span>
-                  {isEarnedPointsManual && (
-                    <button
-                      type="button"
-                      className="text-primary underline hover:opacity-80 text-[11px]"
-                      onClick={() => {
-                        setIsEarnedPointsManual(false)
-                        setEarnedPointsInput(storeEventResult.earnedPoints > 0 ? String(storeEventResult.earnedPoints) : "")
-                      }}
-                    >
-                      자동 계산값 복원
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <ExpenseStoreEventSection
+              paymentPlatform={paymentPlatform}
+              isGoogleBoostEnabled={isGoogleBoostEnabled}
+              setIsGoogleBoostEnabled={setIsGoogleBoostEnabled}
+              googleBoostMultiplier={googleBoostMultiplier}
+              setGoogleBoostMultiplier={setGoogleBoostMultiplier}
+              isGalaxyPaybackEnabled={isGalaxyPaybackEnabled}
+              setIsGalaxyPaybackEnabled={setIsGalaxyPaybackEnabled}
+              galaxyPaybackRate={galaxyPaybackRate}
+              setGalaxyPaybackRate={setGalaxyPaybackRate}
+              earnedPointsInput={earnedPointsInput}
+              setEarnedPointsInput={setEarnedPointsInput}
+              isEarnedPointsManual={isEarnedPointsManual}
+              setIsEarnedPointsManual={setIsEarnedPointsManual}
+              baseEarnRate={baseEarnRate}
+              storeEventResult={storeEventResult}
+            />
           )}
 
           {input.usedPoints > 0 && (
@@ -1410,49 +1031,7 @@ export function ExpenseModal({
           )}
 
           {paymentMethod === "NAVER_PAY" && (
-            <div className="rounded-lg border border-success/30 bg-success/10 p-3 space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-success flex items-center gap-1.5">
-                  <span className="inline-block w-2 h-2 rounded-full bg-success animate-pulse" />
-                  네이버페이 머니 결제 프리뷰
-                </span>
-                <span className="text-xs text-content-secondary">보유 머니: {naverBalance.toLocaleString()} 원</span>
-              </div>
-
-              {finalAmount <= 0 ? (
-                <div className="text-xs text-success py-1">
-                  할인 및 포인트로 전액 결제되어 추가 충전 및 결제액이 없습니다 (0원 결제).
-                </div>
-              ) : naverCalc && naverCalc.isRechargeNeeded ? (
-                <div className="rounded bg-surface-2 border border-line p-2.5 text-xs space-y-1.5">
-                  <div className="flex justify-between text-content">
-                    <span>결제 필요 부족액</span>
-                    <span className="text-warning font-semibold">{naverCalc.shortage.toLocaleString()} 원</span>
-                  </div>
-                  <div className="flex justify-between text-content">
-                    <span>10,000원 단위 자동 충전액</span>
-                    <span className="text-success font-semibold">+{naverCalc.rechargeAmount.toLocaleString()} 원</span>
-                  </div>
-                  <div className="flex justify-between text-content-secondary border-t border-line pt-1">
-                    <span>충전 및 결제 후 예상 잔액</span>
-                    <span className="text-content font-medium">{naverCalc.finalBalance.toLocaleString()} 원</span>
-                  </div>
-                  <p className="text-[11px] text-content-secondary mt-1">
-                    * 총 자산({totalAsset.toLocaleString()}원)에서 {naverCalc.rechargeAmount.toLocaleString()}원이 차감되어 충전 후 결제됩니다.
-                  </p>
-                  {totalAsset < naverCalc.assetDeduction && (
-                    <p className="text-[11px] text-warning">
-                      결제 후 총 자산은 {(totalAsset - naverCalc.assetDeduction).toLocaleString()}원이 됩니다.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="text-xs text-success flex justify-between items-center py-1">
-                  <span>머니 잔액이 충분하여 추가 충전 없이 결제됩니다.</span>
-                  <span className="text-content">결제 후: {(naverBalance - finalAmount).toLocaleString()} 원</span>
-                </div>
-              )}
-            </div>
+            <ExpenseNaverPayPreview totalAsset={totalAsset} finalAmount={finalAmount} naverBalance={naverBalance} naverCalc={naverCalc} />
           )}
 
           <label className="flex items-center gap-2 text-sm">
