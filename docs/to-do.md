@@ -210,8 +210,8 @@
   - [x] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정) — 16행, `R180`에서 처리
 - [x] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 완료(2027-01-02) · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
-- [ ] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · `LOCAL_DB_DEFERRED` · 운영 적용 대기 · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
-  - [ ] 🐳 로컬 Supabase: 신규·업그레이드 `TESTS.sql`, `CHECK_SCHEMA_DRIFT.sql` 0행
+- [ ] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · 🐳 로컬 DB 통과 · 운영 적용 대기 · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
+  - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `e8d26a5`: 신규·운영 재현 각 101 PASS, 점검 16행 → 0행, 회차 복구 확인)
   - [ ] 사용자: 병합 뒤 운영 `MIGRATION_R180_ALIGN_PRODUCTION_SCHEMA.sql` 적용·차이 점검 0행 확인
 
 #### 확인 필요 (사용자)
