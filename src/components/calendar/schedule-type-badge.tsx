@@ -54,7 +54,7 @@ export function ScheduleTypeBadge({ type, isRerun = false, size = "md", classNam
         <span
           data-testid="rerun-chip"
           className={cn(
-            "inline-flex items-center rounded bg-warning/15 px-1 py-0 font-semibold text-warning",
+            "inline-flex items-center rounded bg-warning/10 px-1 py-0 font-semibold text-warning",
             size === "sm" ? "text-[9px]" : "text-[10px]",
             "leading-none",
           )}
