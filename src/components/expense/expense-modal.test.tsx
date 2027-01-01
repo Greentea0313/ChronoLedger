@@ -64,7 +64,7 @@ function presetQuery() {
   return q
 }
 
-function setup() {
+function setup({ totalAsset = 50000 }: { totalAsset?: number } = {}) {
   presetResult.current = { data: [], error: null }
   presetInsert.mockResolvedValue({ error: null })
   presetDelete.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
@@ -89,7 +89,7 @@ function setup() {
     }
     if (table === "user_finances") {
       const fin = query(null)
-      fin.eq.mockResolvedValue({ data: [{ total_asset: 50000 }], error: null })
+      fin.eq.mockResolvedValue({ data: [{ total_asset: totalAsset }], error: null })
       return fin
     }
     const wallets = query(null)
@@ -303,6 +303,39 @@ describe("ExpenseModal", () => {
       p_discount_amount: 0,
       p_used_points: 0,
     }))
+  })
+
+  it("네이버페이 충전액이 총 자산보다 커도 결제를 막지 않고 결제 후 음수 총 자산을 안내한다 (R172)", async () => {
+    setup({ totalAsset: 5000 })
+    rpc.mockResolvedValue({ error: null })
+    const onCompleted = vi.fn()
+    render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+    await waitForGameLoaded()
+
+    fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "월정액 패키지" } })
+    fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "15000" } })
+    fireEvent.change(screen.getByLabelText("결제수단"), { target: { value: "NAVER_PAY" } })
+
+    expect(screen.getByText("결제 후 총 자산은 -15,000원이 됩니다.")).toBeTruthy() // 5,000 - 충전 20,000
+    fireEvent.click(screen.getByRole("button", { name: "충전 후 결제" }))
+    await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+    expect(rpc).toHaveBeenCalledWith("process_expense_payment", expect.objectContaining({ p_payment_method: "NAVER_PAY" }))
+  })
+
+  it("총 자산이 이미 음수여도 네이버페이 잔액이 충분하면 결제할 수 있다 (R172)", async () => {
+    setup({ totalAsset: -1000 })
+    rpc.mockResolvedValue({ error: null })
+    const onCompleted = vi.fn()
+    render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
+    await waitForGameLoaded()
+
+    fireEvent.change(screen.getByLabelText("항목명"), { target: { value: "소액 패키지" } })
+    fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "3000" } })
+    fireEvent.change(screen.getByLabelText("결제수단"), { target: { value: "NAVER_PAY" } })
+
+    expect(screen.queryByText(/결제 후 총 자산은/)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
+    await waitFor(() => expect(onCompleted).toHaveBeenCalled())
   })
 
   it("최종 실결제액을 수동으로 직접 오버라이드하면 할인 금액이 자동 역산되어 반영된다", async () => {

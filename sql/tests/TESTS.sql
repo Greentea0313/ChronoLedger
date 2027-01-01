@@ -213,6 +213,8 @@
 --                                  이미 확정된 달보다 앞선 회차 재생성 없음, 말일 보정, 내부 함수 API 실행 차단.
 --   R158-02 authenticated          청구일 변경 시 오지 않은 회차만 새 날짜·달 표시로 이동(직접 옮긴 날짜·지난 예정·새 청구일이 지난 달 유지, 고정 날짜는 R158-01),
 --                                  결제·취소 RPC 뒤 다음 회차 1건. R159(버전 패스 종료일 자동 확정)는 R107C-01에서 검증.
+--   R172-01 authenticated          총자산보다 큰 네이버페이 자동 충전 허용(음수 차감·RECHARGE/USE 원장·잔액), 이미 음수일 때 잔액 결제·환불·WALLET 결제,
+--                                  총자산 행이 없으면 거부하고 잔액·원장·지출 불변.
 --   R176-01 DB fixture / B / admin / anon  games.character_source_url text NULL·chk_games_character_source_url 메타데이터 및 RLS 정책 불변,
 --                                  관리자 https://·2,048자·NULL 수정 성공, 빈 문자열/http/javascript/data/호스트 누락/공백·탭·개행/2,049자 23514 거부,
 --                                  일반 사용자 수정 0행, anon/일반 사용자 승인 게임 조회, character_source_url만 수정 시 분류 아이콘 정리 트리거 미발동.
@@ -8046,6 +8048,90 @@ BEGIN
 END $$;
 RESET ROLE;
 \echo PASS: R131 MANUAL_ADD atomic wallet additions, validation, total_asset isolation, ACL and pending-deletion guards
+
+-- R172: a Naver Pay recharge lowers total_asset below zero instead of failing, like a WALLET payment.
+SAVEPOINT r172_negative_total_asset;
+DO $$
+DECLARE
+    v_user UUID := gen_random_uuid();
+BEGIN
+    INSERT INTO auth.users (id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data)
+    VALUES (v_user, 'authenticated', 'authenticated', 'r172-' || replace(v_user::text, '-', '') || '@example.invalid', '',
+            '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb);
+    UPDATE public.user_finances SET total_asset = 5000 WHERE user_id = v_user;
+    INSERT INTO public.store_wallets(user_id, platform, current_balance, earn_rate) VALUES (v_user, 'NAVER_PAY', 3000, 0);
+    INSERT INTO public.expenses (user_id, title, category, target_date, original_price, final_amount)
+    SELECT v_user, t.title, '기타', (now() AT TIME ZONE 'Asia/Seoul')::date, t.price, t.price
+    FROM (VALUES ('R172 recharge', 15000), ('R172 balance', 8000), ('R172 wallet', 1000), ('R172 no finance row', 30000)) AS t(title, price);
+    PERFORM set_config('chronoledger.r172_user', v_user::text, true);
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', current_setting('chronoledger.r172_user'), true);
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub', current_setting('chronoledger.r172_user'), 'role', 'authenticated')::text, true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_user UUID := auth.uid();
+    v_today DATE := (now() AT TIME ZONE 'Asia/Seoul')::date;
+    v_step RECORD;
+    v_id UUID;
+    v_asset BIGINT;
+    v_balance BIGINT;
+BEGIN
+    FOR v_step IN
+        SELECT * FROM (VALUES
+            -- 15,000 with 3,000 left: shortage 12,000, recharge 20,000.
+            (1, 'pay',    'R172 recharge', 15000, 'NAVER_PAY', -15000, 8000),
+            (2, 'pay',    'R172 balance',   8000, 'NAVER_PAY', -15000, 0),
+            (3, 'refund', 'R172 recharge', 15000, 'NAVER_PAY', -15000, 15000),
+            (4, 'pay',    'R172 wallet',    1000, 'WALLET',    -16000, 15000)
+        ) AS s(step, action, title, price, method, asset, balance)
+        ORDER BY s.step
+    LOOP
+        SELECT id INTO v_id FROM public.expenses WHERE user_id = v_user AND title = v_step.title;
+        IF v_step.action = 'pay' THEN
+            PERFORM public.process_expense_payment(v_id, v_step.price, 0, 0, 0, NULL, v_step.method, true, v_today);
+        ELSE
+            PERFORM public.refund_expense_payment(v_id);
+        END IF;
+        SELECT total_asset INTO v_asset FROM public.user_finances WHERE user_id = v_user;
+        SELECT current_balance INTO v_balance FROM public.store_wallets WHERE user_id = v_user AND platform = 'NAVER_PAY';
+        IF (v_asset, v_balance) IS DISTINCT FROM (v_step.asset::bigint, v_step.balance::bigint) THEN
+            RAISE EXCEPTION 'FAIL: R172 step %: asset % (expected %), Naver Pay % (expected %)',
+                v_step.step, v_asset, v_step.asset, v_balance, v_step.balance;
+        END IF;
+    END LOOP;
+
+    IF (SELECT array_agg(format('%s %s %s', transaction_type, amount, balance_after) ORDER BY transaction_type, amount)
+        FROM public.store_point_transactions WHERE user_id = v_user)
+       IS DISTINCT FROM ARRAY['RECHARGE 20000 23000', 'REFUND 15000 15000', 'USE -15000 8000', 'USE -8000 0'] THEN
+        RAISE EXCEPTION 'FAIL: R172 Naver Pay ledger rows are wrong';
+    END IF;
+END $$;
+RESET ROLE;
+
+DELETE FROM public.user_finances WHERE user_id = current_setting('chronoledger.r172_user')::uuid;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_id UUID;
+BEGIN
+    SELECT id INTO v_id FROM public.expenses WHERE user_id = auth.uid() AND title = 'R172 no finance row';
+    BEGIN
+        PERFORM public.process_expense_payment(v_id, 30000, 0, 0, 0, NULL, 'NAVER_PAY', false, (now() AT TIME ZONE 'Asia/Seoul')::date);
+        RAISE EXCEPTION 'FAIL: R172 recharged Naver Pay without a user_finances row';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> '사용자 자산 설정이 없습니다.' THEN RAISE; END IF;
+    END;
+    IF (SELECT status FROM public.expenses WHERE id = v_id) <> 'PLANNED'
+       OR (SELECT current_balance FROM public.store_wallets WHERE user_id = auth.uid() AND platform = 'NAVER_PAY') <> 15000
+       OR EXISTS (SELECT 1 FROM public.store_point_transactions WHERE expense_id = v_id) THEN
+        RAISE EXCEPTION 'FAIL: R172 rejected recharge left partial changes';
+    END IF;
+END $$;
+RESET ROLE;
+ROLLBACK TO SAVEPOINT r172_negative_total_asset;
+\echo PASS: R172 Naver Pay recharge and WALLET payments both lower total_asset below zero with a consistent ledger
 
 -- R134: deterministic account classification, activity, KST ranges and Zero-PII response.
 SELECT gen_random_uuid() AS r134_admin_meta_id \gset
