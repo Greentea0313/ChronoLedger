@@ -457,7 +457,7 @@ function ScheduleDialog({
 
 export default function GamesPage() {
   const { user, role } = useAuth()
-  const isAdmin = role === "admin" || user?.app_metadata?.role === "admin"
+  const isAdmin = role === "admin"
   const [userGames, setUserGames] = useState<UserGameRow[]>([])
   const [catalogGames, setCatalogGames] = useState<CatalogGame[]>([])
   const [gameIcons, setGameIcons] = useState<Record<string, string>>({})

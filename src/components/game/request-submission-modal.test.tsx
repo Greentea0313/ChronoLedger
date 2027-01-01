@@ -456,6 +456,21 @@ describe("RequestSubmissionModal", () => {
     expect(document.body.textContent).not.toContain("요청을 제출했습니다.")
   })
 
+  it("shows the pending request limit message from the database (R171)", async () => {
+    const message = "검토 대기 중인 일정 요청은 최대 20건까지 등록할 수 있습니다. 검토가 끝나면 다시 제출해 주세요."
+    insertSchedule.mockResolvedValue({ error: { code: "P0001", message } })
+    await openModal()
+    await change("#request-kind", "schedule")
+    await change("#schedule-game", "game-1")
+    await change("#schedule-title", "상한 초과")
+    await change("#schedule-start-date", "2026-02-01")
+    await change("#schedule-end-date", "2026-02-03")
+    await submit()
+
+    expect(document.body.textContent).toContain(message)
+    expect(document.body.textContent).not.toContain("요청을 저장하지 못했습니다.")
+  })
+
   it("shows the generic save error for other failures", async () => {
     insertSchedule.mockResolvedValue({ error: { code: "42501", message: "denied" } })
     await openModal()

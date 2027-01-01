@@ -151,6 +151,7 @@ describe("AdminRequestsPage", () => {
     feedbackQuery = createQueryBuilder({ data: [], error: null })
     useAuth.mockReturnValue({
       user: { id: "admin-1", app_metadata: { role: "admin" } },
+      role: "admin",
       isLoading: false,
     })
     convertIconSourceToDataUrl.mockResolvedValue("data:image/webp;base64,converted")
