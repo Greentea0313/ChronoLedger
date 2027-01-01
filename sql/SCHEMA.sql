@@ -372,6 +372,14 @@ CREATE TABLE public.monthly_budgets (
     UNIQUE(user_id, year, month)
 );
 
+-- R173: 이 앱의 공개 game-assets 버킷에 있는 정식 아이콘 주소인지 판정한다(경로는 업로드 RLS 정책과 같음).
+CREATE OR REPLACE FUNCTION public.is_game_asset_url(p_url TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE SET search_path = public
+AS $$
+    SELECT p_url ~ '^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/game-assets/(games|characters/[0-9a-f-]{36})/[0-9a-f]{64}\.webp$'
+$$;
+
 -- 3. 공용 게임 마스터 카탈로그
 CREATE TABLE public.games (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -383,6 +391,11 @@ CREATE TABLE public.games (
     daily_reset_time TIME,
     character_source_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT chk_games_default_icon_url CHECK (
+        public.is_game_asset_url(default_icon_url)
+        OR default_icon_url ~ '^/assets/games/[A-Za-z0-9_.-]+$'
+        OR (length(default_icon_url) <= 150000 AND default_icon_url LIKE 'data:image/webp;base64,%')
+    ),
     CONSTRAINT chk_games_daily_reset_time_minute CHECK (daily_reset_time IS NULL OR date_trunc('minute', daily_reset_time) = daily_reset_time),
     CONSTRAINT chk_games_character_source_url CHECK (
         character_source_url IS NULL
@@ -475,7 +488,7 @@ CREATE TABLE IF NOT EXISTS public.game_characters (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT uq_game_characters_game_name UNIQUE (game_id, name),
-    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR default_icon_url LIKE 'https://%')))
+    CONSTRAINT chk_game_characters_icon_valid CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url))))
 );
 CREATE INDEX IF NOT EXISTS idx_game_characters_game_id ON public.game_characters(game_id);
 
@@ -537,7 +550,7 @@ CREATE TABLE IF NOT EXISTS public.character_requests (
     game_id UUID NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
     target_character_id UUID REFERENCES public.game_characters(id) ON DELETE SET NULL,
     name VARCHAR(100) NOT NULL,
-    default_icon_url TEXT CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR default_icon_url LIKE 'https://%'))),
+    default_icon_url TEXT CHECK (default_icon_url IS NULL OR (length(default_icon_url) <= 150000 AND (default_icon_url LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(default_icon_url)))),
     rarity VARCHAR(30),
     attributes JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(attributes) = 'object'),
     memo VARCHAR(500),
@@ -1088,7 +1101,7 @@ BEGIN
         IF v_item ? 'icon_url' AND jsonb_typeof(v_item -> 'icon_url') <> 'null' THEN
             IF jsonb_typeof(v_item -> 'icon_url') <> 'string' THEN RETURN false; END IF;
             v_icon := v_item ->> 'icon_url';
-            IF length(v_icon) > 150000 OR NOT (v_icon LIKE 'data:image/webp;base64,%' OR v_icon LIKE 'https://%') THEN RETURN false; END IF;
+            IF length(v_icon) > 150000 OR NOT (v_icon LIKE 'data:image/webp;base64,%' OR public.is_game_asset_url(v_icon)) THEN RETURN false; END IF;
         END IF;
     END LOOP;
     RETURN true;
