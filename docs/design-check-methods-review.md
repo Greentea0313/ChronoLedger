@@ -1,6 +1,6 @@
 # 설계 점검 두 방식 교차 검증 요청 (Carbon)
 
-- **상태**: Carbon 검증 대기(2027-01-02, 준비: `Claude Opus (High)`, 직접 요청). 규칙·스킬·코드 변경 없음
+- **상태**: Carbon 검증 끝남(2027-01-02, 두 방식 모두 「시범 적용」). 결과와 반영은 §5. 규칙 반영은 사용자 결정 대기. 준비: `Claude Opus (High)`, 직접 요청
 - **검증 모델**: `Gemini 4 Carbon (High — 도구에서 High 선택)`, 사용자가 로컬 Antigravity에서 실행
 - **기록 방식**: 이 문서를 올린 PR의 코멘트 2개. 파일을 바꾸지 않는 검토라 `docs/handoff.md` 큐에 등록하지 않음(`collaboration.md` §5.1, 결정 2026-12-14 D5-1)
 - **주의**: 이 문서와 PR 본문에는 지난 시험에서 나온 지적을 적지 않음. Carbon이 먼저 답을 내고 나서 비교하기 위함임. 지난 결과는 3단계에서만 엶
@@ -31,6 +31,9 @@
 - `L3` M1은 방식을 쓰지 않은 설계와 비교한 적이 없음. 찾은 빈틈이 방식 덕분인지 알 수 없음
 - `L4` 설계·구현·리뷰·평가를 모두 Opus가 했고, 이 문서도 Opus가 씀. 질문과 기준이 한쪽으로 기울었을 수 있음
 - `L5` 이번 검증도 과제 2건뿐임. 결과가 좋아도 「시범 적용」보다 강한 결론은 낼 수 없음
+- `L6` (검증 뒤 추가) 과제 2건이 모두 소비·픽업 기능임. 일정·관리자·권한·데스크톱 작업에서도 통하는지 모름
+- `L7` (검증 뒤 추가) 늘어난 사용량을 재지 않았고, 작은 수정에 써 본 적이 없음
+- `L8` (검증 뒤 추가) Opus는 화면을 띄워 확인했고 Carbon은 코드만 읽음. 두 결과의 차이에는 방식뿐 아니라 이 차이도 섞여 있음
 
 ## 2. 진행 순서
 
@@ -121,3 +124,55 @@ git worktree add --detach .worktrees/design-check 3d311343
 2. Opus가 지적을 코드와 대조해 이 문서에 반영하고, 반영안을 사용자에게 물음
 3. 사용자가 정한 안만 별도 PR로 규칙·스킬에 반영함
 4. `git worktree remove .worktrees/design-check`로 임시 폴더를 지움
+
+## 5. 검증 결과 (2027-01-02)
+
+- 기록: [블라인드 기록](https://github.com/Greentea0313/ChronoLedger/pull/108#issuecomment-8298100739), [비교와 판정](https://github.com/Greentea0313/ChronoLedger/pull/108#issuecomment-8298193685)(`Gemini 4 Carbon (High)`, `P1`·`P2` 0 · `P3` 4 · `P4` 2)
+- 블라인드를 지켰는지는 Carbon의 보고로만 확인됨. 유효 판정도 찾은 모델이 스스로 한 것이라, 아래는 Opus가 주요 항목을 코드와 다시 대조한 결과임
+
+### 5.1 판정
+
+| 방식 | Carbon | Opus 재확인 |
+| :--- | :--- | :--- |
+| M1 | 시범 적용. 추가 10건 모두 유효 | **동의함.** 10건 중 일부는 평소 방식 항목과 겹치거나 설계를 바꾸지 않음. 그래도 월별 카드 정리(`A2-4`), 버전 패스 결제(`A2-6`), 조회 실패(`A2-8`), 베타 범위(`A2-9`)는 설계를 바꾸는 새 항목이라 기준을 넘음 |
+| M2 | 시범 적용. 추가 3건 모두 유효 | **동의하나 효과는 더 작게 봄.** 일반 리뷰를 먼저 하니 가장 큰 결함(오프라인 첫 열기)은 일반 리뷰가 찾았고, 대조표는 문구 차이·요청 밖 표시 같은 가벼운 것을 더 찾음. 지난 시험에서 대조표가 가장 큰 결함을 찾은 것은 먼저 했기 때문일 수 있음(`L2`) |
+
+| 주장 | 결론 |
+| :--- | :--- |
+| `C1` | 맞음 |
+| `C2` | 조건부. 기존 결정으로 답이 나오는 것도 묻지 않는다고 적어야 함 |
+| `C3` | 맞음. 다만 추가로 찾은 것은 모두 `P3`·`P4`임 |
+| `C4` | 맞음. 같은 요구사항의 판정도 리뷰어마다 달랐음(`R183-04`·`06`·`08`을 Opus는 충족, Carbon은 일부 구현으로 봄) |
+| `C5` | 알 수 없음(`L7`) |
+
+### 5.2 지적 처리
+
+| ID | 처리 |
+| :--- | :--- |
+| `DCM-CREV-001` (P3) 반영 위치 | 받아들임. 단, 리뷰 스킬은 권고한 위치에 넣으면 직접 요청 리뷰가 빠짐. 그 항목이 「나머지는 큐 Run에만 적용」이라고 적혀 있기 때문임. 맨 앞의 별도 항목으로 둠(§5.3) |
+| `DCM-CREV-002` (P3) 소비 기능 편중 | 받아들임. `L6` 추가, 문구에 「해당하는 항목만」과 권한·오프라인을 넣음 |
+| `DCM-CREV-003` (P3) 비용 미측정 | 받아들임. `C5`를 알 수 없음으로 적고 재평가 조건을 둠(§5.3) |
+| `DCM-CREV-004` (P3) 버전 패스 결제 | 코드로 확인함. 예정 지출 결제 창은 항상 버전 패스가 아닌 것으로 열려, **지금도** 버전 패스 구독을 결제할 때 픽업을 고를 수 있음. `R184-04`에 반영함. 권고 중 `schedule_id`로 구분하는 방법은 일반 게임 지출에도 값이 있어 쓸 수 없고, 구독 종류(`cycle_type`)로 구분해야 함 |
+| `DCM-CREV-005` (P4) `R183` 남은 경계 | 코드로 확인함. 금액이 틀리는 것은 없음. `to-do.md` `R183`에 베타 졸업 전 다듬기로 적음 |
+| `DCM-CREV-006` (P4) 실행 조건 차이 | 받아들임. `L8` 추가 |
+
+비교 중 나온 「CSV로 가져온 지출에 픽업을 연결하면 가져오기 일괄 삭제에서 빠짐」도 코드로 확인해 `R184` §1에 적음.
+
+### 5.3 반영안 `N1` 보완 (사용자 결정 대기)
+
+Carbon과 Opus 모두 `N1`을 추천함. §3 초안 대신 아래 문구를 씀.
+
+`.agents/rules/collaboration.md` §2 4번 끝:
+
+> For a new feature spec or a money/date/SQL/RLS rule change, check the applicable gaps against the code before writing the spec: date and time basis, states, existing data, budget and formulas, notifications and analytics, subscriptions and triggers, existing features and helpers, load and offline failures, visibility and permissions (RLS), and mobile width. Record what the code or a prior decision answers in the spec with its evidence, and ask the user only what is left, each with a recommended answer. Skip this for typos, docs sync, small UI edits and small bug fixes.
+
+같은 문서 §2.1 5번 끝:
+
+> Apply the §2 item 4 gap check before writing that decision.
+
+`.agents/skills/chronoledger-reviewer/SKILL.md` 첫 항목(직접 요청·큐 Run 공통, `.claude/skills/` 동기화):
+
+> **Every review, when the spec numbers its requirements**: after the general review, judge each ID (met, missing, partial or wrong) with a file and line or a test name, list behaviour that is not in the spec, and check the spec's out-of-scope list. Put the table in the PR comment, or only the resulting findings in `review.json`. This adds to the general review and the screen check and never replaces them.
+
+- **일반 리뷰를 먼저 하는 이유**: 대조표를 먼저 쓰면 명세에 없는 결함을 덜 보게 될 수 있음. 이번 시험에서도 일반 리뷰를 먼저 했을 때 큰 결함을 찾음
+- **시범 기간**: 소비 기능이 아닌 작업을 1건 이상 포함해 3~5건에 쓴 뒤, 유효한 지적 수와 사용량을 보고 유지할지 정함
