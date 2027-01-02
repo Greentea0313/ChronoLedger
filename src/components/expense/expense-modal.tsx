@@ -106,6 +106,8 @@ export interface ExpensePrefill {
 
 /** Multi-day period of a non-pass planned expense, kept on save while the payment date is unchanged. */
 interface KeptPeriod {
+  /** Pickup linked when the period was restored; see `keptPeriod`. */
+  pickup_schedule_id: string | null
   target_date: string
   start_date: string
   end_date: string
@@ -185,7 +187,7 @@ export function ExpenseModal({
   const prevPlannedExpenseIdRef = useRef<string | null>(null)
   const prevEditingExpenseIdRef = useRef<string | null>(null)
   const prevGameIdRef = useRef<string>("")
-  const [keptPeriod, setKeptPeriod] = useState<KeptPeriod | null>(null)
+  const [storedPeriod, setStoredPeriod] = useState<KeptPeriod | null>(null)
   const [preferredScheduleId, setPreferredScheduleId] = useState<string | null>(null)
   // R136: one explicitly chosen PICKUP per expense ("" = 일반 과금). Restored on edit/pay, never auto-selected.
   const [pickupSchedules, setPickupSchedules] = useState<ScheduleOption[]>([])
@@ -242,9 +244,10 @@ export function ExpenseModal({
         )
         const isPass = hasPeriod && editingExpense.target_date === editingExpense.end_date
         setIsVersionPass(isPass)
-        setKeptPeriod(
+        setStoredPeriod(
           hasPeriod && !isPass && editingExpense.target_date
             ? {
+                pickup_schedule_id: editingExpense.pickup_schedule_id ?? null,
                 target_date: editingExpense.target_date,
                 start_date: editingExpense.start_date as string,
                 end_date: editingExpense.end_date as string,
@@ -296,7 +299,7 @@ export function ExpenseModal({
         prevGameIdRef.current = plannedExpense?.game_id ?? ""
         setSchedules([])
         setIsVersionPass(false)
-        setKeptPeriod(null)
+        setStoredPeriod(null)
         setPreferredScheduleId(null)
         setPickupSchedules([])
         setLoadedPickupGameId("")
@@ -310,7 +313,12 @@ export function ExpenseModal({
           setCategory("게임")
           setGameId(prefill.game_id)
           prevGameIdRef.current = prefill.game_id
-          setKeptPeriod({ target_date: prefill.target_date, start_date: prefill.start_date, end_date: prefill.end_date })
+          setStoredPeriod({
+            pickup_schedule_id: prefill.pickup_schedule_id ?? null,
+            target_date: prefill.target_date,
+            start_date: prefill.start_date,
+            end_date: prefill.end_date,
+          })
           setPreferredScheduleId(prefill.schedule_id ?? null)
           setPickupScheduleId(prefill.pickup_schedule_id ?? "")
         }
@@ -415,7 +423,7 @@ export function ExpenseModal({
     setEarnedPointsInput("")
     setIsEarnedPointsManual(false)
     setIsVersionPass(false)
-    setKeptPeriod(null)
+    setStoredPeriod(null)
     setPreferredScheduleId(null)
     setPickupScheduleId("")
     setPaymentMethod(preset.payment_method)
@@ -510,6 +518,21 @@ export function ExpenseModal({
     if (!isPickupDateTouched || !pickupScheduleId || loadedPickupGameId !== gameId) return
     if (!candidatePickups.some((pickup) => pickup.id === pickupScheduleId)) setPickupScheduleId("")
   }, [isPickupDateTouched, pickupScheduleId, loadedPickupGameId, gameId, candidatePickups])
+
+  // A period taken from a pickup goes away with that pickup; its end date would otherwise budget the plan in the wrong
+  // month. A stored row may carry another period (e.g. its version's), so there the dates must match the pickup's.
+  const periodPickupId = storedPeriod?.pickup_schedule_id
+  const isPeriodOutdated =
+    Boolean(periodPickupId) &&
+    periodPickupId !== pickupScheduleId &&
+    (!editingExpense ||
+      pickupSchedules.some(
+        (pickup) =>
+          pickup.id === periodPickupId &&
+          pickup.start_date === storedPeriod?.start_date &&
+          pickup.end_date === storedPeriod?.end_date,
+      ))
+  const keptPeriod = isPeriodOutdated ? null : storedPeriod
 
   const updateCalculatedFinal = (orig: number, disc: number, pts: number) => {
     const effectiveDisc = disc > 0 ? disc : pts

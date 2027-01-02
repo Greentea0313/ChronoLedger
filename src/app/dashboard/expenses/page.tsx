@@ -170,7 +170,7 @@ export default function ExpensesPage() {
         onValueChange={(val) => setActiveTab(val as ExpensesTab)}
         className="w-full"
       >
-        <TabsList className="bg-surface-2 border border-line" data-tour="expenses-tabs">
+        <TabsList className="bg-surface-2 border border-line [&>button]:px-2.5 sm:[&>button]:px-3" data-tour="expenses-tabs">
           <TabsTrigger value="expenses" onClick={() => setActiveTab("expenses")}>
             지출 내역 및 통계
           </TabsTrigger>

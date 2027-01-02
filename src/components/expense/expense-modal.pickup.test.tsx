@@ -197,6 +197,53 @@ describe("지출 창 픽업 한 번에 고르기 (R184)", () => {
       expect(state.writes).toEqual([["update", { pickup_schedule_id: "p1" }]])
     })
 
+    describe("픽업에서 가져온 기간", () => {
+      const prefill = {
+        game_id: "g1",
+        title: "전반 픽업",
+        target_date: "2027-01-02",
+        start_date: "2026-12-20",
+        end_date: "2027-01-10",
+        pickup_schedule_id: "p1",
+      }
+
+      it.each([
+        ["그대로 두면 유지함", [], { pickup_schedule_id: "p1", start_date: "2026-12-20", end_date: "2027-01-10" }],
+        ["다른 픽업을 누르면 버림", [/동시 픽업/], { pickup_schedule_id: "p2", start_date: "2027-01-02", end_date: "2027-01-02" }],
+        ["일반 과금을 누르면 버림", ["일반 과금"], { pickup_schedule_id: null, start_date: "2027-01-02", end_date: "2027-01-02" }],
+        ["처음 픽업으로 돌아오면 되살림", ["일반 과금", /전반 픽업/], { pickup_schedule_id: "p1", end_date: "2027-01-10" }],
+      ])("%s", async (_name, taps, expected) => {
+        const onCompleted = vi.fn()
+        render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} prefill={prefill} />)
+        const group = within(await quickGroup())
+        taps.forEach((name) => fireEvent.click(group.getByRole("button", { name })))
+        fireEvent.change(screen.getByLabelText("정가 (원)"), { target: { value: "10000" } })
+        expect(await savePlan(onCompleted)).toMatchObject(expected)
+      })
+
+      it("저장된 예정 지출을 수정할 때도 픽업을 바꾸면 버리고, 픽업과 다른 기간은 유지함", async () => {
+        const save = async (endDate: string) => {
+          state.writes = []
+          const onCompleted = vi.fn()
+          const { unmount } = render(
+            <ExpenseModal
+              open
+              onOpenChange={vi.fn()}
+              onCompleted={onCompleted}
+              editingExpense={{ ...planned, pickup_schedule_id: "p1", start_date: "2026-12-20", end_date: endDate }}
+            />,
+          )
+          fireEvent.click(within(await quickGroup()).getByRole("button", { name: /동시 픽업/ }))
+          fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
+          await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+          unmount()
+          return (state.writes[0][1] as { end_date: string }).end_date
+        }
+        expect(await save("2027-01-10")).toBe("2027-01-02")
+        expect(await save("2027-01-31")).toBe("2027-01-31")
+      })
+    })
+
     it("R149 ③: 버튼이 오류를 내면 지금 선택 칸으로 바꿔 저장을 막지 않음", async () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
       state.broken = true
@@ -228,6 +275,31 @@ describe("지출 창 픽업 한 번에 고르기 (R184)", () => {
       fireEvent.click(screen.getByRole("button", { name: "결제 확정" }))
       await waitFor(() => expect(onCompleted).toHaveBeenCalled())
       expect(state.writes).toEqual([["update", { pickup_schedule_id: null }]])
+    })
+
+    it("버전 패스 회차는 수정할 때도 연결을 비우고, 버전 기간은 그대로 둠", async () => {
+      state.tables.subscription_templates = [{ cycle_type: "VERSION_PASS" }]
+      const onCompleted = vi.fn()
+      render(
+        <ExpenseModal
+          open
+          onOpenChange={vi.fn()}
+          onCompleted={onCompleted}
+          editingExpense={{
+            ...planned,
+            template_id: "t1",
+            schedule_id: "v1",
+            pickup_schedule_id: "p1",
+            target_date: "2026-12-20",
+            start_date: "2026-12-20",
+            end_date: "2027-01-31",
+          }}
+        />,
+      )
+      expect(await screen.findByText("버전 패스는 픽업 일정에 연결하지 않습니다.")).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("button", { name: "예정 지출 수정 완료" }))
+      await waitFor(() => expect(onCompleted).toHaveBeenCalled())
+      expect(state.writes[0][1]).toMatchObject({ pickup_schedule_id: null, start_date: "2026-12-20", end_date: "2027-01-31" })
     })
 
     it("매월 구독 회차는 지금처럼 고를 수 있음", async () => {

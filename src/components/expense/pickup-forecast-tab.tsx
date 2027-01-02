@@ -100,7 +100,7 @@ function UnlinkedExpenseRow({ item, onLinked }: { item: UnlinkedExpense; onLinke
             disabled={isSaving}
             onClick={() => void link(pickup.id)}
             aria-label={`${expense.title} 지출을 ${pickup.title}에 연결`}
-            className="h-auto min-h-10 max-w-full whitespace-normal break-words text-left text-xs"
+            className="h-auto min-h-10 max-w-full whitespace-normal text-left text-xs [overflow-wrap:anywhere]"
           >
             {pickup.title}에 연결
           </Button>
