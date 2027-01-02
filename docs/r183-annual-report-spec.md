@@ -1,9 +1,9 @@
 # R183 연간 과금 결산 명세
 
-- **상태**: 설계(2027-01-02, `Claude Opus (High)`, 직접 요청). 구현 전. 사용자 결정 2건(U1·U2) 확정
+- **상태**: 구현(2027-01-02, `Claude Opus (High)`, 직접 요청). 사용자 결정 2건(U1·U2) 확정. 독립 Opus 리뷰와 §6 대조 대기
 - **범위**: 본인만 보는 한 해 결산. 연도 선택, 월별 추이, 게임·픽업 상위, 취소한 예정 합계. 근거는 3순위 회의 3위 합의 범위
 - **DB 변경 없음**: 소비 화면이 이미 본인 지출 전체를 1,000건씩 끝까지 읽어 둠(`use-expenses-data.ts` `loadExpenses`). 새 조회·SQL·RPC가 필요 없음
-- **착수 조건**: PR #103(`src/lib/expense-search.ts`) 병합 뒤. PR #104와는 `expenses/page.tsx`·`beta-features.json`이 겹칠 수 있어 그 병합 상태도 확인함
+- **착수 조건**: PR #103(`src/lib/expense-search.ts`)·PR #104 병합 뒤 착수함
 
 ## 1. 구현 전 빈틈 점검
 
