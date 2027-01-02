@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { from, rpc, useAuth, search } = vi.hoisted(() => ({
+const { from, rpc, useAuth, search, modal } = vi.hoisted(() => ({
+  modal: { complete: () => {} },
   from: vi.fn(),
   rpc: vi.fn(),
   useAuth: vi.fn(),
@@ -12,6 +13,12 @@ vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/storage-upload", () => ({ downloadUserIcon: vi.fn().mockResolvedValue(null) }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday: () => "2026-10-15" }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
+vi.mock("@/components/expense/expense-modal", () => ({
+  ExpenseModal: ({ onCompleted }: { onCompleted: () => void }) => {
+    modal.complete = onCompleted
+    return null
+  },
+}))
 // R149 D10: these cases cover the beta gate, so pin the feature to beta whatever the registry says.
 vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 vi.mock("@/lib/expense-search", async (importOriginal) => {
@@ -212,6 +219,42 @@ describe("지출 내역 검색·필터 (R182)", () => {
       await waitFor(() => expect(summary()).toBe("확정 0건 0 원예정 0건 0 원취소 1건 (합계 제외, 숨김)"))
       expect(rpc).toHaveBeenCalledWith("cancel_planned_expense", { p_expense_id: "planned" })
       expect((screen.getByLabelText("항목명 검색") as HTMLInputElement).value).toBe("예정")
+    })
+
+    it.each([
+      ["기간 필터", "2026-09", "2026년 9월"],
+      ["게임 필터", "g9", "명조"],
+      ["카테고리 필터", "생활", "생활"],
+      ["결제수단 필터", "GALAXY_STORE", "Galaxy Store"],
+    ])("%s로 고른 값의 마지막 기록이 사라져도 조건이 풀리지 않음 (R182-REV-001)", async (label, value, text) => {
+      const only = expense("only", "마지막 예정", {
+        status: "PLANNED",
+        target_date: "2026-09-20",
+        game_id: "g9",
+        games: { name: "명조" },
+        category: "생활",
+        payment_method: "GALAXY_STORE",
+      })
+      await renderPage([...EXPENSES, only])
+      change(label, value)
+      expect(summary()).toBe("확정 0건 0 원예정 1건 1,000 원")
+
+      // 지출 창에서 날짜·게임 등을 바꾸고 저장한 뒤의 재조회
+      from.mockImplementation((table: string) => queryBuilder(table === "expenses" ? EXPENSES : []))
+      fireEvent.click(list().getByRole("button", { name: "수정" }))
+      await act(async () => modal.complete())
+      await waitFor(() => expect(summary()).toBe("확정 0건 0 원예정 0건 0 원"))
+      expect(screen.getByLabelText(label).textContent).toContain(text)
+      expect(screen.getByText("조건에 맞는 지출이 없습니다.")).toBeTruthy()
+    })
+
+    it("취소 내역 숨기기를 바꾸면 1페이지로 돌아감 (R182-REV-002)", async () => {
+      await renderPage(Array.from({ length: 25 }, (_, i) => expense(`p${i}`, `패스 ${i}`)))
+      change("항목명 검색", "패스")
+      fireEvent.click(screen.getByRole("button", { name: "2 페이지로 이동" }))
+      expect(screen.getByTestId("pagination-info").textContent).toContain("페이지 2 / 3")
+      fireEvent.click(screen.getByLabelText("취소 내역 숨기기"))
+      expect(screen.getByTestId("pagination-info").textContent).toContain("페이지 1 / 3")
     })
 
     it("수익 내역에는 검색이 없고, 다녀오면 조건이 초기화됨", async () => {

@@ -29,7 +29,7 @@ import type { ExpenseHistory } from "@/components/expense/use-expense-history"
 import type { ExpensesData } from "@/components/expense/use-expenses-data"
 
 const PERIOD_CUSTOM = "CUSTOM"
-const EMPTY_FILTERS = { query: "", gameId: "", category: "", paymentMethod: "", period: "", from: "", to: "" }
+const EMPTY_FILTERS = { query: "", gameId: "", gameName: "", category: "", paymentMethod: "", period: "", from: "", to: "" }
 
 interface ExpenseSearchPanelProps {
   data: ExpensesData
@@ -46,9 +46,12 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const currentMonthKey = getKstToday().slice(0, 7)
+  const { query, gameId, gameName, category, paymentMethod, period, from, to } = filters
 
+  // 고른 값은 해당 기록이 사라져도(확정·수정으로 날짜나 게임이 바뀜) 목록에 남겨 조건이 저절로 풀리지 않게 함(R182-REV-001).
   const options = useMemo(() => {
     const games = new Map<string, string>()
+    if (gameId && gameId !== NO_GAME) games.set(gameId, gameName)
     expenses.forEach((expense) => {
       if (expense.game_id) games.set(expense.game_id, expense.games?.name || "게임")
     })
@@ -58,26 +61,21 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
       (game) => game.value,
       (game) => game.label,
     )
-    if (expenses.some((expense) => !expense.game_id)) gameOptions.push({ value: NO_GAME, label: "게임 연결 없음" })
-    const unique = (values: string[]) => Array.from(new Set(values)).sort((a, b) => a.localeCompare(b, "ko"))
+    if (gameId === NO_GAME || expenses.some((expense) => !expense.game_id)) gameOptions.push({ value: NO_GAME, label: "게임 연결 없음" })
+    const unique = (values: string[]) => Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, "ko"))
     return {
       games: gameOptions,
-      categories: unique(expenses.map((expense) => expense.category)).map((value) => ({ value, label: value })),
-      methods: unique(expenses.map((expense) => expense.payment_method)).map((value) => ({
+      categories: unique([category, ...expenses.map((expense) => expense.category)]).map((value) => ({ value, label: value })),
+      methods: unique([paymentMethod, ...expenses.map((expense) => expense.payment_method)]).map((value) => ({
         value,
         label: METHOD_LABELS[value] || value,
       })),
-      months: buildMonthOptions(expenses.map(getBudgetDate), currentMonthKey).filter((option) => option.value !== MONTH_ALL),
+      months: buildMonthOptions(
+        [...(/^\d{4}-\d{2}$/.test(period) ? [period] : []), ...expenses.map(getBudgetDate)],
+        currentMonthKey,
+      ).filter((option) => option.value !== MONTH_ALL),
     }
-  }, [expenses, gameOrderIds, currentMonthKey])
-
-  // 고른 값이 기록에서 사라지면(삭제·날짜 변경) 보이지 않는 조건으로 남지 않게 함.
-  const selected = (value: string, list: Array<{ value: string }>) => (list.some((option) => option.value === value) ? value : "")
-  const gameId = selected(filters.gameId, options.games)
-  const category = selected(filters.category, options.categories)
-  const paymentMethod = selected(filters.paymentMethod, options.methods)
-  const period = filters.period === PERIOD_CUSTOM ? PERIOD_CUSTOM : selected(filters.period, options.months)
-  const { query, from, to } = filters
+  }, [expenses, gameOrderIds, currentMonthKey, gameId, gameName, category, paymentMethod, period])
 
   const conditions = useMemo<ExpenseSearchConditions>(() => {
     const range =
@@ -90,6 +88,9 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
     onSearchingChange(isSearching)
   }, [isSearching, onSearchingChange])
   useEffect(() => () => onSearchingChange(false), [onSearchingChange])
+  useEffect(() => {
+    setPage(1)
+  }, [hideCancelledExpenses])
 
   const { matched, totals } = useMemo(() => {
     const found = isSearching ? searchExpenses(expenses, conditions) : []
@@ -115,7 +116,7 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
 
   return (
     <>
-      {expenses.length > 0 && (
+      {(expenses.length > 0 || isSearching) && (
         <div role="search" aria-label="지출 내역 검색" className="mb-4 space-y-2">
           <div className="flex items-center gap-2">
             <Input
@@ -137,7 +138,9 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
               aria-label="게임 필터"
               size="sm"
               value={gameId}
-              onValueChange={(value) => update({ gameId: value })}
+              onValueChange={(value) =>
+                update({ gameId: value, gameName: options.games.find((game) => game.value === value)?.label ?? "" })
+              }
               options={[{ value: "", label: "모든 게임" }, ...options.games]}
             />
             <CustomSelect

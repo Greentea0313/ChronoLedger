@@ -210,8 +210,7 @@
   - [x] 사용자: 운영에서 `sql/checks/CHECK_SCHEMA_DRIFT.sql` 실행 결과 전달(0행이 아니면 항목별 처리 결정) — 16행, `R180`에서 처리
 - [x] R170. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · 독립 Opus 리뷰 지적 반영 · 🐳 로컬 DB 통과(2027-01-02, `a307910`: 신규·업그레이드 각 97 PASS) · 운영 적용 완료(2027-01-02) · SQL 변경] 관리자 판정 근거(JWT `app_metadata`·`users.role`) 단일화(`R112` `S4`)
 - [ ] R171. [구현(2027-01-02, `Claude Opus (High)`) · PR #97 · R170과 같은 마이그레이션 · `🚀 배포 필요(웹·데스크톱)`] 게임·일정·캐릭터 요청 제출 상한(검토 대기 5·20·20건, 사용자 확정, `R112` `S5`)
-- [ ] R182. [구현(2027-01-02, `Claude Opus (High)`) · PR #103 · 베타 `expense-search`(`ready: false`) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 지출 내역 검색·필터(항목명, 게임·카테고리·기간·결제수단, 결과 합계) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R182
-  - [ ] 독립 Opus 리뷰
+- [ ] R182. [구현(2027-01-02, `Claude Opus (High)`) · PR #103 · 독립 Opus 리뷰 승인·지적 2건(`R182-REV-001`·`002`) 반영 · 베타 `expense-search`(`ready: false`) · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 지출 내역 검색·필터(항목명, 게임·카테고리·기간·결제수단, 결과 합계) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R182
   - [ ] 사용자 확인: 베타에서 실제 지출로 검색·합계 확인 후 졸업 여부 결정
 - [x] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `e8d26a5`: 신규·운영 재현 각 101 PASS, 점검 16행 → 0행, 회차 복구 확인)
