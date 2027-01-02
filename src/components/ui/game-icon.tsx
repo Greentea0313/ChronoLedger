@@ -87,10 +87,17 @@ export function GameIcon({
     setRetryCount(0)
   }, [src])
 
+  const handleError = () => {
+    if (retryCount === 0) setRetryCount(1)
+    else setHasError(true)
+  }
+
+  // An icon in prerendered HTML can finish or fail before React attaches onLoad/onError, so its state is read here too.
   useEffect(() => {
-    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
-      setIsLoaded(true)
-    }
+    const img = imgRef.current
+    if (!img?.complete || !img.currentSrc) return
+    if (img.naturalWidth > 0) setIsLoaded(true)
+    else setRetryCount(1)
   }, [src])
 
   if (!src || hasError) {
@@ -121,10 +128,7 @@ export function GameIcon({
         decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setIsLoaded(true)}
-        onError={() => {
-          if (retryCount === 0) setRetryCount(1)
-          else setHasError(true)
-        }}
+        onError={handleError}
       />
     </div>
   )

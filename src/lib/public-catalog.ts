@@ -229,7 +229,11 @@ export interface PickupSummary {
 
 export function summarizePickups(schedules: readonly PublicSchedule[], characters: PublicCharacters, now: Date): PickupSummary {
   const { ongoing, upcoming } = groupSchedulesByScope(schedules, now)
-  const current = ongoing.filter((schedule) => schedule.schedule_type === "PICKUP")
+  // `ongoing` is ordered by end date only; here an end time decides between pickups that end on the same day.
+  const endTime = (schedule: PublicSchedule) => (schedule.end_at ? Date.parse(schedule.end_at) : Number.MAX_SAFE_INTEGER)
+  const current = ongoing
+    .filter((schedule) => schedule.schedule_type === "PICKUP")
+    .sort((a, b) => a.end_date.localeCompare(b.end_date) || endTime(a) - endTime(b))
   const future = upcoming.filter((schedule) => schedule.schedule_type === "PICKUP")
   return {
     ongoingCount: ongoing.length,

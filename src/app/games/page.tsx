@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { PublicTopbar } from "@/components/public/public-topbar"
 import { getPublicCatalog, getSiteUrl, groupSchedulesByScope, type PublicCharacters } from "@/lib/public-catalog"
 import { PublicGameList } from "./public-game-list"
@@ -45,6 +46,11 @@ export default async function PublicGamesPage() {
           initialCharacters={listCharacters}
           initialNow={now.toISOString()}
         />
+        <p className="text-sm text-content-secondary">
+          <Link href="/auth" className="text-info underline-offset-4 hover:underline">
+            가챠노트에서 과금·일정 관리하기
+          </Link>
+        </p>
       </main>
     </>
   )

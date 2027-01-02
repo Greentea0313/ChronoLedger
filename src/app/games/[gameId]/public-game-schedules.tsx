@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { ChevronDown } from "lucide-react"
 import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
 import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import {
@@ -165,9 +166,10 @@ export function PublicGameSchedules({
           </section>
         ))}
       {recentlyEnded.length > 0 && (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-content-secondary transition-colors hover:bg-surface-2 hover:text-content">
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-content-secondary transition-colors hover:bg-surface-2 hover:text-content">
             {`최근 종료 ${recentlyEnded.length}건`}
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
           <ul className="mt-3 space-y-3">
             {recentlyEnded.map((schedule) => (

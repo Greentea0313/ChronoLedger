@@ -141,6 +141,17 @@ describe("summarizePickups (R185-09)", () => {
     expect(summary.endingFirst?.id).toBe("soon")
   })
 
+  it("같은 날 끝나는 픽업은 종료 시각이 빠른 것이 먼저다. 시각이 없으면 그날 끝으로 본다", () => {
+    const ending = (id: string, end_at: string | null) => schedule({ id, start_date: "2026-11-01", end_date: "2026-11-30", end_at })
+    const summary = summarizePickups(
+      [ending("a-none", null), ending("b-2359", "2026-11-30T23:59:00+09:00"), ending("c-1800", "2026-11-30T18:00:00+09:00")],
+      characters,
+      now,
+    )
+    expect(summary.endingFirst?.id).toBe("c-1800")
+    expect(summary.currentNames).toEqual(["c-1800", "b-2359", "a-none"])
+  })
+
   it("픽업이 없으면 이름은 비고 건수만 남는다", () => {
     const summary = summarizePickups(
       [schedule({ id: "v", start_date: "2026-11-01", end_date: "2026-12-01", schedule_type: "VERSION" })],
