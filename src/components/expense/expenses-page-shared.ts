@@ -1,4 +1,6 @@
 import type { SubscriptionCycleType } from "@/lib/subscription-sync"
+import { resolveExpensePlatform } from "@/lib/expense-search"
+import { PLATFORM_LABELS } from "@/components/expense/expense-modal-shared"
 
 export const EXPENSES_PER_PAGE = 10
 
@@ -149,18 +151,8 @@ export const METHOD_LABELS: Record<string, string> = {
   GALAXY_STORE: "Galaxy Store",
 }
 
-const STORE_PLATFORM_LABELS: Record<string, string> = {
-  GOOGLE_PLAY: "Google Play",
-  GALAXY_STORE: "Galaxy Store",
-}
-
-export function formatExpensePaymentLabel(expense: Pick<ExpenseRow, "payment_method" | "point_platform">): string {
-  const methodLabel = METHOD_LABELS[expense.payment_method] || expense.payment_method
-  const platform = expense.point_platform
-  if (platform && STORE_PLATFORM_LABELS[platform] && expense.payment_method !== platform) {
-    return `${methodLabel} · ${STORE_PLATFORM_LABELS[platform]}`
-  }
-  return methodLabel
+export function formatExpensePlatformLabel(expense: Pick<ExpenseRow, "payment_method" | "point_platform">): string {
+  return PLATFORM_LABELS[resolveExpensePlatform(expense)]
 }
 
 export const STATUS_LABELS: Record<string, string> = {

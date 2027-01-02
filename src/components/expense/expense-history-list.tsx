@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { GameIcon } from "@/components/ui/game-icon"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { getPaginationRange } from "@/lib/pagination"
-import { EXPENSES_PER_PAGE, formatExpensePaymentLabel, STATUS_LABELS } from "@/components/expense/expenses-page-shared"
+import { EXPENSES_PER_PAGE, formatExpensePlatformLabel, STATUS_LABELS } from "@/components/expense/expenses-page-shared"
 import type { ExpensesData } from "@/components/expense/use-expenses-data"
 import type { ExpenseHistory } from "@/components/expense/use-expense-history"
 import type { ExpenseActions } from "@/components/expense/use-expense-actions"
@@ -61,7 +61,7 @@ export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResu
                   <th className="pb-3 font-medium">날짜</th>
                   <th className="pb-3 font-medium">항목명</th>
                   <th className="pb-3 font-medium">카테고리</th>
-                  <th className="pb-3 font-medium">결제수단</th>
+                  <th className="pb-3 font-medium">결제 플랫폼</th>
                   <th className="pb-3 font-medium text-right">결제금액</th>
                   <th className="pb-3 font-medium text-center">상태</th>
                   <th className="pb-3 font-medium text-right">액션</th>
@@ -103,7 +103,7 @@ export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResu
                     </td>
                     <td className="py-3 text-content-secondary">{expense.category}</td>
                     <td className="py-3 text-content-secondary whitespace-nowrap">
-                      {formatExpensePaymentLabel(expense)}
+                      {formatExpensePlatformLabel(expense)}
                     </td>
                     <td className="py-3 text-right font-semibold text-info whitespace-nowrap">
                       {expense.final_amount.toLocaleString()} 원
@@ -237,7 +237,7 @@ export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResu
                     </div>
                     <p className="text-xs text-content-secondary mt-0.5">
                       {getExpenseEffectiveDate(expense)} · {expense.category} ·{" "}
-                      {formatExpensePaymentLabel(expense)}
+                      {formatExpensePlatformLabel(expense)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
