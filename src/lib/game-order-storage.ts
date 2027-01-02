@@ -2,6 +2,7 @@
 
 const ORDER_KEY_PREFIX = "gachanote:game-order:"
 const ONBOARDING_KEY_PREFIX = "gachanote:game-onboarding-dismissed:"
+const LANDING_GAME_KEY = "gachanote:landing-game"
 
 function getStorage(): Storage | null {
   try {
@@ -112,6 +113,31 @@ export function dismissGameOnboarding(userId: string | null | undefined): void {
     getStorage()?.setItem(`${ONBOARDING_KEY_PREFIX}${userId}`, "1")
   } catch {
     // Without storage the modal may reappear on the next visit.
+  }
+}
+
+/** R185-08: game page the visitor came from before signing up; the onboarding modal preselects it. */
+export function saveLandingGame(gameId: string): void {
+  try {
+    getStorage()?.setItem(LANDING_GAME_KEY, gameId)
+  } catch {
+    // Without storage the onboarding modal keeps its default selection.
+  }
+}
+
+export function loadLandingGame(): string | null {
+  try {
+    return getStorage()?.getItem(LANDING_GAME_KEY) ?? null
+  } catch {
+    return null
+  }
+}
+
+export function clearLandingGame(): void {
+  try {
+    getStorage()?.removeItem(LANDING_GAME_KEY)
+  } catch {
+    // Blocked storage has nothing to clear.
   }
 }
 

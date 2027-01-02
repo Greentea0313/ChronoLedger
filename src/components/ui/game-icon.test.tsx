@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
 import { GameIcon } from "./game-icon"
 
 describe("GameIcon", () => {
@@ -41,5 +43,28 @@ describe("GameIcon", () => {
     fireEvent.error(container.querySelector("img")!)
 
     expect(screen.getByTestId("custom-fallback")).toBeTruthy()
+  })
+
+  it("서버 HTML의 아이콘이 hydrate 전에 깨졌으면 한 번 재시도하고 기본 아이콘으로 바꾼다 (R185-REV P3-2)", () => {
+    const broken = [
+      vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true),
+      vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0),
+      vi.spyOn(HTMLImageElement.prototype, "currentSrc", "get").mockReturnValue("https://example.com/gone.webp"),
+    ]
+    const container = document.createElement("div")
+    container.innerHTML = renderToString(<GameIcon src="/gone.webp" alt="깨진 아이콘" />)
+    const serverImg = container.querySelector("img")
+    let root: ReturnType<typeof hydrateRoot> | undefined
+    act(() => {
+      root = hydrateRoot(container, <GameIcon src="/gone.webp" alt="깨진 아이콘" />)
+    })
+    const retried = container.querySelector("img")
+    expect(retried).toBeTruthy()
+    expect(retried).not.toBe(serverImg)
+    fireEvent.error(retried!)
+    expect(container.querySelector("img")).toBeNull()
+    expect(container.querySelector("svg")).toBeTruthy()
+    act(() => root?.unmount())
+    broken.forEach((spy) => spy.mockRestore())
   })
 })

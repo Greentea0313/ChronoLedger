@@ -2,6 +2,9 @@
 // 빌드 시점 서버 컴포넌트가 쓰므로 supabase-js 싱글턴(브라우저 세션 저장소 전제)을 쓰지 않고, Supabase REST를 anon 키로만 `fetch`한다.
 // 공개 범위는 RLS가 강제한다(games: APPROVED, game_schedules: is_official, game_characters: anon 허용 열). service role 키는 쓰지 않는다.
 
+import { getKstToday } from "@/lib/dashboard-date"
+import { getScheduleStatus } from "@/lib/schedule-time"
+
 export interface PublicGame {
   id: string
   name: string
@@ -24,15 +27,23 @@ export interface PublicSchedule {
   updated_at?: string | null
 }
 
-export interface PublicCharacter {
+export interface PublicCharacterRow {
   id: string
   name: string
+  default_icon_url: string | null
+}
+
+/** Character id -> display data; the shape `PickupAvatars` takes. Plain object so it can cross to client components. */
+export type PublicCharacters = Record<string, { name: string; iconUrl: string | null }>
+
+export function toPublicCharacters(rows: readonly PublicCharacterRow[]): PublicCharacters {
+  return Object.fromEntries(rows.map((row) => [row.id, { name: row.name, iconUrl: row.default_icon_url ?? null }]))
 }
 
 export const PUBLIC_GAME_COLUMNS = "id,name,default_icon_url"
 export const PUBLIC_SCHEDULE_COLUMNS =
   "id,game_id,title,schedule_type,is_rerun,start_date,end_date,start_at,end_at,start_at_estimated,end_at_estimated,pickup_character_ids,updated_at"
-export const PUBLIC_CHARACTER_COLUMNS = "id,name"
+export const PUBLIC_CHARACTER_COLUMNS = "id,name,default_icon_url"
 
 const PAGE_SIZE = 1000
 const ID_CHUNK = 100
@@ -73,24 +84,24 @@ export function fetchPublicSchedules(): Promise<PublicSchedule[]> {
   )
 }
 
-export async function fetchPublicCharacterNames(ids: readonly string[]): Promise<Map<string, string>> {
-  const names = new Map<string, string>()
+export async function fetchPublicCharacters(ids: readonly string[]): Promise<PublicCharacters> {
+  const characters: PublicCharacters = {}
   const unique = Array.from(new Set(ids))
   for (let i = 0; i < unique.length; i += ID_CHUNK) {
     const chunk = unique.slice(i, i + ID_CHUNK)
-    const rows = await fetchRows<PublicCharacter>(
+    const rows = await fetchRows<PublicCharacterRow>(
       "game_characters",
       `select=${PUBLIC_CHARACTER_COLUMNS}&id=in.(${chunk.join(",")})`,
     )
-    rows.forEach((row) => names.set(row.id, row.name))
+    Object.assign(characters, toPublicCharacters(rows))
   }
-  return names
+  return characters
 }
 
 export interface PublicCatalog {
   games: PublicGame[]
   schedulesByGame: Map<string, PublicSchedule[]>
-  characterNames: Map<string, string>
+  characters: PublicCharacters
 }
 
 let catalogPromise: Promise<PublicCatalog> | null = null
@@ -104,8 +115,8 @@ async function loadCatalog(): Promise<PublicCatalog> {
     schedulesByGame.set(schedule.game_id, list)
   })
   const characterIds = schedules.flatMap((schedule) => schedule.pickup_character_ids ?? [])
-  const characterNames = await fetchPublicCharacterNames(characterIds)
-  return { games, schedulesByGame, characterNames }
+  const characters = await fetchPublicCharacters(characterIds)
+  return { games, schedulesByGame, characters }
 }
 
 /**
@@ -135,7 +146,7 @@ export function getPublicCatalog(): Promise<PublicCatalog> {
             cause instanceof Error ? cause.message : String(cause)
           }`,
         )
-        return { games: [], schedulesByGame: new Map(), characterNames: new Map() }
+        return { games: [], schedulesByGame: new Map(), characters: {} }
       }
       catalogPromise = null
       throw cause
@@ -170,27 +181,67 @@ export function addMonthsToDateString(date: string, months: number): string {
 }
 
 /**
- * 기준일(KST `YYYY-MM-DD`) 기준으로 진행 중 → 예정 → 종료 후 3개월 이내로 나눈다.
- * 종료일이 정확히 3개월 전이면 포함하고, 그보다 하루라도 더 지났으면 뺀다.
+ * 기준 시각으로 진행 중 → 예정 → 종료 후 3개월 이내로 나눈다. 진행 여부는 앱과 같은 `getScheduleStatus`를 쓴다(R185-04:
+ * 시각이 있으면 시각, 없으면 KST 날짜). 종료일이 정확히 3개월 전이면 포함하고, 그보다 하루라도 더 지났으면 뺀다.
  */
-export function groupSchedulesByScope(schedules: readonly PublicSchedule[], today: string): ScheduleGroups {
+export function groupSchedulesByScope(schedules: readonly PublicSchedule[], now: Date): ScheduleGroups {
+  const today = getKstToday(now)
   const oldestEnd = addMonthsToDateString(today, -RECENT_MONTHS)
   const ongoing: PublicSchedule[] = []
   const upcoming: PublicSchedule[] = []
   const recentlyEnded: PublicSchedule[] = []
   schedules.forEach((schedule) => {
-    const end = schedule.end_date || schedule.start_date
-    if (schedule.start_date > today) upcoming.push(schedule)
-    else if (end >= today) ongoing.push(schedule)
-    else if (end >= oldestEnd) recentlyEnded.push(schedule)
+    const status = getScheduleStatus(schedule, { now, today })
+    if (status === "upcoming") upcoming.push(schedule)
+    else if (status === "ongoing") ongoing.push(schedule)
+    else if (schedule.end_date >= oldestEnd) recentlyEnded.push(schedule)
   })
   const byStart = (a: PublicSchedule, b: PublicSchedule) => a.start_date.localeCompare(b.start_date) || a.id.localeCompare(b.id)
   const byEndDesc = (a: PublicSchedule, b: PublicSchedule) =>
-    (b.end_date || b.start_date).localeCompare(a.end_date || a.start_date) || a.id.localeCompare(b.id)
-  ongoing.sort((a, b) => (a.end_date || a.start_date).localeCompare(b.end_date || b.start_date) || a.id.localeCompare(b.id))
+    b.end_date.localeCompare(a.end_date) || a.id.localeCompare(b.id)
+  ongoing.sort((a, b) => a.end_date.localeCompare(b.end_date) || a.id.localeCompare(b.id))
   upcoming.sort(byStart)
   recentlyEnded.sort(byEndDesc)
   return { ongoing, upcoming, recentlyEnded }
+}
+
+// ── 픽업 요약(R185-09·10) ───────────────────────────────────────
+
+/** Character names of the given pickups without repeats, in order; a pickup with no known character gives its title. */
+export function getPickupNames(pickups: readonly PublicSchedule[], characters: PublicCharacters): string[] {
+  const names = pickups.flatMap((pickup) => {
+    const known = (pickup.pickup_character_ids ?? []).flatMap((id) => (characters[id] ? [characters[id].name] : []))
+    return known.length > 0 ? known : [pickup.title]
+  })
+  return Array.from(new Set(names))
+}
+
+export interface PickupSummary {
+  ongoingCount: number
+  upcomingCount: number
+  /** Names of the running pickups, the one that ends first leading. */
+  currentNames: string[]
+  /** Names of the pickups that share the nearest start date. */
+  nextNames: string[]
+  /** The running pickup that ends first. */
+  endingFirst: PublicSchedule | null
+}
+
+export function summarizePickups(schedules: readonly PublicSchedule[], characters: PublicCharacters, now: Date): PickupSummary {
+  const { ongoing, upcoming } = groupSchedulesByScope(schedules, now)
+  // `ongoing` is ordered by end date only; here an end time decides between pickups that end on the same day.
+  const endTime = (schedule: PublicSchedule) => (schedule.end_at ? Date.parse(schedule.end_at) : Number.MAX_SAFE_INTEGER)
+  const current = ongoing
+    .filter((schedule) => schedule.schedule_type === "PICKUP")
+    .sort((a, b) => a.end_date.localeCompare(b.end_date) || endTime(a) - endTime(b))
+  const future = upcoming.filter((schedule) => schedule.schedule_type === "PICKUP")
+  return {
+    ongoingCount: ongoing.length,
+    upcomingCount: upcoming.length,
+    currentNames: getPickupNames(current, characters),
+    nextNames: getPickupNames(future.filter((schedule) => schedule.start_date === future[0].start_date), characters),
+    endingFirst: current[0] ?? null,
+  }
 }
 
 // ── 사이트 주소·OG 이미지(P6·P7) ─────────────────────────────────
