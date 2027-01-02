@@ -27,9 +27,9 @@ vi.mock("@/lib/pickup-forecast", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pickup-forecast")>()
   return {
     ...actual,
-    buildPickupForecast: (params: Parameters<typeof actual.buildPickupForecast>[0]) => {
+    buildPickupSpendReview: (params: Parameters<typeof actual.buildPickupSpendReview>[0]) => {
       if (state.broken) throw new Error("boom")
-      return actual.buildPickupForecast(params)
+      return actual.buildPickupSpendReview(params)
     },
   }
 })
@@ -60,36 +60,48 @@ function createQuery(table: string) {
 }
 
 const wishlist = [
-  { id: "p1", game_id: "g1", title: "정한 픽업", start_date: "2027-01-01", end_date: "2027-01-20", games: { name: "원신" } },
-  { id: "p2", game_id: "g1", title: "미정 픽업", start_date: "2027-01-10", end_date: "2027-01-30", games: { name: "원신" } },
+  { id: "p1", game_id: "g1", title: "진행 픽업", start_date: "2026-12-25", end_date: "2027-01-20", games: { name: "원신" } },
+  { id: "p2", game_id: "g1", title: "다음 픽업", start_date: "2027-01-21", end_date: "2027-02-10", games: { name: "원신" } },
+]
+const schedules = [
+  { id: "p1", game_id: "g1", title: "진행 픽업", schedule_type: "PICKUP", start_date: "2026-12-25", end_date: "2027-01-20", is_official: true },
+  { id: "p0", game_id: "g1", title: "지난 픽업 A", schedule_type: "PICKUP", start_date: "2026-11-20", end_date: "2026-12-10", is_official: true },
 ]
 
-const plannedExpense = {
-  id: "e1",
-  title: "정한 픽업",
-  final_amount: 85_000,
-  original_price: 85_000,
-  status: "PLANNED",
+const expense = (id: string, overrides: Record<string, unknown>) => ({
+  id,
+  title: id,
+  final_amount: 30_000,
+  original_price: 30_000,
+  status: "CONFIRMED",
   target_date: "2027-01-01",
   start_date: "2027-01-01",
-  end_date: "2027-01-20",
+  end_date: "2027-01-01",
   game_id: "g1",
-  pickup_schedule_id: "p1",
+  pickup_schedule_id: null,
   template_id: null,
   category: "게임",
   payment_method: "WALLET",
+  memo: "메모",
   games: { name: "원신" },
-}
+  ...overrides,
+})
+const expenses = [
+  expense("돌파", { pickup_schedule_id: "p1" }),
+  expense("예정", { pickup_schedule_id: "p1", status: "PLANNED", final_amount: 50_000, end_date: "2027-01-20" }),
+  expense("지난 결제", { pickup_schedule_id: "p0", final_amount: 72_000, target_date: "2026-11-25" }),
+  expense("월간 패키지", { final_amount: 12_000 }),
+]
 
 const signIn = (role: string) =>
   useAuth.mockReturnValue({ user: { id: "u1" }, role, isLoading: false, isProfileLoading: false })
 
-async function openForecast() {
-  const tab = await screen.findByRole("tab", { name: "지출 전망" })
+async function openTab() {
+  const tab = await screen.findByRole("tab", { name: "픽업 지출" })
   fireEvent.click(tab)
 }
 
-describe("소비 화면 지출 전망 탭 (R181)", () => {
+describe("소비 화면 픽업 지출 탭 (R184)", () => {
   beforeEach(() => {
     window.localStorage.clear()
     trackTab.mockReset()
@@ -99,7 +111,8 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
     state.queries = []
     state.broken = false
     state.tables = {
-      expenses: [plannedExpense],
+      expenses,
+      game_schedules: schedules,
       user_finances: [{ default_budget: 100_000 }],
       wishlist,
     }
@@ -112,7 +125,7 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
     signIn("user")
     render(<ExpensesPage />)
     expect(await screen.findByRole("tab", { name: "정기 구독" })).toBeInTheDocument()
-    expect(screen.queryByRole("tab", { name: "지출 전망" })).toBeNull()
+    expect(screen.queryByRole("tab", { name: "픽업 지출" })).toBeNull()
     expect(state.queries.some((query) => JSON.stringify(query.filters).includes("user_favorite_schedules"))).toBe(false)
   })
 
@@ -120,7 +133,7 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
     signIn("admin")
     render(<ExpensesPage />)
     expect(await screen.findByRole("tab", { name: "정기 구독" })).toBeInTheDocument()
-    expect(screen.queryByRole("tab", { name: "지출 전망" })).toBeNull()
+    expect(screen.queryByRole("tab", { name: "픽업 지출" })).toBeNull()
   })
 
   describe("베타 빌드", () => {
@@ -129,24 +142,30 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
       signIn("admin")
     })
 
-    it("월별 합계 옆에 미정 건수를 적고, 픽업마다 예정액이나 미정을 보여 줌", async () => {
+    it("픽업마다 쓴 금액을, 그 아래 같은 게임의 지난 픽업을 보여 주고 예정은 따로 적음", async () => {
       render(<ExpensesPage />)
-      await openForecast()
+      await openTab()
 
-      const january = await screen.findByRole("region", { name: "2027년 1월 전망" })
-      expect(within(january).getAllByText("85,000원").length).toBeGreaterThan(0)
-      expect(within(january).getByText("미정 1건 제외")).toBeInTheDocument()
-      expect(within(january).getByText("예산 100,000원 중 85%")).toBeInTheDocument()
-      expect(within(january).getByText("예산 주의")).toBeInTheDocument()
-      const february = screen.getByRole("region", { name: "2027년 2월 전망" })
-      expect(within(february).queryByText(/미정/)).toBeNull()
+      const card = await screen.findByRole("region", { name: "원신 픽업 지출" })
+      const [current, next] = within(within(card).getByRole("list", { name: "지금 픽업" })).getAllByRole("listitem")
+      expect(within(current).getByText("30,000원")).toBeInTheDocument()
+      expect(within(current).getByText("1건")).toBeInTheDocument()
+      expect(within(current).getByText("예정 50,000원")).toBeInTheDocument()
+      expect(within(next).getByText("아직 쓴 기록 없음")).toBeInTheDocument()
+      expect(next.textContent).toContain("시작 전")
+      expect(within(next).queryByRole("button")).toBeNull()
 
-      expect(screen.getByText("예정 85,000원")).toBeInTheDocument()
-      expect(screen.getByText("1월 예산")).toBeInTheDocument()
-      expect(screen.getByText("1월 합계에서 제외")).toBeInTheDocument()
+      const past = within(card).getByRole("list", { name: "지난 픽업" })
+      expect(past.textContent).toContain("지난 픽업 A")
+      expect(past.textContent).toContain("72,000원")
+      expect(within(card).getByText("연결한 지출 기준")).toBeInTheDocument()
 
-      const query = state.queries.find((item) => JSON.stringify(item.filters).includes("user_favorite_schedules.user_id"))
-      expect(query?.filters).toEqual(expect.arrayContaining([
+      expect(screen.queryByText(/미정/)).toBeNull()
+      expect(screen.queryByRole("button", { name: /예정액 입력/ })).toBeNull()
+      expect(screen.queryByText("월별 지출 전망")).toBeNull()
+
+      const wishlistQuery = state.queries.find((item) => JSON.stringify(item.filters).includes("user_favorite_schedules.user_id"))
+      expect(wishlistQuery?.filters).toEqual(expect.arrayContaining([
         ["eq", "user_favorite_schedules.user_id", "u1"],
         ["eq", "schedule_type", "PICKUP"],
         ["eq", "is_official", true],
@@ -154,87 +173,123 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
       ]))
       // 서버 허용 목록에 없는 탭 키는 보내지 않음.
       expect(trackTab.mock.calls).toEqual([["tab:expenses.expenses"]])
-      expect(screen.getByRole("button", { name: "+ 지출 추가" })).toBeInTheDocument()
     })
 
-    it("미정 픽업의 「예정액 입력」은 픽업이 채워진 지출 창을 열어 예정 지출로 저장함", async () => {
+    it("진행 중인 픽업의 「지출 추가」는 게임·픽업이 골라지고 날짜가 오늘인 빈 금액의 지출 창을 엶", async () => {
+      state.tables.games = [{ id: "g1", name: "원신" }]
+      state.tables.user_games = [{ game_id: "g1" }]
       render(<ExpensesPage />)
-      await openForecast()
-      expect(await screen.findByText("미정 픽업")).toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: "정한 픽업 예정액 입력" })).toBeNull()
-
-      fireEvent.click(screen.getByRole("button", { name: "미정 픽업 예정액 입력" }))
+      await openTab()
+      fireEvent.click(await screen.findByRole("button", { name: "진행 픽업 지출 추가" }))
       const dialog = await screen.findByRole("dialog")
+      expect(await within(dialog).findByRole("button", { name: /^진행 픽업/ })).toHaveAttribute("aria-pressed", "true")
+      expect(within(dialog).getByLabelText("정가 (원)")).toHaveValue(null)
       fireEvent.change(within(dialog).getByLabelText("정가 (원)"), { target: { value: "33000" } })
       fireEvent.click(within(dialog).getByRole("button", { name: "예정 지출로 등록" }))
-
       await waitFor(() => {
         const insert = state.queries.flatMap((query) => query.filters).find((args) => args[0] === "insert")
-        expect(insert?.[1]).toMatchObject({
-          status: "PLANNED",
-          title: "미정 픽업",
-          game_id: "g1",
-          pickup_schedule_id: "p2",
-          target_date: "2027-01-10",
-          start_date: "2027-01-10",
-          end_date: "2027-01-30",
-          final_amount: 33_000,
-        })
+        expect(insert?.[1]).toMatchObject({ game_id: "g1", pickup_schedule_id: "p1", target_date: "2027-01-02" })
       })
     })
 
-    it("결제에 실패한 뒤 창을 닫으면 저장된 예정 지출을 다시 불러와 「예정액 입력」을 또 권하지 않음", async () => {
-      rpc.mockImplementation((name: string) =>
-        Promise.resolve(name === "process_expense_payment" ? { data: null, error: { message: "boom" } } : { data: 0, error: null }),
-      )
-      state.tables.wishlist = [{ ...wishlist[1], start_date: "2027-01-01" }]
-      render(<ExpensesPage />)
-      await openForecast()
-      fireEvent.click(await screen.findByRole("button", { name: "미정 픽업 예정액 입력" }))
-      const dialog = await screen.findByRole("dialog")
-      fireEvent.change(within(dialog).getByLabelText("정가 (원)"), { target: { value: "33000" } })
-      fireEvent.click(within(dialog).getByRole("button", { name: "결제 확정" }))
-      expect(await within(dialog).findByText(/예정 지출로 저장되어/)).toBeInTheDocument()
+    describe("연결하지 않은 지출", () => {
+      const openUnlinked = async () => {
+        render(<ExpensesPage />)
+        await openTab()
+        const toggle = await screen.findByRole("button", { name: /픽업 기간에 연결하지 않은 지출 1건 · 12,000원/ })
+        expect(toggle).toHaveAttribute("aria-expanded", "false")
+        fireEvent.click(toggle)
+        return screen.findByRole("button", { name: "월간 패키지 지출을 진행 픽업에 연결" })
+      }
+      const linkCalls = () => rpc.mock.calls.filter(([name]) => name === "update_confirmed_expense_metadata")
 
-      state.tables.expenses = [{ ...plannedExpense, id: "e2", pickup_schedule_id: "p2", final_amount: 33_000, end_date: "2027-01-30" }]
-      fireEvent.keyDown(dialog, { key: "Escape" })
-      expect(await screen.findByText("예정 33,000원")).toBeInTheDocument()
-      expect(screen.queryByRole("button", { name: "미정 픽업 예정액 입력" })).toBeNull()
+      it("버튼을 누르면 픽업만 바꿔 저장하고 지출을 다시 불러옴", async () => {
+        const button = await openUnlinked()
+        state.tables.expenses = expenses.map((row) => (row.id === "월간 패키지" ? { ...row, pickup_schedule_id: "p1" } : row))
+        fireEvent.click(button)
+        expect(button).toBeDisabled()
+        expect(await screen.findByText("42,000원")).toBeInTheDocument()
+        expect(screen.queryByText(/픽업 기간에 연결하지 않은 지출/)).toBeNull()
+        expect(linkCalls()).toEqual([[
+          "update_confirmed_expense_metadata",
+          {
+            p_expense_id: "월간 패키지",
+            p_title: "월간 패키지",
+            p_category: "게임",
+            p_memo: "메모",
+            p_target_date: "2027-01-01",
+            p_game_id: "g1",
+            p_pickup_schedule_id: "p1",
+            p_update_links: true,
+          },
+        ]])
+      })
+
+      it("저장에 실패하면 이유를 알리고 지출과 금액을 그대로 둠", async () => {
+        const button = await openUnlinked()
+        rpc.mockResolvedValue({ data: null, error: { message: "boom" } })
+        fireEvent.click(button)
+        expect((await screen.findByRole("alert")).textContent).toContain("픽업을 연결하지 못했습니다.")
+        expect(button).toBeEnabled()
+        expect(screen.getByText("30,000원")).toBeInTheDocument()
+      })
+
+      it("오프라인에서는 저장하지 않음", async () => {
+        const button = await openUnlinked()
+        const onLine = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false)
+        fireEvent.click(button)
+        expect((await screen.findByRole("alert")).textContent).toContain("오프라인")
+        expect(linkCalls()).toEqual([])
+        onLine.mockRestore()
+      })
     })
 
-    it("관심 픽업 조회가 실패하면 미정이 없는 것처럼 보이지 않게 알리고 다시 시도함", async () => {
+    it("보일 픽업이 없으면 관심 등록 방법을 안내함", async () => {
+      state.tables = { wishlist: [], expenses: [] }
+      render(<ExpensesPage />)
+      await openTab()
+      expect(await screen.findByText("표시할 픽업 지출이 없습니다.")).toBeInTheDocument()
+    })
+
+    it("관심 픽업 조회만 실패하면 알리고, 지출 기록이 있는 픽업은 그대로 보여 줌", async () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
       state.failing.add("wishlist")
       render(<ExpensesPage />)
-      await openForecast()
-
+      await openTab()
       expect((await screen.findByRole("alert")).textContent).toContain("관심 픽업을 불러오지 못했습니다.")
-      expect(screen.queryByText("등록한 관심 픽업이 없습니다.")).toBeNull()
-      // 픽업 몫을 나눌 수 없으므로 「관심 픽업 예정 0원」 대신 한 줄로 보여 줌.
-      expect(screen.queryByText("관심 픽업 예정")).toBeNull()
-      expect(screen.getAllByText("일반 예정").length).toBeGreaterThan(0)
+      expect(screen.getByText("진행 픽업")).toBeInTheDocument()
+      expect(screen.queryByText("다음 픽업")).toBeNull()
 
       state.failing.clear()
       fireEvent.click(screen.getByRole("button", { name: "다시 시도" }))
-      expect(await screen.findByText("미정 1건 제외")).toBeInTheDocument()
+      expect(await screen.findByText("다음 픽업")).toBeInTheDocument()
       expect(screen.queryByRole("alert")).toBeNull()
       errorSpy.mockRestore()
     })
 
-    it("지출 조회가 실패하면 모든 픽업을 미정으로 보여 주는 대신 전망을 계산하지 않음", async () => {
-      state.failing.add("expenses")
+    it("픽업 일정을 찾지 못하면 연결된 지출 건수를 알리고 연결하지 않은 지출에 섞지 않음", async () => {
+      state.failing.add("game_schedules")
+      state.tables.wishlist = []
       render(<ExpensesPage />)
-      await openForecast()
-      expect(await screen.findByText("지출 내역을 불러오지 못해 전망을 계산하지 못했습니다.")).toBeInTheDocument()
-      expect(screen.queryByText("미정")).toBeNull()
+      await openTab()
+      expect((await screen.findByRole("status")).textContent).toContain("픽업 정보를 확인하지 못한 지출 3건")
+      expect(screen.queryByText(/픽업 기간에 연결하지 않은 지출/)).toBeNull()
     })
 
-    it("R149 ③: 전망이 오류를 내도 소비 화면의 다른 탭은 그대로 동작함", async () => {
+    it("지출 조회가 실패하면 0원 대신 실패를 알림", async () => {
+      state.failing.add("expenses")
+      render(<ExpensesPage />)
+      await openTab()
+      expect(await screen.findByText("지출 내역을 불러오지 못해 픽업 지출을 계산하지 못했습니다.")).toBeInTheDocument()
+      expect(screen.queryByText("아직 쓴 기록 없음")).toBeNull()
+    })
+
+    it("R149 ③: 픽업 지출이 오류를 내도 소비 화면의 다른 탭은 그대로 동작함", async () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
       state.broken = true
       render(<ExpensesPage />)
-      await openForecast()
-      expect(await screen.findByText("지출 전망을 표시하지 못했습니다.")).toBeInTheDocument()
+      await openTab()
+      expect(await screen.findByText("픽업 지출을 표시하지 못했습니다.")).toBeInTheDocument()
       fireEvent.click(screen.getByRole("tab", { name: "지출 내역 및 통계" }))
       expect(await screen.findByText("전체 지출 내역")).toBeInTheDocument()
       errorSpy.mockRestore()

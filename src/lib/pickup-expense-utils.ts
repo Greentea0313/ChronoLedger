@@ -8,6 +8,7 @@ export interface PickupScheduleLike {
   game_id: string
   title: string
   schedule_type?: string
+  is_official?: boolean
   start_date: string
   end_date: string
 }
@@ -17,7 +18,7 @@ export interface DateRangeLike {
   end_date: string
 }
 
-function isOngoingOn(schedule: DateRangeLike, date: string): boolean {
+export function isOngoingOn(schedule: DateRangeLike, date: string): boolean {
   return schedule.start_date <= date && date <= schedule.end_date
 }
 

@@ -1,16 +1,7 @@
-import {
-  calculateMonthBudgetBreakdown,
-  findOverduePlannedExpenses,
-  getBudgetDate,
-  getNextMonthKey,
-  isBudgetCounted,
-  type BudgetComparisonExpense,
-  type BudgetSubscriptionTemplate,
-  type MonthBudgetBreakdown,
-  type MonthKey,
-} from "@/lib/budget-calculations"
+import { diffInDays } from "@/lib/calendar-utils"
+import { buildPickupSpendBreakdown, isOngoingOn, type PickupScheduleLike } from "@/lib/pickup-expense-utils"
 
-/** A favourite PICKUP schedule that has not ended yet (R181 D4). */
+/** A favourite official PICKUP schedule that has not ended yet (R181 D4). */
 export interface WishlistPickup {
   id: string
   game_id: string
@@ -20,143 +11,161 @@ export interface WishlistPickup {
   end_date: string
 }
 
-export interface ForecastExpense extends BudgetComparisonExpense {
+export interface PickupSpendRow {
+  id: string
+  title: string
+  status: string
+  category: string
+  final_amount: number
+  target_date: string
+  game_id: string | null
   pickup_schedule_id?: string | null
+  template_id?: string | null
+  memo?: string | null
+  games?: { name?: string } | null
 }
 
-export interface ForecastPickup extends WishlistPickup {
+export interface PickupSpendItem extends PickupScheduleLike {
+  /** CONFIRMED 게임 spending linked to this pickup. */
+  spentAmount: number
+  spentCount: number
   plannedAmount: number
-  plannedCount: number
-  /** Budget months ("YYYY-MM", ascending) the linked planned expenses count towards. */
-  plannedMonths: string[]
-  confirmedAmount: number
-  confirmedCount: number
-  /** No linked planned or confirmed expense yet, so no monthly total includes this pickup (R181 D5). */
-  isUndecided: boolean
+  isOngoing: boolean
 }
 
-export interface ForecastMonth extends MonthBudgetBreakdown {
-  /** Part of plannedVariableAmount linked to a wishlist pickup. */
-  pickupPlannedAmount: number
-  /** The rest of plannedVariableAmount. */
-  otherPlannedAmount: number
-  /** Undecided wishlist pickups ending in this month; excluded from the total. */
-  undecidedCount: number
+export interface UnlinkedExpense<T extends PickupSpendRow = PickupSpendRow> {
+  expense: T
+  /** Official pickups of the same game that were running on the payment date. */
+  pickups: PickupScheduleLike[]
 }
 
-export interface PickupForecast {
-  months: ForecastMonth[]
-  pickups: ForecastPickup[]
-  /** Overdue planned expenses budgeted before the current month, which no listed month includes. */
-  pastOverdueCount: number
+export interface PickupSpendGame<T extends PickupSpendRow = PickupSpendRow> {
+  gameId: string
+  gameName: string
+  /** Running pickups by end date, then upcoming ones by start date. */
+  current: PickupSpendItem[]
+  /** Latest ended pickups with linked spending, for reference. */
+  past: PickupSpendItem[]
+  unlinked: UnlinkedExpense<T>[]
 }
 
-function toMonthKey(yearMonth: string): MonthKey {
-  return { year: Number(yearMonth.slice(0, 4)), month: Number(yearMonth.slice(5, 7)) }
-}
+/** Ended pickups and unlinked payments stay on the screen this long. */
+export const PICKUP_REVIEW_DAYS = 60
+const PAST_PICKUP_LIMIT = 3
 
-/** Monthly budget row when it is above 0, otherwise the default budget. Keys are `${year}-${month}`. */
-function resolveBudget({ year, month }: MonthKey, monthlyBudgets: Record<string, number>, defaultBudget: number): number {
-  const monthly = monthlyBudgets[`${year}-${month}`] ?? 0
-  return monthly > 0 ? monthly : defaultBudget
-}
+const isGameSpending = (row: PickupSpendRow) => row.category === "게임" && row.status !== "CANCELLED"
 
 /**
- * R181: wishlist amounts come only from expenses linked by pickup_schedule_id, and each month total is the same
- * calculateMonthBudgetBreakdown the budget comparison card uses, so both screens show one number.
+ * R184: what was spent on each pickup, next to the same game's previous pickups. Amounts come from
+ * buildPickupSpendBreakdown, so they match the 픽업별 과금 분석 card for the whole period.
  */
-export function buildPickupForecast(params: {
+export function buildPickupSpendReview<T extends PickupSpendRow>(params: {
   today: string
-  pickups: readonly WishlistPickup[]
-  expenses: readonly ForecastExpense[]
-  templates: readonly BudgetSubscriptionTemplate[]
-  defaultBudget: number
-  monthlyBudgets: Record<string, number>
-}): PickupForecast {
-  const { today, expenses, templates, defaultBudget, monthlyBudgets } = params
-  const currentMonth = today.slice(0, 7)
-  const linked = new Map<string, ForecastExpense[]>()
-  params.pickups.forEach((pickup) => linked.set(pickup.id, []))
-  const counted = expenses.filter(isBudgetCounted)
-  counted.forEach((expense) => {
-    if (expense.pickup_schedule_id) linked.get(expense.pickup_schedule_id)?.push(expense)
+  wishlist: readonly WishlistPickup[]
+  schedules: readonly PickupScheduleLike[]
+  expenses: readonly T[]
+}): { games: PickupSpendGame<T>[]; unknownPickupCount: number } {
+  const { today, wishlist } = params
+  const isRecent = (date: string | undefined) =>
+    Boolean(date && date <= today && diffInDays(date, today) <= PICKUP_REVIEW_DAYS)
+  const rows = params.expenses.filter(isGameSpending)
+
+  const scheduleById = new Map<string, PickupScheduleLike>()
+  params.schedules.forEach((schedule) => scheduleById.set(schedule.id, schedule))
+  wishlist.forEach((pickup) => {
+    if (!scheduleById.has(pickup.id)) scheduleById.set(pickup.id, pickup)
+  })
+  const schedules = Array.from(scheduleById.values())
+  const wishlistIds = new Set(wishlist.map((pickup) => pickup.id))
+
+  const gameNames = new Map<string, string>()
+  rows.forEach((row) => {
+    if (row.game_id) gameNames.set(row.game_id, row.games?.name || gameNames.get(row.game_id) || "게임")
+  })
+  wishlist.forEach((pickup) => gameNames.set(pickup.game_id, pickup.game_name))
+
+  const games = Array.from(gameNames.entries()).map(([gameId, gameName]) => {
+    const gameRows = rows.filter((row) => row.game_id === gameId)
+    const gameSchedules = schedules.filter((schedule) => schedule.game_id === gameId)
+    const spentById = new Map(
+      buildPickupSpendBreakdown(gameRows, gameSchedules, { gameId }).pickups.map((bucket) => [bucket.scheduleId, bucket]),
+    )
+    const items = gameSchedules
+      .filter((schedule) => wishlistIds.has(schedule.id) || spentById.has(schedule.id))
+      .map((schedule): PickupSpendItem => ({
+        ...schedule,
+        spentAmount: spentById.get(schedule.id)?.amount ?? 0,
+        spentCount: spentById.get(schedule.id)?.count ?? 0,
+        plannedAmount: gameRows
+          .filter((row) => row.status === "PLANNED" && row.pickup_schedule_id === schedule.id)
+          .reduce((sum, row) => sum + row.final_amount, 0),
+        isOngoing: isOngoingOn(schedule, today),
+      }))
+
+    const current = items
+      .filter((item) => item.end_date >= today)
+      .sort(
+        (a, b) =>
+          Number(b.isOngoing) - Number(a.isOngoing) ||
+          (a.isOngoing ? a.end_date.localeCompare(b.end_date) : a.start_date.localeCompare(b.start_date)) ||
+          a.title.localeCompare(b.title, "ko"),
+      )
+    const past = items
+      .filter((item) => item.end_date < today && item.spentCount > 0)
+      .sort((a, b) => b.end_date.localeCompare(a.end_date) || a.title.localeCompare(b.title, "ko"))
+      .slice(0, PAST_PICKUP_LIMIT)
+    const unlinked = gameRows
+      .filter(
+        (row) =>
+          row.status === "CONFIRMED" &&
+          !row.pickup_schedule_id &&
+          !row.template_id &&
+          isRecent(row.target_date),
+      )
+      .map((expense) => ({
+        expense,
+        pickups: gameSchedules.filter((schedule) => schedule.is_official !== false && isOngoingOn(schedule, expense.target_date)),
+      }))
+      .filter((item) => item.pickups.length > 0)
+      .sort((a, b) => b.expense.target_date.localeCompare(a.expense.target_date))
+
+    return { gameId, gameName, current, past, unlinked }
   })
 
-  const pickups = params.pickups
-    .map((pickup): ForecastPickup => {
-      const rows = linked.get(pickup.id) ?? []
-      const planned = rows.filter((row) => row.status === "PLANNED")
-      const confirmed = rows.filter((row) => row.status === "CONFIRMED")
-      return {
-        ...pickup,
-        plannedAmount: planned.reduce((sum, row) => sum + row.final_amount, 0),
-        plannedCount: planned.length,
-        plannedMonths: Array.from(new Set(planned.map((row) => getBudgetDate(row).slice(0, 7)))).sort(),
-        confirmedAmount: confirmed.reduce((sum, row) => sum + row.final_amount, 0),
-        confirmedCount: confirmed.length,
-        isUndecided: rows.length === 0,
-      }
-    })
-    .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.end_date.localeCompare(b.end_date) || a.title.localeCompare(b.title, "ko"))
-
-  // This month and the next are always listed; later months only when a planned expense or a wishlist pickup falls there.
-  const next = getNextMonthKey(toMonthKey(currentMonth))
-  const monthSet = new Set([currentMonth, `${next.year}-${String(next.month).padStart(2, "0")}`])
-  counted.forEach((expense) => {
-    if (expense.status === "PLANNED") monthSet.add(getBudgetDate(expense).slice(0, 7))
-  })
-  pickups.forEach((pickup) => monthSet.add(pickup.end_date.slice(0, 7)))
-
-  const months = Array.from(monthSet)
-    .filter((yearMonth) => yearMonth >= currentMonth)
-    .sort()
-    .map((yearMonth): ForecastMonth => {
-      const month = toMonthKey(yearMonth)
-      const breakdown = calculateMonthBudgetBreakdown({
-        month,
-        budgetAmount: resolveBudget(month, monthlyBudgets, defaultBudget),
-        expenses,
-        templates,
-      })
-      const pickupPlannedAmount = counted
-        .filter(
-          (expense) =>
-            expense.status === "PLANNED" &&
-            !expense.template_id &&
-            expense.pickup_schedule_id &&
-            linked.has(expense.pickup_schedule_id) &&
-            getBudgetDate(expense).slice(0, 7) === yearMonth,
-        )
-        .reduce((sum, expense) => sum + expense.final_amount, 0)
-      return {
-        ...breakdown,
-        pickupPlannedAmount,
-        otherPlannedAmount: breakdown.plannedVariableAmount - pickupPlannedAmount,
-        undecidedCount: pickups.filter((pickup) => pickup.isUndecided && pickup.end_date.slice(0, 7) === yearMonth).length,
-      }
-    })
-
+  // Running pickups first (soonest end), then upcoming only (soonest start), then the most recent activity.
+  const rank = (game: PickupSpendGame<T>) => (game.current.length === 0 ? 2 : game.current[0].isOngoing ? 0 : 1)
+  const lastActivity = (game: PickupSpendGame<T>) =>
+    [game.past[0]?.end_date ?? "", game.unlinked[0]?.expense.target_date ?? ""].sort()[1]
   return {
-    months,
-    pickups,
-    pastOverdueCount: findOverduePlannedExpenses([...expenses], today).filter(
-      (expense) => getBudgetDate(expense).slice(0, 7) < currentMonth,
+    games: games
+      .filter((game) => game.current.length > 0 || game.unlinked.length > 0 || isRecent(game.past[0]?.end_date))
+      .sort((a, b) => {
+        const byRank = rank(a) - rank(b)
+        if (byRank !== 0) return byRank
+        const byDate =
+          rank(a) === 0
+            ? a.current[0].end_date.localeCompare(b.current[0].end_date)
+            : rank(a) === 1
+              ? a.current[0].start_date.localeCompare(b.current[0].start_date)
+              : lastActivity(b).localeCompare(lastActivity(a))
+        return byDate || a.gameName.localeCompare(b.gameName, "ko")
+      }),
+    unknownPickupCount: rows.filter(
+      (row) => row.pickup_schedule_id && scheduleById.get(row.pickup_schedule_id)?.game_id !== row.game_id,
     ).length,
   }
 }
 
 /**
- * Values for a planned expense linked to this pickup. The date is the start date, or today once the pickup is running, so
- * paying right away is not recorded in the past. On the last day the period collapses to one day: a multi-day row whose
- * target date equals its end date would be read as a version pass by the expense modal.
+ * Values for an expense paid today for a running pickup. On the last day the period collapses to one day: a multi-day row
+ * whose target date equals its end date would be read as a version pass by the expense modal.
  */
-export function buildPickupExpensePrefill(pickup: WishlistPickup, today: string) {
-  const targetDate = pickup.start_date > today ? pickup.start_date : today
+export function buildPickupExpensePrefill(pickup: PickupScheduleLike, today: string) {
   return {
     game_id: pickup.game_id,
     title: pickup.title,
-    target_date: targetDate,
-    start_date: targetDate === pickup.end_date ? targetDate : pickup.start_date,
+    target_date: today,
+    start_date: today === pickup.end_date ? today : pickup.start_date,
     end_date: pickup.end_date,
     pickup_schedule_id: pickup.id,
   }

@@ -133,7 +133,7 @@ export function useExpensesData() {
         try {
           const scheduleRes = await supabase
             .from("game_schedules")
-            .select("id, game_id, title, start_date, end_date, is_rerun")
+            .select("id, game_id, title, start_date, end_date, is_rerun, is_official")
             .eq("schedule_type", "PICKUP")
             .in("game_id", pickupGameIds)
           setPickupSchedules(
@@ -388,8 +388,6 @@ export function useExpensesData() {
     autoConfirmedMap,
     pickupSchedules,
     gameIcons,
-    defaultBudget,
-    monthlyBudgetMap,
     gameBudgets,
     gameOrderIds,
     loadExpenses,

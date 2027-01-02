@@ -42,6 +42,8 @@ import { ExpenseGameFields } from "@/components/expense/expense-game-fields"
 import { ExpenseAmountFields } from "@/components/expense/expense-amount-fields"
 import { ExpenseStoreEventSection } from "@/components/expense/expense-store-event-section"
 import { ExpenseNaverPayPreview } from "@/components/expense/expense-naver-pay-preview"
+import { PickupQuickSelect } from "@/components/expense/pickup-quick-select"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
 export interface PlannedExpenseInput {
   id: string
@@ -72,6 +74,7 @@ export interface PlannedExpenseEditInput {
   /** Stored VERSION link: kept as is while the date and game are unchanged (R178), otherwise preferred over date matching inside its period. */
   schedule_id?: string | null
   pickup_schedule_id?: string | null
+  template_id?: string | null
   memo?: string | null
   point_platform?: string | null
 }
@@ -190,6 +193,8 @@ export function ExpenseModal({
   const [pickupScheduleId, setPickupScheduleId] = useState("")
   const [isPickupDateTouched, setIsPickupDateTouched] = useState(false)
   const pendingPickupIdRef = useRef<string | null>(null)
+  /** R184-04: cycle of the subscription that planned this row. `cycleType` is null when the lookup failed. */
+  const [templateCycle, setTemplateCycle] = useState<{ templateId: string; cycleType: string | null } | null>(null)
   const titleRef = useRef(title)
   titleRef.current = title
   const [presetMessage, setPresetMessage] = useState<{ type: "error" | "success"; text: string } | null>(null)
@@ -341,6 +346,27 @@ export function ExpenseModal({
       cancelled = true
     }
   }, [open, userId])
+
+  // R184-04: a planned row does not say it came from a version pass, so the subscription is asked. Such a row never links
+  // a pickup, and a link saved before this check is dropped on save.
+  const templateId = (editingExpense ?? plannedExpense)?.template_id ?? null
+  useEffect(() => {
+    if (!open || !userId || !templateId) return
+    let cancelled = false
+    void (async () => {
+      const { data, error: templateError } = await supabase
+        .from("subscription_templates")
+        .select("cycle_type")
+        .eq("id", templateId)
+      if (cancelled) return
+      const cycleType = templateError ? null : ((data ?? []) as Array<{ cycle_type?: string }>)[0]?.cycle_type ?? null
+      setTemplateCycle({ templateId, cycleType })
+      if (cycleType === "VERSION_PASS") setPickupScheduleId("")
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [open, userId, templateId])
 
   const isNewRegistration = !plannedExpense && !editingExpense
 
@@ -816,14 +842,18 @@ export function ExpenseModal({
       ? (pickupSchedules.find((pickup) => pickup.id === pickupScheduleId) ?? null)
       : null
 
-  const pickupField = isGameCategory && gameId ? (
+  const loadedCycle = templateId && templateCycle?.templateId === templateId ? templateCycle : null
+  const isPassPayment = isVersionPass || loadedCycle?.cycleType === "VERSION_PASS"
+  const isPickupLocked = isPassPayment || Boolean(templateId && !loadedCycle?.cycleType)
+
+  const pickupSelect = (
     <div>
       <label htmlFor="expense-pickup" className={labelClassName}>연결된 픽업 일정</label>
       <CustomSelect
         id="expense-pickup"
-        value={isVersionPass ? "" : pickupScheduleId}
-        disabled={isVersionPass}
-        className={isVersionPass ? "opacity-60 cursor-not-allowed" : undefined}
+        value={isPassPayment ? "" : pickupScheduleId}
+        disabled={isPickupLocked}
+        className={isPickupLocked ? "opacity-60 cursor-not-allowed" : undefined}
         onChange={(event) => setPickupScheduleId(event.target.value)}
       >
         <option value="">선택 안 함 (일반 과금/패키지)</option>
@@ -836,10 +866,32 @@ export function ExpenseModal({
           </option>
         )}
       </CustomSelect>
-      {isVersionPass && (
+      {isPassPayment && (
         <p className="mt-1 text-[11px] text-content-secondary">버전 패스는 픽업 일정에 연결하지 않습니다.</p>
       )}
+      {!isPassPayment && loadedCycle && !loadedCycle.cycleType && (
+        <p className="mt-1 text-[11px] text-content-secondary">구독 종류를 확인하지 못해 픽업을 바꿀 수 없습니다.</p>
+      )}
     </div>
+  )
+
+  // R184: one-tap buttons for the pickups running on the payment date. They only change pickupScheduleId.
+  const pickupField = isGameCategory && gameId ? (
+    isPickupLocked ? (
+      pickupSelect
+    ) : (
+      <BetaFeatureGate feature="pickup-forecast" fallback={pickupSelect}>
+        <PickupQuickSelect
+          key={gameId}
+          candidates={candidatePickups}
+          date={paymentDate}
+          value={pickupScheduleId}
+          onChange={setPickupScheduleId}
+        >
+          {pickupSelect}
+        </PickupQuickSelect>
+      </BetaFeatureGate>
+    )
   ) : null
 
   return (
