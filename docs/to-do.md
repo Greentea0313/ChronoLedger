@@ -187,7 +187,7 @@
 - [ ] R177. [설계 확정(2026-12-31, `Claude Opus (High)`, 사용자 결정 U1-A·U2-C) · Carbon 교차 확인 조건부 승인·명세 §8~§10 반영(`R177-CREV-001`~`007`, 2026-12-31) · 1단계(화면) `main` 병합(PR #70, 리뷰: Claude Opus) · 2단계(`release.bat` 번호 제안) 구현 PR #72(리뷰: Claude Opus, 지적 반영) · 사용자 PC `release.bat -DryRun` 확인 완료(2026-12-31) · 버전 올림 기준 좁힘(U3, 2027-01-02) PR #114 · 3단계 대기 · SQL 변경 없음] 앱 안 새 소식(메뉴 점 표시·목록·현재 버전 표시)과 버전 올림 기준(`release.bat` 번호 제안) — [`docs/r177-release-notes-and-versioning-spec.md`](r177-release-notes-and-versioning-spec.md)
   - [x] 사용자: U3 가운데 자리 기준 — 새 화면·탭일 때만(2027-01-02)
   - [x] PR #114 독립 Opus 리뷰 조건부 승인(2027-01-02, `#issuecomment-8302171816`, P3 1건·P4 4건 반영)
-  - [ ] PR #114 Carbon 교차 확인(명세 §11)
+  - [x] PR #114 Carbon 교차 확인 조건부 승인(2027-01-02, `#issuecomment-8302917390`, P3 2건·P4 2건 반영)
   - [x] 규칙·스킬 변경안(명세 §9) 및 전체 명세 Carbon 교차 확인(2026-12-31, 클라우드 PR·로컬 Run·직접 커밋 통합 문안 확정, 실제 규칙 파일 수정은 1·2단계 구현 후 3단계에서 사용자 확인 후 적용)
 - [x] R162. [완료(2027-01-01 사용자 확인) · PR #82 `main` 병합 `5f694eb`(리뷰: Claude Opus) · 배포됨(`v0.9.0`) · SQL 변경 없음] 비밀번호 재설정(메일 인증번호 방식) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R162
   - [x] 사용자: Supabase 사용자 지정 SMTP 연결(Gmail, 2027-01-01 사용자 확인)

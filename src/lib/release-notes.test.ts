@@ -11,7 +11,7 @@ function findProblems(data: typeof RELEASE_NOTES): string[] {
     items.forEach((item) => {
       const at = `${where} ${item.title}`
       if (!KINDS.includes(item.kind)) problems.push(`${at}: kind`)
-      if (item.newScreen !== undefined && (item.newScreen !== true || item.kind !== "new")) problems.push(`${at}: newScreen`)
+      if (item.newScreen !== undefined && (item.newScreen !== true || item.kind !== "new" || where !== "unreleased")) problems.push(`${at}: newScreen`)
       if (!item.title || item.title.length > 40) problems.push(`${at}: title length`)
       if (item.body !== undefined && item.body.length > 120) problems.push(`${at}: body length`)
       if (/\bR\d{1,4}\b/.test(`${item.title} ${item.body ?? ""}`)) problems.push(`${at}: work number`)
@@ -49,11 +49,12 @@ describe("release-notes.json", () => {
       releases: [
         { version: "0.7", date: "2026-13-01", items: [item] },
         { version: "0.7.0", date: "2026-01-01", releasedAt: "어제", items: [] },
-        { version: "0.7.0", date: "2026-01-01", items: [item] },
+        { version: "0.7.0", date: "2026-01-01", items: [item, { ...item, title: "기록", newScreen: true }] },
       ],
     }).join("\n")
     expect(problems).toContain("변경: newScreen")
     expect(problems).toContain("문자열: newScreen")
+    expect(problems).toContain("기록: newScreen")
     for (const label of ["kind", "title length", "body length", "work number", "unknown feature", "version format", "date", "releasedAt", "order", "empty"]) {
       expect(problems).toContain(`: ${label}`)
     }
