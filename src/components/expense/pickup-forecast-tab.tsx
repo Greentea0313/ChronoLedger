@@ -22,7 +22,8 @@ function formatMonth(yearMonth: string, currentYear: string): string {
   return yearMonth.slice(0, 4) === currentYear ? month : `${yearMonth.slice(0, 4)}년 ${month}`
 }
 
-function MonthCard({ data }: { data: ForecastMonth }) {
+/** Without the wishlist the planned amount cannot be split, so it is shown as one line instead of a false 0 won. */
+function MonthCard({ data, canSplitPlanned }: { data: ForecastMonth; canSplitPlanned: boolean }) {
   const hasBudget = data.budgetAmount > 0
   const rate = hasBudget ? Math.round((data.totalExpectedAmount / data.budgetAmount) * 100) : 0
   const isCaution = hasBudget && !data.isOverBudget && data.totalExpectedAmount >= data.budgetAmount * 0.8
@@ -30,8 +31,9 @@ function MonthCard({ data }: { data: ForecastMonth }) {
   const rows: Array<[string, number]> = [
     ["확정 지출", data.confirmedAmount],
     ["고정 구독 예정", data.plannedFixedAmount],
-    ["관심 픽업 예정", data.pickupPlannedAmount],
-    ["그 밖의 예정", data.otherPlannedAmount],
+    ...(canSplitPlanned
+      ? ([["관심 픽업 예정", data.pickupPlannedAmount], ["그 밖의 예정", data.otherPlannedAmount]] as Array<[string, number]>)
+      : ([["일반 예정", data.plannedVariableAmount]] as Array<[string, number]>)),
   ]
 
   return (
@@ -186,7 +188,7 @@ export function PickupForecastTab({ data }: PickupForecastTabProps) {
         <CardContent>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {forecast.months.map((month) => (
-              <MonthCard key={`${month.month.year}-${month.month.month}`} data={month} />
+              <MonthCard key={`${month.month.year}-${month.month.month}`} data={month} canSplitPlanned={!failed} />
             ))}
           </div>
         </CardContent>
@@ -226,10 +228,13 @@ export function PickupForecastTab({ data }: PickupForecastTabProps) {
         </Card>
       )}
 
+      {/* Reload on every close, not only on completion: a failed payment still leaves a saved planned expense. */}
       <ExpenseModal
         open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        onCompleted={() => void loadExpenses()}
+        onOpenChange={(open) => {
+          setIsModalOpen(open)
+          if (!open) void loadExpenses()
+        }}
         prefill={prefill}
       />
     </div>

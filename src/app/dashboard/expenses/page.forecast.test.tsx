@@ -48,7 +48,9 @@ function createQuery(table: string) {
   query.then = (resolve: (value: unknown) => unknown, reject: (cause: unknown) => unknown) => {
     state.queries.push({ table, filters })
     const isWishlist = filters.some((args) => args[0] === "eq" && args[1] === "user_favorite_schedules.user_id")
+    const isInsert = filters.some((args) => args[0] === "insert")
     const key = isWishlist ? "wishlist" : table
+    if (isInsert) return Promise.resolve({ data: { id: "e2" }, error: null }).then(resolve, reject)
     const result = state.failing.has(key)
       ? { data: null, error: { code: "500" } }
       : { data: state.tables[key] ?? [], error: null }
@@ -181,6 +183,25 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
       })
     })
 
+    it("결제에 실패한 뒤 창을 닫으면 저장된 예정 지출을 다시 불러와 「예정액 입력」을 또 권하지 않음", async () => {
+      rpc.mockImplementation((name: string) =>
+        Promise.resolve(name === "process_expense_payment" ? { data: null, error: { message: "boom" } } : { data: 0, error: null }),
+      )
+      state.tables.wishlist = [{ ...wishlist[1], start_date: "2027-01-01" }]
+      render(<ExpensesPage />)
+      await openForecast()
+      fireEvent.click(await screen.findByRole("button", { name: "미정 픽업 예정액 입력" }))
+      const dialog = await screen.findByRole("dialog")
+      fireEvent.change(within(dialog).getByLabelText("정가 (원)"), { target: { value: "33000" } })
+      fireEvent.click(within(dialog).getByRole("button", { name: "결제 확정" }))
+      expect(await within(dialog).findByText(/예정 지출로 저장되어/)).toBeInTheDocument()
+
+      state.tables.expenses = [{ ...plannedExpense, id: "e2", pickup_schedule_id: "p2", final_amount: 33_000, end_date: "2027-01-30" }]
+      fireEvent.keyDown(dialog, { key: "Escape" })
+      expect(await screen.findByText("예정 33,000원")).toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "미정 픽업 예정액 입력" })).toBeNull()
+    })
+
     it("관심 픽업 조회가 실패하면 미정이 없는 것처럼 보이지 않게 알리고 다시 시도함", async () => {
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
       state.failing.add("wishlist")
@@ -189,6 +210,9 @@ describe("소비 화면 지출 전망 탭 (R181)", () => {
 
       expect((await screen.findByRole("alert")).textContent).toContain("관심 픽업을 불러오지 못했습니다.")
       expect(screen.queryByText("등록한 관심 픽업이 없습니다.")).toBeNull()
+      // 픽업 몫을 나눌 수 없으므로 「관심 픽업 예정 0원」 대신 한 줄로 보여 줌.
+      expect(screen.queryByText("관심 픽업 예정")).toBeNull()
+      expect(screen.getAllByText("일반 예정").length).toBeGreaterThan(0)
 
       state.failing.clear()
       fireEvent.click(screen.getByRole("button", { name: "다시 시도" }))
