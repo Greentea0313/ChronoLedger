@@ -213,6 +213,10 @@
 - [x] R180. [구현(2027-01-02, `Claude Opus (High)`) · PR #101 · 독립 Opus 리뷰 승인·지적 2건 반영 · 🐳 로컬 DB 통과 · 운영 적용 완료(2027-01-02) · SQL 변경] 운영 DB에 남은 옛 정의 16행을 저장소와 같게 맞추고, 구독 중지로 취소된 예정 지출 19건을 정리함 — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R180
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `e8d26a5`: 신규·운영 재현 각 101 PASS, 점검 16행 → 0행, 회차 복구 확인)
   - [x] 사용자: 병합 뒤 운영 `MIGRATION_R180_ALIGN_PRODUCTION_SCHEMA.sql` 적용·차이 점검 0행 확인(2027-01-02 사용자 확인)
+- [ ] R183. [설계(2027-01-02, `Claude Opus (High)`) · U1 결정 대기 · 구현은 PR #103 병합 뒤 · SQL 변경 없음 · 베타 `annual-report`] 연간 과금 결산(연도 선택, 월별 추이, 게임·픽업 상위, 취소한 예정 합계) — 명세 [`r183-annual-report-spec.md`](r183-annual-report-spec.md)
+  - [x] 사용자: U2 여는 위치 — 통계 탭의 버튼(2027-01-02)
+  - [ ] 사용자: U1 지출 범위 결정
+  - [ ] 구현과 독립 Opus 리뷰(명세 §6 대조표 작성)
 
 #### 확인 필요 (사용자)
 
