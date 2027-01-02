@@ -115,7 +115,7 @@ describe("AdminStatsPage (134-9)", () => {
       expect(rpcMock).toHaveBeenCalledWith("get_admin_user_stats")
     })
 
-    expect(screen.getByText("기준: 2026-12-06 12:20 KST")).toBeInTheDocument()
+    expect(await screen.findByText("기준: 2026-12-06 12:20 KST")).toBeInTheDocument()
     expect(screen.getByText("40명")).toBeInTheDocument()
     expect(screen.getByText("10명")).toBeInTheDocument()
     expect(screen.getByText("25%")).toBeInTheDocument()
