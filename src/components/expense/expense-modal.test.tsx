@@ -16,6 +16,8 @@ const { from, rpc, useAuth, insert, update, presetInsert, presetDelete, presetRe
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
+// R149 D10: these cases drive the pickup select, so graduating pickup-forecast at release time must not swap in the quick buttons.
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 
 function query(result: unknown) {
   const q = { select: vi.fn(), eq: vi.fn(), in: vi.fn(), order: vi.fn(), insert: vi.fn(), single: vi.fn(), update: vi.fn() }
@@ -606,6 +608,7 @@ describe("ExpenseModal", () => {
 
   it("applies Google Play boost multiplier and passes custom earned points and event memo tag", async () => {
     setup()
+    rpc.mockResolvedValue({ error: null })
     const onCompleted = vi.fn()
     render(<ExpenseModal open onOpenChange={vi.fn()} onCompleted={onCompleted} />)
     await waitForGameLoaded()
