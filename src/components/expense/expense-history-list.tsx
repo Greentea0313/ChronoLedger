@@ -14,9 +14,11 @@ interface ExpenseHistoryListProps {
   data: ExpensesData
   expenseHistory: ExpenseHistory
   actions: ExpenseActions
+  /** R182: 검색 결과 목록이면 빈 목록 안내를 검색용으로 바꿈. */
+  isSearchResult?: boolean
 }
 
-export function ExpenseHistoryList({ data, expenseHistory, actions }: ExpenseHistoryListProps) {
+export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResult = false }: ExpenseHistoryListProps) {
   const { loadFailures, autoConfirmedMap, gameIcons } = data
   const {
     currentPage,
@@ -46,8 +48,8 @@ export function ExpenseHistoryList({ data, expenseHistory, actions }: ExpenseHis
       )}
       {displayedExpenses.length === 0 ? (
         <EmptyState
-          message={loadFailures.expenses ? "지출 내역을 불러오지 못했습니다." : showPastExpenses ? "과거 지출 내역이 없습니다." : "최근 지출 내역이 없습니다."}
-          hint={loadFailures.expenses ? "위의 '다시 시도' 버튼을 눌러 주세요." : showPastExpenses ? "'최근 내역 보기'를 눌러 돌아갈 수 있습니다." : "우측 상단 '+ 지출 추가' 버튼으로 새 지출을 등록해 보세요."}
+          message={loadFailures.expenses ? "지출 내역을 불러오지 못했습니다." : isSearchResult ? "조건에 맞는 지출이 없습니다." : showPastExpenses ? "과거 지출 내역이 없습니다." : "최근 지출 내역이 없습니다."}
+          hint={loadFailures.expenses ? "위의 '다시 시도' 버튼을 눌러 주세요." : isSearchResult ? "검색어나 필터를 바꾸거나 '초기화'를 눌러 보세요." : showPastExpenses ? "'최근 내역 보기'를 눌러 돌아갈 수 있습니다." : "우측 상단 '+ 지출 추가' 버튼으로 새 지출을 등록해 보세요."}
         />
       ) : (
         <>
