@@ -194,10 +194,12 @@
 - [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 `main` 병합 `8a5c5a8`(사용자 확인) · 독립 Opus 리뷰 승인·지적 반영 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
   - [x] 사용자: 베타 화면 의견(2027-01-02) — 픽업 연결이 번거롭고 예상액을 미리 적을 수 없음. `R184`에서 개선함
   - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정(`R184` 구현 뒤)
-- [ ] R184. [구현(2027-01-02, `Claude Opus (High)`) · PR #110 · 독립 Opus 리뷰 승인·지적 반영 · 베타 `pickup-forecast` · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 픽업 지출 돌아보기(`R181` 개선: 진행 중인 픽업 한 번에 고르기, 픽업별 실제 지출과 지난 픽업 비교) — [`docs/r184-pickup-spend-review-spec.md`](r184-pickup-spend-review-spec.md)
+- [ ] R184. [구현(2027-01-02, `Claude Opus (High)`) · PR #110 `main` 병합 `e8e6e65`(사용자 확인) · 독립 Opus 리뷰 승인·지적 반영 · 베타 `pickup-forecast` · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 픽업 지출 돌아보기(`R181` 개선: 진행 중인 픽업 한 번에 고르기, 픽업별 실제 지출과 지난 픽업 비교) — [`docs/r184-pickup-spend-review-spec.md`](r184-pickup-spend-review-spec.md)
   - [x] 별도 Opus 리뷰 승인(2027-01-02, PR #110 `#issuecomment-8298745765`, P4 6건 중 5건 반영·1건 아래 후속)
   - [ ] `R184-REV-002`(P4, 후속): 이미 결제한 버전 패스 회차는 지출 상세 창에서 여전히 픽업을 고를 수 있음(`expense-detail-modal.tsx`, RPC도 막지 않음)
   - [ ] 사용자: 베타 주소에서 실제 지출로 확인
+- [ ] R186. [설계(2027-01-02, `Claude Opus (High)`) · 구현은 사용자 확인 대기 · 베타 `pickup-forecast` · SQL 변경 없음] 픽업 지출 캐릭터별 막대 차트(`R184` 개선: 게임 선택, 기간, 상위 5명) — [`docs/r186-pickup-spend-chart-spec.md`](r186-pickup-spend-chart-spec.md)
+  - [ ] 일반 공개 때 첫 탭 「픽업별 과금 분석」과 하나로 합칠지 정함(내용이 겹침)
 - [ ] 설계 점검 두 방식 시범 적용 재평가(2027-01-02 시작) — 소비 기능이 아닌 작업 1건 이상을 포함해 3~5건에 쓴 뒤 유효한 지적 수와 사용량을 보고 유지할지 정함. 근거 [`design-check-methods-review.md`](design-check-methods-review.md) §5
   - 적용 기록: (작업 · PR · 빈틈 질문으로 추가된 유효 항목 · 대조표로 추가된 유효 지적)
     - `R184` 픽업 지출 · PR #107·#110 · 사용자 질문 2건으로 줄임(설계가 시범 전에 시작돼 항목 수는 따로 세지 않음) · 요구사항 15개 중 14개 충족·1개 일부(320px 넘침, 화면 확인에서 나온 지적과 같음)
