@@ -1,15 +1,18 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { getKstToday } from "@/lib/dashboard-date"
+import { PublicStartActions } from "@/components/public/public-start-actions"
+import { PublicTopbar } from "@/components/public/public-topbar"
+import { GameIcon } from "@/components/ui/game-icon"
 import {
   EMPTY_CATALOG_PLACEHOLDER_ID,
   getPublicCatalog,
+  getPickupNames,
   getSiteUrl,
   getStaticGameIds,
   groupSchedulesByScope,
   isEmptyCatalogAllowed,
   resolveOgImage,
+  type PublicCharacters,
 } from "@/lib/public-catalog"
 import { PublicGameSchedules } from "./public-game-schedules"
 
@@ -29,9 +32,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const catalog = await getPublicCatalog()
   const game = catalog.games.find((item) => item.id === params.gameId)
   if (!game) return { title: "게임을 찾을 수 없음 | 가챠노트" }
-  const groups = groupSchedulesByScope(catalog.schedulesByGame.get(game.id) ?? [], getKstToday())
+  const { ongoing } = groupSchedulesByScope(catalog.schedulesByGame.get(game.id) ?? [], new Date())
+  const pickupNames = getPickupNames(ongoing.filter((schedule) => schedule.schedule_type === "PICKUP"), catalog.characters)
   const title = `${game.name} 픽업·버전 일정 | 가챠노트`
-  const description = `${game.name}의 진행 중 일정 ${groups.ongoing.length}건, 예정 일정 ${groups.upcoming.length}건을 한눈에 확인하세요.`
+  // R185-10: no counts here. Search results keep this text long after the build day.
+  const description = `${game.name} 공식 픽업·버전 일정의 시작일과 종료일을 한국 시간으로 확인하세요.${
+    pickupNames.length > 0 ? ` 진행 중 픽업: ${pickupNames.slice(0, 3).join(", ")}` : ""
+  }`
   const site = getSiteUrl()
   // R116-REV-001: without a site URL a relative image would be published as `localhost`, so it is left out.
   const image = resolveOgImage(game.default_icon_url)
@@ -55,32 +62,37 @@ export default async function PublicGamePage({ params }: PageProps) {
     notFound()
   }
   const schedules = catalog.schedulesByGame.get(game.id) ?? []
-  const characterNames: Record<string, string> = {}
+  const characters: PublicCharacters = {}
   schedules.forEach((schedule) => {
     ;(schedule.pickup_character_ids ?? []).forEach((id) => {
-      const name = catalog.characterNames.get(id)
-      if (name) characterNames[id] = name
+      if (catalog.characters[id]) characters[id] = catalog.characters[id]
     })
   })
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-content">
-      <nav aria-label="경로" className="text-sm text-content-secondary">
-        <Link href="/games" className="underline-offset-4 hover:underline">
-          게임 일정
-        </Link>
-      </nav>
-      <header>
-        <h1 className="text-2xl font-bold text-primary">{game.name} 픽업·버전 일정</h1>
-        <p className="mt-1 text-sm text-content-secondary">공식 일정만 보여 줍니다.</p>
-      </header>
-      <PublicGameSchedules
-        gameId={game.id}
-        gameName={game.name}
-        initialSchedules={schedules}
-        initialCharacterNames={characterNames}
-        initialToday={getKstToday()}
-      />
-    </main>
+    <>
+      <PublicTopbar />
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 text-content">
+        <header className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-line">
+              <GameIcon src={game.default_icon_url} priority />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold text-primary sm:text-2xl">{game.name} 픽업·버전 일정</h1>
+              <p className="mt-0.5 text-sm text-content-secondary">공식 일정 · 한국 시간 기준</p>
+            </div>
+          </div>
+          <PublicStartActions gameId={game.id} />
+        </header>
+        <PublicGameSchedules
+          gameId={game.id}
+          gameName={game.name}
+          initialSchedules={schedules}
+          initialCharacters={characters}
+          initialNow={new Date().toISOString()}
+        />
+      </main>
+    </>
   )
 }

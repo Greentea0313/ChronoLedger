@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import { supabase } from "@/lib/supabase/client"
@@ -670,6 +670,18 @@ export default function DashboardPage() {
     const validSet = new Set(allUserGameIds)
     return selectedGameIds.filter((id) => validSet.has(id))
   }, [allUserGameIds, selectedGameIds])
+
+  // R185-07: a public game page links here with `?game=<id>`, so a guest starts with only that game switched on
+  // and the quick start folded (not remembered), which keeps the calendar near the top on a phone.
+  const landingFilterAppliedRef = useRef(false)
+  useEffect(() => {
+    if (landingFilterAppliedRef.current || authLoading || user || allGames.length === 0) return
+    landingFilterAppliedRef.current = true
+    const gameId = new URLSearchParams(window.location.search).get("game")
+    if (!gameId || !allGames.some((game) => game.id === gameId)) return
+    setSelectedGameIds([gameId])
+    setIsQuickStartOpen(false)
+  }, [allGames, authLoading, user])
 
   const activeGameIdSet = useMemo(() => new Set(effectiveSelectedGameIds), [effectiveSelectedGameIds])
 

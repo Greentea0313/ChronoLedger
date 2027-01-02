@@ -17,7 +17,7 @@ describe("sitemap·robots (P7·P8, 116-5)", () => {
         { id: "g2", name: "게임B", default_icon_url: null },
       ],
       schedulesByGame: new Map([["g1", [{ id: "s1", updated_at: "2026-11-01T00:00:00Z" }]]]),
-      characterNames: new Map(),
+      characters: {},
     })
   })
 

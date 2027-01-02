@@ -1,63 +1,66 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
-import { getKstToday } from "@/lib/dashboard-date"
+import { getPickupAvatars, PickupAvatars } from "@/components/calendar/pickup-avatars"
+import { ScheduleTypeBadge } from "@/components/calendar/schedule-type-badge"
 import {
   groupSchedulesByScope,
+  PUBLIC_CHARACTER_COLUMNS,
   PUBLIC_SCHEDULE_COLUMNS,
+  toPublicCharacters,
+  type PublicCharacterRow,
+  type PublicCharacters,
   type PublicSchedule,
 } from "@/lib/public-catalog"
+import { getEndBadge, getStartBadge } from "@/lib/public-schedule-badge"
+import { formatSchedulePeriod } from "@/lib/schedule-time"
 import { supabase } from "@/lib/supabase/client"
-
-const TYPE_LABELS: Record<PublicSchedule["schedule_type"], string> = {
-  VERSION: "버전",
-  PICKUP: "픽업",
-  CONTENTS: "콘텐츠",
-  BROADCAST: "방송",
-  OTHER: "기타",
-}
+import { cn } from "@/lib/utils"
 
 interface PublicGameSchedulesProps {
   gameId: string
   gameName: string
   initialSchedules: PublicSchedule[]
-  initialCharacterNames: Record<string, string>
-  initialToday: string
+  initialCharacters: PublicCharacters
+  /** Build time (ISO); replaced by the visitor's clock after mount. */
+  initialNow: string
 }
 
-function formatTime(value: string | null): string {
-  if (!value) return ""
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ""
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date)
-}
-
-function formatPeriod(schedule: PublicSchedule): string {
-  const start = [schedule.start_date, formatTime(schedule.start_at)].filter(Boolean).join(" ")
-  const end = [schedule.end_date, formatTime(schedule.end_at)].filter(Boolean).join(" ")
-  return start === end ? start : `${start} ~ ${end}`
-}
-
-function ScheduleItem({ schedule, characterNames }: { schedule: PublicSchedule; characterNames: Record<string, string> }) {
-  const pickups = (schedule.pickup_character_ids ?? []).map((id) => characterNames[id]).filter(Boolean)
+function ScheduleItem({
+  schedule,
+  characters,
+  badge,
+}: {
+  schedule: PublicSchedule
+  characters: PublicCharacters
+  badge?: { text: string; className: string }
+}) {
+  const avatars = getPickupAvatars(schedule, characters)
+  const isNamedInTitle = avatars.every((avatar) => schedule.title.includes(avatar.name))
   return (
-    <li className="rounded-lg border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-content-secondary">{TYPE_LABELS[schedule.schedule_type]}</span>
-        {schedule.is_rerun && <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-content-secondary">재복각</span>}
-        {(schedule.start_at_estimated || schedule.end_at_estimated) && (
-          <span className="rounded bg-surface-2 px-2 py-0.5 text-xs text-content-secondary">예상</span>
+    <li
+      className={cn(
+        "flex gap-3 rounded-lg border border-line bg-surface p-4",
+        // Several portraits would squeeze a long title on a phone, so they move above it there.
+        avatars.length > 1 ? "flex-col sm:flex-row sm:items-center" : "items-center",
+      )}
+    >
+      <PickupAvatars avatars={avatars} size={36} loading="lazy" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <ScheduleTypeBadge type={schedule.schedule_type} isRerun={schedule.is_rerun} />
+            <h3 className="min-w-0 break-words text-base font-semibold text-content">{schedule.title}</h3>
+          </div>
+          {badge && (
+            <span className={cn("shrink-0 whitespace-nowrap text-xs font-semibold leading-6", badge.className)}>{badge.text}</span>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-content-secondary">{formatSchedulePeriod(schedule)}</p>
+        {!isNamedInTitle && (
+          <p className="mt-1 text-sm text-content">픽업: {avatars.map((avatar) => avatar.name).join(", ")}</p>
         )}
-        <h3 className="text-base font-semibold text-content">{schedule.title}</h3>
       </div>
-      <p className="mt-1 text-sm text-content-secondary">{formatPeriod(schedule)}</p>
-      {pickups.length > 0 && <p className="mt-1 text-sm text-content">픽업: {pickups.join(", ")}</p>}
     </li>
   )
 }
@@ -66,17 +69,19 @@ export function PublicGameSchedules({
   gameId,
   gameName,
   initialSchedules,
-  initialCharacterNames,
-  initialToday,
+  initialCharacters,
+  initialNow,
 }: PublicGameSchedulesProps) {
   const [schedules, setSchedules] = useState(initialSchedules)
-  const [characterNames, setCharacterNames] = useState(initialCharacterNames)
-  const [today, setToday] = useState(initialToday)
+  const [characters, setCharacters] = useState(initialCharacters)
+  // R185-05: null until mounted, so day counts never end up in the exported HTML.
+  const [visitedAt, setVisitedAt] = useState<Date | null>(null)
   const [isMissing, setIsMissing] = useState(false)
 
   // P5: 빌드 데이터로 먼저 그리고, 온라인이면 같은 게임의 최신 공식 일정으로 교체한다. 실패하면 빌드 데이터를 유지한다.
   useEffect(() => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return
+    setVisitedAt(new Date())
+    if (navigator.onLine === false) return
     let cancelled = false
     const refresh = async () => {
       try {
@@ -99,21 +104,18 @@ export function PublicGameSchedules({
         if (error || !data) return
         const latest = data as unknown as PublicSchedule[]
         const ids = Array.from(new Set(latest.flatMap((schedule) => schedule.pickup_character_ids ?? [])))
-        const names: Record<string, string> = {}
+        let latestCharacters: PublicCharacters = {}
         if (ids.length > 0) {
-          const { data: characters, error: characterError } = await supabase
+          const { data: rows, error: characterError } = await supabase
             .from("game_characters")
-            .select("id, name")
+            .select(PUBLIC_CHARACTER_COLUMNS)
             .in("id", ids)
-          if (characterError || !characters) return
-          characters.forEach((character) => {
-            names[character.id] = character.name
-          })
+          if (characterError || !rows) return
+          latestCharacters = toPublicCharacters(rows as unknown as PublicCharacterRow[])
         }
         if (cancelled) return
         setSchedules(latest)
-        setCharacterNames(names)
-        setToday(getKstToday())
+        setCharacters(latestCharacters)
       } catch {
         // 조회에 실패하면 빌드 데이터를 그대로 둔다.
       }
@@ -132,16 +134,15 @@ export function PublicGameSchedules({
     )
   }
 
-  const groups = groupSchedulesByScope(schedules, today)
-  const sections: { key: string; title: string; items: PublicSchedule[] }[] = [
-    { key: "ongoing", title: "진행 중", items: groups.ongoing },
-    { key: "upcoming", title: "예정", items: groups.upcoming },
-    { key: "recent", title: "최근 종료", items: groups.recentlyEnded },
+  const { ongoing, upcoming, recentlyEnded } = groupSchedulesByScope(schedules, visitedAt ?? new Date(initialNow))
+  const sections = [
+    { key: "ongoing", title: "진행 중", items: ongoing, getBadge: getEndBadge, badgeClass: "text-warning" },
+    { key: "upcoming", title: "예정", items: upcoming, getBadge: getStartBadge, badgeClass: "text-content-secondary" },
   ]
 
   return (
     <div className="space-y-8">
-      {sections.every((section) => section.items.length === 0) && (
+      {ongoing.length + upcoming.length + recentlyEnded.length === 0 && (
         <p className="text-content-secondary">{gameName}의 공개 일정이 아직 없습니다.</p>
       )}
       {sections
@@ -153,16 +154,28 @@ export function PublicGameSchedules({
             </h2>
             <ul className="space-y-3">
               {section.items.map((schedule) => (
-                <ScheduleItem key={schedule.id} schedule={schedule} characterNames={characterNames} />
+                <ScheduleItem
+                  key={schedule.id}
+                  schedule={schedule}
+                  characters={characters}
+                  badge={visitedAt ? { text: section.getBadge(schedule, visitedAt), className: section.badgeClass } : undefined}
+                />
               ))}
             </ul>
           </section>
         ))}
-      <p className="text-sm text-content-secondary">
-        <Link href="/auth" className="text-info underline-offset-4 hover:underline">
-          가챠노트에서 과금·일정 관리하기
-        </Link>
-      </p>
+      {recentlyEnded.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-content-secondary transition-colors hover:bg-surface-2 hover:text-content">
+            {`최근 종료 ${recentlyEnded.length}건`}
+          </summary>
+          <ul className="mt-3 space-y-3">
+            {recentlyEnded.map((schedule) => (
+              <ScheduleItem key={schedule.id} schedule={schedule} characters={characters} />
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   )
 }

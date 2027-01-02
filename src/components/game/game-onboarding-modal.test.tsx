@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { Simulate } from "react-dom/test-utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GameOnboardingModal } from "./game-onboarding-modal"
-import { isGameOnboardingDismissed, loadGameOrder } from "@/lib/game-order-storage"
+import { isGameOnboardingDismissed, loadGameOrder, loadLandingGame, saveLandingGame } from "@/lib/game-order-storage"
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from } }))
@@ -85,6 +85,26 @@ describe("GameOnboardingModal", () => {
     ])
     expect(["가 게임", "나 게임", "다 게임"].every((name) => gameButton(name).getAttribute("aria-pressed") === "true")).toBe(true)
     expect(startButton().textContent).toBe("선택한 게임 구독 시작 (3개)")
+  })
+
+  it("preselects only the game of the public page the visitor came from and forgets it after subscribing (R185-08)", async () => {
+    saveLandingGame("g2")
+    await renderModal()
+    expect(gameButton("나 게임").getAttribute("aria-pressed")).toBe("true")
+    expect(startButton().textContent).toContain("(1개)")
+
+    await click(startButton())
+    expect(onSubscribed).toHaveBeenCalledWith(["g2"])
+    expect(loadLandingGame()).toBeNull()
+  })
+
+  it("keeps every game preselected when the remembered game is not in the catalog, and forgets it on later (R185-08)", async () => {
+    saveLandingGame("removed-game")
+    await renderModal()
+    expect(startButton().textContent).toContain("(3개)")
+
+    await click(buttonByText("나중에 직접 선택"))
+    expect(loadLandingGame()).toBeNull()
   })
 
   it("toggles single games and supports select-all / clear-all", async () => {

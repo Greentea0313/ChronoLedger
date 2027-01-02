@@ -24,7 +24,17 @@ export function getPickupAvatars(
 }
 
 /** Up to three overlapping round avatars with a `+n` counter and a name tooltip; no icon -> default person avatar. */
-export function PickupAvatars({ avatars, size = 28, className }: { avatars?: PickupAvatar[]; size?: number; className?: string }) {
+export function PickupAvatars({
+  avatars,
+  size = 28,
+  className,
+  loading,
+}: {
+  avatars?: PickupAvatar[]
+  size?: number
+  className?: string
+  loading?: "lazy"
+}) {
   if (!avatars || avatars.length === 0) return null
   const visible = avatars.slice(0, 3)
   const extra = avatars.length - visible.length
@@ -41,6 +51,7 @@ export function PickupAvatars({ avatars, size = 28, className }: { avatars?: Pic
             key={avatar.id}
             src={avatar.iconUrl}
             alt={avatar.name}
+            loading={loading}
             referrerPolicy="no-referrer"
             style={{ width: size, height: size }}
             className="rounded-full border border-surface bg-surface-2 object-cover"

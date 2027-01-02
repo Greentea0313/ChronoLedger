@@ -1138,6 +1138,35 @@ describe("DashboardPage favourite schedules (R35)", () => {
     expect(screen.queryByRole("button", { name: /예정 지출 추가/ })).toBeNull()
   })
 
+  it.each([
+    { name: "guest with a listed game", signedIn: false, game: "game-2", label: "게임 : 1개", guideOpen: false },
+    { name: "guest with an unknown game", signedIn: false, game: "nope", label: "게임 : 전체", guideOpen: true },
+    { name: "signed-in user", signedIn: true, game: "game-2", label: "게임 : 전체", guideOpen: true },
+  ])("R185-07: ?game= preselects the game filter only for guests ($name)", async ({ signedIn, game, label, guideOpen }) => {
+    setup({ signedIn })
+    window.localStorage.clear()
+    const base = from.getMockImplementation() as (table: string) => unknown
+    const games = createThenableBuilder([
+      { id: "game-1", name: "원신", default_icon_url: null },
+      { id: "game-2", name: "명조", default_icon_url: null },
+    ])
+    const ownGames = createThenableBuilder([{ id: "ug-1", game_id: "game-1", games: { name: "원신", default_icon_url: null } }])
+    from.mockImplementation((table: string) => {
+      if (table === "games") return games
+      if (table === "user_games") return ownGames
+      return signedIn ? base(table) : createThenableBuilder([])
+    })
+    window.history.replaceState({}, "", `/dashboard?game=${game}`)
+    try {
+      render(<DashboardPage />)
+      const filter = await screen.findByRole("button", { name: "게임 필터 선택" })
+      await waitFor(() => expect(filter.textContent).toBe(label))
+      expect(Boolean(screen.queryByText("빠른 시작 가이드"))).toBe(guideOpen)
+    } finally {
+      window.history.replaceState({}, "", "/")
+    }
+  })
+
   it("R103: 빠른 시작 가이드는 최초 방문 시 열려 있고 닫기·? 단축키로 토글된다", async () => {
     window.localStorage.removeItem("gachanote:quick-start-dismissed:user-1")
     setup()
