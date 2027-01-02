@@ -71,7 +71,7 @@ export default async function PublicGamePage({ params }: PageProps) {
 
   return (
     <>
-      <PublicTopbar />
+      <PublicTopbar showListLink />
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 text-content">
         <header className="space-y-4">
           <div className="flex items-center gap-3">
