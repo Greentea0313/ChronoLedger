@@ -18,5 +18,15 @@
     "status": "alpha",
     "ready": false,
     "note": "R177 앱 안 새 소식"
+  },
+  "expense-search": {
+    "status": "beta",
+    "ready": false,
+    "note": "R182 지출 내역 검색·필터"
+  },
+  "pickup-forecast": {
+    "status": "beta",
+    "ready": false,
+    "note": "R181 픽업 위시리스트·지출 전망"
   }
 }

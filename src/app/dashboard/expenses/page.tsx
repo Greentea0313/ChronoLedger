@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import { useAuth } from "@/lib/auth-context"
 import { trackTab } from "@/lib/usage-tracker"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,6 +32,15 @@ import { ExpenseHistoryCard } from "@/components/expense/expense-history-card"
 import { SubscriptionsTab } from "@/components/expense/subscriptions-tab"
 import { IncomeDeleteDialog } from "@/components/expense/income-delete-dialog"
 import { SubscriptionDialogs } from "@/components/expense/subscription-dialogs"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
+
+// R181 beta: the forecast chunk is only fetched once the gate is open and the tab is selected (R149 D9).
+const PickupForecastTab = dynamic(
+  () => import("@/components/expense/pickup-forecast-tab").then((mod) => mod.PickupForecastTab),
+  { ssr: false, loading: () => <p className="text-sm text-content-secondary">불러오는 중...</p> },
+)
+
+type ExpensesTab = "expenses" | "subscriptions" | "forecast"
 
 export default function ExpensesPage() {
   const { user } = useAuth()
@@ -74,9 +84,11 @@ export default function ExpensesPage() {
     handleRefundCompleted,
   } = actions
 
-  const [activeTab, setActiveTab] = useState<"expenses" | "subscriptions">("expenses")
+  const [activeTab, setActiveTab] = useState<ExpensesTab>("expenses")
   // R146: 탭이 실제로 바뀔 때(최초 표시 포함)만 조회 1회 기록함.
+  // R181: 지출 전망 탭은 서버 허용 목록(SQL)에 없어 기록하지 않음.
   useEffect(() => {
+    if (activeTab === "forecast") return
     trackTab(`tab:expenses.${activeTab}`)
   }, [activeTab])
   const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false)
@@ -106,7 +118,7 @@ export default function ExpensesPage() {
           <p className="mt-1 text-sm text-content-secondary">카테고리별 지출 통계 및 전체 내역</p>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-tour="expenses-actions">
-          {activeTab === "expenses" ? (
+          {activeTab !== "subscriptions" ? (
             <>
               <Button
                 data-track="btn:expense.import"
@@ -154,7 +166,7 @@ export default function ExpensesPage() {
       {/* 뷰 전환 서브 탭 */}
       <Tabs
         value={activeTab}
-        onValueChange={(val) => setActiveTab(val as "expenses" | "subscriptions")}
+        onValueChange={(val) => setActiveTab(val as ExpensesTab)}
         className="w-full"
       >
         <TabsList className="bg-surface-2 border border-line" data-tour="expenses-tabs">
@@ -164,6 +176,11 @@ export default function ExpensesPage() {
           <TabsTrigger value="subscriptions" onClick={() => setActiveTab("subscriptions")}>
             정기 구독
           </TabsTrigger>
+          <BetaFeatureGate feature="pickup-forecast">
+            <TabsTrigger value="forecast" onClick={() => setActiveTab("forecast")}>
+              지출 전망
+            </TabsTrigger>
+          </BetaFeatureGate>
         </TabsList>
 
         {/* 탭 1: 지출 내역 및 통계 */}
@@ -205,6 +222,16 @@ export default function ExpensesPage() {
 
         {/* 탭 2: 정기 구독 탭 */}
         <SubscriptionsTab data={data} subscriptions={subscriptions} />
+
+        {/* 탭 3: 지출 전망 (R181 베타) */}
+        <TabsContent value="forecast" className="mt-4">
+          <BetaFeatureGate
+            feature="pickup-forecast"
+            fallback={<EmptyState message="지출 전망을 표시하지 못했습니다." hint="다른 탭은 그대로 이용할 수 있습니다." />}
+          >
+            <PickupForecastTab data={data} />
+          </BetaFeatureGate>
+        </TabsContent>
       </Tabs>
 
       {/* 새 지출 등록 및 결제 확정 / 수정 모달 */}
