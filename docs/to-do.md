@@ -191,7 +191,7 @@
   - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #86)
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
-- [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #PRNUM · 독립 Opus 리뷰 대기 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
+- [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 · 독립 Opus 리뷰 대기 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
   - [ ] 사용자: 베타 주소에서 관심 픽업·월별 합계·「예정액 입력」 확인
   - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
