@@ -1,6 +1,6 @@
 # 설계 점검 두 방식 교차 검증 요청 (Carbon)
 
-- **상태**: Carbon 검증 끝남(2027-01-02, 두 방식 모두 「시범 적용」). 결과와 반영은 §5. 규칙 반영은 사용자 결정 대기. 준비: `Claude Opus (High)`, 직접 요청
+- **상태**: Carbon 검증 끝남(2027-01-02, 두 방식 모두 「시범 적용」). 결과와 반영은 §5. `N1` 보완안을 시범 적용하기로 사용자가 정함(2027-01-02). 준비: `Claude Opus (High)`, 직접 요청
 - **검증 모델**: `Gemini 4 Carbon (High — 도구에서 High 선택)`, 사용자가 로컬 Antigravity에서 실행
 - **기록 방식**: 이 문서를 올린 PR의 코멘트 2개. 파일을 바꾸지 않는 검토라 `docs/handoff.md` 큐에 등록하지 않음(`collaboration.md` §5.1, 결정 2026-12-14 D5-1)
 - **주의**: 이 문서와 PR 본문에는 지난 시험에서 나온 지적을 적지 않음. Carbon이 먼저 답을 내고 나서 비교하기 위함임. 지난 결과는 3단계에서만 엶
@@ -158,7 +158,7 @@ git worktree add --detach .worktrees/design-check 3d311343
 
 비교 중 나온 「CSV로 가져온 지출에 픽업을 연결하면 가져오기 일괄 삭제에서 빠짐」도 코드로 확인해 `R184` §1에 적음.
 
-### 5.3 반영안 `N1` 보완 (사용자 결정 대기)
+### 5.3 반영안 `N1` 보완 (사용자 확정 2027-01-02, 규칙 반영됨)
 
 Carbon과 Opus 모두 `N1`을 추천함. §3 초안 대신 아래 문구를 씀.
 
@@ -168,7 +168,7 @@ Carbon과 Opus 모두 `N1`을 추천함. §3 초안 대신 아래 문구를 씀.
 
 같은 문서 §2.1 5번 끝:
 
-> Apply the §2 item 4 gap check before writing that decision.
+> Apply the §2 item 4 gap check before writing the decision, also when the request is design only.
 
 `.agents/skills/chronoledger-reviewer/SKILL.md` 첫 항목(직접 요청·큐 Run 공통, `.claude/skills/` 동기화):
 
