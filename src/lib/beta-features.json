@@ -28,5 +28,10 @@
     "status": "beta",
     "ready": false,
     "note": "R181 픽업 위시리스트·지출 전망"
+  },
+  "annual-report": {
+    "status": "beta",
+    "ready": false,
+    "note": "R183 연간 과금 결산"
   }
 }

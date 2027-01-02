@@ -32,6 +32,7 @@ import { ExpenseHistoryCard } from "@/components/expense/expense-history-card"
 import { SubscriptionsTab } from "@/components/expense/subscriptions-tab"
 import { IncomeDeleteDialog } from "@/components/expense/income-delete-dialog"
 import { SubscriptionDialogs } from "@/components/expense/subscription-dialogs"
+import { AnnualReportEntry } from "@/components/expense/annual-report-entry"
 import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
 // R181 beta: the forecast chunk is only fetched once the gate is open and the tab is selected (R149 D9).
@@ -188,6 +189,10 @@ export default function ExpensesPage() {
           <div data-tour="expenses-budget">
             <TwoMonthBudgetCard comparison={twoMonthComparison} />
           </div>
+          {/* 연간 결산 (R183 베타) */}
+          <BetaFeatureGate feature="annual-report">
+            <AnnualReportEntry data={data} />
+          </BetaFeatureGate>
           <div className="grid gap-4 lg:grid-cols-2">
             {/* 카테고리별 지출 비중 (원그래프) */}
             <CategorySpendCard stats={stats} actions={actions} />
