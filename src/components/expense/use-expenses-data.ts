@@ -388,6 +388,8 @@ export function useExpensesData() {
     autoConfirmedMap,
     pickupSchedules,
     gameIcons,
+    defaultBudget,
+    monthlyBudgetMap,
     gameBudgets,
     gameOrderIds,
     loadExpenses,

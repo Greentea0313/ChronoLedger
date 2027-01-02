@@ -191,6 +191,9 @@
   - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #86)
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
+- [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 · 독립 Opus 리뷰 승인·지적 반영 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
+  - [ ] 사용자: 베타 주소에서 관심 픽업·월별 합계·「예정액 입력」 확인
+  - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [ ] R164. [구현(2027-01-02, `Claude Opus (High)`) · PR #90 `main` 병합 `685b502` · 독립 Opus 리뷰 승인(`#issuecomment-8285988319`, P3 2건 반영) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료 · 배포 대기] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `0a65757`: 신규 설치·업그레이드 각 `TESTS.sql` 96 PASS, 함수 본문 일치)
