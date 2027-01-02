@@ -149,6 +149,20 @@ export const METHOD_LABELS: Record<string, string> = {
   GALAXY_STORE: "Galaxy Store",
 }
 
+const STORE_PLATFORM_LABELS: Record<string, string> = {
+  GOOGLE_PLAY: "Google Play",
+  GALAXY_STORE: "Galaxy Store",
+}
+
+export function formatExpensePaymentLabel(expense: Pick<ExpenseRow, "payment_method" | "point_platform">): string {
+  const methodLabel = METHOD_LABELS[expense.payment_method] || expense.payment_method
+  const platform = expense.point_platform
+  if (platform && STORE_PLATFORM_LABELS[platform] && expense.payment_method !== platform) {
+    return `${methodLabel} · ${STORE_PLATFORM_LABELS[platform]}`
+  }
+  return methodLabel
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   PLANNED: "예정",
   CONFIRMED: "확정",

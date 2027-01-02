@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { GameIcon } from "@/components/ui/game-icon"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { getPaginationRange } from "@/lib/pagination"
-import { EXPENSES_PER_PAGE, METHOD_LABELS, STATUS_LABELS } from "@/components/expense/expenses-page-shared"
+import { EXPENSES_PER_PAGE, formatExpensePaymentLabel, STATUS_LABELS } from "@/components/expense/expenses-page-shared"
 import type { ExpensesData } from "@/components/expense/use-expenses-data"
 import type { ExpenseHistory } from "@/components/expense/use-expense-history"
 import type { ExpenseActions } from "@/components/expense/use-expense-actions"
@@ -103,7 +103,7 @@ export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResu
                     </td>
                     <td className="py-3 text-content-secondary">{expense.category}</td>
                     <td className="py-3 text-content-secondary whitespace-nowrap">
-                      {METHOD_LABELS[expense.payment_method] || expense.payment_method}
+                      {formatExpensePaymentLabel(expense)}
                     </td>
                     <td className="py-3 text-right font-semibold text-info whitespace-nowrap">
                       {expense.final_amount.toLocaleString()} 원
@@ -237,7 +237,7 @@ export function ExpenseHistoryList({ data, expenseHistory, actions, isSearchResu
                     </div>
                     <p className="text-xs text-content-secondary mt-0.5">
                       {getExpenseEffectiveDate(expense)} · {expense.category} ·{" "}
-                      {METHOD_LABELS[expense.payment_method] || expense.payment_method}
+                      {formatExpensePaymentLabel(expense)}
                     </p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

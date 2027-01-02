@@ -303,6 +303,17 @@ describe("지출 내역 검색·필터 (R182)", () => {
       expect((screen.getByLabelText("항목명 검색") as HTMLInputElement).value).toBe("")
     })
 
+    it("목록 테이블 결제수단 칸에 결제수단과 스토어 플랫폼을 함께 표시함", async () => {
+      await renderPage([
+        expense("w-gp", "구글 패키지", { payment_method: "WALLET", point_platform: "GOOGLE_PLAY" }),
+        expense("n-gs", "갤럭시 패키지", { payment_method: "NAVER_PAY", point_platform: "GALAXY_STORE" }),
+        expense("w-other", "일반 지출", { payment_method: "WALLET", point_platform: "OTHER" }),
+      ])
+      expect(list().getByText("내 지갑 · Google Play")).toBeTruthy()
+      expect(list().getByText("네이버페이 · Galaxy Store")).toBeTruthy()
+      expect(list().getByText("내 지갑")).toBeTruthy()
+    })
+
     it("지출이 하나도 없으면 검색 영역을 보이지 않음", async () => {
       await renderPage([])
       expect(screen.queryByRole("search")).toBeNull()
