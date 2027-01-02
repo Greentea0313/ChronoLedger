@@ -29,8 +29,7 @@ interface ChartBarProps {
 function ChartBar({ bar, max, view, characters }: ChartBarProps) {
   const avatars = getPickupAvatars({ schedule_type: "PICKUP", pickup_character_ids: bar.characterIds }, characters)
   const names = avatars.map((avatar) => avatar.name)
-  const label =
-    names.length === 0 ? bar.title : names.slice(0, 2).join(" · ") + (names.length > 2 ? ` 외 ${names.length - 2}명` : "")
+  const label = names.length === 0 ? bar.title : names.slice(0, 2).join(" · ")
   const details = [
     view !== "amount" && `${formatDay(bar.startDate)} 시작`,
     `${bar.count}건`,
@@ -57,8 +56,13 @@ function ChartBar({ bar, max, view, characters }: ChartBarProps) {
         )}
       </span>
       <div className="min-w-0 text-sm md:col-start-1 md:row-start-3 md:w-full md:px-1 md:text-center">
-        <p title={names.length > 0 ? names.join(", ") : bar.title} className="line-clamp-2 break-keep text-content [overflow-wrap:anywhere]">
+        {/* With a 외 N명 count only two names are written, so nothing has to be cut off. */}
+        <p
+          title={names.length > 0 ? names.join(", ") : bar.title}
+          className={cn("break-keep text-content [overflow-wrap:anywhere]", names.length <= 2 && "line-clamp-2")}
+        >
           {label}
+          {names.length > 2 && <span className="md:block"> 외 {names.length - 2}명</span>}
         </p>
         <p className="text-xs text-content-secondary">
           {details.map((detail, index) => (

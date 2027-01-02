@@ -1,8 +1,9 @@
 import "@testing-library/jest-dom/vitest"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { from, rpc, useAuth, trackTab, state } = vi.hoisted(() => ({
+const { from, rpc, useAuth, trackTab, downloadUserIcon, state } = vi.hoisted(() => ({
+  downloadUserIcon: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
   useAuth: vi.fn(),
@@ -11,12 +12,13 @@ const { from, rpc, useAuth, trackTab, state } = vi.hoisted(() => ({
     tables: {} as Record<string, unknown[]>,
     failing: new Set<string>(),
     queries: [] as Array<{ table: string; filters: unknown[][] }>,
+    slowCharacters: null as Promise<unknown> | null,
     broken: false,
   },
 }))
 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
-vi.mock("@/lib/storage-upload", () => ({ downloadUserIcon: vi.fn().mockResolvedValue(null) }))
+vi.mock("@/lib/storage-upload", () => ({ downloadUserIcon }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday: () => "2027-01-02" }))
 vi.mock("@/lib/usage-tracker", () => ({ trackTab }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
@@ -54,6 +56,13 @@ function createQuery(table: string) {
     const result = state.failing.has(key)
       ? { data: null, error: { code: "500" } }
       : { data: state.tables[key] ?? [], error: null }
+    // Only the first game's characters are held back; the real query filters by game.
+    const characterGame = table === "game_characters" && filters.find((args) => args[0] === "eq")?.[2]
+    if (characterGame) {
+      const rows = (result.data as Array<{ game_id?: string }> | null)?.filter((row) => (row.game_id ?? "g1") === characterGame) ?? null
+      const wait = characterGame === "g1" && state.slowCharacters ? state.slowCharacters : Promise.resolve()
+      return wait.then(() => ({ ...result, data: rows })).then(resolve, reject)
+    }
     return Promise.resolve(result).then(resolve, reject)
   }
   return query
@@ -110,11 +119,13 @@ describe("소비 화면 픽업 지출 탭 (R184·R186)", () => {
   beforeEach(() => {
     window.localStorage.clear()
     trackTab.mockReset()
+    downloadUserIcon.mockReset().mockResolvedValue(null)
     from.mockImplementation(createQuery)
     rpc.mockResolvedValue({ data: 0, error: null })
     state.failing.clear()
     state.queries = []
     state.broken = false
+    state.slowCharacters = null
     state.tables = {
       expenses,
       game_schedules: schedules,
@@ -216,6 +227,60 @@ describe("소비 화면 픽업 지출 탭 (R184·R186)", () => {
       expect(screen.getByText("28,000원")).toBeInTheDocument()
       fireEvent.click(screen.getByRole("button", { name: "접기" }))
       expect(await findBars()).toHaveLength(5)
+    })
+
+    it("게임을 바꾸면 늦게 온 앞 게임의 캐릭터를 버리고, 보기는 유지하며 「더보기」는 다시 접음", async () => {
+      const ids = [1, 2, 3, 4, 5, 6]
+      let release = () => {}
+      state.slowCharacters = new Promise<void>((resolve) => { release = resolve })
+      state.tables.game_characters = [
+        { id: "c1", name: "푸리나", default_icon_url: null, game_id: "g1" },
+        ...ids.map((n) => ({ id: `s${n}`, name: `동료${n}`, default_icon_url: null, game_id: "g2" })),
+      ]
+      const starRail = (id: string, start: string, characterIds: string[]) => ({
+        id, game_id: "g2", title: id, start_date: start, end_date: start, is_official: true, pickup_character_ids: characterIds,
+      })
+      state.tables.game_schedules = [
+        ...schedules,
+        ...ids.map((n) => starRail(`s${n}`, `2026-0${n}-10`, [`s${n}`])),
+        starRail("s6b", "2026-07-10", ["s6"]),
+        starRail("group", "2026-08-10", ["s1", "s2", "s3", "s4"]),
+      ]
+      const paid = (id: string, amount: number) =>
+        expense(`x${id}`, { game_id: "g2", games: { name: "스타레일" }, pickup_schedule_id: id, final_amount: amount, target_date: "2026-08-15" })
+      state.tables.expenses = [
+        ...expenses, ...ids.map((n) => paid(`s${n}`, n * 1_000)), paid("s6b", 1_000), paid("group", 90_000),
+      ]
+      render(<ExpensesPage />)
+      await openGame()
+      fireEvent.click(screen.getByRole("button", { name: "금액순" }))
+
+      const selectGame = async (name: string) => {
+        fireEvent.keyDown(screen.getByRole("combobox", { name: "게임 선택" }), { key: "ArrowDown" })
+        fireEvent.click(await screen.findByRole("option", { name }))
+      }
+      await selectGame("스타레일")
+      expect(screen.getByRole("button", { name: "금액순" })).toHaveAttribute("aria-pressed", "true")
+      const top = ["+1동료1 · 동료2 외 2명1건90,000원", "동료62건 · 픽업 2회7,000원", "동료51건5,000원", "동료41건4,000원", "동료31건3,000원"]
+      expect((await findBars()).map((bar) => bar.textContent)).toEqual(top)
+      release()
+      await act(async () => {})
+      expect((await findBars()).map((bar) => bar.textContent)).toEqual(top)
+
+      fireEvent.click(screen.getByRole("button", { name: "더보기 · 나머지 2명 3,000원" }))
+      expect(await findBars()).toHaveLength(7)
+      await selectGame("원신")
+      expect((await findBars())[1].textContent).toBe("푸리나1건30,000원")
+      await selectGame("스타레일")
+      expect(await findBars()).toHaveLength(5)
+    })
+
+    it("관심 픽업만 있는 게임도 이용자가 올린 아이콘을 내려받음", async () => {
+      state.tables.wishlist = [{ ...wishlist[0], id: "p9", game_id: "g9", games: { name: "명조" } }]
+      render(<ExpensesPage />)
+      await openTab()
+      expect(await screen.findByRole("button", { name: "명조" })).toBeInTheDocument()
+      await waitFor(() => expect(downloadUserIcon).toHaveBeenCalledWith("u1", "g9"))
     })
 
     it("캐릭터 조회가 실패하면 픽업 제목과 금액으로 보여 줌", async () => {

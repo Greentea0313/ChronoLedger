@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CustomSelect } from "@/components/ui/custom-select"
@@ -225,8 +225,12 @@ interface PickupForecastTabProps {
 export function PickupForecastTab({ data }: PickupForecastTabProps) {
   const { user } = useAuth()
   const today = getKstToday()
-  const { expenses, pickupSchedules, gameIcons, gameOrderIds, loadFailures, loadExpenses } = data
+  const { expenses, pickupSchedules, gameIcons, loadCustomIconsForGameIds, gameOrderIds, loadFailures, loadExpenses } = data
   const { pickups, failed, isLoading, reload } = usePickupWishlist(user?.id, today)
+  // The page loads the user's own icons only for games with spending or subscriptions.
+  useEffect(() => {
+    if (pickups) void loadCustomIconsForGameIds(pickups.map((pickup) => pickup.game_id))
+  }, [pickups, loadCustomIconsForGameIds])
   const [gameId, setGameId] = useState("")
   const [view, setView] = useState<PickupChartView>("quarter")
   const [prefill, setPrefill] = useState<ExpensePrefill | null>(null)
