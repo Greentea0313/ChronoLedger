@@ -6,6 +6,7 @@ export interface SearchableExpense extends BudgetExpense {
   category: string
   game_id: string | null
   payment_method: string
+  point_platform?: string | null
 }
 
 /** `gameId` value that matches expenses without a linked game. */
@@ -17,6 +18,7 @@ export interface ExpenseSearchConditions {
   gameId?: string
   category?: string
   paymentMethod?: string
+  paymentPlatform?: string
   /** Inclusive YYYY-MM-DD bounds on the list/budget date (`getBudgetDate`). */
   from?: string
   to?: string
@@ -37,8 +39,21 @@ const normalizeText = (text: string) => text.normalize("NFKC").toLowerCase().rep
 export const monthRange = (monthKey: string) => ({ from: `${monthKey}-01`, to: `${monthKey}-31` })
 
 export function hasSearchConditions(conditions: ExpenseSearchConditions): boolean {
-  const { query = "", gameId, category, paymentMethod, from, to } = conditions
-  return Boolean(normalizeText(query) || gameId || category || paymentMethod || from || to)
+  const { query = "", gameId, category, paymentMethod, paymentPlatform, from, to } = conditions
+  return Boolean(normalizeText(query) || gameId || category || paymentMethod || paymentPlatform || from || to)
+}
+
+/** Resolves the store/payment platform, falling back to legacy `payment_method` store values when `point_platform` is unset. */
+export function resolveExpensePlatform(
+  expense: Pick<SearchableExpense, "payment_method" | "point_platform">,
+): "GOOGLE_PLAY" | "GALAXY_STORE" | "OTHER" {
+  if (expense.point_platform === "GOOGLE_PLAY" || expense.point_platform === "GALAXY_STORE" || expense.point_platform === "OTHER") {
+    return expense.point_platform
+  }
+  if (expense.payment_method === "GOOGLE_PLAY" || expense.payment_method === "GALAXY_STORE") {
+    return expense.payment_method
+  }
+  return "OTHER"
 }
 
 /** Matching expenses, newest date first by default (or oldest first when `sortOrder` is `"asc"`). */
@@ -47,7 +62,7 @@ export function searchExpenses<T extends SearchableExpense>(
   conditions: ExpenseSearchConditions,
   sortOrder: "asc" | "desc" = "desc",
 ): T[] {
-  const { gameId, category, paymentMethod, from, to } = conditions
+  const { gameId, category, paymentMethod, paymentPlatform, from, to } = conditions
   const query = normalizeText(conditions.query ?? "")
   return expenses
     .filter((expense) => {
@@ -55,6 +70,7 @@ export function searchExpenses<T extends SearchableExpense>(
       if (gameId && (expense.game_id ?? NO_GAME) !== gameId) return false
       if (category && expense.category !== category) return false
       if (paymentMethod && expense.payment_method !== paymentMethod) return false
+      if (paymentPlatform && resolveExpensePlatform(expense) !== paymentPlatform) return false
       const date = getBudgetDate(expense)
       if (from && date < from) return false
       if (to && date > to) return false

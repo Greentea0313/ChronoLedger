@@ -17,10 +17,10 @@ import {
 } from "@/lib/expense-search"
 import { sortByGameOrder } from "@/lib/game-order-storage"
 import { ExpenseHistoryList } from "@/components/expense/expense-history-list"
+import { PLATFORM_LABELS, type PaymentPlatform } from "@/components/expense/expense-modal-shared"
 import {
   buildMonthOptions,
   EXPENSES_PER_PAGE,
-  METHOD_LABELS,
   MONTH_ALL,
   MONTH_CURRENT,
 } from "@/components/expense/expenses-page-shared"
@@ -29,7 +29,12 @@ import type { ExpenseHistory } from "@/components/expense/use-expense-history"
 import type { ExpensesData } from "@/components/expense/use-expenses-data"
 
 const PERIOD_CUSTOM = "CUSTOM"
-const EMPTY_FILTERS = { query: "", gameId: "", gameName: "", category: "", paymentMethod: "", period: "", from: "", to: "" }
+const PLATFORM_OPTIONS: Array<{ value: PaymentPlatform; label: string }> = [
+  { value: "GOOGLE_PLAY", label: PLATFORM_LABELS.GOOGLE_PLAY },
+  { value: "GALAXY_STORE", label: PLATFORM_LABELS.GALAXY_STORE },
+  { value: "OTHER", label: PLATFORM_LABELS.OTHER },
+]
+const EMPTY_FILTERS = { query: "", gameId: "", gameName: "", category: "", paymentPlatform: "", period: "", from: "", to: "" }
 
 interface ExpenseSearchPanelProps {
   data: ExpensesData
@@ -47,7 +52,7 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
   const [queryInput, setQueryInput] = useState("")
   const [page, setPage] = useState(1)
   const currentMonthKey = getKstToday().slice(0, 7)
-  const { query, gameId, gameName, category, paymentMethod, period, from, to } = filters
+  const { query, gameId, gameName, category, paymentPlatform, period, from, to } = filters
 
   // 고른 값은 해당 기록이 사라져도(확정·수정으로 날짜나 게임이 바뀜) 목록에 남겨 조건이 저절로 풀리지 않게 함(R182-REV-001).
   const options = useMemo(() => {
@@ -67,22 +72,19 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
     return {
       games: gameOptions,
       categories: unique([category, ...expenses.map((expense) => expense.category)]).map((value) => ({ value, label: value })),
-      methods: unique([paymentMethod, ...expenses.map((expense) => expense.payment_method)]).map((value) => ({
-        value,
-        label: METHOD_LABELS[value] || value,
-      })),
+      platforms: PLATFORM_OPTIONS,
       months: buildMonthOptions(
         [...(/^\d{4}-\d{2}$/.test(period) ? [period] : []), ...expenses.map(getBudgetDate)],
         currentMonthKey,
       ).filter((option) => option.value !== MONTH_ALL),
     }
-  }, [expenses, gameOrderIds, currentMonthKey, gameId, gameName, category, paymentMethod, period])
+  }, [expenses, gameOrderIds, currentMonthKey, gameId, gameName, category, period])
 
   const conditions = useMemo<ExpenseSearchConditions>(() => {
     const range =
       period === PERIOD_CUSTOM ? { from, to } : period ? monthRange(period === MONTH_CURRENT ? currentMonthKey : period) : {}
-    return { query, gameId, category, paymentMethod, ...range }
-  }, [query, gameId, category, paymentMethod, period, from, to, currentMonthKey])
+    return { query, gameId, category, paymentPlatform, ...range }
+  }, [query, gameId, category, paymentPlatform, period, from, to, currentMonthKey])
   const isSearching = hasSearchConditions(conditions)
 
   useEffect(() => {
@@ -170,11 +172,11 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
               options={[{ value: "", label: "모든 기간" }, { value: PERIOD_CUSTOM, label: "직접 지정" }, ...options.months]}
             />
             <CustomSelect
-              aria-label="결제수단 필터"
+              aria-label="결제 플랫폼 필터"
               size="sm"
-              value={paymentMethod}
-              onValueChange={(value) => update({ paymentMethod: value })}
-              options={[{ value: "", label: "모든 결제수단" }, ...options.methods]}
+              value={paymentPlatform}
+              onValueChange={(value) => update({ paymentPlatform: value })}
+              options={[{ value: "", label: "모든 결제 플랫폼" }, ...options.platforms]}
             />
           </div>
           {period === PERIOD_CUSTOM && (

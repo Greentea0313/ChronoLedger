@@ -61,7 +61,7 @@ const expense = (id: string, title: string, overrides: Record<string, unknown> =
 
 const EXPENSES = [
   expense("recent", "최근 공월", { final_amount: 5900 }),
-  expense("planned", "예정 공월", { status: "PLANNED", target_date: "2026-10-20", final_amount: 7000, payment_method: "GOOGLE_PLAY" }),
+  expense("planned", "예정 공월", { status: "PLANNED", target_date: "2026-10-20", final_amount: 7000, payment_method: "WALLET", point_platform: "GOOGLE_PLAY" }),
   expense("cancelled", "취소 공월", { status: "CANCELLED", final_amount: 99000 }),
   expense("old", "지난 공월", { target_date: "2026-05-03", final_amount: 4900 }),
   expense("lunch", "지난 점심", { target_date: "2026-05-04", final_amount: 9000, category: "식비", game_id: null, games: null }),
@@ -207,9 +207,9 @@ describe("지출 내역 검색·필터 (R182)", () => {
       expect(summary()).toBe("확정 2건 13,900 원예정 0건 0 원")
       change("게임 필터", "NONE")
       change("카테고리 필터", "식비")
-      change("결제수단 필터", "WALLET")
+      change("결제 플랫폼 필터", "OTHER")
       expect(summary()).toBe("확정 1건 9,000 원예정 0건 0 원")
-      change("결제수단 필터", "GOOGLE_PLAY")
+      change("결제 플랫폼 필터", "GOOGLE_PLAY")
       expect(screen.getByText("조건에 맞는 지출이 없습니다.")).toBeTruthy()
 
       fireEvent.click(screen.getByRole("button", { name: "초기화" }))
@@ -260,7 +260,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
       ["기간 필터", "2026-11", "2026년 11월"],
       ["게임 필터", "g9", "명조"],
       ["카테고리 필터", "생활", "생활"],
-      ["결제수단 필터", "GALAXY_STORE", "Galaxy Store"],
+      ["결제 플랫폼 필터", "GALAXY_STORE", "Galaxy Store"],
     ])("%s로 고른 값의 마지막 기록이 사라져도 조건이 풀리지 않음 (R182-REV-001)", async (label, value, text) => {
       const only = expense("only", "마지막 예정", {
         status: "PLANNED",
@@ -268,7 +268,8 @@ describe("지출 내역 검색·필터 (R182)", () => {
         game_id: "g9",
         games: { name: "명조" },
         category: "생활",
-        payment_method: "GALAXY_STORE",
+        payment_method: "WALLET",
+        point_platform: "GALAXY_STORE",
       })
       await renderPage([...EXPENSES, only])
       change(label, value)

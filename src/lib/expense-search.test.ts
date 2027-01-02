@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { calculateConfirmedExpense } from "@/lib/budget-calculations"
-import { hasSearchConditions, monthRange, NO_GAME, searchExpenses, sumExpenses, type SearchableExpense } from "@/lib/expense-search"
+import { hasSearchConditions, monthRange, NO_GAME, resolveExpensePlatform, searchExpenses, sumExpenses, type SearchableExpense } from "@/lib/expense-search"
 
 const expense = (overrides: Partial<SearchableExpense> & { id: string }) => ({
   title: "월정액",
@@ -53,6 +53,22 @@ describe("searchExpenses (R182)", () => {
     expect(ids(searchExpenses(rows, monthRange("2026-10")))).toEqual(["last", "planned-in", "paid", "first"])
     expect(ids(searchExpenses(rows, { from: "2026-11-01" }))).toEqual(["planned-out", "after"])
     expect(ids(searchExpenses(rows, { to: "2026-09-30" }))).toEqual(["before"])
+  })
+
+  it("filters by paymentPlatform using point_platform and legacy payment_method fallback", () => {
+    const rows = [
+      expense({ id: "gp-new", payment_method: "WALLET", point_platform: "GOOGLE_PLAY" }),
+      expense({ id: "gp-naver", payment_method: "NAVER_PAY", point_platform: "GOOGLE_PLAY" }),
+      expense({ id: "gs-legacy", payment_method: "GALAXY_STORE", point_platform: null }),
+      expense({ id: "other-explicit", payment_method: "WALLET", point_platform: "OTHER" }),
+      expense({ id: "other-unset", payment_method: "NAVER_PAY", point_platform: null }),
+    ]
+    expect(ids(searchExpenses(rows, { paymentPlatform: "GOOGLE_PLAY" }))).toEqual(["gp-new", "gp-naver"])
+    expect(ids(searchExpenses(rows, { paymentPlatform: "GALAXY_STORE" }))).toEqual(["gs-legacy"])
+    expect(ids(searchExpenses(rows, { paymentPlatform: "OTHER" }))).toEqual(["other-explicit", "other-unset"])
+    expect(resolveExpensePlatform(rows[0])).toBe("GOOGLE_PLAY")
+    expect(resolveExpensePlatform(rows[2])).toBe("GALAXY_STORE")
+    expect(resolveExpensePlatform(rows[4])).toBe("OTHER")
   })
 
   it("does not change the source order", () => {
