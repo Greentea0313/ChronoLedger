@@ -211,7 +211,7 @@ try {
       if ([version]$answer -lt [version]$suggested) {
         $reason = "the number would go backwards or be reused"
         if (([version]$suggested).Minor -ne ([version]$currentVersion).Minor) {
-          $reason = "this release has new, changed or notice items, which raise the middle number"
+          $reason = "this release adds a new screen or tab (newScreen) or a notice, which raises the middle number"
         }
         Write-Host "WARNING: $answer is lower than the suggested $suggested`: $reason." -ForegroundColor Yellow
         if ((Read-Host "Use $answer anyway? (y/N)").Trim().ToLowerInvariant() -ne "y") { continue }

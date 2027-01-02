@@ -1,6 +1,6 @@
 import data from "./release-notes.json"
 
-/** R177 §4: `new`·`changed`·`notice` raise the minor version and light the dot, `fixed` does neither. */
+/** R177 §4: `new`·`changed`·`notice` light the dot, `fixed` does not. The version number is decided separately (§3.1). */
 export type ReleaseNoteKind = "new" | "changed" | "notice" | "fixed"
 
 export interface ReleaseNoteItem {
@@ -9,6 +9,8 @@ export interface ReleaseNoteItem {
   body?: string
   /** Beta feature ID; the item stays unreleased until that feature graduates. */
   feature?: string
+  /** `new` items only: adds a screen or tab to the main menu, so the release raises the minor version. */
+  newScreen?: true
 }
 
 export interface Release {
