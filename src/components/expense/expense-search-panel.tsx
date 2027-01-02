@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { type FormEvent, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { CustomSelect } from "@/components/ui/custom-select"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -44,6 +44,7 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
   const { expenses, gameOrderIds } = data
   const { hideCancelledExpenses, showPastExpenses, activeExpenses, pastExpenses } = expenseHistory
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [queryInput, setQueryInput] = useState("")
   const [page, setPage] = useState(1)
   const currentMonthKey = getKstToday().slice(0, 7)
   const { query, gameId, gameName, category, paymentMethod, period, from, to } = filters
@@ -106,6 +107,16 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
     setPage(1)
   }
 
+  const resetFilters = () => {
+    setQueryInput("")
+    update(EMPTY_FILTERS)
+  }
+
+  const submitQuery = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    update({ query: queryInput })
+  }
+
   const searchHistory: ExpenseHistory = {
     ...expenseHistory,
     currentPage,
@@ -119,21 +130,21 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
     <>
       {(expenses.length > 0 || isSearching) && (
         <div role="search" aria-label="지출 내역 검색" className="mb-4 space-y-2">
-          <div className="flex items-center gap-2">
+          <form onSubmit={submitQuery} className="flex items-center gap-2">
             <Input
               type="search"
               aria-label="항목명 검색"
-              placeholder="항목명 검색"
-              value={query}
-              onChange={(event) => update({ query: event.target.value })}
+              placeholder="항목명 검색 (Enter)"
+              value={queryInput}
+              onChange={(event) => setQueryInput(event.target.value)}
               className="h-10 bg-surface-2"
             />
-            {(isSearching || period === PERIOD_CUSTOM) && (
-              <Button type="button" variant="outline" onClick={() => update(EMPTY_FILTERS)} className="h-10 shrink-0 px-3 text-xs">
+            {(isSearching || period === PERIOD_CUSTOM || queryInput.trim() !== "") && (
+              <Button type="button" variant="outline" onClick={resetFilters} className="h-10 shrink-0 px-3 text-xs">
                 초기화
               </Button>
             )}
-          </div>
+          </form>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <CustomSelect
               aria-label="게임 필터"

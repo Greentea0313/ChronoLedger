@@ -77,6 +77,11 @@ const auth = (overrides: Record<string, unknown> = {}) => ({
 
 const list = () => within(screen.getByRole("table"))
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const searchByQuery = (value: string) => {
+  const input = screen.getByLabelText("항목명 검색")
+  fireEvent.change(input, { target: { value } })
+  fireEvent.submit(input.closest("form") as HTMLFormElement)
+}
 const summary = () => screen.getByTestId("expense-search-summary").textContent
 
 async function renderPage(expenses: unknown[] = EXPENSES) {
@@ -120,7 +125,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
     it("③ 토글을 켠 관리자는 검색을 쓰고, 검색 중 토글을 끄면 기존 목록과 제목으로 돌아감", async () => {
       window.localStorage.setItem(ADMIN_BETA_PREVIEW_STORAGE_KEY, "1")
       await renderPage()
-      change("항목명 검색", "지난")
+      searchByQuery("지난")
       expect(screen.getByText("지출 검색 결과")).toBeTruthy()
       act(() => setAdminBetaPreview(false))
       expect(screen.queryByRole("search")).toBeNull()
@@ -133,7 +138,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
       const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {})
       await renderPage()
       search.fail = true
-      change("항목명 검색", "지난")
+      searchByQuery("지난")
       expect(screen.queryByRole("search")).toBeNull()
       expect(screen.getByText("전체 지출 내역")).toBeTruthy()
       expect(list().getByText("최근 공월")).toBeTruthy()
@@ -153,9 +158,25 @@ describe("지출 내역 검색·필터 (R182)", () => {
       expect(screen.getByRole("button", { name: "과거 기록 (2)" })).toBeTruthy()
     })
 
+    it("항목명을 타이핑하는 중에는 필터가 걸리지 않고 Enter(제출) 후에만 필터링됨", async () => {
+      await renderPage()
+      change("항목명 검색", "공")
+      expect(screen.getByText("전체 지출 내역")).toBeTruthy()
+      expect(summary()).toBe("")
+      expect(screen.getByRole("button", { name: "초기화" })).toBeTruthy()
+
+      fireEvent.submit(screen.getByLabelText("항목명 검색").closest("form") as HTMLFormElement)
+      expect(screen.getByText("지출 검색 결과")).toBeTruthy()
+      expect(summary()).toBe("확정 1건 5,900 원예정 1건 7,000 원취소 1건 (합계 제외, 숨김)")
+
+      fireEvent.click(screen.getByRole("button", { name: "초기화" }))
+      expect((screen.getByLabelText("항목명 검색") as HTMLInputElement).value).toBe("")
+      expect(screen.getByText("전체 지출 내역")).toBeTruthy()
+    })
+
     it("기본 보기에서는 최근·예정 내역만 날짜 오름차순으로 찾고, 과거 기록 보기에서는 과거만 최신순으로 찾음", async () => {
       await renderPage()
-      change("항목명 검색", "공월")
+      searchByQuery("공월")
       const activeRows = list().getAllByRole("row").slice(1).map((row) => row.textContent)
       expect(activeRows).toHaveLength(2)
       expect(activeRows[0]).toContain("최근 공월")
@@ -217,7 +238,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
       await renderPage(
         Array.from({ length: 12 }, (_, i) => expense(`p${i}`, `패스 ${i}`, { final_amount: 100, target_date: "2026-10-16" })),
       )
-      change("항목명 검색", "패스")
+      searchByQuery("패스")
       expect(list().getAllByRole("row")).toHaveLength(11)
       expect(summary()).toBe("확정 12건 1,200 원예정 0건 0 원")
       fireEvent.click(screen.getByRole("button", { name: "2 페이지로 이동" }))
@@ -228,7 +249,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
 
     it("검색 결과에서 예정을 취소하면 조건은 남고 목록·합계가 갱신됨", async () => {
       await renderPage()
-      change("항목명 검색", "예정")
+      searchByQuery("예정")
       fireEvent.click(list().getByRole("button", { name: "취소" }))
       await waitFor(() => expect(summary()).toBe("확정 0건 0 원예정 0건 0 원취소 1건 (합계 제외, 숨김)"))
       expect(rpc).toHaveBeenCalledWith("cancel_planned_expense", { p_expense_id: "planned" })
@@ -264,7 +285,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
 
     it("취소 내역 숨기기를 바꾸면 1페이지로 돌아감 (R182-REV-002)", async () => {
       await renderPage(Array.from({ length: 25 }, (_, i) => expense(`p${i}`, `패스 ${i}`)))
-      change("항목명 검색", "패스")
+      searchByQuery("패스")
       fireEvent.click(screen.getByRole("button", { name: "2 페이지로 이동" }))
       expect(screen.getByTestId("pagination-info").textContent).toContain("페이지 2 / 3")
       fireEvent.click(screen.getByLabelText("취소 내역 숨기기"))
@@ -273,7 +294,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
 
     it("수익 내역에는 검색이 없고, 다녀오면 조건이 초기화됨", async () => {
       await renderPage()
-      change("항목명 검색", "지난")
+      searchByQuery("지난")
       fireEvent.click(screen.getByRole("button", { name: "수익 내역" }))
       expect(screen.queryByRole("search")).toBeNull()
       fireEvent.click(screen.getByRole("button", { name: "지출 내역" }))
