@@ -35,7 +35,7 @@ import { SubscriptionDialogs } from "@/components/expense/subscription-dialogs"
 import { AnnualReportEntry } from "@/components/expense/annual-report-entry"
 import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
-// R181 beta: the forecast chunk is only fetched once the gate is open and the tab is selected (R149 D9).
+// R184 beta: the pickup spending chunk is only fetched once the gate is open and the tab is selected (R149 D9).
 const PickupForecastTab = dynamic(
   () => import("@/components/expense/pickup-forecast-tab").then((mod) => mod.PickupForecastTab),
   { ssr: false, loading: () => <p className="text-sm text-content-secondary">불러오는 중...</p> },
@@ -87,7 +87,7 @@ export default function ExpensesPage() {
 
   const [activeTab, setActiveTab] = useState<ExpensesTab>("expenses")
   // R146: 탭이 실제로 바뀔 때(최초 표시 포함)만 조회 1회 기록함.
-  // R181: 지출 전망 탭은 서버 허용 목록(SQL)에 없어 기록하지 않음.
+  // R184: 픽업 지출 탭은 서버 허용 목록(SQL)에 없어 기록하지 않음.
   useEffect(() => {
     if (activeTab === "forecast") return
     trackTab(`tab:expenses.${activeTab}`)
@@ -170,7 +170,7 @@ export default function ExpensesPage() {
         onValueChange={(val) => setActiveTab(val as ExpensesTab)}
         className="w-full"
       >
-        <TabsList className="bg-surface-2 border border-line" data-tour="expenses-tabs">
+        <TabsList className="bg-surface-2 border border-line [&>button]:px-2.5 sm:[&>button]:px-3" data-tour="expenses-tabs">
           <TabsTrigger value="expenses" onClick={() => setActiveTab("expenses")}>
             지출 내역 및 통계
           </TabsTrigger>
@@ -179,7 +179,7 @@ export default function ExpensesPage() {
           </TabsTrigger>
           <BetaFeatureGate feature="pickup-forecast">
             <TabsTrigger value="forecast" onClick={() => setActiveTab("forecast")}>
-              지출 전망
+              픽업 지출
             </TabsTrigger>
           </BetaFeatureGate>
         </TabsList>
@@ -228,11 +228,11 @@ export default function ExpensesPage() {
         {/* 탭 2: 정기 구독 탭 */}
         <SubscriptionsTab data={data} subscriptions={subscriptions} />
 
-        {/* 탭 3: 지출 전망 (R181 베타) */}
+        {/* 탭 3: 픽업 지출 (R184 베타) */}
         <TabsContent value="forecast" className="mt-4">
           <BetaFeatureGate
             feature="pickup-forecast"
-            fallback={<EmptyState message="지출 전망을 표시하지 못했습니다." hint="다른 탭은 그대로 이용할 수 있습니다." />}
+            fallback={<EmptyState message="픽업 지출을 표시하지 못했습니다." hint="다른 탭은 그대로 이용할 수 있습니다." />}
           >
             <PickupForecastTab data={data} />
           </BetaFeatureGate>

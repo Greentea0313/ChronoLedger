@@ -27,7 +27,7 @@
   "pickup-forecast": {
     "status": "beta",
     "ready": false,
-    "note": "R181 픽업 위시리스트·지출 전망"
+    "note": "R181·R184 픽업 지출"
   },
   "annual-report": {
     "status": "beta",

@@ -42,6 +42,8 @@ import { ExpenseGameFields } from "@/components/expense/expense-game-fields"
 import { ExpenseAmountFields } from "@/components/expense/expense-amount-fields"
 import { ExpenseStoreEventSection } from "@/components/expense/expense-store-event-section"
 import { ExpenseNaverPayPreview } from "@/components/expense/expense-naver-pay-preview"
+import { PickupQuickSelect } from "@/components/expense/pickup-quick-select"
+import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
 export interface PlannedExpenseInput {
   id: string
@@ -72,6 +74,7 @@ export interface PlannedExpenseEditInput {
   /** Stored VERSION link: kept as is while the date and game are unchanged (R178), otherwise preferred over date matching inside its period. */
   schedule_id?: string | null
   pickup_schedule_id?: string | null
+  template_id?: string | null
   memo?: string | null
   point_platform?: string | null
 }
@@ -103,6 +106,8 @@ export interface ExpensePrefill {
 
 /** Multi-day period of a non-pass planned expense, kept on save while the payment date is unchanged. */
 interface KeptPeriod {
+  /** Pickup linked when the period was restored; see `keptPeriod`. */
+  pickup_schedule_id: string | null
   target_date: string
   start_date: string
   end_date: string
@@ -182,7 +187,7 @@ export function ExpenseModal({
   const prevPlannedExpenseIdRef = useRef<string | null>(null)
   const prevEditingExpenseIdRef = useRef<string | null>(null)
   const prevGameIdRef = useRef<string>("")
-  const [keptPeriod, setKeptPeriod] = useState<KeptPeriod | null>(null)
+  const [storedPeriod, setStoredPeriod] = useState<KeptPeriod | null>(null)
   const [preferredScheduleId, setPreferredScheduleId] = useState<string | null>(null)
   // R136: one explicitly chosen PICKUP per expense ("" = 일반 과금). Restored on edit/pay, never auto-selected.
   const [pickupSchedules, setPickupSchedules] = useState<ScheduleOption[]>([])
@@ -190,6 +195,8 @@ export function ExpenseModal({
   const [pickupScheduleId, setPickupScheduleId] = useState("")
   const [isPickupDateTouched, setIsPickupDateTouched] = useState(false)
   const pendingPickupIdRef = useRef<string | null>(null)
+  /** R184-04: cycle of the subscription that planned this row. `cycleType` is null when the lookup failed. */
+  const [templateCycle, setTemplateCycle] = useState<{ templateId: string; cycleType: string | null } | null>(null)
   const titleRef = useRef(title)
   titleRef.current = title
   const [presetMessage, setPresetMessage] = useState<{ type: "error" | "success"; text: string } | null>(null)
@@ -237,9 +244,10 @@ export function ExpenseModal({
         )
         const isPass = hasPeriod && editingExpense.target_date === editingExpense.end_date
         setIsVersionPass(isPass)
-        setKeptPeriod(
+        setStoredPeriod(
           hasPeriod && !isPass && editingExpense.target_date
             ? {
+                pickup_schedule_id: editingExpense.pickup_schedule_id ?? null,
                 target_date: editingExpense.target_date,
                 start_date: editingExpense.start_date as string,
                 end_date: editingExpense.end_date as string,
@@ -291,7 +299,7 @@ export function ExpenseModal({
         prevGameIdRef.current = plannedExpense?.game_id ?? ""
         setSchedules([])
         setIsVersionPass(false)
-        setKeptPeriod(null)
+        setStoredPeriod(null)
         setPreferredScheduleId(null)
         setPickupSchedules([])
         setLoadedPickupGameId("")
@@ -305,7 +313,12 @@ export function ExpenseModal({
           setCategory("게임")
           setGameId(prefill.game_id)
           prevGameIdRef.current = prefill.game_id
-          setKeptPeriod({ target_date: prefill.target_date, start_date: prefill.start_date, end_date: prefill.end_date })
+          setStoredPeriod({
+            pickup_schedule_id: prefill.pickup_schedule_id ?? null,
+            target_date: prefill.target_date,
+            start_date: prefill.start_date,
+            end_date: prefill.end_date,
+          })
           setPreferredScheduleId(prefill.schedule_id ?? null)
           setPickupScheduleId(prefill.pickup_schedule_id ?? "")
         }
@@ -341,6 +354,27 @@ export function ExpenseModal({
       cancelled = true
     }
   }, [open, userId])
+
+  // R184-04: a planned row does not say it came from a version pass, so the subscription is asked. Such a row never links
+  // a pickup, and a link saved before this check is dropped on save.
+  const templateId = (editingExpense ?? plannedExpense)?.template_id ?? null
+  useEffect(() => {
+    if (!open || !userId || !templateId) return
+    let cancelled = false
+    void (async () => {
+      const { data, error: templateError } = await supabase
+        .from("subscription_templates")
+        .select("cycle_type")
+        .eq("id", templateId)
+      if (cancelled) return
+      const cycleType = templateError ? null : ((data ?? []) as Array<{ cycle_type?: string }>)[0]?.cycle_type ?? null
+      setTemplateCycle({ templateId, cycleType })
+      if (cycleType === "VERSION_PASS") setPickupScheduleId("")
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [open, userId, templateId])
 
   const isNewRegistration = !plannedExpense && !editingExpense
 
@@ -389,7 +423,7 @@ export function ExpenseModal({
     setEarnedPointsInput("")
     setIsEarnedPointsManual(false)
     setIsVersionPass(false)
-    setKeptPeriod(null)
+    setStoredPeriod(null)
     setPreferredScheduleId(null)
     setPickupScheduleId("")
     setPaymentMethod(preset.payment_method)
@@ -484,6 +518,21 @@ export function ExpenseModal({
     if (!isPickupDateTouched || !pickupScheduleId || loadedPickupGameId !== gameId) return
     if (!candidatePickups.some((pickup) => pickup.id === pickupScheduleId)) setPickupScheduleId("")
   }, [isPickupDateTouched, pickupScheduleId, loadedPickupGameId, gameId, candidatePickups])
+
+  // A period taken from a pickup goes away with that pickup; its end date would otherwise budget the plan in the wrong
+  // month. A stored row may carry another period (e.g. its version's), so there the dates must match the pickup's.
+  const periodPickupId = storedPeriod?.pickup_schedule_id
+  const isPeriodOutdated =
+    Boolean(periodPickupId) &&
+    periodPickupId !== pickupScheduleId &&
+    (!editingExpense ||
+      pickupSchedules.some(
+        (pickup) =>
+          pickup.id === periodPickupId &&
+          pickup.start_date === storedPeriod?.start_date &&
+          pickup.end_date === storedPeriod?.end_date,
+      ))
+  const keptPeriod = isPeriodOutdated ? null : storedPeriod
 
   const updateCalculatedFinal = (orig: number, disc: number, pts: number) => {
     const effectiveDisc = disc > 0 ? disc : pts
@@ -816,14 +865,18 @@ export function ExpenseModal({
       ? (pickupSchedules.find((pickup) => pickup.id === pickupScheduleId) ?? null)
       : null
 
-  const pickupField = isGameCategory && gameId ? (
+  const loadedCycle = templateId && templateCycle?.templateId === templateId ? templateCycle : null
+  const isPassPayment = isVersionPass || loadedCycle?.cycleType === "VERSION_PASS"
+  const isPickupLocked = isPassPayment || Boolean(templateId && !loadedCycle?.cycleType)
+
+  const pickupSelect = (
     <div>
       <label htmlFor="expense-pickup" className={labelClassName}>연결된 픽업 일정</label>
       <CustomSelect
         id="expense-pickup"
-        value={isVersionPass ? "" : pickupScheduleId}
-        disabled={isVersionPass}
-        className={isVersionPass ? "opacity-60 cursor-not-allowed" : undefined}
+        value={isPassPayment ? "" : pickupScheduleId}
+        disabled={isPickupLocked}
+        className={isPickupLocked ? "opacity-60 cursor-not-allowed" : undefined}
         onChange={(event) => setPickupScheduleId(event.target.value)}
       >
         <option value="">선택 안 함 (일반 과금/패키지)</option>
@@ -836,10 +889,32 @@ export function ExpenseModal({
           </option>
         )}
       </CustomSelect>
-      {isVersionPass && (
+      {isPassPayment && (
         <p className="mt-1 text-[11px] text-content-secondary">버전 패스는 픽업 일정에 연결하지 않습니다.</p>
       )}
+      {!isPassPayment && loadedCycle && !loadedCycle.cycleType && (
+        <p className="mt-1 text-[11px] text-content-secondary">구독 종류를 확인하지 못해 픽업을 바꿀 수 없습니다.</p>
+      )}
     </div>
+  )
+
+  // R184: one-tap buttons for the pickups running on the payment date. They only change pickupScheduleId.
+  const pickupField = isGameCategory && gameId ? (
+    isPickupLocked ? (
+      pickupSelect
+    ) : (
+      <BetaFeatureGate feature="pickup-forecast" fallback={pickupSelect}>
+        <PickupQuickSelect
+          key={gameId}
+          candidates={candidatePickups}
+          date={paymentDate}
+          value={pickupScheduleId}
+          onChange={setPickupScheduleId}
+        >
+          {pickupSelect}
+        </PickupQuickSelect>
+      </BetaFeatureGate>
+    )
   ) : null
 
   return (

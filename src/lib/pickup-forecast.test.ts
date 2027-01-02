@@ -1,164 +1,180 @@
 import { describe, expect, it } from "vitest"
-import { calculateMonthBudgetBreakdown } from "./budget-calculations"
-import {
-  buildPickupExpensePrefill,
-  buildPickupForecast,
-  type ForecastExpense,
-  type WishlistPickup,
-} from "./pickup-forecast"
+import { buildPickupSpendBreakdown, type PickupScheduleLike } from "./pickup-expense-utils"
+import { buildPickupExpensePrefill, buildPickupSpendReview, type PickupSpendRow, type WishlistPickup } from "./pickup-forecast"
 
-const TODAY = "2026-12-20"
+const TODAY = "2027-01-02"
 
-const pickup = (id: string, start: string, end: string): WishlistPickup => ({
+const schedule = (id: string, start: string, end: string, extra: Partial<PickupScheduleLike> = {}): PickupScheduleLike => ({
   id,
   game_id: "g1",
-  game_name: "게임",
+  title: id,
+  start_date: start,
+  end_date: end,
+  is_official: true,
+  ...extra,
+})
+
+const favourite = (id: string, start: string, end: string, gameId = "g1", gameName = "원신"): WishlistPickup => ({
+  id,
+  game_id: gameId,
+  game_name: gameName,
   title: id,
   start_date: start,
   end_date: end,
 })
 
-const expense = (overrides: Partial<ForecastExpense>): ForecastExpense => ({
-  status: "PLANNED",
-  target_date: "2026-12-25",
-  end_date: null,
+let nextId = 0
+const expense = (overrides: Partial<PickupSpendRow>): PickupSpendRow => ({
+  id: `e${nextId++}`,
+  title: "지출",
+  status: "CONFIRMED",
+  category: "게임",
   final_amount: 10_000,
+  target_date: "2027-01-01",
+  game_id: "g1",
+  pickup_schedule_id: null,
+  template_id: null,
+  games: { name: "원신" },
   ...overrides,
 })
 
-const build = (overrides: Partial<Parameters<typeof buildPickupForecast>[0]> = {}) =>
-  buildPickupForecast({
-    today: TODAY,
-    pickups: [],
-    expenses: [],
-    templates: [],
-    defaultBudget: 100_000,
-    monthlyBudgets: {},
-    ...overrides,
+const build = (overrides: Partial<Parameters<typeof buildPickupSpendReview>[0]> = {}) =>
+  buildPickupSpendReview({ today: TODAY, wishlist: [], schedules: [], expenses: [], ...overrides })
+
+const running = schedule("running", "2026-12-25", "2027-01-20")
+
+describe("buildPickupSpendReview (R184)", () => {
+  it("counts only confirmed 게임 spending, leaves refunds out and keeps the plan apart", () => {
+    const { games } = build({
+      wishlist: [favourite("running", "2026-12-25", "2027-01-20")],
+      schedules: [running],
+      expenses: [
+        expense({ pickup_schedule_id: "running", final_amount: 30_000 }),
+        expense({ pickup_schedule_id: "running", final_amount: 10_000, status: "CANCELLED" }),
+        expense({ pickup_schedule_id: "running", final_amount: 50_000, status: "PLANNED" }),
+      ],
+    })
+    expect(games).toHaveLength(1)
+    expect(games[0].current[0]).toMatchObject({ spentAmount: 30_000, spentCount: 1, plannedAmount: 50_000, isOngoing: true })
   })
 
-const monthOf = (forecast: ReturnType<typeof build>, year: number, month: number) => {
-  const found = forecast.months.find((item) => item.month.year === year && item.month.month === month)
-  if (!found) throw new Error(`no month ${year}-${month}`)
-  return found
-}
-
-describe("buildPickupForecast (R181)", () => {
-  it("always lists this month and the next across the year end, and later months only when something falls there", () => {
-    expect(build().months.map((item) => item.month)).toEqual([
-      { year: 2026, month: 12 },
-      { year: 2027, month: 1 },
+  it("shows a favourite without spending, and a running pickup with spending that is not a favourite", () => {
+    const { games } = build({
+      wishlist: [favourite("upcoming", "2027-01-21", "2027-02-10")],
+      schedules: [running, schedule("unspent", "2026-12-25", "2027-01-20")],
+      expenses: [expense({ pickup_schedule_id: "running" })],
+    })
+    expect(games[0].current.map((item) => [item.id, item.isOngoing, item.spentCount])).toEqual([
+      ["running", true, 1],
+      ["upcoming", false, 0],
     ])
-    const forecast = build({
-      pickups: [pickup("p1", "2027-03-01", "2027-03-20")],
-      expenses: [expense({ target_date: "2027-05-01" }), expense({ status: "CONFIRMED", target_date: "2026-10-01" })],
+  })
+
+  it("counts a payment made before the pickup started by its link", () => {
+    const { games } = build({
+      schedules: [running],
+      expenses: [expense({ pickup_schedule_id: "running", target_date: "2026-12-24" })],
     })
-    expect(forecast.months.map((item) => item.month.month)).toEqual([12, 1, 3, 5])
+    expect(games[0].current[0].spentAmount).toBe(10_000)
   })
 
-  it("counts a pickup without expenses as undecided in the month it ends, outside the total", () => {
-    const forecast = build({ pickups: [pickup("p1", "2026-12-28", "2027-01-18")] })
-    expect(forecast.pickups[0]).toMatchObject({ isUndecided: true, plannedAmount: 0, confirmedAmount: 0 })
-    expect(monthOf(forecast, 2026, 12).undecidedCount).toBe(0)
-    expect(monthOf(forecast, 2027, 1)).toMatchObject({ undecidedCount: 1, totalExpectedAmount: 0 })
+  it("lists the three latest ended pickups with linked spending, and none without", () => {
+    const ended = [1, 2, 3, 4, 5].map((n) => schedule(`past${n}`, `2026-0${n}-01`, `2026-0${n}-20`))
+    const { games } = build({
+      wishlist: [favourite("running", "2026-12-25", "2027-01-20")],
+      schedules: [running, ...ended],
+      expenses: ["past1", "past2", "past3", "past5"].map((id) => expense({ pickup_schedule_id: id, target_date: "2026-05-01" })),
+    })
+    expect(games[0].past.map((item) => item.id)).toEqual(["past5", "past3", "past2"])
   })
 
-  it("treats cancelled or refunded links as undecided, and a 0 won plan or a payment as decided", () => {
-    const forecast = build({
-      pickups: ["cancelled", "zero", "paid"].map((id) => pickup(id, "2026-12-10", "2026-12-30")),
+  it("keeps a game whose pickup ended within 60 days and drops it on day 61", () => {
+    const gamesFor = (endDate: string) =>
+      build({
+        schedules: [schedule("ended", "2026-10-01", endDate)],
+        expenses: [expense({ pickup_schedule_id: "ended", target_date: "2026-10-05" })],
+      }).games.length
+    expect(gamesFor("2027-01-01")).toBe(1)
+    expect(gamesFor("2026-11-03")).toBe(1)
+    expect(gamesFor("2026-11-02")).toBe(0)
+  })
+
+  describe("unlinked payments", () => {
+    const long = schedule("long", "2026-10-01", "2027-01-20")
+    const unlinked = (overrides: Partial<PickupSpendRow>, schedules = [long]) =>
+      build({ schedules, expenses: [expense(overrides)] }).games[0]?.unlinked ?? []
+
+    it("includes the 60th day and excludes the 61st", () => {
+      expect(unlinked({ target_date: "2026-11-03" })).toHaveLength(1)
+      expect(unlinked({ target_date: "2026-11-02" })).toHaveLength(0)
+      expect(unlinked({ target_date: TODAY })).toHaveLength(1)
+    })
+
+    it("excludes payments without a running official pickup, subscription payments, plans and other categories", () => {
+      expect(unlinked({}, [schedule("before", "2026-11-01", "2026-12-31")])).toHaveLength(0)
+      expect(unlinked({}, [schedule("private", "2026-10-01", "2027-01-20", { is_official: false })])).toHaveLength(0)
+      expect(unlinked({ template_id: "t1" })).toHaveLength(0)
+      expect(unlinked({ status: "PLANNED" })).toHaveLength(0)
+      expect(unlinked({ category: "기타" })).toHaveLength(0)
+    })
+
+    it("offers every pickup running on the payment date, newest payment first", () => {
+      const { games } = build({
+        schedules: [long, running, schedule("later", "2027-01-02", "2027-01-20")],
+        expenses: [expense({ id: "old", target_date: "2026-12-20" }), expense({ id: "new", target_date: "2027-01-01" })],
+      })
+      expect(games[0].unlinked.map((item) => [item.expense.id, item.pickups.map((pickup) => pickup.id)])).toEqual([
+        ["new", ["long", "running"]],
+        ["old", ["long"]],
+      ])
+    })
+  })
+
+  it("reports links whose pickup is missing, without treating them as unlinked", () => {
+    const result = build({ expenses: [expense({ pickup_schedule_id: "gone" }), expense({ pickup_schedule_id: "gone", status: "CANCELLED" })] })
+    expect(result).toEqual({ games: [], unknownPickupCount: 1 })
+  })
+
+  it("orders games by running pickup end, then upcoming start, then latest activity", () => {
+    const { games } = build({
+      wishlist: [
+        favourite("a", "2027-01-10", "2027-01-30", "ga", "가"),
+        favourite("b", "2027-01-05", "2027-01-30", "gb", "나"),
+        favourite("c", "2026-12-25", "2027-01-20", "gc", "다"),
+        favourite("d", "2026-12-25", "2027-01-10", "gd", "라"),
+      ],
+      schedules: [
+        schedule("e", "2026-11-01", "2026-12-10", { game_id: "ge" }),
+        schedule("f", "2026-11-01", "2026-12-30", { game_id: "gf" }),
+      ],
       expenses: [
-        expense({ pickup_schedule_id: "cancelled", status: "CANCELLED" }),
-        expense({ pickup_schedule_id: "zero", final_amount: 0 }),
-        expense({ pickup_schedule_id: "paid", status: "CONFIRMED", target_date: "2026-12-15", final_amount: 5_000 }),
+        expense({ game_id: "ge", pickup_schedule_id: "e", games: { name: "마" } }),
+        expense({ game_id: "gf", pickup_schedule_id: "f", games: { name: "바" } }),
       ],
     })
-    const undecided = Object.fromEntries(forecast.pickups.map((item) => [item.id, item.isUndecided]))
-    expect(undecided).toEqual({ cancelled: true, zero: false, paid: false })
-    expect(monthOf(forecast, 2026, 12).undecidedCount).toBe(1)
+    expect(games.map((game) => game.gameName)).toEqual(["라", "다", "나", "가", "바", "마"])
   })
 
-  it("splits the total into parts that add up, and matches the budget comparison card", () => {
+  it("matches the 픽업별 과금 분석 amount for the whole period", () => {
     const expenses = [
-      expense({ status: "CONFIRMED", target_date: "2026-12-03", final_amount: 7_000, pickup_schedule_id: "p1" }),
-      // Period rows count in the end date's month (FR-021).
-      expense({ target_date: "2026-12-25", end_date: "2027-01-15", final_amount: 50_000, pickup_schedule_id: "p1" }),
-      expense({ target_date: "2027-01-05", final_amount: 20_000, pickup_schedule_id: "not-favourite" }),
-      expense({ target_date: "2027-01-06", final_amount: 3_000 }),
-      expense({ target_date: "2027-01-07", final_amount: 9_900, template_id: "t1" }),
+      expense({ pickup_schedule_id: "running", final_amount: 30_000 }),
+      expense({ pickup_schedule_id: "running", final_amount: 7_000, target_date: "2026-12-26" }),
+      expense({ pickup_schedule_id: "running", final_amount: 9_000, category: "기타" }),
     ]
-    const templates = [
-      { id: "t1", is_active: true, cycle_type: "MONTHLY_DAY", default_price: 9_900 },
-      { id: "t2", is_active: true, cycle_type: "MONTHLY_DAY", default_price: 1_100 },
-    ]
-    const forecast = build({ pickups: [pickup("p1", "2026-12-25", "2027-01-15")], expenses, templates })
-    const january = monthOf(forecast, 2027, 1)
-    expect(january).toMatchObject({
-      confirmedAmount: 0,
-      plannedFixedAmount: 11_000,
-      pickupPlannedAmount: 50_000,
-      otherPlannedAmount: 23_000,
-      totalExpectedAmount: 84_000,
-      remainingBudget: 16_000,
-    })
-    expect(january.confirmedAmount + january.plannedFixedAmount + january.pickupPlannedAmount + january.otherPlannedAmount)
-      .toBe(january.totalExpectedAmount)
-    expect(january).toMatchObject(
-      calculateMonthBudgetBreakdown({ month: { year: 2027, month: 1 }, budgetAmount: 100_000, expenses, templates }),
-    )
-    expect(forecast.pickups[0]).toMatchObject({
-      plannedAmount: 50_000,
-      plannedMonths: ["2027-01"],
-      confirmedAmount: 7_000,
-      isUndecided: false,
-    })
-  })
-
-  it("counts a subscription linked to a wishlist pickup once, as a subscription", () => {
-    const forecast = build({
-      pickups: [pickup("p1", "2026-12-10", "2026-12-30")],
-      expenses: [expense({ pickup_schedule_id: "p1", template_id: "t1", final_amount: 9_900 })],
-    })
-    expect(monthOf(forecast, 2026, 12)).toMatchObject({
-      plannedFixedAmount: 9_900,
-      pickupPlannedAmount: 0,
-      otherPlannedAmount: 0,
-      totalExpectedAmount: 9_900,
-    })
-  })
-
-  it("uses the monthly budget when set and falls back to the default for a missing or 0 won row", () => {
-    const forecast = build({ monthlyBudgets: { "2026-12": 30_000, "2027-1": 0 } })
-    expect(monthOf(forecast, 2026, 12).budgetAmount).toBe(30_000)
-    expect(monthOf(forecast, 2027, 1).budgetAmount).toBe(100_000)
-  })
-
-  it("reports overdue plans from earlier months, which no listed total includes", () => {
-    const forecast = build({
-      expenses: [
-        expense({ target_date: "2026-11-20" }),
-        expense({ target_date: "2026-11-20", end_date: "2026-12-21" }),
-        expense({ target_date: "2026-12-01" }),
-      ],
-    })
-    expect(forecast.pastOverdueCount).toBe(1)
-    expect(monthOf(forecast, 2026, 12).totalExpectedAmount).toBe(20_000)
-  })
-
-  it("orders pickups by start date", () => {
-    const forecast = build({ pickups: [pickup("late", "2027-01-05", "2027-01-10"), pickup("early", "2026-12-22", "2027-01-20")] })
-    expect(forecast.pickups.map((item) => item.id)).toEqual(["early", "late"])
+    const bucket = buildPickupSpendBreakdown(expenses, [running], { gameId: "g1" }).pickups[0]
+    const item = build({ schedules: [running], expenses }).games[0].current[0]
+    expect([item.spentAmount, item.spentCount]).toEqual([bucket.amount, bucket.count])
+    expect(item.spentAmount).toBe(37_000)
   })
 })
 
-describe("buildPickupExpensePrefill (R181 D10)", () => {
-  const target = (today: string) => {
-    const { target_date, start_date, end_date } = buildPickupExpensePrefill(pickup("p1", "2026-12-25", "2027-01-15"), today)
-    return [target_date, start_date, end_date]
-  }
-
-  it("starts from the pickup start, then from today while it runs, and collapses to one day on the last day", () => {
-    expect(target("2026-12-20")).toEqual(["2026-12-25", "2026-12-25", "2027-01-15"])
-    expect(target("2027-01-02")).toEqual(["2027-01-02", "2026-12-25", "2027-01-15"])
-    expect(target("2027-01-15")).toEqual(["2027-01-15", "2027-01-15", "2027-01-15"])
+describe("buildPickupExpensePrefill (R184-14)", () => {
+  it("pays today and collapses the period to one day on the last day", () => {
+    const pick = (today: string) => {
+      const { target_date, start_date, end_date, pickup_schedule_id } = buildPickupExpensePrefill(running, today)
+      return [target_date, start_date, end_date, pickup_schedule_id]
+    }
+    expect(pick("2027-01-02")).toEqual(["2027-01-02", "2026-12-25", "2027-01-20", "running"])
+    expect(pick("2027-01-20")).toEqual(["2027-01-20", "2027-01-20", "2027-01-20", "running"])
   })
 })
