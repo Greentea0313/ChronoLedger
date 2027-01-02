@@ -191,9 +191,12 @@
   - [x] 개인정보 안내(`src/app/privacy/page.tsx`) 「처리 위탁」 표의 Google 항목에 메일 발송 추가·시행일 갱신(PR #86)
   - [x] 사용자: Reset password 메일 문구를 인증번호(`{{ .Token }}`)로 변경(2027-01-01 사용자 확인)
   - [x] 사용자: 실제 재설정 메일 확인(2027-01-01)
-- [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 · 독립 Opus 리뷰 승인·지적 반영 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
-  - [ ] 사용자: 베타 주소에서 관심 픽업·월별 합계·「예정액 입력」 확인
-  - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정
+- [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 `main` 병합 `8a5c5a8`(사용자 확인) · 독립 Opus 리뷰 승인·지적 반영 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
+  - [x] 사용자: 베타 화면 의견(2027-01-02) — 픽업 연결이 번거롭고 예상액을 미리 적을 수 없음. `R184`에서 개선함
+  - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정(`R184` 구현 뒤)
+- [ ] R184. [설계(2027-01-02, `Claude Opus (High)`) · 사용자 결정 U1·U2 확정 · 구현 전 · SQL 변경 없음] 픽업 지출 돌아보기(`R181` 개선: 진행 중인 픽업 한 번에 고르기, 픽업별 실제 지출과 지난 픽업 비교) — [`docs/r184-pickup-spend-review-spec.md`](r184-pickup-spend-review-spec.md)
+  - [ ] 구현(사용자 시작 지시 대기, 별도 Opus 리뷰에서 명세 §6 대조표 작성)
+  - [ ] 사용자: 베타 주소에서 실제 지출로 확인
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [x] R164. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #90 `main` 병합 `685b502` · 독립 Opus 리뷰 승인(`#issuecomment-8285988319`, P3 2건 반영) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료 · 🚀 운영 앱 배포 대기(`release.bat`)] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `0a65757`: 신규 설치·업그레이드 각 `TESTS.sql` 96 PASS, 함수 본문 일치)
