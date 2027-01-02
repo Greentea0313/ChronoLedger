@@ -30,11 +30,14 @@ export function splitUnreleased(notes, registry, graduating = []) {
   }
 }
 
-/** §3: anything but `fixed` raises Y. An untagged version with nothing new to ship is a retry and is kept. */
+/** §3.1: a new main-menu screen or tab (`newScreen`), or something users must act on (`notice`), raises Y. */
+const raisesMinor = (item) => item.newScreen === true || item.kind === "notice"
+
+/** §3: everything else raises Z. An untagged version with nothing new to ship is a retry and is kept. */
 export function suggestVersion({ current, outgoing, currentTagged }) {
   const [major, minor, patch] = parseVersion(current)
   if (!currentTagged && outgoing.length === 0) return current
-  if (outgoing.some((item) => item.kind !== "fixed")) return `${major}.${minor + 1}.0`
+  if (outgoing.some(raisesMinor)) return `${major}.${minor + 1}.0`
   return `${major}.${minor}.${patch + 1}`
 }
 
@@ -89,10 +92,11 @@ export function isNoteMissing({ outgoing, commits, notes, current, currentTagged
 
 export function formatPreview({ outgoing, held, commits, lastTag }) {
   const list = (items, format) => (items.length > 0 ? items.map((item) => `  - ${format(item)}`) : ["  (없음)"])
-  const note = (item) => `[${KIND_LABELS[item.kind] ?? item.kind}] ${item.title}${item.body ? ` — ${item.body}` : ""}`
+  const note = (item, mark = "") =>
+    `[${KIND_LABELS[item.kind] ?? item.kind}${mark}] ${item.title}${item.body ? ` — ${item.body}` : ""}`
   return [
     `이번 배포에 나갈 새 소식 (${outgoing.length}건)`,
-    ...list(outgoing, note),
+    ...list(outgoing, (item) => note(item, raisesMinor(item) ? " · 가운데 자리" : "")),
     `베타라 다음으로 남는 새 소식 (${held.length}건)`,
     ...list(held, (item) => `${note(item)} (${item.feature})`),
     `${lastTag ? `${lastTag} 이후` : "전체"} feat·fix 커밋 (${commits.length}건)`,

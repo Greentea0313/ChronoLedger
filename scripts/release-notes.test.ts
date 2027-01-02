@@ -40,20 +40,34 @@ describe("splitUnreleased", () => {
 })
 
 describe("suggestVersion (R177 §3)", () => {
+  // "screen" stands for a `new` item that adds a screen or tab.
   const suggest = (current: string, kinds: string[], currentTagged = true) =>
-    suggestVersion({ current, currentTagged, outgoing: kinds.map((kind) => ({ kind, title: "제목" })) })
+    suggestVersion({
+      current,
+      currentTagged,
+      outgoing: kinds.map((kind) =>
+        kind === "screen" ? { kind: "new", title: "제목", newScreen: true } : { kind, title: "제목" },
+      ),
+    })
 
-  it.each(["new", "changed", "notice"])("raises the middle number once for %s", (kind) => {
-    expect(suggest("0.7.13", ["fixed", kind, kind])).toBe("0.8.0")
+  it.each(["screen", "notice"])("raises the middle number once for %s", (kind) => {
+    expect(suggest("0.9.3", ["fixed", kind, kind])).toBe("0.10.0")
   })
 
-  it("raises the last number for fixes only or no notes", () => {
-    expect(suggest("0.7.13", ["fixed"])).toBe("0.7.14")
-    expect(suggest("0.7.13", [])).toBe("0.7.14")
+  it.each(["new", "changed", "fixed"])("raises only the last number for %s", (kind) => {
+    expect(suggest("0.9.0", [kind, kind])).toBe("0.9.1")
   })
 
-  it("goes from 0.9 to 0.10", () => {
-    expect(suggest("0.9.3", ["new"])).toBe("0.10.0")
+  it("raises the last number without notes, past 9 too", () => {
+    expect(suggest("0.9.9", [])).toBe("0.9.10")
+  })
+
+  it("ignores a new screen that stays in beta until it graduates", () => {
+    const source = { unreleased: [added, { ...beta, newScreen: true }], releases: [] }
+    const next = (graduating: string[]) =>
+      suggestVersion({ current: "0.9.0", currentTagged: true, ...splitUnreleased(source, registry, graduating) })
+    expect(next([])).toBe("0.9.1")
+    expect(next(["testing"])).toBe("0.10.0")
   })
 
   it("keeps an untagged version only when nothing new ships", () => {
@@ -66,8 +80,9 @@ describe("stampNotes", () => {
   const stamp = (source: typeof notes, version: string) =>
     stampNotes(source, { version, now, ...splitUnreleased(source, registry) })
 
-  it("moves outgoing items to a new release with the KST date and no feature field", () => {
-    const stamped = stamp(notes, "0.8.0")
+  it("moves outgoing items to a new release with the KST date and no feature or newScreen field", () => {
+    const source = { ...notes, unreleased: [fixed, { ...added, feature: "shipped", newScreen: true }, beta] }
+    const stamped = stamp(source, "0.8.0")
     expect(stamped.unreleased).toEqual([beta])
     expect(stamped.releases).toHaveLength(2)
     expect(stamped.releases[0]).toEqual({
@@ -77,6 +92,7 @@ describe("stampNotes", () => {
       items: [fixed, added],
     })
     expect(stamped.releases[0].items[1]).not.toHaveProperty("feature")
+    expect(stamped.releases[0].items[1]).not.toHaveProperty("newScreen")
   })
 
   it("changes nothing when it runs again or nothing ships", () => {
@@ -143,7 +159,17 @@ it("formatPreview lists outgoing, held and commits", () => {
   const text = formatPreview({ ...splitUnreleased(notes, registry), commits: ["feat: a"], lastTag: "desktop-v0.7.13" })
   expect(text).toContain("이번 배포에 나갈 새 소식 (2건)")
   expect(text).toContain("[새 기능] 베타 기능 (testing)")
+  expect(text).not.toContain("가운데 자리")
   expect(text).toContain("desktop-v0.7.13 이후 feat·fix 커밋 (1건)")
+})
+
+it("formatPreview marks only outgoing items that raise the middle number", () => {
+  const outgoing = [{ ...added, newScreen: true }, { kind: "notice", title: "다시 로그인" }, added]
+  const text = formatPreview({ outgoing, held: [{ ...beta, newScreen: true }], commits: [], lastTag: "" })
+  expect(text).toContain("[새 기능 · 가운데 자리] 기능")
+  expect(text).toContain("[꼭 확인 · 가운데 자리] 다시 로그인")
+  expect(text).toContain("[새 기능] 기능")
+  expect(text).toContain("[새 기능] 베타 기능 (testing)")
 })
 
 it("compareVersions compares numerically", () => {
