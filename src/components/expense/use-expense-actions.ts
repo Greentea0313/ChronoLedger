@@ -62,6 +62,7 @@ export function useExpenseActions(data: ExpensesData, expenseHistory: ExpenseHis
       game_id: expense.game_id ?? null,
       schedule_id: expense.schedule_id ?? null,
       pickup_schedule_id: expense.pickup_schedule_id ?? null,
+      template_id: expense.template_id ?? null,
       point_platform: expense.point_platform ?? null,
       memo: expense.memo ?? null,
     })

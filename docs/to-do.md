@@ -194,11 +194,13 @@
 - [ ] R181. [구현(2027-01-02, `Claude Opus (High)`) · PR #104 `main` 병합 `8a5c5a8`(사용자 확인) · 독립 Opus 리뷰 승인·지적 반영 · SQL 변경 없음 · 베타 `pickup-forecast` · `🚀 배포 필요(웹·데스크톱)`] 픽업 위시리스트·지출 전망(소비 화면 「지출 전망」 탭) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R181
   - [x] 사용자: 베타 화면 의견(2027-01-02) — 픽업 연결이 번거롭고 예상액을 미리 적을 수 없음. `R184`에서 개선함
   - [ ] 사용자: 일반 공개(베타 졸업) 시점 결정(`R184` 구현 뒤)
-- [ ] R184. [설계(2027-01-02, `Claude Opus (High)`) · 사용자 결정 U1·U2 확정 · 구현 전 · SQL 변경 없음] 픽업 지출 돌아보기(`R181` 개선: 진행 중인 픽업 한 번에 고르기, 픽업별 실제 지출과 지난 픽업 비교) — [`docs/r184-pickup-spend-review-spec.md`](r184-pickup-spend-review-spec.md)
-  - [ ] 구현(사용자 시작 지시 대기, 별도 Opus 리뷰에서 명세 §6 대조표 작성)
+- [ ] R184. [구현(2027-01-02, `Claude Opus (High)`) · PR #110 · 독립 Opus 리뷰 승인·지적 반영 · 베타 `pickup-forecast` · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 픽업 지출 돌아보기(`R181` 개선: 진행 중인 픽업 한 번에 고르기, 픽업별 실제 지출과 지난 픽업 비교) — [`docs/r184-pickup-spend-review-spec.md`](r184-pickup-spend-review-spec.md)
+  - [x] 별도 Opus 리뷰 승인(2027-01-02, PR #110 `#issuecomment-8298745765`, P4 6건 중 5건 반영·1건 아래 후속)
+  - [ ] `R184-REV-002`(P4, 후속): 이미 결제한 버전 패스 회차는 지출 상세 창에서 여전히 픽업을 고를 수 있음(`expense-detail-modal.tsx`, RPC도 막지 않음)
   - [ ] 사용자: 베타 주소에서 실제 지출로 확인
 - [ ] 설계 점검 두 방식 시범 적용 재평가(2027-01-02 시작) — 소비 기능이 아닌 작업 1건 이상을 포함해 3~5건에 쓴 뒤 유효한 지적 수와 사용량을 보고 유지할지 정함. 근거 [`design-check-methods-review.md`](design-check-methods-review.md) §5
   - 적용 기록: (작업 · PR · 빈틈 질문으로 추가된 유효 항목 · 대조표로 추가된 유효 지적)
+    - `R184` 픽업 지출 · PR #107·#110 · 사용자 질문 2건으로 줄임(설계가 시범 전에 시작돼 항목 수는 따로 세지 않음) · 요구사항 15개 중 14개 충족·1개 일부(320px 넘침, 화면 확인에서 나온 지적과 같음)
 - [ ] R163. 관심 일정·예정 지출의 외부 캘린더 구독(ICS) (`R112` `C3`)
 - [x] R164. [**완료(2027-01-02 사용자 확인)** · `Claude Opus (High)` · PR #90 `main` 병합 `685b502` · 독립 Opus 리뷰 승인(`#issuecomment-8285988319`, P3 2건 반영) · 🐳 로컬 DB 통과 · 운영 DB 적용 완료 · 🚀 운영 앱 배포 대기(`release.bat`)] 클라이언트 오류 수집 + 오류·404 안내 화면 + 예약 작업 실패 알림(`R112` `A3`) — 결정 [`revisions_and_decisions.md`](spec/revisions_and_decisions.md) R164
   - [x] 🐳 로컬 Supabase 통과(2027-01-02, 사용자 PC, `0a65757`: 신규 설치·업그레이드 각 `TESTS.sql` 96 PASS, 함수 본문 일치)
