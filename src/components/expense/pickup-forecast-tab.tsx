@@ -192,6 +192,12 @@ function GameSpending({ gameId, view, spending, onAddExpense, onLinked }: GameSp
           ) : (
             <PickupSpendChart key={view} chart={chart} view={view} characters={characters} />
           )}
+          {characters !== null && chart.general.count > 0 && (
+            <p className="mt-5 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-xs text-content-secondary">
+              <span>일반 과금 (픽업 미지정) · {chart.general.count}건</span>
+              <span className="shrink-0 text-sm font-semibold text-content">{formatKrw(chart.general.amount)}</span>
+            </p>
+          )}
         </CardContent>
       </Card>
       {(hasCurrent || hasUnlinked) && (

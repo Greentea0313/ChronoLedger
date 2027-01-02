@@ -218,8 +218,10 @@ export default function ExpensesPage() {
           {/* 게임별 과금 분석 (Phase 12.21) */}
           <GameSpendCard stats={stats} />
 
-          {/* 픽업별 과금 분석 (R136 K10): 게임별 과금 분석은 그대로 두고, 게임·기간별 픽업 배너 소비를 일반 과금과 분리해 보여 줌 */}
-          <PickupSpendCard stats={stats} />
+          {/* 픽업별 과금 분석 (R136 K10): 픽업 지출 탭이 대신하므로 그 탭이 없는 이용자에게만 보임 (R186-16) */}
+          <BetaFeatureGate feature="pickup-forecast" fallback={<PickupSpendCard stats={stats} />}>
+            {null}
+          </BetaFeatureGate>
 
           {/* 전체 지출 내역 목록 영역 */}
           <ExpenseHistoryCard data={data} expenseHistory={expenseHistory} incomeHistory={incomeHistory} actions={actions} />
