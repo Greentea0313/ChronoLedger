@@ -9,6 +9,7 @@ export interface PickupScheduleLike {
   title: string
   schedule_type?: string
   is_official?: boolean
+  pickup_character_ids?: string[] | null
   start_date: string
   end_date: string
 }
