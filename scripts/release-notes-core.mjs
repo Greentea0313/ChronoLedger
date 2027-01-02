@@ -92,11 +92,11 @@ export function isNoteMissing({ outgoing, commits, notes, current, currentTagged
 
 export function formatPreview({ outgoing, held, commits, lastTag }) {
   const list = (items, format) => (items.length > 0 ? items.map((item) => `  - ${format(item)}`) : ["  (없음)"])
-  const note = (item) =>
-    `[${KIND_LABELS[item.kind] ?? item.kind}${raisesMinor(item) ? " · 가운데 자리" : ""}] ${item.title}${item.body ? ` — ${item.body}` : ""}`
+  const note = (item, mark = "") =>
+    `[${KIND_LABELS[item.kind] ?? item.kind}${mark}] ${item.title}${item.body ? ` — ${item.body}` : ""}`
   return [
     `이번 배포에 나갈 새 소식 (${outgoing.length}건)`,
-    ...list(outgoing, note),
+    ...list(outgoing, (item) => note(item, raisesMinor(item) ? " · 가운데 자리" : "")),
     `베타라 다음으로 남는 새 소식 (${held.length}건)`,
     ...list(held, (item) => `${note(item)} (${item.feature})`),
     `${lastTag ? `${lastTag} 이후` : "전체"} feat·fix 커밋 (${commits.length}건)`,

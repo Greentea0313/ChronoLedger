@@ -62,9 +62,11 @@ C안(날짜 번호)은 하루에 여러 번 배포하는 현재 방식(2026-11-2
 
 - **버튼을 눌러 여는 창**: 크기가 커도 새 탭이 아니므로 `Z`(예: 「연간 결산」 창, 새 소식 창, 비밀번호 재설정)
 - **화면 안 보기 전환·필터·카드**: `Z`(예: 버전별 일정 보기, 지출 내역 검색·필터, 설정의 「앱 정보」 카드)
+- **게임을 고른 뒤 나오는 탭**: 그 화면의 내용을 통째로 나누는 탭이면 맨 위 탭으로 봄(캐릭터 화면의 「보유」·「조합 프리셋」 옆에 탭이 늘면 `Y`). 카드나 창 안의 작은 탭은 `Z`
+- **버튼·링크로만 들어가는 새 화면**: 별도 주소가 있어도 주 메뉴에 없으면 `Z`
 - **설정 화면의 새 탭, 로그인 전 공개 페이지**: 주 메뉴에 없으므로 `Z`
 - **있던 화면·탭의 이름·위치·내용을 바꿈, 화면을 없앰**: `changed`이며 `Z`. 이용자가 따로 해야 할 일이 있을 때만 `notice`로 적어 `Y`
-- **`notice`를 아껴 씀**: 읽어 두면 좋은 안내는 `changed`임. 하지 않으면 앱을 쓰는 데 문제가 생기는 일만 `notice`
+- **`notice`를 아껴 씀**: 읽어 두면 좋은 안내는 `changed`임. 하지 않으면 앱을 쓰는 데 문제가 생기거나(재설치·다시 로그인), 바뀐 개인정보 안내처럼 꼭 확인해야 하는 일만 `notice`
 - **여러 변경을 한 번에 배포**: 가장 높은 자리 하나만 올림. 새 탭이 3개여도 `Y`는 1만 오름
 - **베타 기능**: 졸업(`status: alpha`)하는 배포에서 셈. 새 탭이라도 베타로만 들어간 배포는 이용자에게 보이지 않으므로 세지 않음
 - **SQL·Edge Function만 바뀜**: 앱 배포가 없으므로 번호를 올리지 않음. 이용자에게 보이는 변화면 새 소식 항목만 적어 두고 다음 배포 때 함께 나감
@@ -76,7 +78,7 @@ C안(날짜 번호)은 하루에 여러 번 배포하는 현재 방식(2026-11-2
 
 | 번호·상태 | 이용자에게 달라진 점 | 옛 기준 | 새 기준 |
 | :--- | :--- | :--- | :--- |
-| 첫 태그 이전(2026-11-08) | 주 메뉴에 캐릭터 화면 추가 | `Y` | `Y` — 질문 1 |
+| 첫 태그 이전(2026-11-09) | 주 메뉴에 캐릭터 화면 추가 | `Y` | `Y` — 질문 1 |
 | `0.7.4` | 희귀도별 보유 일괄 체크(R150) | `Y` | `Z` |
 | `0.7.6` | 화면 안내 투어(R148) | `Y` | `Z` |
 | `0.7.9` | 버전별 일정 보기(R153), 기본 색상 조정(R154) | `Y` | `Z` |
@@ -213,7 +215,7 @@ C안(날짜 번호)은 하루에 여러 번 배포하는 현재 방식(2026-11-2
 
 - **반영 대상 파일**: `AGENTS.md` §1(`Deploy notice`), `CLAUDE.md` §1(`Deploy notice`, 겸사 §5의 `Node 20` 표기도 `Node 24`로 정정), `.agents/skills/chronoledger-docs-closeout/SKILL.md` §3(`Deploy notice`), `.agents/skills/chronoledger-orchestrator/SKILL.md`(`Dispatch Queue registration` 허용 파일 안내 1줄), 그리고 `.claude/skills/` 동기화(`Sync-Skills.ps1` 또는 `cp -R` + `diff -qr`)
 - **클라우드 PR · 로컬 Run · 로컬 직접 커밋 공통 규칙 (`CREV-004`)**:
-  1. 배포 필요 변경(`desktop-release.md` §1.1)이 **일반 이용자에게 보이면**(베타 기능 신규·개선 포함): 같은 PR 또는 같은 Maker 구현 커밋에서 `src/lib/release-notes.json`의 `unreleased`에 항목(`{ kind, title, body?, feature? }`, 버전 번호 없음)을 추가하고 `npx vitest run src/lib/release-notes.test.ts` 통과를 확인함. 베타 게이트 뒤 기능이면 반드시 해당 `feature` ID를 함께 적음
+  1. 배포 필요 변경(`desktop-release.md` §1.1)이 **일반 이용자에게 보이면**(베타 기능 신규·개선 포함): 같은 PR 또는 같은 Maker 구현 커밋에서 `src/lib/release-notes.json`의 `unreleased`에 항목(`{ kind, title, body?, feature?, newScreen? }`, 버전 번호 없음)을 추가하고 `npx vitest run src/lib/release-notes.test.ts` 통과를 확인함. 베타 게이트 뒤 기능이면 반드시 해당 `feature` ID를 함께 적음
   2. 배포 필요 변경이지만 **일반 이용자에게 보이지 않으면**(관리자 `/admin` 전용, 내부 구조·성능·번들·의존성, 이미 `unreleased`에 등록된 같은 기능의 후속 수정 등): `release-notes.json`은 수정하지 않고, 최종 보고의 `🚀 배포 필요(웹·데스크톱)` 줄과 기록(클라우드 스레드는 **PR 본문**, 로컬 Run·직접 요청은 **`docs/handoff.md` 완료 기록 또는 `docs/progress.md`**)에 `새 소식: 없음(<사유>)`을 함께 적음
   3. 멀티 스텝 Run을 등록하는 Orchestrator는 일반 이용자 가시 변경이 있는 Maker Step(통상 마지막 UI Maker)의 허용 파일 목록에 `src/lib/release-notes.json`을 포함함
 - **「버전·절차 금지」와의 정합성**: 최종 보고에 버전 번호(`0.8.0` 등)나 `release.bat` 절차를 적지 않는 기존 규칙은 그대로 유지함. 작업자는 `unreleased`의 `kind`(`new`·`changed`·`notice`·`fixed`)만 고르고 실제 버전 번호는 배포 시 `release.bat`이 제안·확정함. 주 메뉴에 새 화면·탭을 만든 `new` 항목에는 `"newScreen": true`도 적음(§3.1, 2027-01-02 개정)

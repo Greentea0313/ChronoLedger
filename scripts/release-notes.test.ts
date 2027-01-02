@@ -163,12 +163,13 @@ it("formatPreview lists outgoing, held and commits", () => {
   expect(text).toContain("desktop-v0.7.13 이후 feat·fix 커밋 (1건)")
 })
 
-it("formatPreview marks the items that raise the middle number", () => {
+it("formatPreview marks only outgoing items that raise the middle number", () => {
   const outgoing = [{ ...added, newScreen: true }, { kind: "notice", title: "다시 로그인" }, added]
-  const text = formatPreview({ outgoing, held: [], commits: [], lastTag: "" })
+  const text = formatPreview({ outgoing, held: [{ ...beta, newScreen: true }], commits: [], lastTag: "" })
   expect(text).toContain("[새 기능 · 가운데 자리] 기능")
   expect(text).toContain("[꼭 확인 · 가운데 자리] 다시 로그인")
   expect(text).toContain("[새 기능] 기능")
+  expect(text).toContain("[새 기능] 베타 기능 (testing)")
 })
 
 it("compareVersions compares numerically", () => {
