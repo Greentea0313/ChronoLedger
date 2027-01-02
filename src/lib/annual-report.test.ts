@@ -155,6 +155,14 @@ describe("getAnnualReportYears (R183)", () => {
     expect(getAnnualReportYears(rows, TODAY).years).toEqual(["2027", "2026", "2025", "2024"])
   })
 
+  it("lists a year that only has a past-due plan, but not one with a plan that is still ahead", () => {
+    const plans = [
+      expense({ status: "PLANNED", target_date: "2026-12-20" }),
+      expense({ status: "PLANNED", target_date: "2028-01-20" }),
+    ]
+    expect(getAnnualReportYears(plans, TODAY)).toEqual({ years: ["2027", "2026"], defaultYear: "2026" })
+  })
+
   it("opens last year only in January and only when it has records", () => {
     expect(getAnnualReportYears(rows, "2027-01-31").defaultYear).toBe("2026")
     expect(getAnnualReportYears(rows, "2027-02-01").defaultYear).toBe("2027")

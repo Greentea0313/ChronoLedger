@@ -97,6 +97,8 @@ export function getAnnualReportYears(
     if (expense.status === "CONFIRMED") years.add(yearOf(expense.target_date))
     else if (isCancelledPlan(expense)) years.add(cancelledPlanYear(expense))
   })
+  // Otherwise the notice about past-due plans of a year without payments could never be reached.
+  findOverduePlannedExpenses(gameExpenses(expenses), today).forEach((expense) => years.add(yearOf(getBudgetDate(expense))))
   const lastYear = String(Number(currentYear) - 1)
   const opensLastYear = today.slice(5, 7) === "01" && years.has(lastYear)
   return {

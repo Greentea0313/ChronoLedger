@@ -32,18 +32,13 @@ import { ExpenseHistoryCard } from "@/components/expense/expense-history-card"
 import { SubscriptionsTab } from "@/components/expense/subscriptions-tab"
 import { IncomeDeleteDialog } from "@/components/expense/income-delete-dialog"
 import { SubscriptionDialogs } from "@/components/expense/subscription-dialogs"
+import { AnnualReportEntry } from "@/components/expense/annual-report-entry"
 import { BetaFeatureGate } from "@/components/beta/beta-feature-gate"
 
 // R181 beta: the forecast chunk is only fetched once the gate is open and the tab is selected (R149 D9).
 const PickupForecastTab = dynamic(
   () => import("@/components/expense/pickup-forecast-tab").then((mod) => mod.PickupForecastTab),
   { ssr: false, loading: () => <p className="text-sm text-content-secondary">불러오는 중...</p> },
-)
-
-// R183 beta: same split, fetched on the first opening.
-const AnnualReportDialog = dynamic(
-  () => import("@/components/expense/annual-report-dialog").then((mod) => mod.AnnualReportDialog),
-  { ssr: false },
 )
 
 type ExpensesTab = "expenses" | "subscriptions" | "forecast"
@@ -99,7 +94,6 @@ export default function ExpensesPage() {
   }, [activeTab])
   const [isIncomeModalOpen, setIsIncomeModalOpen] = useState(false)
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
-  const [isAnnualReportOpen, setIsAnnualReportOpen] = useState(false)
 
   if (!user) {
     return (
@@ -197,12 +191,7 @@ export default function ExpensesPage() {
           </div>
           {/* 연간 결산 (R183 베타) */}
           <BetaFeatureGate feature="annual-report">
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setIsAnnualReportOpen(true)} className="h-10 font-medium">
-                연간 결산
-              </Button>
-            </div>
-            {isAnnualReportOpen && <AnnualReportDialog data={data} onClose={() => setIsAnnualReportOpen(false)} />}
+            <AnnualReportEntry data={data} />
           </BetaFeatureGate>
           <div className="grid gap-4 lg:grid-cols-2">
             {/* 카테고리별 지출 비중 (원그래프) */}

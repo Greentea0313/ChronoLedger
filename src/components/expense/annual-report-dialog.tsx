@@ -73,7 +73,7 @@ function AnnualTrendChart({ year, months }: { year: string; months: AnnualMonth[
     <div>
       <div role="img" aria-label={`${year}년 월별 게임 과금 선 그래프: ${summary}`} className="h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart accessibilityLayer={false} data={months} margin={{ top: 24, right: 12, left: -10, bottom: 0 }}>
+          <LineChart accessibilityLayer={false} data={months} margin={{ top: 24, right: 12, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="rgb(var(--border))" strokeDasharray="3 3" opacity={0.6} />
             <XAxis
               dataKey="label"
@@ -189,6 +189,7 @@ export function AnnualReportDialog({ data, onClose }: AnnualReportDialogProps) {
                 id="annual-report-year"
                 aria-label="결산 연도 선택"
                 size="sm"
+                className="w-28"
                 value={year}
                 onValueChange={setPickedYear}
                 options={years.map((value) => ({ value, label: `${value}년` }))}
