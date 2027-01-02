@@ -54,6 +54,7 @@ Supabase
 - `src/components/admin/`: `/admin` 화면의 영역별 훅(`use-*.ts`: 공용 목록·일정·캐릭터·게임·분류 아이콘)과 탭·창 컴포넌트(R167). 훅은 `src/app/admin/page.tsx`가 모두 호출하고 결과를 화면 컴포넌트에 넘김. 탭·창을 닫아도 입력과 필터가 남아야 하므로 상태를 화면 컴포넌트로 내리지 않음.
 - `src/components/expense/use-*.ts`, `*-card.tsx`, `*-list.tsx`, `subscriptions-tab.tsx`: `/dashboard/expenses` 화면의 훅(공용 데이터·통계·내역·수익·구독·지출 창 열기)과 화면 컴포넌트(R167). 구성 방식은 `src/components/admin/`과 같음. 지출 창의 결제 계산·저장은 `expense-modal.tsx`에 있음.
 - `src/lib/expense-search.ts`: 불러온 지출을 조건(항목명·게임·카테고리·결제수단·날짜 범위)으로 거르고 확정·예정 실결제액을 나눠 더하는 순수 함수(R182). 날짜는 `getBudgetDate` 기준. 화면은 `expense-search-panel.tsx`이며 조건 상태는 베타 게이트 안쪽에만 있음.
+- `src/lib/pickup-forecast.ts`, `src/components/expense/pickup-forecast-tab.tsx`, `use-pickup-wishlist.ts`: 소비 화면 「지출 전망」 탭(R181, 베타 `pickup-forecast`). 관심 픽업의 예정액은 `expenses.pickup_schedule_id`로 연결된 지출에서만 읽고, 월별 합계는 `calculateMonthBudgetBreakdown`을 씀.
 - `src/components/expense/`: 예정 지출 입력, 결제/환불 RPC 호출, 예산 요약·만료 예정 지출 및 CSV 가져오기 모달 흐름. `src/lib/csv.ts`는 RFC 4180 CSV 파싱·UTF-8/EUC-KR 디코딩, `src/lib/expense-import.ts`는 가져오기 행 해석·중복 의심·검증 페이로드 구성을 담당함(R115). `import_confirmed_expenses`·`delete_import_batch`는 가져오기 값과 배치 취소 권한을 서버에서 검증함.
 - `src/components/game/`: 공용 카탈로그 선택 및 게임 요청, 일정·캐릭터 추가/수정 제안, 기타 건의(`feedback_requests`) 제출 및 내 요청 현황 조회, 개인 아이콘 업로드/표시.
 - `src/components/layout/notification-bell.tsx`: 로그인 사용자 상단바 앱 내 알림함(최근 30건·미읽음 배지·KST 시각·`mark_notifications_read` RPC·상대 경로 이동, R84).
