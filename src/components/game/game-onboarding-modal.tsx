@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { GameIcon } from "@/components/ui/game-icon"
 import { supabase } from "@/lib/supabase/client"
-import { dismissGameOnboarding, isSortOrderColumnMissingError, saveGameOrder } from "@/lib/game-order-storage"
+import {
+  clearLandingGame,
+  dismissGameOnboarding,
+  isSortOrderColumnMissingError,
+  loadLandingGame,
+  saveGameOrder,
+} from "@/lib/game-order-storage"
 import { OFFLINE_WRITE_MESSAGE, isOffline } from "@/lib/offline-guard"
 import { useOnlineStatus } from "@/lib/use-online-status"
 import { cn } from "@/lib/utils"
@@ -57,7 +63,9 @@ export function GameOnboardingModal({ open, userId, onClose, onSubscribed }: Gam
       } else {
         const rows = (data ?? []) as OnboardingGame[]
         setGames(rows)
-        setSelectedIds(rows.map((game) => game.id))
+        // R185-08: a visitor who came from a public game page starts with only that game selected.
+        const landingGame = rows.find((game) => game.id === loadLandingGame())
+        setSelectedIds(landingGame ? [landingGame.id] : rows.map((game) => game.id))
       }
       setIsLoadingGames(false)
     })()
@@ -73,6 +81,7 @@ export function GameOnboardingModal({ open, userId, onClose, onSubscribed }: Gam
 
   const handleLater = () => {
     dismissGameOnboarding(userId)
+    clearLandingGame()
     onClose()
   }
 
@@ -107,6 +116,7 @@ export function GameOnboardingModal({ open, userId, onClose, onSubscribed }: Gam
       }
       saveGameOrder(userId, orderedIds)
       dismissGameOnboarding(userId)
+      clearLandingGame()
       onSubscribed(orderedIds)
     } finally {
       setIsSaving(false)

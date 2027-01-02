@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { renderToString } from "react-dom/server"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { PublicSchedule } from "@/lib/public-catalog"
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }))
@@ -55,22 +56,24 @@ const baseProps = {
   gameId: "g1",
   gameName: "게임A",
   initialSchedules: [schedule("s1", "빌드 일정", { pickup_character_ids: ["c1"], is_rerun: true, start_at_estimated: true })],
-  initialCharacterNames: { c1: "빌드 캐릭터" },
-  initialToday: "2026-11-30",
+  initialCharacters: { c1: { name: "빌드 캐릭터", iconUrl: null } },
+  initialNow: "2026-11-30T10:00:00+09:00",
 }
 
 describe("PublicGameSchedules (P5, 116-4)", () => {
   beforeEach(() => {
     from.mockReset()
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T10:00:00+09:00") })
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true })
   })
 
-  it("빌드 데이터로 먼저 그리고 재복각·예상 배지와 픽업 이름을 보인다", async () => {
+  afterEach(() => vi.useRealTimers())
+
+  it("빌드 데이터로 먼저 그리고 복각 배지와 픽업 이름을 보인다", async () => {
     mockSupabase({ schedules: { data: null, error: { message: "x" } } })
     render(<PublicGameSchedules {...baseProps} />)
     expect(screen.getByText("빌드 일정")).toBeTruthy()
-    expect(screen.getByText("재복각")).toBeTruthy()
-    expect(screen.getByText("예상")).toBeTruthy()
+    expect(screen.getByText("복각")).toBeTruthy()
     expect(screen.getByText("픽업: 빌드 캐릭터")).toBeTruthy()
     expect(screen.getByText("진행 중")).toBeTruthy()
   })
@@ -140,5 +143,49 @@ describe("PublicGameSchedules (P5, 116-4)", () => {
     mockSupabase({ schedules: { data: null, error: { message: "x" } } })
     render(<PublicGameSchedules {...baseProps} initialSchedules={[]} />)
     expect(screen.getByText("게임A의 공개 일정이 아직 없습니다.")).toBeTruthy()
+  })
+
+  it("남은 날짜는 서버 HTML에 없고 연 뒤에만 보인다 (R185-05)", () => {
+    mockSupabase({ schedules: { data: null, error: { message: "x" } } })
+    const html = renderToString(<PublicGameSchedules {...baseProps} />)
+    expect(html).toContain("빌드 일정")
+    expect(html).not.toContain("D-")
+    render(<PublicGameSchedules {...baseProps} />)
+    expect(screen.getByText("종료 D-10")).toBeTruthy()
+  })
+
+  it("마지막 날은 종료 시각을, 시작 전은 시작까지 남은 날을 보인다 (R185-05)", () => {
+    mockSupabase({ schedules: { data: null, error: { message: "x" } } })
+    render(
+      <PublicGameSchedules
+        {...baseProps}
+        initialSchedules={[
+          schedule("a", "오늘 끝", { end_date: "2026-11-30", end_at: "2026-11-30T23:59:00+09:00" }),
+          schedule("b", "시각 없이 오늘 끝", { end_date: "2026-11-30" }),
+          schedule("c", "곧 시작", { start_date: "2026-12-03" }),
+          schedule("d", "밤에 시작", { start_date: "2026-11-30", start_at: "2026-11-30T20:00:00+09:00" }),
+        ]}
+      />,
+    )
+    expect(screen.getByText("오늘 23:59 종료")).toBeTruthy()
+    expect(screen.getByText("종료 D-Day")).toBeTruthy()
+    expect(screen.getByText("시작 D-3")).toBeTruthy()
+    expect(screen.getByText("오늘 시작")).toBeTruthy()
+  })
+
+  it("최신 조회가 실패해도 빌드 뒤에 끝난 일정은 최근 종료로 옮긴다 (R185-05)", async () => {
+    vi.setSystemTime(new Date("2026-12-11T10:00:00+09:00"))
+    mockSupabase({ schedules: { data: null, error: { message: "x" } } })
+    render(<PublicGameSchedules {...baseProps} />)
+    await waitFor(() => expect(from).toHaveBeenCalledWith("game_schedules"))
+    expect(screen.getByText("최근 종료 1건")).toBeTruthy()
+    expect(screen.queryByText("진행 중")).toBeNull()
+  })
+
+  it("캐릭터 이름이 제목에 모두 있으면 픽업 줄을 생략한다 (R185-06)", () => {
+    mockSupabase({ schedules: { data: null, error: { message: "x" } } })
+    render(<PublicGameSchedules {...baseProps} initialSchedules={[schedule("s1", "빌드 캐릭터 픽업", { pickup_character_ids: ["c1"] })]} />)
+    expect(screen.queryByText("픽업: 빌드 캐릭터")).toBeNull()
+    expect(screen.getByTestId("pickup-avatars")).toBeTruthy()
   })
 })

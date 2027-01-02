@@ -3,7 +3,7 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   addMonthsToDateString,
-  fetchPublicCharacterNames,
+  fetchPublicCharacters,
   fetchPublicGames,
   EMPTY_CATALOG_PLACEHOLDER_ID,
   fetchPublicSchedules,
@@ -15,6 +15,7 @@ import {
   latestUpdatedAt,
   resetPublicCatalogCacheForTests,
   resolveOgImage,
+  summarizePickups,
   type PublicSchedule,
 } from "./public-catalog"
 
@@ -34,7 +35,7 @@ function schedule(overrides: Partial<PublicSchedule> & Pick<PublicSchedule, "id"
 }
 
 describe("groupSchedulesByScope (P4, 116-3)", () => {
-  const today = "2026-11-30"
+  const now = new Date("2026-11-30T10:00:00+09:00")
 
   it("진행 중은 시작일·종료일 당일을 포함한다", () => {
     const groups = groupSchedulesByScope(
@@ -42,7 +43,7 @@ describe("groupSchedulesByScope (P4, 116-3)", () => {
         schedule({ id: "starts-today", start_date: "2026-11-30", end_date: "2026-12-05" }),
         schedule({ id: "ends-today", start_date: "2026-11-20", end_date: "2026-11-30" }),
       ],
-      today,
+      now,
     )
     expect(groups.ongoing.map((item) => item.id).sort()).toEqual(["ends-today", "starts-today"])
     expect(groups.upcoming).toHaveLength(0)
@@ -55,7 +56,7 @@ describe("groupSchedulesByScope (P4, 116-3)", () => {
         schedule({ id: "tomorrow", start_date: "2026-12-01", end_date: "2026-12-10" }),
         schedule({ id: "yesterday", start_date: "2026-11-10", end_date: "2026-11-29" }),
       ],
-      today,
+      now,
     )
     expect(groups.upcoming.map((item) => item.id)).toEqual(["tomorrow"])
     expect(groups.recentlyEnded.map((item) => item.id)).toEqual(["yesterday"])
@@ -67,7 +68,7 @@ describe("groupSchedulesByScope (P4, 116-3)", () => {
         schedule({ id: "exactly-3-months", start_date: "2026-08-01", end_date: "2026-08-30" }),
         schedule({ id: "3-months-plus-1", start_date: "2026-08-01", end_date: "2026-08-29" }),
       ],
-      today,
+      now,
     )
     expect(groups.recentlyEnded.map((item) => item.id)).toEqual(["exactly-3-months"])
   })
@@ -89,20 +90,75 @@ describe("groupSchedulesByScope (P4, 116-3)", () => {
         schedule({ id: "r-old", start_date: "2026-09-01", end_date: "2026-09-10" }),
         schedule({ id: "r-new", start_date: "2026-11-01", end_date: "2026-11-20" }),
       ],
-      today,
+      now,
     )
     expect(groups.ongoing.map((item) => item.id)).toEqual(["o-soon", "o-late"])
     expect(groups.upcoming.map((item) => item.id)).toEqual(["u-soon", "u-late"])
     expect(groups.recentlyEnded.map((item) => item.id)).toEqual(["r-new", "r-old"])
   })
 
+  it("시각이 있으면 시각으로 판정한다: 오늘 새벽에 끝난 픽업은 최근 종료, 오늘 밤에 시작하면 예정 (R185-04)", () => {
+    const groups = groupSchedulesByScope(
+      [
+        schedule({ id: "ended-0359", start_date: "2026-11-16", end_date: "2026-11-30", end_at: "2026-11-30T03:59:00+09:00" }),
+        schedule({ id: "ends-2359", start_date: "2026-11-16", end_date: "2026-11-30", end_at: "2026-11-30T23:59:00+09:00" }),
+        schedule({ id: "starts-2000", start_date: "2026-11-30", end_date: "2026-12-10", start_at: "2026-11-30T20:00:00+09:00" }),
+      ],
+      now,
+    )
+    expect(groups.recentlyEnded.map((item) => item.id)).toEqual(["ended-0359"])
+    expect(groups.ongoing.map((item) => item.id)).toEqual(["ends-2359"])
+    expect(groups.upcoming.map((item) => item.id)).toEqual(["starts-2000"])
+  })
+
   it("예상 배지·재복각 정보를 그대로 유지한다", () => {
     const groups = groupSchedulesByScope(
       [schedule({ id: "x", start_date: "2026-12-01", end_date: "2026-12-10", is_rerun: true, start_at_estimated: true })],
-      today,
+      now,
     )
     expect(groups.upcoming[0].is_rerun).toBe(true)
     expect(groups.upcoming[0].start_at_estimated).toBe(true)
+  })
+})
+
+describe("summarizePickups (R185-09)", () => {
+  const now = new Date("2026-11-30T10:00:00+09:00")
+  const characters = { c1: { name: "가", iconUrl: null }, c2: { name: "나", iconUrl: null } }
+
+  it("픽업만 모아 진행 중은 먼저 끝나는 순, 다음 픽업은 가장 가까운 시작일만 이름으로 돌려준다", () => {
+    const summary = summarizePickups(
+      [
+        schedule({ id: "late", start_date: "2026-11-01", end_date: "2026-12-20", pickup_character_ids: ["c1", "c2"] }),
+        schedule({ id: "soon", start_date: "2026-11-01", end_date: "2026-12-01", pickup_character_ids: ["c2"] }),
+        schedule({ id: "version", start_date: "2026-11-01", end_date: "2026-11-30", schedule_type: "VERSION" }),
+        schedule({ id: "next-unknown", start_date: "2026-12-02", end_date: "2026-12-30", pickup_character_ids: ["deleted"] }),
+        schedule({ id: "after-next", start_date: "2026-12-09", end_date: "2026-12-30", pickup_character_ids: ["c1"] }),
+      ],
+      characters,
+      now,
+    )
+    expect(summary).toMatchObject({ ongoingCount: 3, upcomingCount: 2, currentNames: ["나", "가"], nextNames: ["next-unknown"] })
+    expect(summary.endingFirst?.id).toBe("soon")
+  })
+
+  it("같은 날 끝나는 픽업은 종료 시각이 빠른 것이 먼저다. 시각이 없으면 그날 끝으로 본다", () => {
+    const ending = (id: string, end_at: string | null) => schedule({ id, start_date: "2026-11-01", end_date: "2026-11-30", end_at })
+    const summary = summarizePickups(
+      [ending("a-none", null), ending("b-2359", "2026-11-30T23:59:00+09:00"), ending("c-1800", "2026-11-30T18:00:00+09:00")],
+      characters,
+      now,
+    )
+    expect(summary.endingFirst?.id).toBe("c-1800")
+    expect(summary.currentNames).toEqual(["c-1800", "b-2359", "a-none"])
+  })
+
+  it("픽업이 없으면 이름은 비고 건수만 남는다", () => {
+    const summary = summarizePickups(
+      [schedule({ id: "v", start_date: "2026-11-01", end_date: "2026-12-01", schedule_type: "VERSION" })],
+      characters,
+      now,
+    )
+    expect(summary).toEqual({ ongoingCount: 1, upcomingCount: 0, currentNames: [], nextNames: [], endingFirst: null })
   })
 })
 
@@ -132,7 +188,7 @@ describe("public-catalog 조회 (116-2)", () => {
     fetchMock.mockImplementation((url: string) => ok(url.includes("/game_schedules") ? [{ id: "s1", game_id: "g1", pickup_character_ids: ["c1"] }] : url.includes("/game_characters") ? [{ id: "c1", name: "캐릭터" }] : [{ id: "g1", name: "게임A" }]))
     const catalog = await getPublicCatalog()
     expect(catalog.games).toHaveLength(1)
-    expect(catalog.characterNames.get("c1")).toBe("캐릭터")
+    expect(catalog.characters.c1).toEqual({ name: "캐릭터", iconUrl: null })
 
     const urls = fetchMock.mock.calls.map((call) => call[0] as string)
     expect(urls.every((url) => url.startsWith("https://example.supabase.co/rest/v1/"))).toBe(true)
@@ -209,9 +265,9 @@ describe("public-catalog 조회 (116-2)", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it("캐릭터 이름은 100개씩 나눠 조회한다", async () => {
+  it("캐릭터는 100개씩 나눠 조회한다", async () => {
     fetchMock.mockImplementation(() => ok([]))
-    await fetchPublicCharacterNames(Array.from({ length: 250 }, (_, index) => `c${index}`))
+    await fetchPublicCharacters(Array.from({ length: 250 }, (_, index) => `c${index}`))
     expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 
