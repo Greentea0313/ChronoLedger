@@ -58,6 +58,7 @@ describe("searchExpenses (R182)", () => {
   it("does not change the source order", () => {
     const rows = [expense({ id: "old", target_date: "2026-01-01" }), expense({ id: "new", target_date: "2026-02-01" })]
     expect(ids(searchExpenses(rows, {}))).toEqual(["new", "old"])
+    expect(ids(searchExpenses(rows, {}, "asc"))).toEqual(["old", "new"])
     expect(ids(rows)).toEqual(["old", "new"])
   })
 })

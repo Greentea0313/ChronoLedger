@@ -153,25 +153,36 @@ describe("지출 내역 검색·필터 (R182)", () => {
       expect(screen.getByRole("button", { name: "과거 기록 (2)" })).toBeTruthy()
     })
 
-    it("과거 지출까지 찾아 최신순으로 보이고 확정·예정 합계를 나눔", async () => {
+    it("기본 보기에서는 최근·예정 내역만 날짜 오름차순으로 찾고, 과거 기록 보기에서는 과거만 최신순으로 찾음", async () => {
       await renderPage()
       change("항목명 검색", "공월")
-      const rows = list().getAllByRole("row").slice(1).map((row) => row.textContent)
-      expect(rows).toHaveLength(3)
-      expect(rows[0]).toContain("예정 공월")
-      expect(rows[1]).toContain("최근 공월")
-      expect(rows[2]).toContain("지난 공월")
-      expect(summary()).toBe("확정 2건 10,800 원예정 1건 7,000 원취소 1건 (합계 제외, 숨김)")
-      expect(screen.queryByRole("button", { name: /과거 기록/ })).toBeNull()
+      const activeRows = list().getAllByRole("row").slice(1).map((row) => row.textContent)
+      expect(activeRows).toHaveLength(2)
+      expect(activeRows[0]).toContain("최근 공월")
+      expect(activeRows[1]).toContain("예정 공월")
+      expect(summary()).toBe("확정 1건 5,900 원예정 1건 7,000 원취소 1건 (합계 제외, 숨김)")
 
+      const pastBtn = screen.getByRole("button", { name: /과거 기록/ })
+      expect(pastBtn).toBeTruthy()
+      fireEvent.click(pastBtn)
+      const pastRows = list().getAllByRole("row").slice(1).map((row) => row.textContent)
+      expect(pastRows).toHaveLength(1)
+      expect(pastRows[0]).toContain("지난 공월")
+      expect(summary()).toBe("확정 1건 4,900 원예정 0건 0 원")
+
+      fireEvent.click(screen.getByRole("button", { name: "최근 내역 보기" }))
       fireEvent.click(screen.getByLabelText("취소 내역 숨기기"))
       expect(list().getByText("취소 공월")).toBeTruthy()
-      expect(summary()).toBe("확정 2건 10,800 원예정 1건 7,000 원취소 1건 (합계 제외)")
+      expect(summary()).toBe("확정 1건 5,900 원예정 1건 7,000 원취소 1건 (합계 제외)")
     })
 
     it("게임·카테고리·기간·결제수단을 함께 적용하고 초기화하면 기존 목록으로 돌아감", async () => {
       await renderPage()
+      fireEvent.click(screen.getByRole("button", { name: /과거 기록/ }))
       change("기간 필터", "2026-05")
+      const rows = list().getAllByRole("row").slice(1).map((row) => row.textContent)
+      expect(rows[0]).toContain("지난 점심")
+      expect(rows[1]).toContain("지난 공월")
       expect(summary()).toBe("확정 2건 13,900 원예정 0건 0 원")
       change("게임 필터", "NONE")
       change("카테고리 필터", "식비")
@@ -181,6 +192,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
       expect(screen.getByText("조건에 맞는 지출이 없습니다.")).toBeTruthy()
 
       fireEvent.click(screen.getByRole("button", { name: "초기화" }))
+      fireEvent.click(screen.getByRole("button", { name: "최근 내역 보기" }))
       expect(screen.getByText("전체 지출 내역")).toBeTruthy()
       expect(list().getByText("최근 공월")).toBeTruthy()
       expect(list().queryByText("지난 공월")).toBeNull()
@@ -188,12 +200,14 @@ describe("지출 내역 검색·필터 (R182)", () => {
 
     it("기간을 직접 지정하면 시작일이나 종료일 하나만으로도 찾음", async () => {
       await renderPage()
+      fireEvent.click(screen.getByRole("button", { name: /과거 기록/ }))
       change("기간 필터", "CUSTOM")
       expect(summary()).toBe("")
       change("기간 종료일", "2026-05-03")
       expect(summary()).toBe("확정 1건 4,900 원예정 0건 0 원")
       change("기간 시작일", "2026-05-01")
       expect(summary()).toBe("확정 1건 4,900 원예정 0건 0 원")
+      fireEvent.click(screen.getByRole("button", { name: "최근 내역 보기" }))
       change("기간 필터", "CURRENT")
       expect(screen.queryByLabelText("기간 시작일")).toBeNull()
       expect(summary()).toBe("확정 1건 5,900 원예정 1건 7,000 원취소 1건 (합계 제외, 숨김)")
@@ -201,7 +215,7 @@ describe("지출 내역 검색·필터 (R182)", () => {
 
     it("합계는 현재 페이지가 아니라 결과 전체 기준이고, 조건을 바꾸면 1페이지로 돌아감", async () => {
       await renderPage(
-        Array.from({ length: 12 }, (_, i) => expense(`p${i}`, `패스 ${i}`, { final_amount: 100, target_date: "2026-05-10" })),
+        Array.from({ length: 12 }, (_, i) => expense(`p${i}`, `패스 ${i}`, { final_amount: 100, target_date: "2026-10-16" })),
       )
       change("항목명 검색", "패스")
       expect(list().getAllByRole("row")).toHaveLength(11)
@@ -222,14 +236,14 @@ describe("지출 내역 검색·필터 (R182)", () => {
     })
 
     it.each([
-      ["기간 필터", "2026-09", "2026년 9월"],
+      ["기간 필터", "2026-11", "2026년 11월"],
       ["게임 필터", "g9", "명조"],
       ["카테고리 필터", "생활", "생활"],
       ["결제수단 필터", "GALAXY_STORE", "Galaxy Store"],
     ])("%s로 고른 값의 마지막 기록이 사라져도 조건이 풀리지 않음 (R182-REV-001)", async (label, value, text) => {
       const only = expense("only", "마지막 예정", {
         status: "PLANNED",
-        target_date: "2026-09-20",
+        target_date: label === "기간 필터" ? "2026-11-20" : "2026-10-20",
         game_id: "g9",
         games: { name: "명조" },
         category: "생활",

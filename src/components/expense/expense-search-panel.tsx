@@ -42,7 +42,7 @@ interface ExpenseSearchPanelProps {
 /** R182: 지출 내역 검색·필터. 조건이 없으면 기존 목록을 그대로 보여 줌. */
 export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingChange }: ExpenseSearchPanelProps) {
   const { expenses, gameOrderIds } = data
-  const { hideCancelledExpenses } = expenseHistory
+  const { hideCancelledExpenses, showPastExpenses, activeExpenses, pastExpenses } = expenseHistory
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const currentMonthKey = getKstToday().slice(0, 7)
@@ -90,12 +90,13 @@ export function ExpenseSearchPanel({ data, expenseHistory, actions, onSearchingC
   useEffect(() => () => onSearchingChange(false), [onSearchingChange])
   useEffect(() => {
     setPage(1)
-  }, [hideCancelledExpenses])
+  }, [hideCancelledExpenses, showPastExpenses])
 
   const { matched, totals } = useMemo(() => {
-    const found = isSearching ? searchExpenses(expenses, conditions) : []
+    const sourceExpenses = showPastExpenses ? pastExpenses : activeExpenses
+    const found = isSearching ? searchExpenses(sourceExpenses, conditions, showPastExpenses ? "desc" : "asc") : []
     return { matched: found, totals: sumExpenses(found) }
-  }, [expenses, conditions, isSearching])
+  }, [activeExpenses, pastExpenses, showPastExpenses, conditions, isSearching])
   const displayed = hideCancelledExpenses ? matched.filter((expense) => expense.status !== "CANCELLED") : matched
   const totalPages = Math.max(1, Math.ceil(displayed.length / EXPENSES_PER_PAGE))
   const currentPage = Math.min(page, totalPages)

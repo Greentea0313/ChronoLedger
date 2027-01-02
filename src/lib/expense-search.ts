@@ -41,8 +41,12 @@ export function hasSearchConditions(conditions: ExpenseSearchConditions): boolea
   return Boolean(normalizeText(query) || gameId || category || paymentMethod || from || to)
 }
 
-/** Matching expenses, newest date first. */
-export function searchExpenses<T extends SearchableExpense>(expenses: readonly T[], conditions: ExpenseSearchConditions): T[] {
+/** Matching expenses, newest date first by default (or oldest first when `sortOrder` is `"asc"`). */
+export function searchExpenses<T extends SearchableExpense>(
+  expenses: readonly T[],
+  conditions: ExpenseSearchConditions,
+  sortOrder: "asc" | "desc" = "desc",
+): T[] {
   const { gameId, category, paymentMethod, from, to } = conditions
   const query = normalizeText(conditions.query ?? "")
   return expenses
@@ -56,7 +60,11 @@ export function searchExpenses<T extends SearchableExpense>(expenses: readonly T
       if (to && date > to) return false
       return true
     })
-    .sort((a, b) => getBudgetDate(b).localeCompare(getBudgetDate(a)))
+    .sort((a, b) =>
+      sortOrder === "asc"
+        ? getBudgetDate(a).localeCompare(getBudgetDate(b))
+        : getBudgetDate(b).localeCompare(getBudgetDate(a)),
+    )
 }
 
 /** Paid amounts (`final_amount`) split by status, so planned money is never shown as spent. */
