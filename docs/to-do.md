@@ -198,7 +198,7 @@
   - [x] 별도 Opus 리뷰 승인(2027-01-02, PR #110 `#issuecomment-8298745765`, P4 6건 중 5건 반영·1건 아래 후속)
   - [ ] `R184-REV-002`(P4, 후속): 이미 결제한 버전 패스 회차는 지출 상세 창에서 여전히 픽업을 고를 수 있음(`expense-detail-modal.tsx`, RPC도 막지 않음)
   - [ ] 사용자: 베타 주소에서 실제 지출로 확인
-- [ ] R186. [설계(2027-01-02, `Claude Opus (High)`) · 구현은 사용자 확인 대기 · 베타 `pickup-forecast` · SQL 변경 없음] 픽업 지출 캐릭터별 막대 차트(`R184` 개선: 게임 선택, 기간, 상위 5명) — [`docs/r186-pickup-spend-chart-spec.md`](r186-pickup-spend-chart-spec.md)
+- [ ] R186. [설계(2027-01-02, `Claude Opus (High)`) · PR #112 · 구현은 사용자 확인 대기 · 베타 `pickup-forecast` · SQL 변경 없음] 픽업 지출 캐릭터별 막대 차트(`R184` 개선: 게임 선택, 기간, 상위 5명) — [`docs/r186-pickup-spend-chart-spec.md`](r186-pickup-spend-chart-spec.md)
   - [ ] 일반 공개 때 첫 탭 「픽업별 과금 분석」과 하나로 합칠지 정함(내용이 겹침)
 - [ ] 설계 점검 두 방식 시범 적용 재평가(2027-01-02 시작) — 소비 기능이 아닌 작업 1건 이상을 포함해 3~5건에 쓴 뒤 유효한 지적 수와 사용량을 보고 유지할지 정함. 근거 [`design-check-methods-review.md`](design-check-methods-review.md) §5
   - 적용 기록: (작업 · PR · 빈틈 질문으로 추가된 유효 항목 · 대조표로 추가된 유효 지적)
