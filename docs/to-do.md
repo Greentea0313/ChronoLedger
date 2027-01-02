@@ -198,7 +198,9 @@
   - [x] 별도 Opus 리뷰 승인(2027-01-02, PR #110 `#issuecomment-8298745765`, P4 6건 중 5건 반영·1건 아래 후속)
   - [ ] `R184-REV-002`(P4, 후속): 이미 결제한 버전 패스 회차는 지출 상세 창에서 여전히 픽업을 고를 수 있음(`expense-detail-modal.tsx`, RPC도 막지 않음)
   - [ ] 사용자: 베타 주소에서 실제 지출로 확인
-- [ ] R186. [설계(2027-01-02, `Claude Opus (High)`) · PR #112 · 구현은 사용자 확인 대기 · 베타 `pickup-forecast` · SQL 변경 없음] 픽업 지출 캐릭터별 막대 차트(`R184` 개선: 게임 선택, 날짜순 3개월·1년, 금액순 상위 5명) — [`docs/r186-pickup-spend-chart-spec.md`](r186-pickup-spend-chart-spec.md)
+- [ ] R186. [구현(2027-01-02, `Claude Opus (High)`) · PR #112 · 독립 Opus 리뷰 대기 · 베타 `pickup-forecast` · SQL 변경 없음 · `🚀 배포 필요(웹·데스크톱)`] 픽업 지출 캐릭터별 막대 차트(`R184` 개선: 게임 선택, 날짜순 3개월·1년, 금액순 상위 5명) — [`docs/r186-pickup-spend-chart-spec.md`](r186-pickup-spend-chart-spec.md)
+  - [x] 사용자: 금액순은 최근 1년으로 셈, 구현 시작(2027-01-02)
+  - [ ] 독립 Opus 리뷰 후 사용자 병합 확인
   - [ ] 일반 공개 때 첫 탭 「픽업별 과금 분석」과 하나로 합칠지 정함(내용이 겹침)
 - [ ] R185. [구현(2027-01-02, `Claude Opus (High)`) · PR #111 · SQL 변경 없음 · 베타 게이트 없음(로그인 전 화면) · `🚀 배포 필요(웹·데스크톱)`] 공개 게임 페이지 첫 방문 개선(남은 날짜, 캐릭터 그림, 가입 없이 그 게임 캘린더 보기, 목록 건수 멈춤 수정) — 명세 [`r185-public-game-first-visit-spec.md`](r185-public-game-first-visit-spec.md)
   - [x] 사용자: U1 첫 버튼 — 캘린더 먼저 보기, U2 — 캐릭터 그림까지(2027-01-02)
