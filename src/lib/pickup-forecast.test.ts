@@ -226,6 +226,24 @@ describe("buildPickupSpendChart (R186)", () => {
     expect(result.bars).toHaveLength(1)
     expect(result).toMatchObject({ total: 0, count: 1, bars: [{ key: "running", amount: 0, count: 1 }] })
   })
+
+  it("adds up this game's unlinked confirmed payments of the period, without links whose pickup is missing (R186-15)", () => {
+    const unlinked = (amount: number, overrides: Partial<Parameters<typeof expense>[0]> = {}) =>
+      expense({ final_amount: amount, target_date: "2026-10-02", ...overrides })
+    const expenses = [
+      unlinked(1_000),
+      unlinked(20_000, { template_id: "monthly-pass" }),
+      unlinked(300_000, { target_date: "2026-10-01" }),
+      unlinked(7, { status: "PLANNED" }),
+      unlinked(7, { status: "CANCELLED" }),
+      unlinked(7, { category: "식비" }),
+      unlinked(7, { game_id: "g2" }),
+      paid("running", 7),
+      paid("deleted", 7),
+    ]
+    expect(chart("quarter", { schedules: [running], expenses }).general).toEqual({ amount: 21_000, count: 2 })
+    expect(chart("amount", { schedules: [running], expenses }).general).toEqual({ amount: 321_000, count: 3 })
+  })
 })
 
 describe("buildPickupExpensePrefill (R184-14)", () => {

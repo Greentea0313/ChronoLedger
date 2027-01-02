@@ -22,6 +22,7 @@ import {
   type PickupSpendItem,
   type UnlinkedExpense,
 } from "@/lib/pickup-forecast"
+import { UNASSIGNED_PICKUP_LABEL } from "@/lib/pickup-expense-utils"
 import { supabase } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { ExpenseModal, type ExpensePrefill } from "@/components/expense/expense-modal"
@@ -191,6 +192,12 @@ function GameSpending({ gameId, view, spending, onAddExpense, onLinked }: GameSp
             <EmptyState message={CHART_VIEWS.find((item) => item.value === view)!.emptyMessage} />
           ) : (
             <PickupSpendChart key={view} chart={chart} view={view} characters={characters} />
+          )}
+          {characters !== null && chart.general.count > 0 && (
+            <p className="mt-5 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-xs text-content-secondary">
+              <span>{UNASSIGNED_PICKUP_LABEL} · {chart.general.count}건</span>
+              <span className="shrink-0 text-sm font-semibold text-content">{formatKrw(chart.general.amount)}</span>
+            </p>
           )}
         </CardContent>
       </Card>

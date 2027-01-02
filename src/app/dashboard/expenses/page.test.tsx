@@ -14,6 +14,8 @@ const { from, rpc, useAuth, downloadUserIcon, mockGetKstToday } = vi.hoisted(() 
 vi.mock("@/lib/auth-context", () => ({ useAuth }))
 vi.mock("@/lib/storage-upload", () => ({ downloadUserIcon }))
 vi.mock("@/lib/dashboard-date", () => ({ getKstToday: mockGetKstToday }))
+// R186-16: pinned as not graduated, because graduating pickup-forecast at release time hides the card tested below.
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
 vi.mock("@/lib/supabase/client", () => ({
   supabase: {
     from,

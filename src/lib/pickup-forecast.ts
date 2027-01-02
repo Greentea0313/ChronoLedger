@@ -183,6 +183,9 @@ export function buildPickupSpendChart(params: PickupSpendParams<PickupSpendRow> 
     if (lastPaid > bar.lastPaid) bar.lastPaid = lastPaid
   })
 
+  // R186-15: a link to a missing pickup is reported separately, so it is not general spending.
+  const general = buildPickupSpendBreakdown(expenses.filter((row) => !row.pickup_schedule_id), [], { gameId, from }).unassigned
+
   const bars = Array.from(grouped.values())
   if (view === "amount") {
     bars.sort((a, b) => b.amount - a.amount || b.lastPaid.localeCompare(a.lastPaid) || a.title.localeCompare(b.title, "ko"))
@@ -192,6 +195,7 @@ export function buildPickupSpendChart(params: PickupSpendParams<PickupSpendRow> 
     total: bars.reduce((sum, bar) => sum + bar.amount, 0),
     count: bars.reduce((sum, bar) => sum + bar.count, 0),
     bars: bars as PickupChartBar[],
+    general: { amount: general.amount, count: general.count },
   }
 }
 

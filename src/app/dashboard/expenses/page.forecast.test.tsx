@@ -14,6 +14,7 @@ const { from, rpc, useAuth, trackTab, downloadUserIcon, state } = vi.hoisted(() 
     queries: [] as Array<{ table: string; filters: unknown[][] }>,
     slowCharacters: null as Promise<unknown> | null,
     broken: false,
+    graduated: false,
   },
 }))
 
@@ -24,7 +25,7 @@ vi.mock("@/lib/usage-tracker", () => ({ trackTab }))
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from, rpc } }))
 vi.mock("@/lib/error-reporter", () => ({ reportClientError: vi.fn() }))
 // R149 D9: pinned as not graduated so a release does not change the beta-vs-production assertions.
-vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => false }))
+vi.mock("@/lib/beta-features", () => ({ isBetaFeatureGraduated: () => state.graduated }))
 vi.mock("@/lib/pickup-forecast", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pickup-forecast")>()
   return {
@@ -125,6 +126,7 @@ describe("소비 화면 픽업 지출 탭 (R184·R186)", () => {
     state.failing.clear()
     state.queries = []
     state.broken = false
+    state.graduated = false
     state.slowCharacters = null
     state.tables = {
       expenses,
@@ -144,6 +146,16 @@ describe("소비 화면 픽업 지출 탭 (R184·R186)", () => {
     expect(await screen.findByRole("tab", { name: "정기 구독" })).toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: "픽업 지출" })).toBeNull()
     expect(state.queries.some((query) => JSON.stringify(query.filters).includes("user_favorite_schedules"))).toBe(false)
+    expect(screen.getByText("픽업별 과금 분석")).toBeInTheDocument()
+  })
+
+  it("R186-16: 졸업하면 일반 이용자에게 탭이 보이고 첫 탭의 「픽업별 과금 분석」은 사라짐", async () => {
+    state.graduated = true
+    signIn("user")
+    render(<ExpensesPage />)
+    expect(await screen.findByRole("tab", { name: "픽업 지출" })).toBeInTheDocument()
+    expect(screen.getByText("게임별 과금 분석")).toBeInTheDocument()
+    expect(screen.queryByText("픽업별 과금 분석")).toBeNull()
   })
 
   it("R149 ②: 운영 빌드 관리자도 미리보기를 끄면 탭이 없음", async () => {
@@ -203,6 +215,36 @@ describe("소비 화면 픽업 지출 탭 (R184·R186)", () => {
       ]))
       // 서버 허용 목록에 없는 탭 키는 보내지 않음.
       expect(trackTab.mock.calls).toEqual([["tab:expenses.expenses"]])
+    })
+
+    it("R186-15·16: 일반 과금을 합계와 따로 보여 주고, 첫 탭의 「픽업별 과금 분석」은 숨김", async () => {
+      state.tables.expenses = [...expenses, expense("옛 패키지", { final_amount: 5_000, target_date: "2026-05-01" })]
+      render(<ExpensesPage />)
+      expect(await screen.findByText("게임별 과금 분석")).toBeInTheDocument()
+      expect(screen.queryByText("픽업별 과금 분석")).toBeNull()
+
+      await openGame()
+      await findBars()
+      const region = screen.getByRole("region", { name: "캐릭터별 지출" })
+      expect(region.textContent).toContain("일반 과금 (픽업 미지정) · 1건12,000원")
+      expect(within(region).getByText("102,000원")).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("button", { name: "1년" }))
+      expect(region.textContent).toContain("일반 과금 (픽업 미지정) · 2건17,000원")
+    })
+
+    it("R186-15: 픽업에 연결한 지출이 없어도 일반 과금은 보이고, 일반 과금이 없으면 줄이 없음", async () => {
+      state.tables.expenses = [expenses[3]]
+      const { unmount } = render(<ExpensesPage />)
+      await openGame()
+      expect(await screen.findByText("최근 3개월에 픽업에 연결한 지출이 없습니다.")).toBeInTheDocument()
+      expect(screen.getByText("일반 과금 (픽업 미지정) · 1건")).toBeInTheDocument()
+      unmount()
+
+      state.tables.expenses = [expenses[0]]
+      render(<ExpensesPage />)
+      await openGame()
+      await findBars()
+      expect(screen.queryByText(/일반 과금/)).toBeNull()
     })
 
     it("금액순은 1년 안의 상위 5명만 보이고 나머지는 금액과 함께 「더보기」로 접음", async () => {
