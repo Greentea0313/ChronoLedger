@@ -98,8 +98,8 @@ function PickupRow({
 }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-      <div className="min-w-0 flex-1 basis-48">
-        <p className="truncate text-sm font-semibold text-content" title={pickup.title}>{pickup.title}</p>
+      <div className="min-w-0 flex-1 basis-32">
+        <p className="break-words text-sm font-semibold text-content">{pickup.title}</p>
         <p className="text-xs text-content-secondary">
           {pickup.game_name} · {formatDay(pickup.start_date)} ~ {formatDay(pickup.end_date)}
         </p>
@@ -123,7 +123,7 @@ function PickupRow({
         {pickup.confirmedCount > 0 && <p className="text-content-secondary">결제 완료 {formatKrw(pickup.confirmedAmount)}</p>}
       </div>
       {pickup.isUndecided && (
-        <Button variant="outline" onClick={onEnterAmount} aria-label={`${pickup.title} 예정액 입력`} className="h-10 shrink-0">
+        <Button variant="outline" onClick={onEnterAmount} aria-label={`${pickup.title} 예정액 입력`} className="h-10 w-full sm:w-auto">
           예정액 입력
         </Button>
       )}
@@ -179,7 +179,7 @@ export function PickupForecastTab({ data }: PickupForecastTabProps) {
           </p>
           {forecast.pastOverdueCount > 0 && (
             <p className="text-xs text-warning">
-              지난달 이전에 기한이 지난 예정 지출 {forecast.pastOverdueCount}건은 합계에 없습니다. 지출 내역에서 결제하거나 취소해 주세요.
+              지난달까지 기한이 지난 예정 지출 {forecast.pastOverdueCount}건은 합계에 없습니다. 지출 내역에서 결제하거나 취소해 주세요.
             </p>
           )}
         </CardHeader>
